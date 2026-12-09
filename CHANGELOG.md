@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 0.1.308 - 2026-12-09
+
+- Run event ops 0x0d LearnForgetAbility (member or bag table, then
+  InitMemberAbilitySlot / SetJobStatus), 0x14 SetPartyFormation (entry bits,
+  GameClass+0x2172c), 0x28 UpdatePaletteChange (pause running changes, restart
+  the others), 0x40 RandomJump (entry `Rand(n)`) and 0x6f MargePartyData
+  (wallets, bags, shared tables). Owner-approved FFArchitect intake.
+- Run 0x16 / 0xaa (menu pause 0x30001 / 0x30007), 0x55 MovePlayer (current map,
+  SetCharaPosition, save pause 0x30006) and 0x54 (field end 0x100000) up to
+  their mode owners. The story then stops at a named owner: MenuInit 7, MenuInit
+  16, StartSaveScene(5) or the field end mode. These are listed as
+  `pending_owners` in `--field-capabilities`.
+- Save the entry list in an optional required `ENTR` chunk. Saves without it
+  are unchanged.
+- Add the checkpoint markers `ScriptAbility308` and `PartyEntry308` after these
+  ops run. Earlier fingerprints are unchanged.
+- Add a sort-order seam to SortItem for FFOracle vectors. Compute its row
+  in 32-bit arithmetic, as the original does.
+- Add contract tests `field_owner_ops` and `field_owner_ops_arm_contracts`.
+  `field_party_join_contracts` now also replays the 31 opcode-0x14 ARM
+  records.
+- The new frozen ARM replays cover 0x0d (22 exact, 3 refused), 0x6f (55),
+  0x40 (26) and 0x16 / 0xaa / 0x54 (42).
+  [Evidence](reports/field-owner-ops-308.md)
+
 - Build with GCC and Clang as well as MSVC: separate hexadecimal literals ending
   in `e` from a following `+` (`0x11e + …`, `0x4e + …`; GCC and Clang read
   `0x11e+std` as one preprocessing number) and include `<utility>` for

@@ -58,6 +58,9 @@ public:
     // Always recenters/clamps coordinates and refreshes packed origin/direction.
     void setPosition(int eventId,unsigned updateMask,const std::array<std::int32_t,5>&,
         const FieldTileMap&);
+    // FieldClass::SetCharaPosition(int*, layer, x, y, dir) (libjniproxy.so_new.c:114469), op 0x55's
+    // player placement: no clamp to the loaded map (the map id may name another map), z = 0.
+    void setCharaPosition(std::size_t slot,int layer,int x,int y,int dir);
     // First free slot; false/empty on original capacity exhaustion.
     std::optional<std::size_t> initialize(const FieldEvent&,int eventIndex);
     // InitInit's image invalidation only; preserves IDs, positions and action

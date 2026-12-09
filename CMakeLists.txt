@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.307 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.308 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -529,6 +529,9 @@ seraph_test(NAME field_camera_clamp_contracts COMMAND seraph_map_camera_flag_tes
 add_executable(seraph_field_capability_tests tests/field_capability_tests.cpp)
 target_link_libraries(seraph_field_capability_tests PRIVATE seraph_core)
 seraph_test(NAME field_capability_manifest COMMAND seraph_field_capability_tests)
+add_executable(seraph_field_owner_ops_tests tests/field_owner_ops_tests.cpp)
+target_link_libraries(seraph_field_owner_ops_tests PRIVATE seraph_core)
+seraph_test(NAME field_owner_ops COMMAND seraph_field_owner_ops_tests)
 add_executable(seraph_field_fill_rect_tests tests/field_fill_rect_tests.cpp)
 target_link_libraries(seraph_field_fill_rect_tests PRIVATE seraph_core)
 seraph_test(NAME field_fill_rect_contracts COMMAND seraph_field_fill_rect_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_fill_rect_arm_165.txt")
@@ -777,6 +780,19 @@ if(SERAPH_ORACLE_TESTS)
   target_link_libraries(seraph_party_join_tests PRIVATE seraph_core)
   add_dependencies(seraph_party_join_tests party_oracle_import)
   seraph_test(NAME field_party_join_contracts COMMAND seraph_party_join_tests "${PARTY_OUTPUT}/field_party_vectors.fov")
+  # Ops owned since 0.1.308 (0x0d, 0x6f, 0x40, 0x16 / 0xaa / 0x54): separate import, frozen transports unchanged.
+  set(PROGRESSION_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/progression-oracle")
+  add_custom_command(OUTPUT "${PROGRESSION_OUTPUT}/manifest.json" "${PROGRESSION_OUTPUT}/field_prog_vectors.fov" "${PROGRESSION_OUTPUT}/field_pdata_vectors.fov"
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/import_event_oracle.py"
+      --source "${CMAKE_CURRENT_BINARY_DIR}/field-runtime-0.13.0/tests/fixtures"
+      --source-manifest "${CMAKE_CURRENT_SOURCE_DIR}/reports/field-runtime-0.13.0-manifest.json"
+      --output "${PROGRESSION_OUTPUT}" --family prog --family pdata
+    DEPENDS tools/import_event_oracle.py tools/import_oracle_vectors.py reports/field-runtime-0.13.0-manifest.json VERBATIM)
+  add_custom_target(progression_oracle_import DEPENDS "${PROGRESSION_OUTPUT}/manifest.json" "${PROGRESSION_OUTPUT}/field_prog_vectors.fov" "${PROGRESSION_OUTPUT}/field_pdata_vectors.fov")
+  add_executable(seraph_field_owner_ops_arm_tests tests/field_owner_ops_arm_tests.cpp)
+  target_link_libraries(seraph_field_owner_ops_arm_tests PRIVATE seraph_core)
+  add_dependencies(seraph_field_owner_ops_arm_tests progression_oracle_import event_oracle_import)
+  seraph_test(NAME field_owner_ops_arm_contracts COMMAND seraph_field_owner_ops_arm_tests "${PROGRESSION_OUTPUT}/field_prog_vectors.fov" "${PROGRESSION_OUTPUT}/field_pdata_vectors.fov" "${EVENT_OUTPUT}/field_vmop_vectors.fov" "${EVENT_OUTPUT}/field_dialog_vectors.fov")
   add_executable(seraph_event_oracle_tests tests/event_oracle_tests.cpp)
   target_link_libraries(seraph_event_oracle_tests PRIVATE seraph_core)
   add_dependencies(seraph_event_oracle_tests event_oracle_import party_oracle_import)

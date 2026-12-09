@@ -43,9 +43,16 @@ in `src/field_runtime.cpp`): every opcode steps once as the only command of an e
 with zero operands, and only "Unimplemented field opcode" counts as missing. It
 covers step-level dispatch; a dispatched opcode can still stop later in its service
 owner, so the richer `status`/`lengths`/`evidence` shape below remains a possible
-extension. Contract test: `field_capability_manifest`. At 0.1.307 it reports 80
+extension. Contract test: `field_capability_manifest`. At 0.1.307 it reported 80
 dispatched opcodes; of those in retail use, 0x0d, 0x14, 0x16, 0x28, 0x40, 0x54,
-0x55, 0x6f and 0xaa are unimplemented (248 packets in 1.2.0).
+0x55, 0x6f and 0xaa were unimplemented (248 packets in 1.2.0).
+
+**0.1.308 (2026-12-09, owner-approved):** all nine are dispatched (89 opcodes).
+The manifest adds `pending_owners`: opcodes whose command runs while a later owner
+is still absent, so the story stops there. These are 0x16 (`MenuInit(7)`, party
+select), 0xaa (`MenuInit(0x10)`), 0x55 (`StartSaveScene(5)`) and 0x54 (field end
+mode 0x100000). FFArchitect should keep marking those sites as stops. Evidence:
+[field-owner-ops-308](../reports/field-owner-ops-308.md).
 
 The original request follows.
 

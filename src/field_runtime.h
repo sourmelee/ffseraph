@@ -225,6 +225,11 @@ public:
     bool activeEvent(int id,bool includeTop=true) const;
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
     void applyPaletteService(FieldPaletteScene&);
+    void applyPaletteUpdateService(FieldPaletteScene&); // Op 0x28.
+    void applyMenuService(FieldEventMode&); // Ops 0x16 / 0xaa: menu pause 0x30001 / 0x30007.
+    void applyMovePlayerService(const std::function<void(int,int,int,int,int)>&,FieldEventMode&); // Op 0x55.
+    void applyFieldEndService(FieldEventMode&); // Op 0x54: next mode 0x100000; caller drops the record.
+    void applyMergePartyService(const std::function<void()>&,const std::function<void()>& afterMutation); // Op 0x6f.
     void applyFadeService(FieldFade&);
     void applyFlashService(FieldFade&);
     void applyShakeService(std::array<int,16>&,const FieldActors*);
@@ -290,6 +295,11 @@ private:
 // its service owner. Consumers: --field-capabilities, FFArchitect.
 struct FieldOpcodeCapability { unsigned opcode=0; bool handled=false; std::string note; };
 std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities();
+// Opcodes FieldMachine dispatches whose later owner is still absent: the command
+// runs (its wait and mode request included) and the story stops when the field
+// mode machine calls that owner. Listed as "pending_owners" in the manifest.
+struct FieldPendingOwner { unsigned opcode; const char* owner; };
+const std::vector<FieldPendingOwner>& fieldPendingOwners();
 std::string fieldCapabilitiesJson(std::string_view version);
 // Logical asynchronous reservation, separate from playback. The previous track
 // can remain unknown until the platform sound lifecycle has been initialized.
@@ -340,6 +350,10 @@ struct FieldSceneServices {
     std::function<void(MemberStatusImage&,int,bool)> setMemberLevel;
     std::function<void(MemberStatusImage&,int)> changeMemberJob;
     bool scriptKnowledgeOwned=false;
+    // Op 0x0d: the owner's InitMemberAbilitySlot(member, false) when the flag is set, then
+    // SetJobStatus(member, false) (GameClass::LearnAbility / ForgetAbility / LearnAbilityGlobal).
+    std::function<void(MemberStatusImage&,bool)> refreshLearnedAbility;
+    bool scriptAbilityOwned=false; // Adoption marker: op 0x0d ran (checkpoint fingerprints).
     std::optional<FieldPartyMembers> partyMembers;
     std::optional<FieldPartyTable> partyTable;
     // Empty until native field resource ownership supplies a proven snapshot.
@@ -387,6 +401,8 @@ struct FieldSceneServices {
     std::optional<FieldConnect> connect; // Present once the chapter-end pause is owned.
     std::function<void(unsigned,int,int)> layerScrollSpeed; // Opcode 0x2e: layer, x and y speed in 1/4096 pixel per frame.
     std::function<void(unsigned,int,int)> partyConfig; // Opcode 0x71: flags, party side, item bag.
+    std::function<void()> mergePartyData; // Opcode 0x6f: GameClass::MargePartyData.
+    std::function<void(int,int,int,int,int)> movePlayer; // Opcode 0x55: FC+0xdc10 = map, SetCharaPosition(player, layer, x, y, dir).
     std::function<void(unsigned,int,int)> partyMemory; // Opcode 0x7b: flags, stat, value.
     std::function<void(bool,int,int,int)> equipItem; // Opcode 0x09: force, slot, member, item.
     std::optional<FieldMapChange> mapChange;

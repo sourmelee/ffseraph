@@ -176,6 +176,21 @@ void FieldActors::setPosition(int eventId,unsigned updateMask,const std::array<s
     if(!(next[A::flags]&0x100)) {next[A::previousLook]=next[A::look];next[A::look]=facing;}
     *actor=next;
 }
+void FieldActors::setCharaPosition(std::size_t slot,int layer,int x,int y,int dir) {
+    auto& actor=slots_.at(slot);
+    const auto facing=direction(dir); // DAT_001797e0[dir]; validate before any mutation.
+    const auto signedBits=[](std::uint32_t bits) {
+        return bits<=0x7fffffffU ? std::int32_t(bits) : std::int32_t(std::int64_t(bits)-0x100000000LL);
+    };
+    A next=actor;
+    next[A::pixelX]=signedBits((std::uint32_t(x)<<5)|16U);
+    next[A::pixelY]=signedBits((std::uint32_t(y)<<5)|16U);
+    next[A::layer]=layer;next[A::x]=next[A::pixelX]/32;next[A::y]=next[A::pixelY]/32;next[A::z]=0;
+    next[A::origin]=packed(layer,next[A::x],next[A::y]); // CompressPosition(layer, x, y, 0, 0).
+    next[A::moveDirection]=dir;next[A::facing]=facing;
+    if(!(next[A::flags]&0x100)) {next[A::previousLook]=next[A::look];next[A::look]=facing;}
+    actor=next;
+}
 void FieldActors::disposeImagesForMapInit() {
     resources_.disposeCharacterImages();
     for(auto& a:slots_) {a[A::image]=-1;a[A::flags]&=~0x8000;}

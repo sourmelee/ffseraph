@@ -88,5 +88,8 @@ struct FieldPaletteTargets {
 // controller even if it has no valid texture. Field wrapper always passes true.
 int fieldPaletteChange(PaletteControllers&,const FieldPaletteTargets&,int modeIndex,
     const std::array<std::uint8_t,4>& rgba,int duration,int loops,int kind,int maskOrEvent);
+// FieldClass::UpdatePaletteChange(0, kind, selection) (op 0x28): every selected slot
+// 44..511 in ID order, PausePaletteChange while IsPaletteChange, else RestartPaletteChange.
+void fieldPaletteUpdate(PaletteControllers&,const FieldPaletteTargets&,int kind,int selection);
 struct FieldPaletteScene { PaletteControllers controllers;FieldPaletteTargets targets; };
 }

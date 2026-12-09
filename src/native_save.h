@@ -75,6 +75,7 @@ struct NativeSaveState {
     std::array<std::int32_t,10> config{}; // active,battleSpeed,messageSpeed,commandMemory,bgm,se,movement,cursor,fixScreen,soundtrack
     std::array<std::array<std::uint8_t,16>,3> sharedAbilities{};
     std::array<std::array<std::uint8_t,32>,3> sharedMagic{};
+    std::uint32_t entryMembers=0; // ENTR (required when present): op 0x14's entry bits, GameClass+0x2172c.
     std::uint32_t bagSide=0;
     std::array<std::int32_t,5> recollect{};
     std::array<std::int32_t,3> rates{}; // experience, gil, AP

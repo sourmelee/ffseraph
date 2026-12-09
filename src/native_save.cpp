@@ -84,6 +84,7 @@ constexpr char thirdBagChunk[]="BAG3";
 constexpr char mapNameChunk[]="MPNM";
 constexpr char mapEntryChunk[]="MOVE";
 constexpr char suspendChunk[]="SUSP";
+constexpr char entryChunk[]="ENTR"; // Required when present: op 0x14 entry bits, GameClass+0x2172c.
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
     std::uint64_t value=14695981039346656037ULL;
@@ -209,6 +210,8 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
             "Recovery map entry is invalid");
         require(!(entry.battleResultFlags&~0x600U)&&hasStop<=1&&entry.musicBank>=0&&entry.musicBank<=1&&entry.musicId>=0&&entry.musicId<=32767&&
             entry.musicStarted<=s.frames,"Recovery music clock is invalid");
+    } else if(id==entryChunk) {
+        s.entryMembers=in.u32();require(s.entryMembers!=0&&s.entryMembers<(1U<<24),"Save party entry list is invalid");
     } else if(id==suspendChunk) {
         require(in.n>0,"Session continuation is empty");
         s.suspend=std::string(reinterpret_cast<const char*>(in.p),in.n);in.at=in.n;
@@ -237,8 +240,9 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         if(id==thirdBagChunk){
             require(flags==requiredChunk,"Third bag must be required data");
             out.thirdBag=data;
-        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk){
+        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk){
             if(id==suspendChunk)require(flags==requiredChunk,"Session continuation must be required data");
+            if(id==entryChunk)require(flags==requiredChunk,"Party entry list must be required data");
             out.known.emplace_back(id,data);
         }
         else {
@@ -274,6 +278,7 @@ NativeSaveState capture(const FieldStoryRuntime& r) {
     const auto& g=r.battlePersistent;s.learnedJobs=g.learnedJobs;
     s.config={g.configActive,g.configBattleSpeed,g.configMessageSpeed,g.configCommandMemory,g.configBgmVolume,g.configSeVolume,g.configMovement,g.configCursor,g.configFixScreen,g.configSoundtrack};
     s.sharedAbilities=g.sharedAbilities;s.sharedMagic=g.sharedMagic;s.bagSide=g.bagSide;s.recollect=g.recollect;s.rates={g.experienceRate,g.gilRate,g.apRate};
+    s.entryMembers=g.entryMembers;
     s.dungeon=r.scene.dungeon;std::copy_n(r.work.miniMap.begin()+2,3,s.miniMapOptions.begin());
     const auto& random=NativeSaveAccess::random(r);s.random=random.state();s.randomIndex=random.index();s.randomDraws=r.randomDraws;s.battleRandomUsed=g.random.used();
     s.legacyFrequencyWaits=r.legacyActorFrequencyWaits();s.legacyRelativeWaits=r.legacyActorRelativeWaits();s.legacyTeleport=r.legacyFieldTeleport();
@@ -339,6 +344,7 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     Out body;unsigned count=0;
     for(const char* id:chunkOrder){chunk(body,id,encodeChunk(s,id));++count;}
     if(needsThirdBag(s)){chunk(body,thirdBagChunk,encodeChunk(s,thirdBagChunk));++count;}
+    if(s.entryMembers){Out entry;entry.u32(s.entryMembers);chunk(body,entryChunk,entry);++count;}
     if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
     if(s.mapEntry){
         const auto& entry=*s.mapEntry;Out move;
@@ -354,7 +360,7 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -418,6 +424,10 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
         const auto o=encodeChunk(s,thirdBagChunk);
         f.bytes(reinterpret_cast<const std::uint8_t*>(thirdBagChunk),4);f.bytes(o.b.data(),o.b.size());
     }
+    if(s.entryMembers){
+        Out o;o.u32(s.entryMembers);
+        f.bytes(reinterpret_cast<const std::uint8_t*>(entryChunk),4);f.bytes(o.b.data(),o.b.size());
+    }
     return f.value;
 }
 std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime& r){return nativePersistentFingerprint(capture(r));}
@@ -456,7 +466,7 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
     auto& g=r->battlePersistent;g.learnedJobs=s.learnedJobs;
     std::int32_t* config[]{&g.configActive,&g.configBattleSpeed,&g.configMessageSpeed,&g.configCommandMemory,&g.configBgmVolume,&g.configSeVolume,&g.configMovement,&g.configCursor,&g.configFixScreen,&g.configSoundtrack};
     for(unsigned i=0;i<10;++i)*config[i]=s.config[i];
-    g.sharedAbilities=s.sharedAbilities;g.sharedMagic=s.sharedMagic;g.bagSide=s.bagSide;g.recollect=s.recollect;
+    g.sharedAbilities=s.sharedAbilities;g.sharedMagic=s.sharedMagic;g.bagSide=s.bagSide;g.recollect=s.recollect;g.entryMembers=s.entryMembers;
     g.experienceRate=s.rates[0];g.gilRate=s.rates[1];g.apRate=s.rates[2];
     r->scene.dungeon=s.dungeon;std::copy(s.miniMapOptions.begin(),s.miniMapOptions.end(),r->work.miniMap.begin()+2);
     r->useLegacyActorFrequencyWaits(s.legacyFrequencyWaits);r->useLegacyActorRelativeWaits(s.legacyRelativeWaits);r->useLegacyFieldTeleport(s.legacyTeleport);

@@ -25,7 +25,15 @@ void fieldItemListCount(BattleImageView,const FieldItemInventory&);
 // GameClass::SortItem over the bag in use (FFOracle field_use.md 6, ARM): stocked items of
 // type < 0x19 ordered by group (consumables / weapons / armour, rotated by sortMode), weapon
 // class, type, CalcSortValue and id; other stocked types lose their count.
-void fieldSortItems(FieldItemInventory&,const BattlePersistentState&);
+// g_NormalItemSortOrderTable (.so 0x45e984): CalcSortValue's order of use categories 0..17.
+// The parameter is a seam for FFOracle's synthetic ARM vectors, which supply their own table.
+const std::array<int,18>& fieldNormalItemSortOrder();
+void fieldSortItems(FieldItemInventory&,const BattlePersistentState&,const std::array<int,18>& order=fieldNormalItemSortOrder());
+// GameClass::MargePartyData (op 0x6f; FFOracle party_data_ops.py, ARM): bag 0's gil = min(sum of
+// the three wallets (32-bit), 99 999 999), the others 0; MargeItem adds bags 1 and 2 into bag 0
+// (0..99; type 0x19 is dropped) and sorts all three; bag 0's learned magic / ability tables take
+// bags 1 and 2's bits, which are cleared; the bag in use becomes 0.
+void fieldMargePartyData(FieldItemInventory&,FieldMoney&,BattlePersistentState&,const std::array<int,18>& order=fieldNormalItemSortOrder());
 // The Item screen's Sort: cursor, target and scroll reset, SortItem, the row count, and the
 // shown order (+0x2cc) = sortMode, which then cycles.
 void fieldSortItemScreen(BattleImageView,FieldItemInventory&,const BattlePersistentState&);

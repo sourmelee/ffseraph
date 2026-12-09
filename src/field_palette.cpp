@@ -229,6 +229,14 @@ std::bitset<512> FieldPaletteTargets::select(int kind,int maskOrEvent,const Pale
     }
     return out; // Other target kinds select nothing in the original.
 }
+void fieldPaletteUpdate(PaletteControllers& palettes,const FieldPaletteTargets& targets,int kind,int selection) {
+    // libjniproxy.so_new.c:123666; Mobile method_384(0) (FFOracle mobile/palette_fx.py control).
+    const auto selected=targets.select(kind,selection,palettes);
+    for(int id=44;id<512;++id) if(selected.test(std::size_t(id))) {
+        if(palettes.changing(id)) palettes.pause(id);
+        else palettes.restart(id);
+    }
+}
 int fieldPaletteChange(PaletteControllers& palettes,const FieldPaletteTargets& targets,int modeIndex,
     const std::array<std::uint8_t,4>& rgba,int duration,int loops,int kind,int maskOrEvent) {
     static constexpr std::array<int,7> modes{-1,0,1,2,3,4,7};

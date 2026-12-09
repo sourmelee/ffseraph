@@ -99,6 +99,7 @@ struct BattlePersistentState {
     std::map<int,BattleCommandImage> commands;
     unsigned itemCount=0,magicCount=0,monsterCount=0; // Declared boot records, including skipped monster slots.
     std::uint32_t learnedJobs=0; // GameClass +0x21524, persistent learned-job mask.
+    std::uint32_t entryMembers=0; // GameClass +0x2172c..e: op 0x14's entry list, bit = character id 0..23.
     std::int32_t configActive=0; // GameClass +0x1a14c
     std::int32_t configBattleSpeed=2,configMessageSpeed=2; // +0x1a150/+0x1a154, original New Game defaults.
     std::int32_t configCommandMemory=0; // +0x1a158; New Game default0, setting1 preserves last command.

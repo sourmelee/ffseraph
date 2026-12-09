@@ -359,6 +359,20 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         if(!banks.inventory)throw Unsupported("Field ChangeJob requires the persistent bag");
         changeFieldJob(member,*banks.inventory,battlePersistent,memberTables,job);
     };
+    scene.refreshLearnedAbility=[this](MemberStatusImage& member,bool slots){
+        // InitMemberAbilitySlot(member, false) then SetJobStatus(member, false), as AddAp's learning path.
+        if(slots)initMemberAbilitySlots(member,memberTables,battlePersistent.sharedAbilities.at(battlePersistent.bagSide),false);
+        refreshBattleMember(battlePersistent,member,memberTables);
+    };
+    scene.mergePartyData=[this]{
+        if(!banks.inventory||!scene.money)throw Unsupported("MargePartyData requires the persistent bags and wallets");
+        fieldMargePartyData(*banks.inventory,*scene.money,battlePersistent);record("MargePartyData");
+    };
+    scene.movePlayer=[this](int map,int layer,int x,int y,int dir){
+        if(!actors)throw Unsupported("MovePlayer requires the field actors");
+        actors->setCharaPosition(0,layer,x,y,dir); // FC+0x9a68 is the player record, slot 0.
+        mapId=map;record("MovePlayer");
+    };
     scene.formationSource.load=[this]{formationBytes_=Bytes::load(root_/"form.bin");};
     scene.formationSource.get=[this]()->const Bytes&{return formationBytes_;};
     scene.formationSource.release=[this]{formationBytes_.data.clear();};
@@ -2366,7 +2380,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.restItemsEnabled=fieldRestRequested_;fieldRestRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)==13&&fieldShop) {fieldShop->open();record("FieldShop.open");return 0;}
-            if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
+            if(args.at(0)!=15) throw Unsupported("Live menu kind "+std::to_string(args.at(0))+" requires its native owner"); // 7: party select (op 0x16); 16: special menu (op 0xaa).
             scene.nameInput.open();return 0;
         }
         if(name=="FieldClass::SetControlMember") {

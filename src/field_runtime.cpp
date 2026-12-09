@@ -634,6 +634,39 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         for(unsigned i=0;i<5;++i) args.push_back(indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0));
         return request(std::move(args));
     }
+    case 0x40: {
+        // RandomJump [n, n x s16 block]: block = entry GameClass::Rand(n) (libjniproxy.so_new.c:140610;
+        // FFOracle vm_ops.py). Rand(0) draws nothing and reads entry 0, past a two-byte packet.
+        b.require(0,2);
+        if(!state.randomReference) throw Unsupported("RandomJump requires the live RNG owner");
+        const auto k=state.randomReference(std::int32_t(b.u8(1)));
+        if(k<0) throw Unsupported("RandomJump draw outside the original range");
+        b.require(2+2*std::size_t(k),2);
+        const auto block=b.sbe16(2+2*std::size_t(k));validateBlock(frame.event,block);next=std::size_t(block);break;
+    }
+    // LearnForgetAbility [member, ability, flags]: bit 1 bag table, bit 0 learn (c:139628; FFOracle progression_ops.py).
+    case 0x0d:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)});
+    case 0x14: {
+        // SetPartyFormation [n, n x character]: InitEntryPartyMember, then AddEntryPartyMember per id (c:139829).
+        b.require(0,2);const auto count=b.u8(1);b.require(2,count);std::vector<std::int32_t> ids;
+        for(unsigned i=0;i<count;++i) ids.push_back(b.u8(2+i));
+        return request(std::move(ids));
+    }
+    // OpenPartyMenu / OpenSpecialMenu: wait kind 0x14, next mode 0x30001 / 0x30007, extra (c:139841, c:141395).
+    // Op 0x16's byte 1 is never read.
+    case 0x16:case 0xaa:return request({});
+    // UpdatePaletteChange(0, kind, selection) (c:140362): pause running changes, restart the others.
+    case 0x28:b.require(0,3);return request({b.u8(1),b.u8(2)});
+    // WaitBattle: frame words 14..16 = (1, 0x100000, 1), no wait (c:140681): the field ends.
+    case 0x54:return request({});
+    case 0x55: {
+        // MovePlayer [mask, map, layer, x, y, dir s16]: ReadScriptVariableParamsOfShort, FC+0xdc10 = map,
+        // SetCharaPosition(player, layer, x, y, dir), wait kind 0x14 + next mode 0x30006 + extra (c:140685).
+        b.require(0,12);scriptWork_={};std::vector<std::int32_t> args;
+        for(unsigned i=0;i<5;++i){scriptWork_[i]=indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0);args.push_back(scriptWork_[i]);}
+        return request(std::move(args));
+    }
+    case 0x6f:return request({}); // GameClass::MargePartyData (c:141059; FFOracle party_data_ops.py).
     default:throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
     }
     stack_.back().block=next;
@@ -766,6 +799,11 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x50) throw Unsupported("Battle completion requires encounter, formation and mode ownership");
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x78) throw Unsupported("WaitMessage requires its live message owner");
+    if(service_->opcode==0x16||service_->opcode==0xaa) throw Unsupported("Menu pause requires the menu and mode owners");
+    if(service_->opcode==0x54) throw Unsupported("Field end requires the mode owner");
+    if(service_->opcode==0x55) throw Unsupported("MovePlayer requires the player, map and mode owners");
+    if(service_->opcode==0x28) throw Unsupported("Palette update requires the palette controllers and targets");
+    if(service_->opcode==0x6f) throw Unsupported("MargePartyData requires the bag, wallet and shared-table owners");
     if(service_->opcode==0x3b) throw Unsupported("Yes/no requires the live choice owner");
     if(service_->opcode==0x3c) throw Unsupported("Multi-choice requires the live choice owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
@@ -981,6 +1019,35 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
         a.at(4),a.at(5),a.at(6),a.at(7));
     if(first!=-1 && a.at(5)!=0 && a.at(8)!=0) paletteWait_=first;
     // a[9] is the unused Boolean argument in the original field wrapper.
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPaletteUpdateService(FieldPaletteScene& scene) {
+    if(!service_ || service_->opcode!=0x28) throw std::runtime_error("No palette update request to service");
+    fieldPaletteUpdate(scene.controllers,scene.targets,service_->arguments.at(0),service_->arguments.at(1));
+    ++stack_.back().block;service_.reset(); // No wait: MoveScript returns straight after UpdatePaletteChange.
+}
+void FieldMachine::applyMenuService(FieldEventMode& mode) {
+    if(!service_ || (service_->opcode!=0x16 && service_->opcode!=0xaa)) throw std::runtime_error("No menu request to service");
+    // MoveScript: wait kind 0x14 with next mode 0x30001 (op 0x16) / 0x30007 (op 0xaa) and the extra flag;
+    // the pause mode then calls MenuClass::MenuInit(table[1] = 7) / MenuInit(0x10).
+    menuWait_=true;mode.next=service_->opcode==0x16?0x30001:0x30007;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMovePlayerService(const std::function<void(int,int,int,int,int)>& move,FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x55) throw std::runtime_error("No MovePlayer request to service");
+    const auto& a=service_->arguments;move(a.at(0),a.at(1),a.at(2),a.at(3),a.at(4));
+    // Wait kind 0x14, next mode 0x30006 (StartSaveScene(5)) with the extra flag.
+    menuWait_=true;mode.next=0x30006;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyFieldEndService(FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x54) throw std::runtime_error("No field-end request to service");
+    // Frame words 14..16 = (1, 0x100000, 1): SetNextMode(0x100000, 0) and no wait. The caller then
+    // applies MoveEvent's scene-change check, which drops this popped record.
+    mode.next=0x100000;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMergePartyService(const std::function<void()>& merge,const std::function<void()>& afterMutation) {
+    if(!service_ || service_->opcode!=0x6f) throw std::runtime_error("No MargePartyData request to service");
+    merge();
+    if(afterMutation) afterMutation();
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyShakeService(std::array<int,16>& work,const FieldActors* actors) {
@@ -1233,6 +1300,40 @@ bool FieldSceneServices::apply(const FieldService& request) {
         scriptKnowledgeOwned=true;
         return true;
     }
+    if(request.opcode==0x0d) {
+        // GameClass::LearnAbility / ForgetAbility (member +0x9c, then InitMemberAbilitySlot(m, false)
+        // and SetJobStatus(m, false)) or Learn/ForgetAbilityGlobal (GameClass+0x214f4 + bag*0x10, then
+        // SetJobStatus for members 0..GameClass+0x1a17c-1). Abilities >= 128 do nothing.
+        if(!progression||!refreshLearnedAbility)return false;
+        const auto& args=request.arguments;
+        const int member=args.at(0),ability=args.at(1),flags=args.at(2);
+        if(ability>=128)return true;
+        const unsigned byte=unsigned(ability)/8,mask=1U<<(unsigned(ability)&7U);
+        const auto update=[&](std::uint8_t bits){return std::uint8_t((flags&1)?bits|mask:bits&~mask);};
+        if(flags&2) {
+            if(progression->bagSide>=progression->sharedAbilities.size())
+                throw Unsupported("Field ability grant needs its original bag");
+            auto& bits=progression->sharedAbilities.at(progression->bagSide).at(byte);bits=update(bits);
+            // The member map holds the declared character records, 0..count-1 in order.
+            for(auto& [id,record]:progression->members)refreshLearnedAbility(record,false);
+        } else {
+            const auto target=progression->members.find(member);
+            if(target==progression->members.end())throw Unsupported("Field ability grant needs its original member record");
+            auto out=target->second.view();out.put8(0x9c+byte,update(out.u8(0x9c+byte)));
+            refreshLearnedAbility(target->second,true);
+        }
+        scriptAbilityOwned=true;
+        return true;
+    }
+    if(request.opcode==0x14) {
+        // InitEntryPartyMember clears GameClass+0x2172c..e; AddEntryPartyMember sets bit id for
+        // ids 0..23 and only prints for larger ids ("SetEntryPartyMember() invalid param").
+        if(!progression)return false;
+        std::uint32_t bits=0;
+        for(const auto id:request.arguments) if(id>=0&&id<24) bits|=1U<<unsigned(id);
+        progression->entryMembers=bits;
+        return true;
+    }
     if(request.opcode==0x96) {
         const auto& a=request.arguments;
         screenFilter=FieldScreenFilter{a.at(0),std::uint32_t(a.at(1)),std::uint32_t(a.at(2)),
@@ -1446,6 +1547,35 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     vm.applyPartyConfigService(services.partyConfig,[&] {
                         if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks);
                     });continue;
+                }
+                if(vm.service()->opcode==0x6f && services.mergePartyData) {
+                    // MoveEventScript observes appear bits 3..4 after op 0x6f.
+                    vm.applyMergePartyService(services.mergePartyData,[&] {
+                        if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks);
+                    });continue;
+                }
+                if((vm.service()->opcode==0x16 || vm.service()->opcode==0xaa) && services.eventMode) {
+                    vm.applyMenuService(*services.eventMode);
+                    return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.
+                }
+                if(vm.service()->opcode==0x55 && services.movePlayer && services.eventMode) {
+                    vm.applyMovePlayerService(services.movePlayer,*services.eventMode);
+                    return {FieldOutcome::waiting,{}};
+                }
+                if(vm.service()->opcode==0x54 && services.eventMode) {
+                    // IsUpdateNextSceneChange: mode 0x100000 is outside the pause families, so MoveEvent
+                    // drops the popped record (its callers remain) and MoveEvent stops.
+                    vm.applyFieldEndService(*services.eventMode);
+                    vm.dropTopRecord();if(vm.finished()){dormantRecords_[i]=vm.record(0);roots_[i].reset();}
+                    return {FieldOutcome::transition,{}};
+                }
+                if(vm.service()->opcode==0x28 && palette) {
+                    const auto& a=vm.service()->arguments;
+                    // As op 0x27: mask bit 2 selects texture-manager slots, including effect textures.
+                    if(services.effects && !services.effects->textureReferences.empty() && a.at(0)==0 && (a.at(1)&4) &&
+                       !services.effects->acquireTexture)
+                        throw Unsupported("Palette update over effect textures requires their texture owner");
+                    vm.applyPaletteUpdateService(*palette);continue;
                 }
                 if(vm.service()->opcode==0x7b && services.partyMemory) {
                     vm.applyPartyMemoryService(services.partyMemory);continue;
@@ -1712,6 +1842,16 @@ std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities() {
     }
     return out;
 }
+const std::vector<FieldPendingOwner>& fieldPendingOwners() {
+    // Keep in step with FieldStoryRuntime's mode providers (field_story.cpp, modes.call / modes.end).
+    static const std::vector<FieldPendingOwner> owners{
+        {0x16,"MenuClass::MenuInit(7): the party-select menu (mode 0x30001)"},
+        {0x54,"field end mode 0x100000 (FieldModeServices::end)"},
+        {0x55,"GameClass::StartSaveScene(5) (mode 0x30006)"},
+        {0xaa,"MenuClass::MenuInit(0x10): the special menu (mode 0x30007)"},
+    };
+    return owners;
+}
 std::string fieldCapabilitiesJson(std::string_view version) {
     auto escape=[](const std::string& text) {
         std::string out;
@@ -1731,8 +1871,11 @@ std::string fieldCapabilitiesJson(std::string_view version) {
         list+=(list.empty() ? "\"" : ",\"")+hex(c.opcode)+"\"";
         if(!c.note.empty()) notes+=(notes.empty() ? "\"" : ",\"")+hex(c.opcode)+"\":\""+escape(c.note)+"\"";
     }
+    std::string pending;
+    for(const auto& p:fieldPendingOwners())
+        pending+=(pending.empty() ? "\"" : ",\"")+hex(p.opcode)+"\":\""+escape(p.owner)+"\"";
     return "{\"schema\":\"ffseraph.field-capabilities/1\",\"ffseraph\":\""+std::string(version)+
         "\",\"method\":\"FieldMachine::step probe, zero operands\",\"handled\":["+handled+
-        "],\"unimplemented\":["+missing+"],\"notes\":{"+notes+"}}";
+        "],\"unimplemented\":["+missing+"],\"notes\":{"+notes+"},\"pending_owners\":{"+pending+"}}";
 }
 }

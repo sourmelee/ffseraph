@@ -89,9 +89,11 @@ void truncatedAndUnsupportedPackets() {
         try{vm.step(banks);}catch(const std::exception&){refused=true;}
         require(refused && vm.location().block==0 && !vm.service() && vm.scriptWork()==before,"Truncated party-member packet changed PC or scratch");
     }
-    {   // 0x14 is still unowned; 0x17 SetPartyLineup is owned since 0.1.219 and must reach its service.
-        FieldMachine vm({event({0x14,1,3})},10);bool refused=false;try{vm.step(banks);}catch(const Unsupported&){refused=true;}
-        require(refused && vm.location().block==0,"Unimplemented party-table family was acknowledged");
+    {   // 0x14 is owned since 0.1.308 and 0x17 SetPartyLineup since 0.1.219: both reach their services.
+        FieldMachine vm({event({0x14,1,3})},10);vm.step(banks);
+        require(vm.service() && vm.service()->opcode==0x14 && vm.service()->arguments==std::vector<std::int32_t>{3} && vm.location().block==0,"SetPartyFormation did not request its service");
+        FieldMachine truncated({event({0x14,2,3})},10);bool refused=false;try{truncated.step(banks);}catch(const std::exception&){refused=true;}
+        require(refused && truncated.location().block==0 && !truncated.service(),"Truncated entry list was acknowledged");
         FieldMachine lineup({event({0x17,0,0,1,0,2,0,3,0,4,0})},10);lineup.step(banks);
         require(lineup.service() && lineup.service()->opcode==0x17 && lineup.location().block==0,"Owned SetPartyLineup did not request its service");
     }
@@ -143,10 +145,10 @@ void postServiceAppearance() {
 }
 }
 int main(int argc,char** argv) {
-    unsigned groups=0,failures=0,records=0;
+    unsigned groups=0,failures=0,records=0,entries=0;
     const std::pair<const char*,void(*)()> tests[]{{"add/fallback/force/value",addFallbackForceAndValue},{"duplicate/Away repair",duplicateAndAwayRepair},{"remove/control ordering",removalControlOrder},{"full party/null members",fullPartyAndNullRecords},{"ownership/no acknowledgement",ownershipAndAcknowledgement},{"throwing incoming owner",throwingIncomingOwner},{"operand mask/scratch",operandMaskAndScratch},{"truncated/pending packets",truncatedAndUnsupportedPackets},{"dispatcher/inactive sides",dispatcherAndInactiveSide},{"post-service appearance",postServiceAppearance}};
     for(const auto& test:tests) try{test.second();++groups;}catch(const std::exception& e){++failures;std::cout<<"FAIL "<<test.first<<": "<<e.what()<<'\n';}
-    try{require(argc==2,"Expected frozen field-party transport");records=party_join_test::replay(oracle::load(argv[1]).at("document"));}
+    try{require(argc==2,"Expected frozen field-party transport");const auto document=oracle::load(argv[1]);records=party_join_test::replay(document.at("document"));entries=party_join_test::replayEntry(document.at("document"));}
     catch(const std::exception& e){++failures;std::cout<<"FAIL complete portable replay: "<<e.what()<<'\n';}
-    std::cout<<groups<<" party-member grouped tests, "<<records<<" complete frozen opcode-0x18 records, "<<failures<<" failures (87 opcode-0x14/0x17 records remain pending)\n";return failures?1:0;
+    std::cout<<groups<<" party-member grouped tests, "<<records<<" complete frozen opcode-0x18 records, "<<entries<<" opcode-0x14 records, "<<failures<<" failures (56 opcode-0x17 records remain pending)\n";return failures?1:0;
 }

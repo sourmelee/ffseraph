@@ -18,7 +18,7 @@ inline void seedScratch(seraph::FieldMachine& vm) {
     const_cast<std::array<std::int32_t,10>&>(vm.scriptWork()).fill(0x5a5a5a5a);
 }
 // Every output of the 113 opcode-0x18 records is represented and compared.
-// Opcodes 0x14 and 0x17 are deliberately excluded and remain pending.
+// Opcode 0x14 has its own replay below; opcode 0x17 remains pending.
 inline unsigned replay(const oracle::Node& document) {
     using namespace seraph;unsigned count=0,index=0;
     for(const auto& record:document.at("vectors").array) {
@@ -71,5 +71,37 @@ inline unsigned replay(const oracle::Node& document) {
         } catch(const std::exception& e) {throw std::runtime_error("field_party record "+std::to_string(index)+": "+e.what());}
     }
     require(count==113,"Frozen opcode-0x18 inventory changed");return count;
+}
+// The 31 opcode-0x14 records (SetPartyFormation, since 0.1.308): the request, then
+// FieldSceneServices' entry-list owner (BattlePersistentState::entryMembers, GameClass+0x2172c).
+// Tables, members, bank 2 and the scratch work stay unchanged; prints = ids above 23.
+inline unsigned replayEntry(const oracle::Node& document) {
+    using namespace seraph;unsigned count=0,index=0;
+    for(const auto& record:document.at("vectors").array) {
+        ++index;const auto& state=record.at("state");const auto encoded=state.at("op").string();if(encoded.substr(0,2)!="14") continue;
+        try {
+            const auto& expected=record.at("expect");
+            std::vector<std::uint8_t> packet;for(unsigned i=0;i<encoded.size();i+=2) packet.push_back(std::uint8_t(std::stoul(encoded.substr(i,2),nullptr,16)));
+            require(packet.size()>=2 && packet.size()==2U+packet[1],"Entry-list packet inventory changed");
+            require(state.at("entry").array.size()==3 && expected.at("entry").array.size()==3,"Entry-list shape changed");
+            BattlePersistentState game;
+            for(unsigned i=0;i<3;++i) game.entryMembers|=std::uint32_t(word(state.at("entry").at(i).number())&0xff)<<(8*i);
+            FieldBanks banks(0);for(unsigned i=0;i<state.at("bank2").array.size();++i) banks.setVariable(2,int(i),word(state.at("bank2").at(i).number()));
+            const auto beforeBanks=banks;
+            FieldMachine vm({event(packet)},10);seedScratch(vm);const auto beforeWork=vm.scriptWork();
+            require(vm.step(banks)==FieldOutcome::service && vm.service() && vm.service()->opcode==0x14,"Entry-list request missing");
+            Bytes constants{std::vector<std::uint8_t>(512)};FieldSceneServices services(constants);services.progression=&game;
+            require(services.apply(*vm.service()),"Entry-list owner refused");vm.completeService();
+            for(unsigned i=0;i<3;++i) require(((game.entryMembers>>(8*i))&0xff)==std::uint32_t(word(expected.at("entry").at(i).number())),"Entry bits differ from frozen ARM");
+            unsigned prints=0;for(std::size_t i=2;i<packet.size();++i) if(packet[i]>23) ++prints;
+            require(prints==std::uint32_t(expected.at("prints").number()),"Entry-list print count differs");
+            for(unsigned i=0;i<10;++i) require(vm.scriptWork()[i]==beforeWork[i] && beforeWork[i]==word(expected.at("work").at(i).number()),"Entry list touched the script work");
+            for(int i=0;i<512;++i) require(banks.variable(2,i)==beforeBanks.variable(2,i),"Entry list changed bank 2");
+            for(unsigned t=0;t<2;++t) for(unsigned s=0;s<8;++s) require(state.at("tables").at(t).at(s).number()==expected.at("tables").at(t).at(s).number(),"Frozen entry-list record changes a party table");
+            require(expected.at("hooks").array.empty() && expected.at("null").number()==0,"Frozen entry-list record has hooks");
+            require(!vm.waiting() && vm.location().block==1,"Entry list did not continue synchronously");++count;
+        } catch(const std::exception& e) {throw std::runtime_error("field_party record "+std::to_string(index)+": "+e.what());}
+    }
+    require(count==31,"Frozen opcode-0x14 inventory changed");return count;
 }
 }
