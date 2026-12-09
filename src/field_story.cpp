@@ -368,6 +368,21 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         if(!banks.inventory||!scene.money)throw Unsupported("MargePartyData requires the persistent bags and wallets");
         fieldMargePartyData(*banks.inventory,*scene.money,battlePersistent);record("MargePartyData");
     };
+    scene.memberAppearance=[this](int member,int animation,int image){
+        const auto found=battlePersistent.members.find(member);
+        if(found==battlePersistent.members.end())throw Unsupported("SetCharaAppearance requires the member record");
+        auto v=found->second.view();
+        v.put8(0xb9,std::uint8_t(animation));v.put16(0xb6,std::uint16_t(std::int16_t(std::int8_t(std::uint8_t(image)))));
+        // GetMemberNo(member) is a party slot (or -1); the original compares it with the controlled
+        // member's character ID, then runs InitControlMember = SetControlMember(GetControlMemberPos()).
+        const auto& group=party_.groups.at(party_.active);
+        int slot=-1;for(int i=0;i<8;++i)if(group[unsigned(i)]==member){slot=i;break;}
+        const auto first=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
+        const int position=first==group.end()?0:int(first-group.begin());
+        if(slot==group[unsigned(position)])setControlMember(position);
+        record("SetCharaAppearance");
+    };
+    scene.moveTimer=[this]{fieldMoveTimer(banks.timer,std::int32_t(constants_.be32(0x5f)));};
     scene.movePlayer=[this](int map,int layer,int x,int y,int dir){
         if(!actors)throw Unsupported("MovePlayer requires the field actors");
         actors->setCharaPosition(0,layer,x,y,dir); // FC+0x9a68 is the player record, slot 0.
@@ -2404,11 +2419,20 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             if(!busy)record("ConnectPause.end");
             return int(busy);
         }
+        if(name=="GameClass::SetWipe") {
+            // Field end (mode 0x101000): the wipe ends in main function args[0]; 1 is TitleScene.
+            // The 16-frame wipe itself is presentation: the field does not run during it.
+            if(args.at(0)!=1||args.at(1)!=0||args.at(2)!=0)
+                throw Unsupported("Field end to main function "+std::to_string(args.at(0))+" requires its native owner");
+            if(battleGame.requestFlag)throw Unsupported("Field end over a pending game scene change");
+            battleGame.requested=1;battleGame.requestFlag=1;record("SetWipe.Title");return 0;
+        }
         if(name=="FieldClass::ReleaseMiniMap") return 0; // Verified original returns without freeing texture110.
         if(name=="FieldClass::LoadMiniMap") {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;return 0;}
         throw Unsupported("Live pause mode requires "+name+" provider");
     };
     modes.updateInit=[this]{record("UpdateMode.InitInit");initInit();};
+    modes.end=[this,&modes]{fieldModeEnd(*scene.eventMode,modeWork,modes.call);};
     modes.init=[this,&result]{transition();resources.palette.controllers.sync();result={FieldOutcome::transition,{}};};
     modes.battle=[this,&result] {
         if(!scene.encounterEffect || !scene.mapChange) throw Unsupported("Battle pause requires actual field encounter/map owners");
@@ -2507,6 +2531,16 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         finishPlayerInput(selectPressed);
     };
     fieldModeFrame(*scene.eventMode,modeWork,banks,constants_,work.miniMapMode,work.nextMiniMapMode,scene.nextFrameTriggers,modes);
+    if(battleGame.requestFlag && battleGame.current==3 && battleGame.requested==1) {
+        // ChangeMainFunc to TitleScene after the field end wipe: the field scene ends here and the
+        // host shows its title (the session's state is discarded, as when the original returns).
+        resources.palette.controllers.sync();record("FieldScene.PaletteSync");
+        scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");
+        scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
+        endFieldScene();
+        battleGame.previous=battleGame.current;battleGame.current=1;battleGame.requestFlag=0;
+        record("ChangeMainFunc.Title");
+    }
     if(battleGame.requestFlag) {
         if(battleGame.current!=3 || battleGame.requested!=4)
             throw Unsupported("Game scene change requires a fresh native battle lifecycle");

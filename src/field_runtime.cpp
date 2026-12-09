@@ -186,6 +186,37 @@ std::int32_t fieldEncounterReference(const FieldMapReferences& map,int area,int 
     if(flat<0 || std::size_t(flat)>=map.areas.size()*6)throw Unsupported("Encounter reference outside the loaded area table");
     return map.areas[std::size_t(flat)/6][std::size_t(flat)%6];
 }
+void fieldMoveTimer(FieldScriptTimer& t,std::int32_t maximum) {
+    // FieldClass::MoveTimer (libjniproxy.so_new.c:131939; FFOracle scheduler.py move_timer).
+    std::uint8_t flags=t.flags;
+    if(!(flags&2))return;
+    if(flags&1) {
+        const auto step=std::max(fieldCalculate(t.ticks,1,(flags&4)?1:-1),0);
+        t.ticks=std::min(step,maximum);
+        if(t.ticks!=0&&t.ticks!=maximum) {
+            if(!(t.flags&8))return;
+            flags=t.flags;
+        } else {
+            flags=std::uint8_t(t.flags&0xfe);t.flags=flags;
+            if(!(flags&8))return;
+        }
+    } else if(!(flags&8)) return;
+    t.sub=fieldCalculate(t.sub,1,1);
+    if(t.sub==15)t.flags=std::uint8_t((flags&0xf7)|1);
+}
+bool fieldTimerAppears(std::int32_t ticks,std::int32_t value,unsigned mode) {
+    // FieldClass::CheckEventAppearTimer (c:137316): a 15-tick window.
+    const auto end=fieldCalculate(value,1,15);
+    switch(mode) {
+    case 0:return value<=ticks&&ticks<end;
+    case 1:return ticks<value||end<=ticks;
+    case 2:return end<=ticks;
+    case 3:return ticks<value;
+    case 4:return value<=ticks;
+    case 5:return ticks<=end;
+    default:return false;
+    }
+}
 std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int type,std::int32_t index) {
     switch(target) {
     case 0:bounded(index,9,"Field operator reference out of bounds");return index;
@@ -218,6 +249,15 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         return fieldBattleReference(state,*state.battleConstants,*state.battleReferences,type,index);
     case 9:case 10:return index;
     case 11:
+        if(type==0) {
+            // GetReferenceEtc type 0: the script timer FC+4 (indices 0..2) and the play time (3..5).
+            const auto ticks=state.timer.ticks;
+            if(index==0)return ticks;
+            if(index==1)return ticks/900;
+            if(index==2)return (ticks/15)%60;
+            if(index>=3&&index<=5)throw Unsupported("Play-time reference requires the GameClass play-time owner");
+            return 0;
+        }
         if(type==4 && index==0 && state.heldKeyReference) {
             auto held=state.heldKeyReference();
             return int(fieldKeyPush(held));
@@ -286,7 +326,7 @@ bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
         }
         if(!matched)return false;
     }
-    if(b.u8(34))throw Unsupported("Field timer appearance service is not implemented");
+    if(b.u8(34)&&!fieldTimerAppears(state.timer.ticks,signedWord(b.be32(35)),b.u8(39)))return false;
     return true;
 }
 std::int32_t fieldEventActiveState(const FieldBanks& banks,int id,int controlId,
@@ -667,6 +707,43 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         return request(std::move(args));
     }
     case 0x6f:return request({}); // GameClass::MargePartyData (c:141059; FFOracle party_data_ops.py).
+    case 0x06: {
+        // Script timer [mode, shown, down, mask, minutes s16, seconds s16] (c:139457; FFOracle vm_ops.py).
+        b.require(0,9);scriptWork_={};
+        for(unsigned i=0;i<2;++i)scriptWork_[i]=indirect(b.sbe16(5+2*i),(b.u8(4)&(1U<<i))!=0);
+        auto& t=state.timer;std::uint8_t flags=t.flags;const auto mode=b.u8(1);
+        if(mode==2)flags|=1;
+        else if(mode==1)flags&=0xfe;
+        else if(mode==0) {
+            std::uint8_t started;
+            if(!(flags&1)){started=std::uint8_t(flags|8);t.sub=0;}
+            else started=std::uint8_t(flags|1);
+            t.ticks=signedWord(std::uint32_t(scriptWork_[1])*15U+std::uint32_t(scriptWork_[0])*900U);
+            flags=std::uint8_t((started&0xfb)|(b.u8(3)?4:0));
+        }
+        if(b.u8(2)==0) {
+            if(flags&8)flags=std::uint8_t((flags&0xf4)|1);
+            flags&=0xfd;
+        } else flags|=2;
+        t.flags=flags;break;
+    }
+    case 0x1a: {
+        // SetCharaAppearance [mask, member, animation, image s16] (c:140055): member +0xb9 = the
+        // animation's low byte, +0xb6 = the image's low byte sign-extended; then InitControlMember
+        // when GetMemberNo(member) equals GetPartyMemberID(GetControlMemberPos()).
+        b.require(0,8);scriptWork_={};std::vector<std::int32_t> args;
+        for(unsigned i=0;i<3;++i){scriptWork_[i]=indirect(b.sbe16(2+2*i),(b.u8(1)&(1U<<i))!=0);args.push_back(scriptWork_[i]);}
+        return request(std::move(args));
+    }
+    // StopPaletteChange: UpdatePaletteChange(1, kind, selection) selects targets; ChangeOriginalPalette is empty.
+    case 0x29:b.require(0,3);return request({b.u8(1),b.u8(2)});
+    case 0x52:b.require(0,2);b.require(2,b.u8(1));break; // ReadString: a leaked copy of n bytes (c:119668).
+    case 0x53:return request({-1,1}); // SetConnectCertify (c:124305): SetConnect(type 1, scenario -1) without +0xfca0.
+    case 0xab: {
+        // [mask, member s16, value s16]: member +0x58 = value (c:141405; FFOracle party_data_ops.py).
+        b.require(0,6);scriptWork_={};scriptWork_[0]=indirect(b.sbe16(2),(b.u8(1)&1)!=0);
+        return request({scriptWork_[0],b.sbe16(4)});
+    }
     default:throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
     }
     stack_.back().block=next;
@@ -804,6 +881,9 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x55) throw Unsupported("MovePlayer requires the player, map and mode owners");
     if(service_->opcode==0x28) throw Unsupported("Palette update requires the palette controllers and targets");
     if(service_->opcode==0x6f) throw Unsupported("MargePartyData requires the bag, wallet and shared-table owners");
+    if(service_->opcode==0x1a) throw Unsupported("SetCharaAppearance requires the member, party and control owners");
+    if(service_->opcode==0x29) throw Unsupported("StopPaletteChange requires the palette targets");
+    if(service_->opcode==0x53) throw Unsupported("SetConnectCertify requires the connect and mode owners");
     if(service_->opcode==0x3b) throw Unsupported("Yes/no requires the live choice owner");
     if(service_->opcode==0x3c) throw Unsupported("Multi-choice requires the live choice owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
@@ -967,7 +1047,7 @@ void FieldMachine::applyLayerScrollService(const std::function<void(unsigned,int
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyConnectService(FieldConnect& connect,FieldEventMode& mode) {
-    if(!service_ || service_->opcode!=0x61) throw std::runtime_error("No connect request to service");
+    if(!service_ || (service_->opcode!=0x61 && service_->opcode!=0x53)) throw std::runtime_error("No connect request to service");
     // FieldClass::SetConnect(type,scenario): +0xfbb8 = scenario, +0xfbbc = type, +0xfbb0 = 0, +0xfbb4 = 1.
     connect={0,1,service_->arguments.at(0),service_->arguments.at(1)};
     connectWait_=true;mode.next=0x50000;mode.nextParameter=0;++stack_.back().block;service_.reset();
@@ -1019,6 +1099,14 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
         a.at(4),a.at(5),a.at(6),a.at(7));
     if(first!=-1 && a.at(5)!=0 && a.at(8)!=0) paletteWait_=first;
     // a[9] is the unused Boolean argument in the original field wrapper.
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::completePaletteKeepService() {
+    if(!service_ || service_->opcode!=0x29) throw std::runtime_error("No StopPaletteChange request to service");
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::completeMemberAppearanceService() {
+    if(!service_ || service_->opcode!=0x1a) throw std::runtime_error("No SetCharaAppearance request to service");
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPaletteUpdateService(FieldPaletteScene& scene) {
@@ -1169,6 +1257,7 @@ void FieldSceneServices::finishFrame(bool sentenceConfirm,const std::function<vo
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
     if(moveMapName)moveMapName();
     if(shake) fieldMoveShake(*shake,nextFrameTriggers,shakeHelpers);
+    if(moveTimer) moveTimer(); // MoveShake, MoveTimer, then MoveScroll (FFOracle events.md, frame step 7).
     if(viewTail) viewTail();
     fade.advance(nextFrameTriggers);
     if(effects) effects->advance([&](int type,int parameter){if(nextFrameTriggers.size()<32) nextFrameTriggers.push_back({type,parameter});});
@@ -1323,6 +1412,14 @@ bool FieldSceneServices::apply(const FieldService& request) {
             refreshLearnedAbility(target->second,true);
         }
         scriptAbilityOwned=true;
+        return true;
+    }
+    if(request.opcode==0xab) {
+        if(!progression)return false;
+        const auto member=progression->members.find(request.arguments.at(0));
+        // The original writes GameClass+0x1a180 + member*0x4c4 + 0x58 without a bound.
+        if(member==progression->members.end())throw Unsupported("Member field +0x58 needs its original member record");
+        member->second.view().put32(0x58,std::uint32_t(request.arguments.at(1)));
         return true;
     }
     if(request.opcode==0x14) {
@@ -1569,6 +1666,17 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     vm.dropTopRecord();if(vm.finished()){dormantRecords_[i]=vm.record(0);roots_[i].reset();}
                     return {FieldOutcome::transition,{}};
                 }
+                if(vm.service()->opcode==0x29 && palette) {
+                    // UpdatePaletteChange(1, ...): SetPaletteChangeTarget, then the empty
+                    // PaletteCtrlClass::ChangeOriginalPalette per selected slot: no palette change.
+                    const auto& a=vm.service()->arguments;
+                    palette->targets.select(a.at(0),a.at(1),palette->controllers);
+                    vm.completePaletteKeepService();continue;
+                }
+                if(vm.service()->opcode==0x1a && services.memberAppearance) {
+                    const auto& a=vm.service()->arguments;
+                    services.memberAppearance(a.at(0),a.at(1),a.at(2));vm.completeMemberAppearanceService();continue;
+                }
                 if(vm.service()->opcode==0x28 && palette) {
                     const auto& a=vm.service()->arguments;
                     // As op 0x27: mask bit 2 selects texture-manager slots, including effect textures.
@@ -1583,7 +1691,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 if(vm.service()->opcode==0x2e && services.layerScrollSpeed) {
                     vm.applyLayerScrollService(services.layerScrollSpeed);continue;
                 }
-                if(vm.service()->opcode==0x61 && services.connect && services.eventMode) {
+                if((vm.service()->opcode==0x61 || vm.service()->opcode==0x53) && services.connect && services.eventMode) {
                     vm.applyConnectService(*services.connect,*services.eventMode);
                     return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.
                 }
@@ -1846,7 +1954,6 @@ const std::vector<FieldPendingOwner>& fieldPendingOwners() {
     // Keep in step with FieldStoryRuntime's mode providers (field_story.cpp, modes.call / modes.end).
     static const std::vector<FieldPendingOwner> owners{
         {0x16,"MenuClass::MenuInit(7): the party-select menu (mode 0x30001)"},
-        {0x54,"field end mode 0x100000 (FieldModeServices::end)"},
         {0x55,"GameClass::StartSaveScene(5) (mode 0x30006)"},
         {0xaa,"MenuClass::MenuInit(0x10): the special menu (mode 0x30007)"},
     };

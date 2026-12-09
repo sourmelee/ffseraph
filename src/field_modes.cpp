@@ -64,6 +64,19 @@ void fieldUpdateMode(FieldEventMode& m,FieldModeWork& w,FieldBanks& banks,const 
         if((std::uint32_t(m.current)>>16)==1) w.fieldFrames=w.mainFrames=0;
     }
 }
+void fieldModeEnd(FieldEventMode& m,const FieldModeWork& w,const std::function<int(const std::string&,const std::vector<int>&)>& call,unsigned* prints) {
+    // FieldClass::ModeEnd (libjniproxy.so_new.c ModeEnd): 0x100000 (end_to_title), 0x100002 and
+    // 0x100003 go to 0x101000 (end_end); end_end asks GameClass::SetWipe for the main function
+    // DAT_0016f3c8[previous mode & 0xffff] = {1, 1, 1, 2} (1 = TitleScene), wipe types 0 and 0.
+    if(m.current==0x100000 || m.current==0x100002 || m.current==0x100003) {m.next=0x101000;m.nextParameter=0;if(prints)*prints+=3;}
+    else if(m.current==0x101000) {
+        static constexpr std::array<int,4> scenes{1,1,1,2};
+        const auto index=unsigned(w.previous)&0xffffU;
+        if(index>=scenes.size()) throw Unsupported("Field end from an unknown mode");
+        if(!call) throw Unsupported("Field end requires GameClass::SetWipe");
+        call("GameClass::SetWipe",{scenes[index],0,0});
+    }
+}
 void fieldModeFrame(FieldEventMode& m,FieldModeWork& w,FieldBanks& banks,const Bytes& c,
     int& miniMap,const int& nextMiniMap,std::vector<FieldTrigger>& queue,const FieldModeServices& s,unsigned* prints) {
     const auto diagnostic=[&](unsigned n){if(prints) *prints+=n;};

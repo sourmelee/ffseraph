@@ -424,7 +424,9 @@ int main(int argc,char** argv) {
         s.setVariable(0,0,0);
         check(!fieldEventAppears(e,s),"matching member cannot bypass an enabled variable condition");
         e.header[19]=0;e.header[31]=0;e.header[34]=1;
-        rejects([&]{fieldEventAppears(e,s);},"timer appearance predicate remains unsupported");
+        for(unsigned i=35;i<40;++i)e.header[i]=0; // Value 0, mode 0: the window 0..14 (CheckEventAppearTimer, 0.1.309).
+        check(fieldEventAppears(e,s),"timer appearance window includes tick 0");
+        s.timer.ticks=15;check(!fieldEventAppears(e,s),"timer appearance window ends at value + 15");s.timer.ticks=0;
         auto caller=event(1,{{0x66,1,0,1,4,0,0},{0x6b,2,1,0,0,0,0,0,9},{0x57}});
         auto callee=event(260,{{0x32,0,2},{0x6b,2,1,0,0,0,0,0,5},{0x57}});
         FieldMachine vm({caller,callee},1);

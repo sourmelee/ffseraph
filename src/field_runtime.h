@@ -44,6 +44,16 @@ struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool en
 FieldControlMotion startingFieldControl(const Bytes& fieldConstants);
 // InitFlagAndVariableOfStart clears six pages, not FFSmith's eight-page headroom.
 // Special fields without established initialization remain unknown until supplied.
+// FieldClass byte 0 / +4 / +8: the script timer of op 0x06. FieldClass::Initialize
+// (InitTimerInfo) clears it; map loads keep it; saves do not carry it.
+struct FieldScriptTimer {
+    std::uint8_t flags=0; // bit 0 running, 1 shown, 2 counts up, 3 start pending
+    std::int32_t ticks=0,sub=0; // 15 ticks per second; sub counts the pending start
+};
+// MoveTimer: one pass per field main frame; maximum = field_constant.dat long 0x5f.
+void fieldMoveTimer(FieldScriptTimer&,std::int32_t maximum);
+// CheckEventAppearTimer(value, mode): a 15-tick window around value.
+bool fieldTimerAppears(std::int32_t ticks,std::int32_t value,unsigned mode);
 class FieldBanks {
     friend struct NativeSaveAccess;
 public:
@@ -63,6 +73,7 @@ public:
     // LoadStoryGameData clears map scratch and each page's first flag.
     void resetForStoryLoad(int basePage);
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
+    FieldScriptTimer timer;
     std::function<std::int32_t(std::int32_t)> randomReference;
     std::function<std::int32_t(int,int)> encounterReference;
     std::function<std::int32_t(int,std::uint32_t)> mapPositionReference;
@@ -226,6 +237,8 @@ public:
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
     void applyPaletteService(FieldPaletteScene&);
     void applyPaletteUpdateService(FieldPaletteScene&); // Op 0x28.
+    void completePaletteKeepService(); // Op 0x29, after the caller selected the targets.
+    void completeMemberAppearanceService(); // Op 0x1a, after the caller's owner ran.
     void applyMenuService(FieldEventMode&); // Ops 0x16 / 0xaa: menu pause 0x30001 / 0x30007.
     void applyMovePlayerService(const std::function<void(int,int,int,int,int)>&,FieldEventMode&); // Op 0x55.
     void applyFieldEndService(FieldEventMode&); // Op 0x54: next mode 0x100000; caller drops the record.
@@ -402,6 +415,8 @@ struct FieldSceneServices {
     std::function<void(unsigned,int,int)> layerScrollSpeed; // Opcode 0x2e: layer, x and y speed in 1/4096 pixel per frame.
     std::function<void(unsigned,int,int)> partyConfig; // Opcode 0x71: flags, party side, item bag.
     std::function<void()> mergePartyData; // Opcode 0x6f: GameClass::MargePartyData.
+    std::function<void(int,int,int)> memberAppearance; // Opcode 0x1a: member, animation, image.
+    std::function<void()> moveTimer; // FieldClass::MoveTimer for op 0x06's script timer.
     std::function<void(int,int,int,int,int)> movePlayer; // Opcode 0x55: FC+0xdc10 = map, SetCharaPosition(player, layer, x, y, dir).
     std::function<void(unsigned,int,int)> partyMemory; // Opcode 0x7b: flags, stat, value.
     std::function<void(bool,int,int,int)> equipItem; // Opcode 0x09: force, slot, member, item.

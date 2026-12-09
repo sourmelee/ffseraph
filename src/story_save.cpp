@@ -285,6 +285,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     // Absent before 0.1.308: op 0x0d's shared ability tables and op 0x14's entry bits.
     if(s.scene.scriptAbilityOwned){h.text("ScriptAbility308");for(unsigned b=0;b<2;++b)h.words(learned.sharedAbilities[b]);}
     if(learned.entryMembers){h.text("PartyEntry308");h.number(learned.entryMembers);}
+    if(s.banks.timer.flags||s.banks.timer.ticks||s.banks.timer.sub){h.text("ScriptTimer309");h.number(s.banks.timer.flags);h.number(s.banks.timer.ticks);h.number(s.banks.timer.sub);}
     if(s.banks.map&&s.banks.map->scriptEnvironment){
         h.text("ScriptMapEnvironment228");h.number(s.banks.map->values[0]);h.number(s.banks.map->values[5]);
     }

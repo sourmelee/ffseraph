@@ -7,6 +7,7 @@
 #include "field_items.h"
 #include "oracle_data.h"
 #include <algorithm>
+#include <cstdio>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -165,6 +166,58 @@ unsigned replayRandomJump(const oracle::Node& document) {
     return exact;
 }
 
+// vmop 0x06: the script timer (FieldClass bytes 0..11: flags, ticks, sub) and the work area.
+unsigned replayTimer(const oracle::Node& document) {
+    unsigned exact=0,index=0;
+    for(const auto& record:document.at("vectors").array) {
+        ++index;const auto& state=record.at("state");const auto packet=packetOf(state);if(packet.at(0)!=0x06)continue;
+        try {
+            const auto& expect=record.at("expect");
+            const auto before=hexBytes(state.at("fc0").string()),after=hexBytes(expect.at("ret").at("fc0").string());
+            require(before.size()==12&&after.size()==12,"Timer image shape");
+            const auto le=[](const std::vector<std::uint8_t>& b,std::size_t at){return std::int32_t(std::uint32_t(b[at])|std::uint32_t(b[at+1])<<8|std::uint32_t(b[at+2])<<16|std::uint32_t(b[at+3])<<24);};
+            FieldBanks banks(0);
+            for(int k=0;k<32;++k){const auto key=[&]{char s[16];std::snprintf(s,sizeof s,"0x%x",0xe9ac+4*k);return std::string(s);}();
+                const auto& fc=state.at("fc").object;const auto it=fc.find(key);if(it!=fc.end())banks.setVariable(2,k,word(it->second.number()));}
+            banks.timer={before[0],le(before,4),le(before,8)};
+            FieldMachine vm({event(packet)},10);
+            require(vm.step(banks)==FieldOutcome::running,"Script timer must not request a service");
+            require(banks.timer.flags==after[0]&&banks.timer.ticks==le(after,4)&&banks.timer.sub==le(after,8),"Script timer differs from ARM");
+            for(const auto& [key,value]:expect.at("fc").object){
+                const auto at=std::stoul(key,nullptr,16);
+                if(at>=0xf46c&&at<0xf494)require(vm.scriptWork()[(at-0xf46c)/4]==word(value.number()),"Timer work area differs");
+            }
+            require(expect.at("hooks").array.empty()&&expect.at("prints").number()==0,"Timer hooks");++exact;
+        } catch(const std::exception& e){throw std::runtime_error("field_vmop record "+std::to_string(index)+": "+e.what());}
+    }
+    return exact;
+}
+
+// pdata 0xab: member +0x58 = the s16 value, sign-extended; member through bank 2 with mask bit 0.
+unsigned replayMemberField(const oracle::Node& document) {
+    unsigned exact=0,index=0;
+    for(const auto& record:document.at("vectors").array) {
+        ++index;const auto& state=record.at("state");const auto packet=packetOf(state);if(packet.at(0)!=0xab)continue;
+        try {
+            const auto& expect=record.at("expect");
+            Image gc;gc.apply(state.at("gc"));Image want=gc;want.apply(expect.at("gc"));
+            BattlePersistentState game;
+            for(int id=0;id<24;++id){MemberStatusImage m;m.view().put32(0x58,std::uint32_t(gc.i32(memberBase+memberSize*std::size_t(id)+0x58)));game.members[id]=m;}
+            FieldBanks banks(0);for(unsigned k=0;k<state.at("bank2").array.size();++k)banks.setVariable(2,int(k),word(state.at("bank2").at(k).number()));
+            FieldMachine vm({event(packet)},10);
+            require(vm.step(banks)==FieldOutcome::service&&vm.service()->opcode==0xab,"Member field request");
+            for(unsigned k=0;k<10;++k)require(vm.scriptWork()[k]==word(expect.at("work").at(k).number()),"Member field work area differs");
+            Bytes constants{std::vector<std::uint8_t>(512)};FieldSceneServices services(constants);services.progression=&game;
+            require(services.apply(*vm.service()),"Member field owner refused");vm.completeService();
+            const auto compared=[&](std::size_t at){return at>=memberBase&&at<memberBase+memberSize*24&&(at-memberBase)%memberSize>=0x58&&(at-memberBase)%memberSize<0x5c;};
+            covered(expect.at("gc"),compared,"Member field");
+            for(auto& [id,m]:game.members)require(m.view().i32(0x58)==want.i32(memberBase+memberSize*std::size_t(id)+0x58),"Member +0x58 differs from ARM");
+            ++exact;
+        } catch(const std::exception& e){throw std::runtime_error("field_pdata record "+std::to_string(index)+": "+e.what());}
+    }
+    return exact;
+}
+
 // dialog 0x16 / 0xaa: wait kind 0x14 + mode 0x30001 / 0x30007 + extra; 0x54: mode 0x100000 + extra, no wait.
 unsigned replayMenus(const oracle::Node& document) {
     unsigned exact=0,index=0;constexpr std::int64_t scratch=0x5a5a5a5a;
@@ -199,9 +252,11 @@ int main(int argc,char** argv) {
         const auto merge=replayMerge(pdata.at("document"));
         const auto jump=replayRandomJump(vmop.at("document"));
         const auto menus=replayMenus(dialog.at("document"));
-        require(ability[0]+ability[1]==25&&merge==55&&jump==26&&menus==42,"Frozen record inventory changed");
+        const auto timer=replayTimer(vmop.at("document"));
+        const auto field58=replayMemberField(pdata.at("document"));
+        require(ability[0]+ability[1]==25&&merge==55&&jump==26&&menus==42&&timer==14&&field58==14,"Frozen record inventory changed");
         std::cout<<ability[0]<<" exact + "<<ability[1]<<" refused-boundary 0x0d, "<<merge<<" 0x6f, "<<jump<<" 0x40, "
-            <<menus<<" 0x16/0xaa/0x54 frozen ARM records, 0 failures\n";
+            <<menus<<" 0x16/0xaa/0x54, "<<timer<<" 0x06, "<<field58<<" 0xab frozen ARM records, 0 failures\n";
         return 0;
     } catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }

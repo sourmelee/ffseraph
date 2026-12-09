@@ -29,6 +29,8 @@ struct FieldModeServices {
     std::function<void()> main,init,battle,end,updateInit;
 };
 void fieldUpdateMode(FieldEventMode&,FieldModeWork&,FieldBanks&,const Bytes&);
+// FieldClass::ModeEnd, the family-15 routine fieldModeFrame reaches through FieldModeServices::end.
+void fieldModeEnd(FieldEventMode&,const FieldModeWork&,const std::function<int(const std::string&,const std::vector<int>&)>& call,unsigned* prints=nullptr);
 void fieldModeFrame(FieldEventMode&,FieldModeWork&,FieldBanks&,const Bytes&,
     int& miniMap,const int& nextMiniMap,std::vector<FieldTrigger>&,const FieldModeServices&,unsigned* prints=nullptr);
 }

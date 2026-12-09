@@ -10,6 +10,7 @@
 #include "field_items.h"
 #include "field_palette.h"
 #include "native_save.h"
+#include "field_modes.h"
 #include <algorithm>
 #include <functional>
 #include <iostream>
@@ -187,6 +188,67 @@ void movePlayer() {
     const auto before=p.words;rejects([&]{actors.setCharaPosition(0,0,1,1,8);},"Direction outside the table");
     check(p.words==before,"Rejected SetCharaPosition mutated the actor");
 }
+void scriptTimer() {
+    FieldBanks banks(0);banks.setVariable(2,3,2);
+    // Mode 0 on a stopped, shown timer: start pending (bit 3), counting down from 2 min 30 s.
+    FieldMachine vm({event({{0x06,0,1,0,0x01,0,3,0,30},{0x57}})},10);vm.step(banks);
+    check(banks.timer.flags==(8|2)&&banks.timer.ticks==2*900+30*15&&banks.timer.sub==0,"Timer mode 0 (minutes through bank 2)");
+    check(vm.scriptWork()[0]==2&&vm.scriptWork()[1]==30,"Timer work area");
+    for(int i=0;i<14;++i)fieldMoveTimer(banks.timer,100000);
+    check(banks.timer.flags==(8|2)&&banks.timer.ticks==2250&&banks.timer.sub==14,"Pending start holds 15 frames");
+    fieldMoveTimer(banks.timer,100000);check(banks.timer.flags==(2|1)&&banks.timer.sub==15,"Start after 15 frames");
+    fieldMoveTimer(banks.timer,100000);check(banks.timer.ticks==2249,"Counting down");
+    banks.timer={2|1|4,99,0};fieldMoveTimer(banks.timer,100);check(banks.timer.ticks==100&&!(banks.timer.flags&1),"Maximum stops the timer");
+    banks.timer={1,5,0};fieldMoveTimer(banks.timer,100);check(banks.timer.ticks==5,"Hidden timer does not move");
+    banks.timer={2|1,1,0};fieldMoveTimer(banks.timer,100);check(banks.timer.ticks==0&&banks.timer.flags==2,"Zero stops the timer");
+    // Mode 2 resumes, mode 1 stops; shown 0 starts a pending timer at once and hides it.
+    banks.timer={8|2,10,3};FieldMachine hide({event({{0x06,1,0,0,0,0,0,0,0},{0x57}})},10);hide.step(banks);
+    check(banks.timer.flags==1&&banks.timer.ticks==10,"Hiding a pending timer starts it");
+    check(fieldTimerAppears(100,90,0)&&!fieldTimerAppears(105,90,0)&&fieldTimerAppears(105,90,2)&&fieldTimerAppears(5,90,3)&&!fieldTimerAppears(5,90,9),"Appear window");
+    banks.timer.ticks=900*3+15*7+4;
+    check(fieldReference(banks,11,0,0,0)==banks.timer.ticks&&fieldReference(banks,11,0,0,1)==3&&fieldReference(banks,11,0,0,2)==7&&fieldReference(banks,11,0,0,9)==0,"Timer reference");
+    rejects([&]{fieldReference(banks,11,0,0,3);},"Play time without its owner");
+    FieldEvent shown=event({{0x57}});shown.header[34]=1;shown.header[35]=0;shown.header[36]=0;shown.header[37]=0x0b;shown.header[38]=0x00;shown.header[39]=4;
+    banks.timer.ticks=0xb00;check(fieldEventAppears(shown,banks),"Timer appearance at the threshold");
+    banks.timer.ticks=0xaff;check(!fieldEventAppears(shown,banks),"Timer appearance below the threshold");
+}
+void quietOps() {
+    FieldBanks banks(0);
+    FieldMachine text({event({{0x52,3,'a','b','c'},{0x57}})},10);
+    check(text.step(banks)==FieldOutcome::running&&text.location().block==1,"ReadString has no effect");
+    FieldMachine shortText({event({{0x52,4,'a'},{0x57}})},10);rejects([&]{shortText.step(banks);},"Truncated ReadString");
+    // 0x29: targets are selected, the original palette routine is empty.
+    Bytes c=constants();FieldSceneServices services(c);services.palette.emplace();
+    services.palette->targets.mapChips={0,-1};services.palette->controllers.loadImage(108,true,1);
+    services.palette->controllers.setChange(108,0,{255,0,0,255},10,1,true);
+    FieldEventLoop loop({event({{0x29,0,1},{0x57}})});loop.tick(banks,{},services);
+    check(loop.rootCount()==0&&services.palette->controllers.changing(108),"StopPaletteChange leaves the change running");
+    FieldEventLoop absent({event({{0x29,1,77},{0x57}})});rejects([&]{absent.tick(banks,{},services);},"StopPaletteChange on an absent actor");
+    // 0x53: SetConnect(type 1, scenario -1) and the connect pause.
+    Bytes c2=constants();FieldSceneServices connect(c2);connect.connect.emplace();connect.eventMode=FieldEventMode{0x20000,0x20000};
+    FieldEventLoop certify({event({{0x53},{0x57}})});certify.tick(banks,{},connect);
+    check(connect.connect->current==0&&connect.connect->next==1&&connect.connect->scenario==-1&&connect.connect->type==1&&connect.eventMode->next==0x50000,"SetConnectCertify");
+    // 0xab and 0x1a reach their owners.
+    BattlePersistentState game;MemberStatusImage m;game.members[3]=m;Bytes c3=constants();FieldSceneServices owner(c3);owner.progression=&game;
+    banks.setVariable(2,5,3);FieldMachine field({event({{0xab,1,0,5,0xff,0xfe},{0x57}})},10);field.step(banks);
+    check(owner.apply(*field.service())&&game.members[3].view().i32(0x58)==-2,"Member +0x58 sign-extended");field.completeService();
+    std::vector<int> seen;owner.memberAppearance=[&](int a,int b,int d){seen={a,b,d};};
+    FieldEventLoop appearance({event({{0x1a,4,0,3,0,9,0,7},{0x57}})});banks.setVariable(2,7,0x1ff);appearance.tick(banks,{},owner);
+    check(seen==std::vector<int>{3,9,0x1ff}&&appearance.rootCount()==0,"SetCharaAppearance operands");
+}
+void fieldEndMode() {
+    FieldEventMode mode{0x20000,0x100000};FieldModeWork work;FieldBanks banks(0);const auto c=constants();int mini=0;const int nextMini=0;
+    std::vector<FieldTrigger> queue;std::vector<std::pair<std::string,std::vector<int>>> calls;
+    FieldModeServices s;s.call=[&](const std::string& name,const std::vector<int>& args){calls.emplace_back(name,args);return 0;};
+    s.end=[&]{fieldModeEnd(mode,work,s.call);};
+    fieldModeFrame(mode,work,banks,c,mini,nextMini,queue,s);
+    check(mode.current==0x100000&&mode.next==0x101000,"end_to_title goes to end_end");
+    fieldModeFrame(mode,work,banks,c,mini,nextMini,queue,s);
+    check(mode.current==0x101000&&calls.back()==std::pair<std::string,std::vector<int>>{"GameClass::SetWipe",{1,0,0}},"end_end wipes to TitleScene");
+    FieldEventMode other{0x20000,0x100003};FieldModeWork w2;calls.clear();s.end=[&]{fieldModeEnd(other,w2,s.call);};
+    fieldModeFrame(other,w2,banks,c,mini,nextMini,queue,s);fieldModeFrame(other,w2,banks,c,mini,nextMini,queue,s);
+    check(calls.back().second==std::vector<int>{2,0,0},"0x100003 wipes to main function 2");
+}
 NativeSaveState minimalSave() {
     NativeSaveState s;s.map=1;s.engine="test";
     for(auto& g:s.groups)g.fill(-1);
@@ -206,7 +268,8 @@ void entrySaveChunk() {
 int main() {
     try {
         randomJump();learnAbility();entryList();paletteUpdate();mergeParty();menus();fieldEnd();movePlayer();entrySaveChunk();
-        std::cout<<"Field owner ops 0x0d 0x14 0x16 0x28 0x40 0x54 0x55 0x6f 0xaa: OK\n";
+        scriptTimer();quietOps();fieldEndMode();
+        std::cout<<"Field owner ops 0x06 0x0d 0x14 0x16 0x1a 0x28 0x29 0x40 0x52 0x53 0x54 0x55 0x6f 0xaa 0xab: OK\n";
         return 0;
     } catch(const std::exception& e) {
         std::cerr<<e.what()<<"\n";return 1;

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Run the six MoveScript ops no retail script uses:
+  - 0x06 is the script timer: state, MoveTimer, appear condition and
+    GetReferenceEtc type 0 indices 0 to 2.
+  - 0x1a is SetCharaAppearance, member +0xb6/+0xb9, then InitControlMember.
+  - 0x29 is StopPaletteChange. `ChangeOriginalPalette` is empty on Android.
+  - 0x52 is ReadString, with no effect.
+  - 0x53 is SetConnectCertify, the connect pause with type 1 and scenario -1.
+    It is not a network check.
+  - 0xab writes member +0x58.
+- Frozen ARM records cover 0x06 (14) and 0xab (14).
+- Op 0x54 and failed connects now end the field.
+  - ModeEnd moves to 0x101000. `SetWipe(1)` ends in TitleScene.
+  - ChangeMainFunc ends the field scene. The host shows its title.
+- The play-time reference (Etc type 0 indices 3 to 5) remains a boundary.
+
 ## 0.1.308 - 2026-12-09
 
 - Run event ops 0x0d LearnForgetAbility (member or bag table, then

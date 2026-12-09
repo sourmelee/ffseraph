@@ -40,7 +40,9 @@ void ownership() {
     require(scene.sentences.start(c,{"last"}).has_value() && scene.sceneEffectActive()==4,"All sixteen current sentence slots must set bit2");
     scene.sentences.advance(false);require(scene.sceneEffectActive()==4,"Deferred sentence close must retain current state bit");
     scene.sentences.advance(false);require(scene.sceneEffectActive()==0,"Committed sentence close must clear current state bit");
-    for(const auto [type,index]:{std::pair<int,int>{0,0},{4,3},{4,5},{1,0},{4,-1}}) {
+    // Type 0 indices 0..2 read the script timer since 0.1.309; the play time (3..5) still has no owner.
+    require(fieldReference(banks,11,0,0,0)==banks.timer.ticks,"Script timer reference");
+    for(const auto [type,index]:{std::pair<int,int>{0,3},{4,3},{4,5},{1,0},{4,-1}}) {
         stopped=false;try{fieldReference(banks,11,0,type,index);}catch(const Unsupported&){stopped=true;}require(stopped,"Unrelated Etc service was acknowledged");
     }
     std::cout<<"Live owner/reset/missing-owner/deferred-state boundaries verified\n";
