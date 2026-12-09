@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.1.311 - 2026-12-09
+
+- Windows executables reserve an 8 MB main-thread stack (`/STACK`, linked through
+  `seraph_core`). With MSVC's 1 MB default, `native_save_contracts` overflowed the stack
+  (exit 0xC00000FD) on the retail opening route; GCC builds were unaffected.
+- Saves and checkpoints from 0.1.307 to 0.1.310 load again: `checkpointLastArchivedPatch`
+  had stayed at 306 since 0.1.307, so `title_checkpoint_contracts` failed and those
+  versions' checkpoints were refused as "a different FFSeraph version".
+- The Shango duel continues past BattleSceneEnd on Windows from the 0.1.307 stopped
+  session (owner run, 0.1.310).
+
 ## 0.1.310 - 2026-12-09
 
 - The World Map's centring and cell positions use fused multiply-adds, as the original

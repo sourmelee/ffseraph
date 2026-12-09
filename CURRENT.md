@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.310**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.311**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -37,7 +37,7 @@ The escape reaches Shango's duel. In Formation 158, Voltage Cross now runs
 to completion and KOs Gawain. The next confirmed stop is a retained effect
 texture binding during battle teardown. [Replay evidence](reports/burtgang-voltage-cross-307.md)
 0.1.310 finalizes effects still bound at BattleSceneEnd, as `ReleaseEffectWork` does, so that
-stop is retired; the continuation from the stopped session is not yet verified on Windows.
+stop is retired; the owner verified on Windows that the duel continues from the stopped session.
 [Teardown evidence](reports/battle-teardown-background-310.md)
 
 **Portable File 9** starts before Styx at

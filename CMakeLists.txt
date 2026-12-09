@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.310 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.311 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -124,6 +124,10 @@ if(MSVC)
   # silently ship without optimization when that cache is reused.
   target_compile_options(seraph_core PRIVATE "$<$<CONFIG:Release>:/O2>")
   target_compile_options(seraph_core PUBLIC /EHsc)
+  # MSVC reserves 1 MB of main-thread stack; the retail opening route needs more
+  # (0xC00000FD in native_save_contracts). Match the 8 MB Linux default for every
+  # executable that links the core.
+  target_link_options(seraph_core INTERFACE /STACK:8388608)
 else()
   target_compile_options(seraph_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
