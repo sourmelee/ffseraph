@@ -347,7 +347,7 @@ int main(int argc,char** argv) {
             writeStorySuspend(path,upgraded);check(readStorySuspend(path).runtime==checkpointRuntime,"Upgraded suspend keeps its explicit epoch");
         }
         const auto scenarioStart=scenarioStarts(Bytes::load(root/"boot_data.dat"));
-        for(const auto& [map,bank]:{std::pair{1401,3},std::pair{1201,4},std::pair{805,7}}) {
+        for(const auto& [map,bank]:{std::pair{1201,2},std::pair{1401,3},std::pair{1201,4},std::pair{1301,6},std::pair{805,7},std::pair{1501,8},std::pair{1050,10}}) {
             auto chapterFile=saved;
             chapterFile.story=chapterFile.messageBank=bank;
             chapterFile.basePage=chapterFile.page=scenarioStart.at(bank).metadata[7];
@@ -360,7 +360,8 @@ int main(int argc,char** argv) {
                 check(result.stop.empty()&&!result.service,"Chapter save setup stopped: "+result.stop);
             }
             check(chapter->menuHostReady()&&chapter->saveSceneOpen()&&chapter->mapId==map,
-                "Retail chapter-ending event did not open its scripted save scene");
+                "Retail chapter-ending event did not open its scripted save scene: map "+std::to_string(map)+" bank "+std::to_string(bank));
+            std::cout<<"Chapter save map "<<map<<" bank "<<bank<<": scene open\n";
             check(nativeSaveBlocker(*chapter).empty(),"Chapter save scene refused before host acknowledgement");
             chapter->acknowledgeMenuHostAction(FieldMenuHostAction::save);
             check(nativeSaveBlocker(*chapter).empty(),"Chapter save scene refused after host acknowledgement");

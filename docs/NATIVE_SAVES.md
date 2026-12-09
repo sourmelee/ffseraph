@@ -89,7 +89,16 @@ next-bank transition and persistent flags, variables, members and resources.
 The Map 1201 chapter-ending save uses the same field modes. Its event 0
 sets flag 2:1 before requesting the prompt. On load the entry script uses
 that flag to skip the prompt and enter story bank 5. Both asset sets cold-load
-and reach the gryphon landing. Other scripted save scenes remain gated.
+and reach the gryphon landing.
+
+**HIGH (0.1.311):** retail opens the save scene (op `0x51`) at 11 sites. Seven are
+one chapter-end event 0 (story bank/map 2/1201, 3/1401, 4/1201, 6/1301, 7/805,
+8/1501, 10/1050): it sets flag 2:1, opens the prompt, and on load its first branch
+jumps past the prompt. All seven are accepted. `native_save_contracts` drives each
+with retail data from the map's entry to the prompt, writes the save, cold-loads it,
+and follows both copies into the next story bank. Still refused: 2760/11 and 9999/12
+(triggered events with the same flag skip; not replayed), and 1401/14 and 1490/14
+(no flag skip; 1401/14 returns to the title after saving).
 [Map 1201 verification](../reports/chapter-save-280.md)
 
 **HIGH:** The original `FieldClass::MoveScript` opcode `0x51` requests

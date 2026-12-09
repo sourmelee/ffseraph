@@ -7,6 +7,10 @@
 - Windows executables reserve an 8 MB main-thread stack (`/STACK`, linked through
   `seraph_core`). With MSVC's 1 MB default, `native_save_contracts` overflowed the stack
   (exit 0xC00000FD) on the retail opening route; GCC builds were unaffected.
+- Chapter-end saves at story bank/map 2/1201, 6/1301, 8/1501 (Mt. Wells) and 10/1050 are
+  accepted, like 3/1401, 4/1201 and 7/805: retail uses the same event there (flag 2:1 skip on
+  load). `native_save_contracts` now saves, cold-loads and continues all seven into the next
+  story bank.
 - Saves and checkpoints from 0.1.307 to 0.1.310 load again: `checkpointLastArchivedPatch`
   had stayed at 306 since 0.1.307, so `title_checkpoint_contracts` failed and those
   versions' checkpoints were refused as "a different FFSeraph version".

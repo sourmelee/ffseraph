@@ -309,9 +309,12 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     // Only chapter transitions with a verified init_load continuation are safe.
     if(r.scene.eventMode->current==0x30005&&r.scene.eventMode->next==0x31000) {
         if(r.mapId==1401&&r.banks.story==3)return {};
-        // These entry scripts set flag 2:1 before StartSaveScene and use
-        // the saved flag to skip the prompt on init_load.
-        const bool resumedByFlag=(r.mapId==1201&&r.banks.story==4)||(r.mapId==805&&r.banks.story==7);
+        // The seven chapter-end events (event 0 on these maps) set flag 2:1 before
+        // StartSaveScene; on init_load their first branch sees it and jumps past the prompt.
+        // Retail also opens the save scene from 2760/11 and 9999/12 (triggered events with the
+        // same flag skip) and 1401/14 and 1490/14 (no skip); those stay refused until replayed.
+        const bool resumedByFlag=(r.mapId==1201&&r.banks.story==2)||(r.mapId==1201&&r.banks.story==4)||(r.mapId==1301&&r.banks.story==6)||
+            (r.mapId==805&&r.banks.story==7)||(r.mapId==1501&&r.banks.story==8)||(r.mapId==1050&&r.banks.story==10);
         if(resumedByFlag&&r.banks.flag(2,1))return {};
         return "Saving in this scripted scene is not yet verified.";
     }
