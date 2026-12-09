@@ -54,6 +54,13 @@ select), 0xaa (`MenuInit(0x10)`), 0x55 (`StartSaveScene(5)`) and 0x54 (field end
 mode 0x100000). FFArchitect should keep marking those sites as stops. Evidence:
 [field-owner-ops-308](../reports/field-owner-ops-308.md).
 
+**0.1.309 (2026-12-09, owner-approved):** the four pending owners are in place
+and `pending_owners` is empty (95 opcodes dispatched). 0x16 opens Formation,
+0x55 runs the clear save, 0x54 ends the field in TitleScene, and 0xaa opens the
+World Map. The six ops no retail script uses (0x06, 0x1a, 0x29, 0x52, 0x53,
+0xab) also run. FFArchitect can drop its stop markers for these sites. Evidence:
+[field-owner-ops-309](../reports/field-owner-ops-309.md).
+
 The original request follows.
 
 

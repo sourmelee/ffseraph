@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.309 - 2026-12-09
+
 - Op 0x16 opens the menu on the Formation screen (`MenuInit(7)`).
   - Leaving Formation shows the main menu, and cancelling there closes it,
     as in the original.

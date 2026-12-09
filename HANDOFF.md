@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.309 owns the last pending owners (Formation, clear save, field end,
+World Map) and the six unused native ops; no opcode stops at a pending owner.
+[Evidence](reports/field-owner-ops-309.md)
 Version 0.1.308 owns event ops 0x0d, 0x14, 0x16, 0x28, 0x40, 0x54, 0x55, 0x6f and
 0xaa; four stop at a named pending owner. [Evidence](reports/field-owner-ops-308.md)
 Version 0.1.307 completes Voltage Cross and reaches Shango's duel teardown.
