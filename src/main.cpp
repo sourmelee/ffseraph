@@ -1,5 +1,6 @@
 #include "seraph.h"
 #include "field_runtime.h"
+#include "battle_capabilities.h"
 #include "field_resources.h"
 #include "story_save.h"
 #include <iostream>
@@ -14,6 +15,11 @@ int main(int argc, char** argv) {
         std::cout<<fieldCapabilitiesJson(checkpointRuntime)<<"\n";
         return 0;
     }
+    if(argc==2 && std::string(argv[1])=="--battle-capabilities") {
+        // Battle-script interpreter coverage and admitted bank-1 scripts (FFArchitect).
+        std::cout<<battleCapabilitiesJson(checkpointRuntime)<<"\n";
+        return 0;
+    }
     if (argc<3) {
         std::cout << "FFSeraph " << checkpointRuntime << " - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
@@ -23,6 +29,7 @@ int main(int argc, char** argv) {
             "Integrated initial probe: ffseraph <asset-directory> --inspect-initial-state\n"
             "Inspect starting records: ffseraph <asset-directory> --inspect-start-data\n"
             "Event-opcode capability manifest (JSON): ffseraph --field-capabilities\n"
+            "Battle-script capability manifest (JSON): ffseraph --battle-capabilities\n"
             "Usage: ffseraph <asset-directory> <formation-id> [--enemy-only-fixture] [--enemy-hp N] [--run-end-sequence]\n"
             "Reads bank 0 form.bin and its bsc.dat mode-100 main entry.\n"
             "The optional fixture loads enemy life stats from boot_data.dat, with no player party.\n"

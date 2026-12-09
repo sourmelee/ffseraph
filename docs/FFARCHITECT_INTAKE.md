@@ -54,6 +54,16 @@ select), 0xaa (`MenuInit(0x10)`), 0x55 (`StartSaveScene(5)`) and 0x54 (field end
 mode 0x100000). FFArchitect should keep marking those sites as stops. Evidence:
 [field-owner-ops-308](../reports/field-owner-ops-308.md).
 
+**Battle scripts (0.1.310, owner-approved 2026-12-09):** `ffseraph --battle-capabilities`
+prints `ffseraph.battle-capabilities/1` JSON: `interpreted` / `not_interpreted` opcode lists
+probed from `ScriptMachine::step` (every live-owner hook trapped, so a case counts even when its
+owner is gated), `notes`, and `bank1_admitted` — the bank-1 action scripts that run through
+admitted owners (`shared`, `physical`, `strikes`, `boost_jump`, `dragoon_jump`, `mega_raise`).
+Every opcode a retail battle script uses is interpreted; the six that are not (0x1D, 0x3C,
+0xF1, 0xF3, 0xF7, 0xFD) have no retail use apart from one debug F3. A script can still stop at
+a gated owner: per-script verdicts need `tools/battle_capability_census.py` with retail data.
+Contract test: `battle_capability_manifest`.
+
 **0.1.309 (2026-12-09, owner-approved):** the four pending owners are in place
 and `pending_owners` is empty (95 opcodes dispatched). 0x16 opens Formation,
 0x55 runs the clear save, 0x54 ends the field in TitleScene, and 0xaa opens the

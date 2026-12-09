@@ -7,6 +7,10 @@
   references; FFSeraph now does the same at BattleSceneEnd instead of stopping.
   This was the 0.1.307 stop after Shango's Voltage Cross. A session saved at that
   stop resumes from it.
+- `ffseraph --battle-capabilities` prints the battle-script interpreter coverage
+  (probed from `ScriptMachine::step`) and the admitted bank-1 action scripts as JSON,
+  for FFArchitect. 66 opcode bytes are interpreted; the six FFOracle opcodes that
+  are not have no retail use.
 - Battle-script ops 0x34 LOAD_BG and 0x36 BG_EFFECT run (Chaos Elgo's script, the
   only retail user).
   - LOAD_BG reloads texture 12 with `btlbg{image}_{variant}` and clears the
