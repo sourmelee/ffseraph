@@ -24,12 +24,17 @@ void battleStatusDisplay(BattleState& b,std::array<BattlePlayerModel,13>& models
 }
 void finishBattleMainTail(BattleMainWork& work,BattleState& b,FieldEffects& effects,
     std::array<BattlePlayerModel,13>& models,BattleInitWork& player,BattleEnemyWork& enemies,
-    PaletteControllers& palettes,BattleRandom& random,const std::function<void(const char*)>& record,const std::function<void()>& animations,const std::function<void()>& runEffects) {
+    PaletteControllers& palettes,BattleRandom& random,const std::function<void(const char*)>& record,const std::function<void()>& animations,const std::function<void()>& runEffects,
+    const std::function<void(int)>& directEffect) {
     const auto done=[&](const char* name){++work.tailStage;if(record) record(name);};
     if(work.tailStage==0) {battleStatusDisplay(b,models,effects);done("BattleMain.StatusDispExec");}
     if(work.tailStage==1) {
-        if(b.view().u64(0x28)) throw Unsupported("BattleMain direct effect+28 Exec requires its controller owner");
-        if(b.view().u64(0x30)) throw Unsupported("BattleMain direct effect+30 Exec requires its controller owner");
+        // BattleMain runs SetBtlBgEffect's slots 0 and 1 itself (BC+0x28, +0x30), in that order.
+        for(const unsigned at:{0x28U,0x30U}) if(const auto handle=b.view().u64(at)) {
+            if(!directEffect) throw Unsupported(at==0x28?"BattleMain direct effect+28 Exec requires its controller owner":"BattleMain direct effect+30 Exec requires its controller owner");
+            if(handle>effects.controllers.size()) throw Unsupported("BattleMain direct effect has no controller");
+            directEffect(int(handle-1));
+        }
         done("BattleMain.directEffects");
     }
     if(work.tailStage==2) {

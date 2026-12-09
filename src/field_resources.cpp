@@ -45,10 +45,11 @@ void FieldResources::releaseEffectImage(int slot) {
 const FieldImage* FieldResources::effectImage(int slot) const {const auto& t=effectTextures_.at(slot);return t.image?&*t.image:nullptr;}
 unsigned FieldResources::effectReferenceCount(int slot) const {return effectTextures_.at(slot).references;}
 
-bool FieldResources::loadBattleBackgroundImage(int image,int variant) {
+bool FieldResources::loadBattleBackgroundImage(int image,int variant,bool script) {
     if(image<0 || variant<0) throw Unsupported("Battle background key outside original owner");
     // ReadResourceImageForICP disposes texture and palette work before loading.
     palette.controllers.disposeImage(12);battleBackground_.reset();battleBackgroundKey_={-1,-1};
+    battleBackgroundFromScript_=script;
     auto asset=loader_("btlbg",image,variant);const bool valid=asset.pixels.width>0 && asset.pixels.height>0;
     if(valid) {battleBackground_=std::move(asset);battleBackgroundKey_={image,variant};}
     palette.controllers.loadImage(12,valid,0);return valid;

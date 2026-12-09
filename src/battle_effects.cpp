@@ -2,6 +2,7 @@
 #include "artwork_overlay.h"
 #include "field_effect_player.h"
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <cstring>
 #include <set>
@@ -244,6 +245,17 @@ void BattleEffects::releaseBindings(int id,const FieldEffects& f,FieldResources&
     for(int texture:bindings.at(id).ownedReferences)resources.releaseEffectImage(texture);
     bindings.erase(id);++released;
 }
+void BattleEffects::releaseRemainingBindings(const FieldEffects& f,FieldResources& resources) {
+    std::vector<int> ids;for(const auto& entry:bindings)ids.push_back(entry.first); // pool index order
+    std::function<void(int)> finalize=[&](int id) {
+        const auto found=bindings.find(id);if(found==bindings.end())return; // already finalized as a child
+        if(std::size_t(id)>=f.controllers.size())throw Unsupported("Battle effect binding has no controller");
+        for(int child:f.controllers[std::size_t(id)].nested)if(child>=0)finalize(child);
+        for(int texture:found->second.ownedReferences)resources.releaseEffectImage(texture);
+        bindings.erase(found);++released;
+    };
+    for(int id:ids)finalize(id);
+}
 void BattleEffects::release(int id,FieldEffects& f,FieldResources& resources) {
     releaseBindings(id,f,resources);f.releaseControlled(id);
 }
@@ -262,56 +274,77 @@ void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& 
     const auto active=f.active;
     for(int id:active) {
         auto& c=f.controllers.at(id);if(!c.active) continue;
-        if(!bindings.count(id)) throw Unsupported("Battle EfcManager has an unconnected effect owner");
-        const int frame=int(c.elapsed);
-        const EffectKeyState* parent=nullptr;
-        f.executeControlled(id,[&](std::size_t i,const EffectKeyState& k,EffectView& evaluation) {
-            const auto& layer=c.data->layers[i];const int obj=c.boundObjects[i];
-            if(obj>=0 && !layer.tracks.empty() && effectTrackKey(layer.tracks[0],frame)) {
-                auto it=std::find_if(models.begin(),models.end(),[&](const auto& m){return b.actor(unsigned(&m-models.data())).u64(0x648)==std::uint64_t(obj)+1;});
-                if(it==models.end()) throw Unsupported("Effect borrowed object has no battle model");
-                auto& m=*it;
-                for(unsigned axis=0;axis<3;++axis) m.placement.current[axis]=k.real(0xa4+4*axis)+k.real(0x98+4*axis)+(layer.parent && parent?parent->real(0x98+4*axis)+parent->real(0xa4+4*axis):0);
-                m.placement.current[0]+=320;m.placement.current[1]+=192;m.placement.current[2]=0;
-                f.objects[obj].x=m.placement.current[0];f.objects[obj].y=m.placement.current[1];
-                m.baseColor=color(k);m.rotation=k.real(0x5c);for(unsigned axis=0;axis<3;++axis) m.scale[axis]=k.real(0x60+4*axis);
-                m.visible=k.integer(0)==1;m.clock.sequence=k.half(6);m.clock.phase=float(k.half(8));
-                if(k.half(4)==0) m.clock.phase=std::fma(k.real(0xc),k.real(0x90)-k.real(0x94),m.clock.phase);
-                m.placement.flip=std::uint32_t(k.half(10))^(m.placement.reverse?1U:0U);m.presentation.flip=m.placement.flip;
-                if(m.visible) {
-                    for(unsigned axis=0;axis<3;++axis) m.presentation.position[axis]=m.placement.current[axis]+m.placement.offset[axis];
-                    m.presentation.color=m.baseColor;m.presentation.rotation=m.rotation;m.presentation.scale=m.scale;m.presentation.valid=true;
-                }
-            }
-            if(!layer.parent) parent=&k;
-            // Original anchors borrow object pointers: later layers observe
-            // earlier bound-object writes in the same evaluation pass.
-            if(c.base>=0) evaluation.base=f.objects.at(c.base);
-            if(c.target>=0) evaluation.target=f.objects.at(c.target);
-        });++executed;
-        if(!c.data->layers.empty() && c.data->layers[0].category==1) {
-            const auto& tracks=c.data->layers[0].tracks;
-            for(std::size_t ch=0;ch<tracks.size();++ch) {
-                const auto& tr=tracks[ch];const auto ix=effectTrackKey(tr,frame);if(!ix) continue;const auto& key=tr.keys[*ix];
-                if(ch==1 && key.frame==frame) {const auto n=(c.data->sections[22].u8(std::size_t(key.value)*2)|(unsigned(c.data->sections[22].u8(std::size_t(key.value)*2+1))<<8));sound=n>32767?int(n)-65536:int(n);}
-                if(ch==3 && key.frame<=frame) {
-                    const auto& values=c.data->sections[20];const auto p=std::size_t(key.value)*8;
-                    if(values.le32(p)==0) {
-                        std::array<float,4> next{};const auto rgba=values.le32(p+4);
-                        for(unsigned j=0;j<4;++j) next[j]=float(rgba>>(24-8*j)&255)/255;
-                        if(key.interpolate && key.frame<frame && *ix+1<tr.keys.size()) {
-                            const auto& k2=tr.keys[*ix+1];const auto rgba2=values.le32(std::size_t(k2.value)*8+4);const float weight=float(frame-key.frame)/float(k2.frame-key.frame);
-                            for(unsigned j=0;j<4;++j) next[j]+=weight*(float(rgba2>>(24-8*j)&255)/255-next[j]);
-                        }
-                        flash=next;
-                    }
-                }
-            }
-        }
+        const auto found=bindings.find(id);
+        if(found==bindings.end()) throw Unsupported("Battle EfcManager has an unconnected effect owner");
+        if(!found->second.managerExec) continue; // byte 0x19 clear: BattleMain runs it
+        evaluate(id,f,b,models,&sound,&flash);
         if(c.autoRelease && !c.releaseProtected && c.elapsed>=float(c.duration))release(id,f,resources);
     }
     if(sound) {if(!reserveSound) throw Unsupported("Battle effect sound has no reservation owner");reserveSound(std::max(0,*sound));}
     if(flash) for(unsigned i=0;i<4;++i) putFloat(b.view(),0xd4+4*i,(*flash)[i]);
+}
+void BattleEffects::execDirect(int id,FieldEffects& f,BattleState& b,std::array<BattlePlayerModel,13>& models) {
+    // CalcAnchorPosition reads an actor object's +0x1c / +0x20 (ARM), which only MovePos callers
+    // set (placement.home); the bound layers below write the drawn position. homeAnchors is that
+    // rule (the default since 0.1.220); off, a layer bound to its own anchor object drifts, as
+    // older journals recorded it (docs/BATTLE_RENDER.md).
+    for(unsigned k=0;k<13;++k){const auto h=b.actor(k).u64(0x648);if(!h||h>f.objects.size())continue;
+        const std::array<float,2> home{models[k].placement.home[0],models[k].placement.home[1]};
+        if(homeAnchors)f.objects[h-1].origin=home;
+        else if(!f.active.empty()&&(f.objects[h-1].x!=home[0]||f.objects[h-1].y!=home[1]))anchorsDiffered=true;}
+    struct ClearOrigins{FieldEffects& f;~ClearOrigins(){for(auto& o:f.objects)o.origin.reset();}} clearOrigins{f};
+    if(!bindings.count(id)||std::size_t(id)>=f.controllers.size()) throw Unsupported("Battle background effect has no effect owner");
+    if(!f.controllers[std::size_t(id)].active) return;
+    evaluate(id,f,b,models,nullptr,nullptr);
+}
+void BattleEffects::evaluate(int id,FieldEffects& f,BattleState& b,std::array<BattlePlayerModel,13>& models,
+    std::optional<int>* sound,std::optional<std::array<float,4>>* flash) {
+    auto& c=f.controllers.at(id);
+    const int frame=int(c.elapsed);
+    const EffectKeyState* parent=nullptr;
+    f.executeControlled(id,[&](std::size_t i,const EffectKeyState& k,EffectView& evaluation) {
+        const auto& layer=c.data->layers[i];const int obj=c.boundObjects[i];
+        if(obj>=0 && !layer.tracks.empty() && effectTrackKey(layer.tracks[0],frame)) {
+            auto it=std::find_if(models.begin(),models.end(),[&](const auto& m){return b.actor(unsigned(&m-models.data())).u64(0x648)==std::uint64_t(obj)+1;});
+            if(it==models.end()) throw Unsupported("Effect borrowed object has no battle model");
+            auto& m=*it;
+            for(unsigned axis=0;axis<3;++axis) m.placement.current[axis]=k.real(0xa4+4*axis)+k.real(0x98+4*axis)+(layer.parent && parent?parent->real(0x98+4*axis)+parent->real(0xa4+4*axis):0);
+            m.placement.current[0]+=320;m.placement.current[1]+=192;m.placement.current[2]=0;
+            f.objects[obj].x=m.placement.current[0];f.objects[obj].y=m.placement.current[1];
+            m.baseColor=color(k);m.rotation=k.real(0x5c);for(unsigned axis=0;axis<3;++axis) m.scale[axis]=k.real(0x60+4*axis);
+            m.visible=k.integer(0)==1;m.clock.sequence=k.half(6);m.clock.phase=float(k.half(8));
+            if(k.half(4)==0) m.clock.phase=std::fma(k.real(0xc),k.real(0x90)-k.real(0x94),m.clock.phase);
+            m.placement.flip=std::uint32_t(k.half(10))^(m.placement.reverse?1U:0U);m.presentation.flip=m.placement.flip;
+            if(m.visible) {
+                for(unsigned axis=0;axis<3;++axis) m.presentation.position[axis]=m.placement.current[axis]+m.placement.offset[axis];
+                m.presentation.color=m.baseColor;m.presentation.rotation=m.rotation;m.presentation.scale=m.scale;m.presentation.valid=true;
+            }
+        }
+        if(!layer.parent) parent=&k;
+        // Original anchors borrow object pointers: later layers observe
+        // earlier bound-object writes in the same evaluation pass.
+        if(c.base>=0) evaluation.base=f.objects.at(c.base);
+        if(c.target>=0) evaluation.target=f.objects.at(c.target);
+    });++executed;
+    if(!c.data->layers.empty() && c.data->layers[0].category==1) {
+        const auto& tracks=c.data->layers[0].tracks;
+        for(std::size_t ch=0;ch<tracks.size();++ch) {
+            const auto& tr=tracks[ch];const auto ix=effectTrackKey(tr,frame);if(!ix) continue;const auto& key=tr.keys[*ix];
+            if(ch==1 && key.frame==frame) {const auto n=(c.data->sections[22].u8(std::size_t(key.value)*2)|(unsigned(c.data->sections[22].u8(std::size_t(key.value)*2+1))<<8));if(sound)*sound=n>32767?int(n)-65536:int(n);}
+            if(ch==3 && key.frame<=frame) {
+                const auto& values=c.data->sections[20];const auto p=std::size_t(key.value)*8;
+                if(values.le32(p)==0) {
+                    std::array<float,4> next{};const auto rgba=values.le32(p+4);
+                    for(unsigned j=0;j<4;++j) next[j]=float(rgba>>(24-8*j)&255)/255;
+                    if(key.interpolate && key.frame<frame && *ix+1<tr.keys.size()) {
+                        const auto& k2=tr.keys[*ix+1];const auto rgba2=values.le32(std::size_t(k2.value)*8+4);const float weight=float(frame-key.frame)/float(k2.frame-key.frame);
+                        for(unsigned j=0;j<4;++j) next[j]+=weight*(float(rgba2>>(24-8*j)&255)/255-next[j]);
+                    }
+                    if(flash)*flash=next;
+                }
+            }
+        }
+    }
 }
 namespace {
 struct Matrix {double a=1,b=0,c=0,d=1,x=0,y=0;};

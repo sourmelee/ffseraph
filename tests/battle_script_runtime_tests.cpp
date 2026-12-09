@@ -2196,12 +2196,37 @@ void retailFormationInit(const char* root){
         for(unsigned k:{0U,5U,12U})require(bool(b.actor(k).u8(0x62f))==(partyCount==1),"Formation 1004 no-death branch uses the actual party count");
     }
 }
+// Chaos Elgo's LOAD_BG / BG_EFFECT (BattleScriptExec cases 0x34 / 0x36).
+void battleBackgroundOps() {
+    BattlePersistentState persistent;
+    const auto bytes=script({0x34,19,2, 0x36,0,0,3,0x00,0xe8,0, 0x36,1,0,0,0,0,0, 0xff});
+    auto b=image();b.view().put32(0x154,7);b.view().put32(0x158,50);b.view().put32(0x15c,3);
+    require(startNativeBattleScript(b,bytes,0,5,0,0),"Background script did not start");
+    BattleScriptRuntimeWork work;BattleScriptVisualServices services;
+    std::vector<std::array<int,4>> calls;
+    services.loadBackground=[&](unsigned image,unsigned variant){calls.push_back({0,int(image),int(variant),0});};
+    services.backgroundEffect=[&](unsigned slot,unsigned bank,int entry,unsigned variant){calls.push_back({int(slot+1),int(bank),entry,int(variant)});};
+    services.stopBackgroundEffect=[&](unsigned slot){calls.push_back({-1,int(slot),0,0});};
+    execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},services);
+    require(calls==std::vector<std::array<int,4>>{{0,19,2,0},{1,4,232,0},{-1,0,0,0}}&&work.instructions==4&&
+        b.view().u32(0x154)==0&&b.view().u32(0x158)==0&&b.view().u32(0x15c)==0&&!persistent.random.used(),
+        "LOAD_BG reloads texture 12 and clears the battlefield element; BG_EFFECT plays bank kind+1 or stops its slot");
+    const auto bad=script({0x36,0,0,6,0,1,0,0xff});
+    auto c=image();require(startNativeBattleScript(c,bad,0,5,0,0),"Bad-kind script did not start");
+    BattleScriptRuntimeWork badWork;bool threw=false;
+    try{execNativeBattleScript(badWork,c,bad,persistent,5,{},{},{},services);}catch(const Unsupported&){threw=true;}
+    require(threw,"BG_EFFECT kinds past the six-entry table are refused");
+    BattleScriptVisualServices none;auto d=image();require(startNativeBattleScript(d,bytes,0,5,0,0),"Unbound script did not start");
+    BattleScriptRuntimeWork noneWork;threw=false;
+    try{execNativeBattleScript(noneWork,d,bytes,persistent,5,{},{},{},none);}catch(const Unsupported&){threw=true;}
+    require(threw,"Without a background owner LOAD_BG keeps its boundary");
+}
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         asmodaiRetailScript(argc>1?argv[1]:nullptr);
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
-        battleEndingFlags();battleClearCommand();battleMusicReservations();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
+        battleEndingFlags();battleClearCommand();battleMusicReservations();battleBackgroundOps();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         if(argc>2)hitConditions(argv[2]);

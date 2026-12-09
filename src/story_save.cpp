@@ -808,7 +808,8 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_&&(battleScriptPlayerModelLegacyBoundary(checkpoint_.boundary)||
         checkpoint_.boundary.find("Party BSC attack requires its existing parent action")!=std::string::npos||
         checkpoint_.boundary.find("Party BSC action requires its existing parent action")!=std::string::npos||
-        checkpoint_.boundary=="ReleaseEffectWork requires the object animation owner finalizer")) {
+        checkpoint_.boundary=="ReleaseEffectWork requires the object animation owner finalizer"||
+        checkpoint_.boundary==battleEffectTeardownLegacyBoundary)) {
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy Asmodai boundary has no failed tick");
         legacyInputBoundary_=true;

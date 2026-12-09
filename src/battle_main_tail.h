@@ -15,5 +15,6 @@ void battleStatusDisplay(BattleState&,std::array<BattlePlayerModel,13>&,const Fi
 // retain their own callee boundary instead of being acknowledged as empty.
 void finishBattleMainTail(BattleMainWork&,BattleState&,FieldEffects&,
     std::array<BattlePlayerModel,13>&,BattleInitWork&,BattleEnemyWork&,
-    PaletteControllers&,BattleRandom&,const std::function<void(const char*)>& record={},const std::function<void()>& animations={},const std::function<void()>& effects={});
+    PaletteControllers&,BattleRandom&,const std::function<void(const char*)>& record={},const std::function<void()>& animations={},const std::function<void()>& effects={},
+    const std::function<void(int)>& directEffect={}); // MtxEfcCtrl::Exec of background effect 0 / 1 (controller index)
 }

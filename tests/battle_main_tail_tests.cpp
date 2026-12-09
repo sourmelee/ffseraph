@@ -197,10 +197,22 @@ void unknownTailAndPalette() {
     f.palettes.sync();require(f.palettes.controller(14).elapsed==1,"Independent PaletteSync must still advance change work at the outer frame tail");
 }
 }
+// SetBtlBgEffect's slots 0 and 1 (BC+0x28 / +0x30) are run by BattleMain itself, slot 0 first.
+void directBackgroundEffects() {
+    Fixture f;std::vector<int> ran;
+    f.battle.view().put64(0x28,3);f.battle.view().put64(0x30,1);
+    finishBattleMainTail(f.work,f.battle,f.manager,f.models,f.party,f.enemies,f.palettes,f.random,
+        [&](const char* text) {f.records.emplace_back(text);},{},{},[&](int id){ran.push_back(id);});
+    require(ran==std::vector<int>{2,0} && f.work.completedFrames==1 && f.records==tailOrder,
+        "BattleMain runs background effects 0 then 1 directly and completes its tail");
+    Fixture g;g.battle.view().put64(0x28,std::uint64_t(g.manager.controllers.size())+1);
+    require(!unsupported([&]{finishBattleMainTail(g.work,g.battle,g.manager,g.models,g.party,g.enemies,g.palettes,g.random,{},{},{},[](int){});}).empty(),
+        "A background handle past the controller pool is refused");
+}
 int main() {
     try {
-        statusDisplays();statusPreflight();completeTail();cacheBeforeShake();unknownTailAndPalette();
-        std::cout<<"5 grouped source/status/tail/manager/shake/palette contracts, 0 failures; no new ARM vectors\n";
+        statusDisplays();statusPreflight();completeTail();cacheBeforeShake();unknownTailAndPalette();directBackgroundEffects();
+        std::cout<<"6 grouped source/status/tail/manager/shake/palette/background contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

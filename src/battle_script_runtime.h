@@ -230,6 +230,9 @@ struct BattleScriptVisualServices {
     std::function<void(unsigned)> reserveBgm;
     std::function<void(unsigned)> secondarySound;
     std::function<void(unsigned)> clearWaitEffect;
+    std::function<void(unsigned,unsigned)> loadBackground;                // texture 12 owner
+    std::function<void(unsigned,unsigned,int,unsigned)> backgroundEffect;  // SetBtlBgEffect(slot, bank, entry, variant)
+    std::function<void(unsigned)> stopBackgroundEffect;                     // BG_EFFECT mode != 0
 };
 bool startNativeBattleScript(BattleState&,const BattleScriptBuffer&,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record={});

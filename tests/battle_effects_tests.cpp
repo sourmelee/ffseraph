@@ -95,6 +95,23 @@ void weaponAtlasSelection(const std::filesystem::path& root) {
     resources.releaseEffectImage(a);resources.releaseEffectImage(b);
     require(!resources.effectImage(a)&&resources.effectReferenceCount(a)==0,"An alternate atlas uses original reference lifetime");
 }
+// BattleSceneEnd / ReleaseEffectWork with effects still bound (0.1.307's Shango stop): every
+// in-use controller is finalized, returning its texture references; a nested child once only.
+void teardownReleasesBindings(const std::filesystem::path& root) {
+    FieldEffects f({},{});FieldResources resources({});resources.initBattleTextureWork(35,511);BattleEffects effects;
+    const auto data=std::make_shared<EffectData>();data->duration=4;
+    const int parent=f.playPrepared(data,-1,-1,0,0,{}),child=f.playPrepared(data,-1,-1,0,0,{}),other=f.playPrepared(data,-1,-1,0,7,{});
+    require(parent>=0&&child>=0&&other>=0,"Synthetic controllers");
+    f.controllers[std::size_t(parent)].nested={child};f.controllers[std::size_t(parent)].releaseProtected=true;
+    const int shared=resources.acquireEffectImage(root,0,9,6,{2,1});
+    resources.acquireEffectImage(root,0,9,6,{2,1});resources.acquireEffectImage(root,0,9,6,{2,1});
+    effects.bindings[parent].ownedReferences={shared};effects.bindings[child].ownedReferences={shared};
+    effects.bindings[other].ownedReferences={shared};
+    effects.releaseRemainingBindings(f,resources);
+    require(effects.bindings.empty()&&effects.released==3&&resources.effectReferenceCount(shared)==0&&!resources.effectImage(shared),
+        "Teardown returns every owned texture reference of protected, nested and ordinary effects");
+    effects.releaseRemainingBindings(f,resources);require(effects.released==3,"Nothing left to finalize");
+}
 void fusedActorClock() {
     FieldEffects f({},{});FieldResources r({});BattleState b;std::array<BattlePlayerModel,13> m;BattleEffects e;
     const int object=f.objectPool.allocate();b.actor(0).put8(0,1);b.actor(0).put64(0x648,object+1);
@@ -365,8 +382,8 @@ void nestedEffectPool(const std::filesystem::path& root) {
 }
 int main(int argc,char** argv) {try {
     if(argc==3&&std::string_view(argv[1])=="--weapon-atlas") {
-        weaponAtlasSelection(argv[2]);
-        std::cout<<"Weapon atlas selection, draw and texture lifetime passed\n";
+        weaponAtlasSelection(argv[2]);teardownReleasesBindings(argv[2]);
+        std::cout<<"Weapon atlas selection, draw, texture lifetime and teardown passed\n";
         return 0;
     }
     if(argc!=2) throw std::runtime_error("Expected retail assets");

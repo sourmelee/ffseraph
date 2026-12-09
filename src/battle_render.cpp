@@ -164,7 +164,7 @@ BattleRenderAssets prepareBattleRenderAssets(const std::filesystem::path& root,c
 BattleRenderAssets prepareBattleRenderAssets(const FieldStoryRuntime& s) {
     const std::array<int,2> key{s.battle.view().i32(0x7dc8),s.battle.view().i32(0x7dcc)};
     if(!s.battleInit.backgroundCompleted || !s.resources.battleBackground()
-       || s.resources.battleBackgroundKey()!=key || !s.resources.palette.controllers.texture(12).valid)
+       || (s.resources.battleBackgroundKey()!=key && !s.resources.battleBackgroundFromScript()) || !s.resources.palette.controllers.texture(12).valid)
         throw Unsupported("Battle art needs the installed native background owner");
     return {key[0],key[1],*s.resources.battleBackground()};
 }
@@ -188,7 +188,8 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     const FieldImage* background=&assets.image;
     if(s.battleInit.backgroundCompleted) {
         if(!s.resources.battleBackground() || !s.resources.palette.controllers.texture(12).valid
-           || s.resources.battleBackgroundKey()!=std::array<int,2>{assets.background,assets.palette})
+           || (s.resources.battleBackgroundKey()!=std::array<int,2>{assets.background,assets.palette}
+               && !s.resources.battleBackgroundFromScript())) // BSC LOAD_BG replaces texture 12 only
             throw Unsupported("Battle drawing lost native background ownership");
         background=&*s.resources.battleBackground();
     }

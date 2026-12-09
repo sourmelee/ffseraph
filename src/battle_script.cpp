@@ -346,6 +346,14 @@ Step ScriptMachine::step(State& s) {
         s.actorEffect(bytes_.u8(p+1),bytes_.u8(p+2)!=0,bytes_.u8(p+3),bytes_.sbe16(p+4),bytes_.u8(p+6),priority>=128?7:priority);
         out.next=p+8;out.detail="original script effect dispatched to live owners";break;
     }
+    case 0x34:
+        if(!s.loadBackground)throw Unsupported("Opcode 52 has not been reconstructed");
+        require(p,3);s.loadBackground(bytes_.u8(p+1),bytes_.u8(p+2));
+        out.next=p+3;out.detail="original battle background load";break;
+    case 0x36:
+        if(!s.backgroundEffect)throw Unsupported("Opcode 54 has not been reconstructed");
+        require(p,7);s.backgroundEffect(bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3),bytes_.sbe16(p+4),bytes_.u8(p+6));
+        out.next=p+7;out.detail="original battle background effect";break;
     case 0x1c:
         if(!s.actorEffect)throw Unsupported("Opcode 28 has not been reconstructed");
         s.pending|=8;out.outcome=Outcome::yielded;out.detail="original effect wait";break;

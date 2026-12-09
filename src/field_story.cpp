@@ -673,7 +673,11 @@ void FieldStoryRuntime::leaveBattleScene() {
     services.record=[this](const char* phase){record(phase);};
     services.endBottomMessage=[this]{endBattleBottomMessage(battle,battleScene.bottomMessageLines);};
     services.releaseEffects=[this] {
-        if(!battleEffects.bindings.empty()) throw Unsupported("BattleSceneEnd requires remaining effect texture-binding finalization");
+        if(!battleEffects.bindings.empty()) {
+            // Retired boundary (0.1.307 Shango's duel): kept so the stopped session reproduces.
+            if(legacyBoundaryValidation_==battleEffectTeardownLegacyBoundary)throw Unsupported(battleEffectTeardownLegacyBoundary);
+            battleEffects.releaseRemainingBindings(*scene.effects,resources);
+        }
         scene.effects->releaseBattleManagers([this](int object) {
             for(unsigned i=0;i<13;++i) if(battle.actor(i).u64(0x648)==std::uint64_t(object+1)) {
                 releaseBattleModelAnimation(battleModels[i]);return;
@@ -1210,6 +1214,34 @@ void FieldStoryRuntime::releaseBattleActorWaitEffect(unsigned slot) {
         throw Unsupported("Battle wait effect requires its original actor owner");
     battleEffects.release(id,effects,resources);actor.put64(0x188,0);
 }
+// BattleClass::SetBtlBgEffect / FreeBtlBgEffect (libjniproxy.so_new.c:85324): slot k is BC+0x28+8k.
+// BattleMain runs slots 0 and 1 itself and BattleSceneInit clears them; later slots are refused.
+void FieldStoryRuntime::freeBattleBackgroundEffect(unsigned slot) {
+    if(slot>1)throw Unsupported("Battle background effect slot beyond the two BattleMain runs");
+    auto v=battle.view();const auto handle=v.u64(0x28+8*slot);
+    if(!handle)return;
+    auto& effects=*scene.effects;
+    if(handle>effects.controllers.size())throw Unsupported("Invalid battle background effect controller");
+    const int id=int(handle-1);
+    // Byte 0x1c is cleared; the controller is finalized only while still in use.
+    const auto& used=effects.controllerPool.used;
+    if(std::find(used.begin(),used.end(),id)!=used.end()) {
+        if(!battleEffects.bindings.count(id))throw Unsupported("Battle background effect has no effect owner");
+        battleEffects.release(id,effects,resources);
+    }
+    v.put64(0x28+8*slot,0);
+}
+void FieldStoryRuntime::setBattleBackgroundEffect(unsigned slot,unsigned bank,int entry,unsigned variant) {
+    freeBattleBackgroundEffect(slot);
+    auto& effects=*scene.effects;
+    // EffectPlay(bank, entry, no base, no target, variant, draw order 0 for slot 0 else 7, no weapon).
+    const int id=battleEffects.play(root_,effects,resources,battle,battlePersistent,battleModels,
+        int(bank),entry,-1,-1,int(variant),slot?7:0,-1);
+    if(id<0)return;
+    battleEffects.bindings.at(id).managerExec=false; // byte 0x19 = 0
+    effects.controllers.at(id).releaseProtected=true; // byte 0x1c = 1
+    battle.view().put64(0x28+8*slot,std::uint64_t(id)+1);
+}
 void FieldStoryRuntime::clearBattleActorWaitEffect(unsigned slot) {
     releaseBattleActorWaitEffect(slot);
     auto actor=battle.actor(slot);
@@ -1325,6 +1357,9 @@ bool FieldStoryRuntime::executeBattleScript() {
         setBattleScriptPaletteFade(battle,slot,mode,color,strength,duration,reverse,5,battleModels,*scene.effects,resources.palette.controllers);
     };
     visuals.paletteNormal=[this](int slot,unsigned mode){setBattleScriptPaletteNormal(battle,slot,mode,5,battleModels,*scene.effects,resources.palette.controllers);};
+    visuals.loadBackground=[this](unsigned image,unsigned variant){resources.loadBattleBackgroundImage(int(image),int(variant),true);};
+    visuals.backgroundEffect=[this](unsigned slot,unsigned bank,int entry,unsigned variant){setBattleBackgroundEffect(slot,bank,entry,variant);};
+    visuals.stopBackgroundEffect=[this](unsigned slot){freeBattleBackgroundEffect(slot);};
     visuals.effect=[this](int base,int target,unsigned mode,bool hitOnly,unsigned kind,int entry,unsigned variant,unsigned priority){
         dispatchBattleScriptEffect(battle,battlePersistent,base,target,mode,hitOnly,kind,entry,variant,priority,
             [this](unsigned bank,int entry,int base,int target,unsigned variant,unsigned priority,int weapon,bool flip){
@@ -2242,7 +2277,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     [this] {battleEffects.checkAnimations(*scene.effects);},
                     [this] {battleEffects.homeAnchors=!legacyEffectAnchors_;
                         battleEffects.exec(*scene.effects,resources,battle,battleModels,[this](int id) {scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});
-                        if(legacyEffectAnchors_&&battleEffects.anchorsDiffered)legacyEffectAnchorsEncountered_=true;});
+                        if(legacyEffectAnchors_&&battleEffects.anchorsDiffered)legacyEffectAnchorsEncountered_=true;},
+                    [this](int id) {battleEffects.execDirect(id,*scene.effects,battle,battleModels);});
             } else if(sceneState==3) {
                 const auto pressed=keys&~previousBattleKeys_;previousBattleKeys_=keys;
                 BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;

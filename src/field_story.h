@@ -340,6 +340,8 @@ private:
     void enterBattleJoinActor(unsigned slot);
     void releaseBattleActorWaitEffect(unsigned);
     void clearBattleActorWaitEffect(unsigned);
+    void setBattleBackgroundEffect(unsigned slot,unsigned bank,int entry,unsigned variant);
+    void freeBattleBackgroundEffect(unsigned slot);
     void hideBattleActorStatus(unsigned);
     void setBattleFieldElementPalette(unsigned mask,bool expiring);
     void transformEnemy(unsigned,bool);

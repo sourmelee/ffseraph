@@ -23,7 +23,8 @@ public:
     void loadBattleEnemyImage(unsigned actorSlot,unsigned controller,int image,int palette);
     const std::optional<FieldImage>& battleBackground() const {return battleBackground_;}
     std::array<int,2> battleBackgroundKey() const {return battleBackgroundKey_;}
-    bool loadBattleBackgroundImage(int image,int palette); // InitBtl's original shared texture12 load.
+    bool loadBattleBackgroundImage(int image,int palette,bool script=false); // InitBtl's (or BSC LOAD_BG's) texture12 load.
+    bool battleBackgroundFromScript() const {return battleBackgroundFromScript_;}
     int acquireEffectImage(const std::filesystem::path&,int bank,int entry,int variant,std::array<unsigned,2> minimumCanvas={});
     // EffectPlay btlanm bank 5 image list: reference key 0x5000000 | id, mon{id}_0 below 0x200,
     // otherwise the character image id - 0x200 (LoadCharaImage).
@@ -63,6 +64,7 @@ private:
     std::array<std::optional<FieldImage>,16> battleEnemies_{}; // Two slots per enemy, shared textures19..34.
     std::optional<FieldImage> battleBackground_;
     std::array<int,2> battleBackgroundKey_{-1,-1};
+    bool battleBackgroundFromScript_=false;
     std::optional<FieldMiniMapImage> miniMap_; // Texture110; ReleaseMiniMap is empty in the original.
 };
 // Fresh startup only. NPC, far background and background-animation resource

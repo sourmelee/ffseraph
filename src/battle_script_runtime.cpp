@@ -473,6 +473,18 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                     message.put32(0x7d70,std::uint32_t(battleTopMessageDuration(b,40)));
             };
         }
+        if(visuals.loadBackground)work.state.loadBackground=[&b,load=visuals.loadBackground](unsigned image,unsigned variant){
+            // BattleScriptExec case 0x34: ReadResourceImageForICP(texture 12), then the battlefield
+            // element (BC+0x154 / +0x158 / +0x15c) is cleared.
+            load(image,variant);auto v=b.view();v.put32(0x15c,0);v.put64(0x154,0);
+        };
+        if(visuals.backgroundEffect&&visuals.stopBackgroundEffect)
+            work.state.backgroundEffect=[set=visuals.backgroundEffect,stop=visuals.stopBackgroundEffect](unsigned mode,unsigned slot,unsigned kind,int entry,unsigned variant){
+                if(mode){stop(slot);return;}
+                // DAT_004187c8 = {1,2,3,4,5,6}; later entries read unrelated .so data.
+                if(kind>=6)throw Unsupported("BG_EFFECT kind past the original six-entry table");
+                set(slot,kind+1,entry,variant);
+            };
         if(visuals.effect)work.state.actorEffect=[&b,at,effect=visuals.effect](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
             const auto frame=b.view();effect(frame.i32(at+0x1c),frame.i32(at+0x20),mode,hitOnly,kind,id,variant,priority);
         };

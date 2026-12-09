@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_models.h"
 #include <map>
+#include <optional>
 namespace seraph {
 struct BattleEffectEnvironment {
     int mode=0;
@@ -21,7 +22,12 @@ struct BattleEffectBinding {
     std::vector<std::vector<int>> textures;
     std::vector<int> ownedReferences;
     std::vector<NumberRect> numberRects;
+    // MtxEfcCtrl byte 0x19: MtxEfcManager::Exec runs the controller. SetBtlBgEffect clears it;
+    // BattleMain then runs background effects 0 and 1 itself (libjniproxy.so_new.c:64690).
+    bool managerExec=true;
 };
+// Stops before 0.1.310 when a battle ended with effects still bound (Shango's duel, 0.1.307).
+inline constexpr char battleEffectTeardownLegacyBoundary[]="BattleSceneEnd requires remaining effect texture-binding finalization";
 // Effect-owned controllers share the real scene pools. Actor objects are borrowed.
 // This adapter supplies original animation/image bindings and bound-object writes
 // around the already verified EFD evaluator, without running a field event pass.
@@ -52,11 +58,20 @@ public:
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
     void checkAnimations(const FieldEffects&) const;
     void release(int controller,FieldEffects&,FieldResources&);
+    // BattleClass::ReleaseEffectWork finalizes every in-use controller (libjniproxy.so_new.c:63410);
+    // MtxEfcCtrl::Finalize (40029) returns each owned texture reference (FreeReferenceWork) and
+    // finalizes a nested child only while it is still in use. The pools are reset afterwards.
+    void releaseRemainingBindings(const FieldEffects&,FieldResources&);
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,
         const std::function<void(int)>& reserveSound);
+    // BattleMain's direct MtxEfcCtrl::Exec of a background effect: no event control (sound /
+    // flash) and no release, which only the manager does.
+    void execDirect(int controller,FieldEffects&,BattleState&,std::array<BattlePlayerModel,13>&);
     // mirrored: the back-attack scene matrix of BattleDraw, Flip(1) then Translate(-490), x -> 490-x.
     void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&,bool mirrored=false) const;
 private:
     void releaseBindings(int controller,const FieldEffects&,FieldResources&);
+    void evaluate(int controller,FieldEffects&,BattleState&,std::array<BattlePlayerModel,13>&,
+        std::optional<int>* sound,std::optional<std::array<float,4>>* flash);
 };
 }

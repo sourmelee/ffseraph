@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A battle that ends with effects still playing now finishes. `ReleaseEffectWork`
+  finalizes every controller in use, and `MtxEfcCtrl::Finalize` returns its texture
+  references; FFSeraph now does the same at BattleSceneEnd instead of stopping.
+  This was the 0.1.307 stop after Shango's Voltage Cross. A session saved at that
+  stop resumes from it.
+- Battle-script ops 0x34 LOAD_BG and 0x36 BG_EFFECT run (Chaos Elgo's script, the
+  only retail user).
+  - LOAD_BG reloads texture 12 with `btlbg{image}_{variant}` and clears the
+    battlefield element. The battle draws the script's background.
+  - BG_EFFECT plays bank kind + 1 into background slot 0 or 1 (draw order 0 or 7),
+    or stops the slot. BattleMain runs those two slots itself; the effect manager
+    skips them.
+
 ## 0.1.309 - 2026-12-09
 
 - Op 0x16 opens the menu on the Formation screen (`MenuInit(7)`).

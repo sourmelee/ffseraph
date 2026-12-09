@@ -278,6 +278,10 @@ struct State {
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;
     std::function<void(unsigned,bool,unsigned,int,unsigned,unsigned)> actorEffect;
+    // Opcode 0x34 LOAD_BG: btlbg image, variant into texture 12 (and the battlefield element reset).
+    std::function<void(unsigned,unsigned)> loadBackground;
+    // Opcode 0x36 BG_EFFECT: mode, slot, kind index, entry, variant.
+    std::function<void(unsigned,unsigned,unsigned,int,unsigned)> backgroundEffect;
     std::function<void(unsigned)> reserveBgm;
     std::function<void(unsigned)> secondarySound;
     std::function<void(unsigned,unsigned,unsigned,unsigned,unsigned,bool)> screenFade;
