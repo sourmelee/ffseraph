@@ -12,18 +12,22 @@ std::optional<BattleAilmentAnimation> battleBasicAilmentDraw(const BattleState& 
     return BattleAilmentAnimation{sequence,int(tick<=INT32_MAX?std::int64_t(tick):std::int64_t(tick)-0x100000000LL),
         {integer(position[0]+offset[0]),integer(position[1]+offset[1]),0},flip&1U,0xffffffffU};
 }
-std::vector<BattleDrawCommand> battleBasicAilmentSprites(const BattleAilmentAnimation& d,std::shared_ptr<const BattleAnimation> animation){
+std::vector<BattleDrawCommand> battleBasicAilmentSprites(const BattleAilmentAnimation& d,
+    std::shared_ptr<const BattleAnimation> animation,bool mirrored){
     const auto& sequence=animation->sequences.at(d.sequence);
     const auto& key=sequence.keys.at(animationKeyAt(sequence,d.tick));std::vector<BattleDrawCommand> out;
+    // BattleDraw runs StatusDispDraw inside the same x -> 490-x matrix as the actors.
+    const float anchorX=mirrored?490-d.position[0]:d.position[0];
+    const bool flipX=bool(d.flip)!=mirrored;
     for(const auto& part:key.parts){if(part.sprite<0)continue;
         if(part.rotation!=0)throw Unsupported("Basic ailment raster requires rotated animation parts");
         const auto& r=animation->frames.at(part.sprite);const auto texture=animation->imageReferences.at(r.texture)[1]+1;
         if(part.flip<0||part.flip>7)throw Unsupported("Basic ailment sprite requires original flip modes");
         const float width=float(part.flip&4?r.height:r.width),height=float(part.flip&4?r.width:r.height);
-        const float x=d.flip?-float(part.x)-width:float(part.x);
-        const int flip=part.flip^(d.flip?(part.flip&4?2:1):0);
+        const float x=flipX?-float(part.x)-width:float(part.x);
+        const int flip=part.flip^(flipX?(part.flip&4?2:1):0);
         out.push_back({texture,-1,9,flip,{int(r.x),int(r.y),int(r.width),int(r.height)},
-            {d.position[0]+x,d.position[1]+float(part.y),width,height},part.color});
+            {anchorX+x,d.position[1]+float(part.y),width,height},part.color});
     }
     return out;
 }

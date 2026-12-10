@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.319**. The five remaining gated enemy spells now run through
+- FFSeraph main is **0.1.320**. Actor-attached status icons follow their battlers
+  during back attacks. [Battle draw contract](docs/BATTLE_RENDER.md#native-drawing-seam)
+- In 0.1.319, the five remaining gated enemy spells now run through
   the shared battle engine. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)
 - The [player menu sweep](reports/player-menu-sweep-319.md) reached all 211 learned spell IDs
   and all 17 ordinary battle items. Throw and Call still have live script-owner stops.

@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.320 applies the battle scene reflection to actor-attached status
+icons. The Map 706 Silence report exposed the missing transform. The retail
+status raster test exercises both actor facings.
+
 The [player menu sweep](reports/player-menu-sweep-319.md) starts focused
 trials from a copied native Debug anchor. The archived live loadouts also
 reproduce the Throw and Call script stops. Begin with the shared selected-item

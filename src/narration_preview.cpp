@@ -2291,13 +2291,14 @@ ImagePixels renderGameScene(bool showingBattleArt,FieldRenderArea area,std::vect
     }else image=display.presentation.fieldPerspective?renderFieldPerspective(*story,fieldConstants,area).pixels:renderFieldView(*story,fieldConstants,area).pixels;
     if(showingBattleArt&&!story->battleEnd.completed){
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
+        const bool mirrored=(story->battle.view().u32(0x7de8)&4U)!=0;
         for(unsigned slot=0;slot<13;++slot){const auto a=story->battle.actor(slot);const auto& model=story->battleModels[slot];const auto handle=a.u64(0x648);
             if(!a.u8(0)||!handle||handle>story->scene.effects->objects.size())continue;
             const auto& object=story->scene.effects->objects[std::size_t(handle-1)];
             const auto position=model.presentation.valid?std::array<float,2>{model.presentation.position[0],model.presentation.position[1]}:std::array<float,2>{object.x,object.y};
             const auto flip=model.presentation.valid?model.presentation.flip:model.placement.flip;
             if(const auto d=battleBasicAilmentDraw(story->battle,slot,model.visible,position,{0,model.statusOffsetY},flip))
-                for(const auto& cmd:battleBasicAilmentSprites(*d,battleHudAssets->statusAnimation)){
+                for(const auto& cmd:battleBasicAilmentSprites(*d,battleHudAssets->statusAnimation,mirrored)){
                     if(cmd.texture<1||cmd.texture>4)throw Unsupported("Basic ailment icon requires its original borrowed system image");
                     drawBattleBasicAilmentSprite(image,artworkPixels(battleHudAssets->images.at(unsigned(cmd.texture-1))),cmd);
                 }

@@ -12,6 +12,6 @@ struct BattleAilmentAnimation {
 std::optional<BattleAilmentAnimation> battleBasicAilmentDraw(const BattleState&,unsigned slot,
     bool visible,std::array<float,2> position,std::array<float,2> offset,unsigned flip);
 std::vector<BattleDrawCommand> battleBasicAilmentSprites(const BattleAilmentAnimation&,
-    std::shared_ptr<const BattleAnimation>);
+    std::shared_ptr<const BattleAnimation>,bool mirrored=false);
 void drawBattleBasicAilmentSprite(ImagePixels&,const ImagePixels&,const BattleDrawCommand&);
 }

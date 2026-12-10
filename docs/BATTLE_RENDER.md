@@ -134,9 +134,11 @@ From 0.1.208 effects are drawn inside that reflection too: `BattleDraw`
 (libjniproxy c:65466–65478) pushes `Flip(1)`, `Translate(-490)` once and draws
 particles, sprites, effects below draw order 7, the status display and the
 remaining effects inside it. `BattleEffects::draw(..., mirrored)` starts from
-the matrix x→490-x; `mirrored_effect_canvas` checks that a retail effect's
-mirrored raster is the exact reflection of the plain one. Confidence HIGH for
-the transform (decompile), not compared with a captured frame.
+the matrix x→490-x. `mirrored_effect_canvas` checks the reflection of a retail
+effect raster. Since 0.1.320 the desktop status overlay projects through this
+same matrix. The retail ailment raster contract checks the icon pixels from
+both actor facings. The matrix follows `BattleDraw` and `StatusDispDraw` in
+the original ARM disassembly.
 
 `drawBattleRectangle` is a headless flat CPU seam with clipping, pixel-center
 nearest sampling, palette multiply/add, part tint and alpha composition. It
