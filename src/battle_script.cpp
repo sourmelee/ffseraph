@@ -243,6 +243,11 @@ Step ScriptMachine::step(State& s) {
             passed=false;
             for (const auto& actor:s.actors) if (actor.slot==slot) passed=actor.active;
             operand=p+6;
+        } else if(kind==5&&s.learned){
+            require(p,7);
+            const unsigned type=bytes_.u8(p+2);
+            passed=unsigned(s.selectedSlot)<13&&type<=1&&s.learned(s.selectedSlot,type,bytes_.sbe16(p+3));
+            operand=p+5;
         } else throw Unsupported("Battle condition subtype " + std::to_string(kind));
         out.next=passed ? operand+2 : branch(operand);
         out.detail=passed ? "condition true: fall through" : "condition false: branch"; break;

@@ -437,6 +437,14 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
         work.state=snapshot(b,persistent,partySlots,top,visuals.actorFields,visuals.retainScalarBoundary);
+        if(visuals.learned)work.state.learned=[&b,&persistent,learned=visuals.learned](int slot,unsigned kind,int id){
+            const auto actor=b.actor(unsigned(slot));
+            if(actor.i32(0x14)!=0)return false;
+            const auto handle=actor.u64(8);
+            if(!handle||handle-1>INT32_MAX||!persistent.members.count(int(handle-1)))
+                throw Unsupported("BSC learned condition requires its persistent member");
+            return learned(int(handle-1),kind,id);
+        };
         work.state.externalValueRead=[&b,partySlots,money=visuals.money](unsigned bank,std::uint32_t key)->std::optional<std::int32_t>{
             if(bank!=6)return {};
             return otherValue(b,partySlots,money,key);

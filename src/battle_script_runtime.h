@@ -33,6 +33,11 @@ inline bool battleScriptItemValueLegacyBoundary(const std::string& reason) {
         (reason.find(": BSC_GetValue type 4 key ")!=std::string::npos||
          reason.find(": BSC_SetValue type 4: formation ")!=std::string::npos);
 }
+inline bool battleScriptLearnedLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=9 ")!=std::string::npos&&
+        reason.find(": Battle condition subtype 5: formation ")!=std::string::npos;
+}
 // Archived stops at SHOW / HIDE (0xdc / 0xdd) and EVENT_START_ON / _OFF (0xfa / 0xfc), owned from 0.1.211.
 inline bool battleScriptEventStartLegacyBoundary(const std::string& reason) {
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
@@ -182,6 +187,7 @@ bool joinBattleScriptParty(BattleState&,unsigned partySlots,unsigned character,c
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
     FieldItemInventory* inventory=nullptr;
+    std::function<bool(int,unsigned,int)> learned; // Persistent member ID, kind, learned record ID.
     bool steal=false;
     std::function<void(int,int)> addItem;
     bool retainOtherValueBoundary=false;

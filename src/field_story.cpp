@@ -9,6 +9,7 @@
 #include "battle_spells.h"
 #include "battle_magic_visual.h"
 #include "field_poison.h"
+#include "field_magic.h"
 #include "field_map_name.h"
 #include "field_dialog_control.h"
 #include "field_auto.h"
@@ -1338,6 +1339,17 @@ bool FieldStoryRuntime::executeBattleScript() {
         !battleScriptStartFlagsLegacyBoundary(legacyBoundaryValidation_);
     if(banks.inventory)visuals.addItem=scene.addItem;
     if(!battleScriptItemValueLegacyBoundary(legacyBoundaryValidation_))visuals.inventory=banks.inventory.get();
+    if(!battleScriptLearnedLegacyBoundary(legacyBoundaryValidation_))visuals.learned=[this](int member,unsigned kind,int id){
+        if(unsigned(id)>=(kind?256U:128U))return false;
+        if(kind){
+            const auto knowledge=fieldMagicKnowledge(battlePersistent,memberTables,member);
+            return unsigned(id)<knowledge.size()&&knowledge[id];
+        }
+        const auto m=battlePersistent.members.at(member).view();
+        const auto owner=battlePersistent.members.at(m.i8(0x30)).view();
+        const auto& shared=battlePersistent.sharedAbilities.at(battlePersistent.bagSide);
+        return ((owner.u8(0x9c+id/8)|shared[id/8])&(1U<<(id&7)))!=0;
+    };
     if(!battleScriptMusicLegacyBoundary(legacyBoundaryValidation_))
         visuals.reserveBgm=[this](unsigned id){scene.reserveBgm(int(id),false);};
     if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){

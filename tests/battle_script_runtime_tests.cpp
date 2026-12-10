@@ -679,6 +679,25 @@ void itemValueBank() {
             "BSC item reads, signed power, stock assignment and slot cleanup match ARM");
     }
 }
+void learnedCondition() {
+    for(unsigned side:{0U,1U})for(unsigned kind:{0U,1U,2U})for(bool answer:{false,true}){
+        const auto code=script({9,5,std::uint8_t(kind),0,62,0,3,0x52,0xff});
+        auto b=image();auto a=b.actor(0);a.put64(8,8);a.put32(0x14,side);
+        BattlePersistentState game;game.members[7].view().put8(0x30,4);
+        BattleScriptVisualServices services;BattleScriptRuntimeWork work;
+        const bool queriesMember=side==0&&kind<=1;
+        unsigned calls=0;
+        services.learned=[&](int member,unsigned type,int id){
+            require(member==7&&type==kind&&id==62,"Learned check uses the persistent member and the decoded operands");
+            ++calls;
+            return answer;
+        };
+        require(startNativeBattleScript(b,code,0,0,0,0),"Learned-condition script did not start");
+        execNativeBattleScript(work,b,code,game,5,{},{},{},services);
+        require(calls==unsigned(queriesMember)&&bool(b.view().u32(0x7df4)&4U)==(queriesMember&&answer)&&
+            !game.random.used(),"BSC learned condition follows the original branch without drawing RNG");
+    }
+}
 void nativeGuardsAndUnboundedRun() {
     BattlePersistentState persistent;BattleScriptRuntimeWork work;BattleScriptBuffer absent;auto b=image();const auto empty=b.words;
     require(!execNativeBattleScript(work,b,absent,persistent,5) && b.words==empty,"Empty stack must return before touching the unloaded buffer");
@@ -2253,7 +2272,7 @@ int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         asmodaiRetailScript(argc>1?argv[1]:nullptr);
-        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();itemValueBank();
+        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();itemValueBank();learnedCondition();
         battleEndingFlags();battleClearCommand();battleMusicReservations();battleBackgroundOps();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();

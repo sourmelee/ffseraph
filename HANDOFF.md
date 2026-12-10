@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.322 evaluates the original battle-script learned condition. Call
+returns through its summon or failure branch, including from the archived
+loadout that used to stop. [Call and replay evidence](reports/battle-call-322.md)
+
 Version 0.1.321 implements the BSC item value bank and Throw’s flight and impact
 dispatch. [Full filter, last-stock and archived route](reports/battle-throw-321.md)
 
@@ -10,9 +14,9 @@ Version 0.1.320 applies the battle scene reflection to actor-attached status
 icons. The Map 706 Silence report exposed the missing transform. The retail
 status raster test exercises both actor facings.
 
-The [player menu sweep](reports/player-menu-sweep-319.md) starts focused
-trials from a copied native Debug anchor. The archived Call loadout exercises
-the remaining learned-magic condition in bank 1 script 827.
+The [player menu sweep](reports/player-menu-sweep-319.md) starts focused trials
+from a copied native Debug anchor and retains the original Throw and Call
+failure classifications for comparison.
 
 Version 0.1.319 runs the five enemy spells left gated in 0.1.315, including
 Eject’s follow-up command. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)

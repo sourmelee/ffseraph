@@ -797,6 +797,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy BSC item value boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && battleScriptLearnedLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy BSC learned condition has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && battleScriptNormalMagicLegacyBoundary(checkpoint_.boundary)) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy scripted magic attack boundary has no failed tick");

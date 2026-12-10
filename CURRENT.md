@@ -2,14 +2,17 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.321**. Throw completes for all 103 retail choices in
+- FFSeraph main is **0.1.322**. Call completes through the learned-action
+  condition and the existing child action scheduler. [Call evidence](reports/battle-call-322.md)
+- In 0.1.321, Throw completes for all 103 retail choices in
   the controlled battle sweep. [Throw evidence](reports/battle-throw-321.md)
 - In 0.1.320, actor-attached status icons follow their battlers
   during back attacks. [Battle draw contract](docs/BATTLE_RENDER.md#native-drawing-seam)
 - In 0.1.319, the five remaining gated enemy spells now run through
   the shared battle engine. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)
 - The [player menu sweep](reports/player-menu-sweep-319.md) reached all 211 learned spell IDs
-  and all 17 ordinary battle items. Call still has a live learned-condition stop.
+  and all 17 ordinary battle items. These later milestones clear the two
+  submitted-action stops found by that sweep.
 - In 0.1.318, item-dependent field events consult the active inventory.
   [Map 700 replay and coverage](reports/field-item-appearance-318.md)
 - In 0.1.317, the [Map 1211 field effect](reports/nested-field-effects-317.md)

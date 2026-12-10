@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.322 - 2026-12-10
+
+- Enable Call through the original battle-script learned-magic and learned-ability
+  condition. The command can run its selected summon or show the original failure
+  message when the caster knows none.
+
 ## 0.1.321 - 2026-12-10
 
 - Enable Throw through the shared battle-script inventory service. Render the
