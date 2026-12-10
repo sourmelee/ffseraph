@@ -49,12 +49,15 @@ std::optional<std::size_t> effectTrackKey(const EffectTrack&,int frame);
 struct EffectActorClock {int duration;float elapsed;};
 int fieldEffectState(std::optional<EffectActorClock> source,std::optional<EffectActorClock> target);
 
-struct EffectImageKey {int bank,entry,variant;};
+struct EffectImageKey {
+    static constexpr int characterBank=-1;
+    int bank,entry,variant;
+};
 struct PreparedEffectImage {EffectImageKey key;FieldImage asset;};
 struct PreparedEffectAnimation {
     int bank,entry;
     BattleAnimation data;
-    std::vector<std::size_t> images;
+    std::vector<std::optional<std::size_t>> images;
 };
 struct EffectLayerBinding {std::optional<std::size_t> image,animation;};
 struct PreparedFieldEffect {

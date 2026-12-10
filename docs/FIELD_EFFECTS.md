@@ -168,3 +168,14 @@ animation/rectangle effects retain their existing paths. Coordinate
 animations use the original endpoint conversion and the shared affine draw
 path. Field teardown finalizes their objects and animation controllers.
 [Map 808 packets and ARM comparison](../reports/map808-effect-286.md)
+
+## Nested coordinate-bound animations (0.1.317)
+
+Variant-zero coordinate effects can host nested animated controllers. The
+parent owns the child clocks, transforms, and lifetime. Field effect bank-5
+animation layers use the second halfword in each animation image reference
+to select the monster or character atlas at palette zero. Negative image
+references leave the cell empty. The field loader uses the same texture
+manager owner as battle for these references.
+
+[Map 1211 ARM and replay evidence](../reports/nested-field-effects-317.md)

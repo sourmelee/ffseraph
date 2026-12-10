@@ -167,10 +167,11 @@ bool filledRectangleLayer(const EffectData& effect,const EffectLayer& layer) {
         return key.value>=0&&effect.sections[10].le32(std::size_t(key.value)*20+4)!=0;
     });
 }
-bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags) {
+bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags,
+    const std::vector<std::shared_ptr<PreparedFieldEffect>>& definitions,unsigned depth=0) {
     // Modes 1 and 2 bind map tiles and absolute screen points respectively.
     // AddEffect discards these bits if neither endpoint is enabled.
-    if(!(flags&12U))return false;
+    if(!(flags&12U)||depth>64)return false;
     const auto endpoints=flags&0x3300U;
     const bool screen=endpoints==0x3000U;
     if(!screen&&endpoints!=0x0300U&&endpoints!=0x1200U&&endpoints!=0x2100U)return false;
@@ -179,6 +180,15 @@ bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags) {
         const auto& layer=effect.data.layers[i];
         if(layer.category!=0)continue;
         if(layer.type==3&&effect.bindings[i].animation)animation=true;
+        else if(layer.type==4&&layer.bank>=0&&layer.entry>=0) {
+            // EffectPlay binds the child with the parent's endpoints. The
+            // field presenter already uses the parent's affine transform in Draw.
+            const auto child=std::find_if(definitions.begin(),definitions.end(),[&](const auto& asset){
+                return asset->command.bank==layer.bank&&asset->command.entry==layer.entry;
+            });
+            if(child==definitions.end()||!coordinateAnimation(**child,flags,definitions,depth+1))return false;
+            animation=true;
+        }
         else if(screen&&layer.bank<0&&layer.entry<0&&layer.type==5)continue;
         else if(layer.bank>=0||layer.entry>=0||layer.type!=0)return false;
     }
@@ -193,7 +203,11 @@ std::shared_ptr<PreparedFieldEffect> preparedFieldAsset(std::vector<std::shared_
     const int entry=localizedFieldEffect(command.bank,command.entry,language);
     for(const auto& asset:p) if(asset->command.bank==command.bank && asset->resolvedEntry==entry) return asset;
     auto asset=std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
-        Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){return loadEffectImage(root,key);}));
+        Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){
+            if(key.bank==EffectImageKey::characterBank)
+                return loadFieldImage(root,key.entry<0x200?"mon":"fldchr",key.entry<0x200?key.entry:key.entry-0x200,0);
+            return loadEffectImage(root,key);
+        }));
     p.push_back(asset);
     for(const auto& layer:asset->data.layers)
         if(layer.category==0&&layer.type==4&&layer.bank>=0&&layer.entry>=0) {
@@ -205,7 +219,11 @@ std::shared_ptr<PreparedFieldEffect> preparedFieldAsset(std::vector<std::shared_
 
 FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int language) {
     prepared_=std::make_shared<std::vector<std::shared_ptr<PreparedFieldEffect>>>();
-    auto prepare=[p=prepared_,root,language](const FieldEffectCommand& command){return preparedFieldAsset(*p,root,language,command,0);};
+    auto prepare=[p=prepared_,root,language](const FieldEffectCommand& command){
+        const auto initial=p->size();
+        try{return preparedFieldAsset(*p,root,language,command,0);}
+        catch(...){p->resize(initial);throw;}
+    };
     prepare_=prepare;FieldEffectCommand c;c.bank=7;c.entry=72;prepare(c);
     // Shared ownership keeps callbacks valid even if a scene outlives this wrapper.
     auto p=prepared_;
@@ -219,7 +237,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     });
     runtime->language=language;
     runtime->sine=&originalEffectSineTable;
-    runtime->validateCommand=[prepare,rt=runtime.get()](const FieldEffectCommand& command,bool retainLegacyAnimation) {
+    runtime->validateCommand=[prepare,p,rt=runtime.get()](const FieldEffectCommand& command,bool retainLegacyAnimation) {
         const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
@@ -227,11 +245,9 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         bool coordinate=false;
         if(!attached&&!opening&&command.variant==0&&command.sourceMode>=1&&command.sourceMode<=2&&
             command.targetMode>=1&&command.targetMode<=2) {
-            try {
-                const auto asset=prepare(command);
-                coordinate=coordinateAnimation(*asset,command.flags)||
-                    (command.sourceMode==2&&command.targetMode==2&&fieldScreenRectEffect(asset->data));
-            } catch(const std::exception&) {}
+            const auto asset=prepare(command);
+            coordinate=coordinateAnimation(*asset,command.flags,*p)||
+                (command.sourceMode==2&&command.targetMode==2&&fieldScreenRectEffect(asset->data));
         }
         if(command.variant!=0 || (!attached&&!opening&&!coordinate))
             throw Unsupported(fieldEffectBindingBoundary(command));
@@ -268,20 +284,30 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
 }
 void FieldEffectPlayer::releaseSceneResources() {
     std::vector<int> attached;
-    std::size_t owned=0;
+    std::vector<int> owned;
+    const auto retain=[&](auto&& retainChild,int id)->void {
+        if(std::find(owned.begin(),owned.end(),id)!=owned.end())throw Unsupported("Field effect controller has multiple owners");
+        owned.push_back(id);
+        for(int child:runtime->controllers.at(id).nested)if(child>=0)retainChild(retainChild,child);
+    };
+    std::size_t roots=0;
     for(const auto& record:runtime->records) {
         if(!record.state)continue;
         const int controller=record.controller;
         if(record.sourceCharacter>=0||record.targetCharacter>=0) {
-            attached.push_back(record.index);++owned;
+            if(controller<0)throw Unsupported("Attached effect release requires its controller owner");
+            attached.push_back(record.index);retain(retain,controller);++roots;
         } else if(std::find(runtime->active.begin(),runtime->active.end(),controller)!=runtime->active.end()) {
             const auto* data=runtime->controllers.at(controller).data.get();
             const auto asset=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& a){return &a->data==data;});
-            if(asset!=prepared_->end()&&coordinateAnimation(**asset,record.flags))++owned;
+            if(asset!=prepared_->end()&&coordinateAnimation(**asset,record.flags,*prepared_)){
+                retain(retain,controller);++roots;
+            }
         }
     }
-    if(runtime->active.size()!=owned || runtime->controllerPool.used.size()!=owned ||
-       runtime->objectPool.used.size()!=2*owned+runtime->leakedObjects.size())
+    std::sort(owned.begin(),owned.end());auto allocated=runtime->controllerPool.used;std::sort(allocated.begin(),allocated.end());
+    if(runtime->active.size()!=roots || allocated!=owned ||
+       runtime->objectPool.used.size()!=2*roots+runtime->leakedObjects.size())
         throw Unsupported("Field effect resource release requires completed controller/object owners");
     for(int index:attached) {
         const int controller=runtime->records[index].controller;
@@ -325,7 +351,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         return record.state&&record.controller==id;
     });
     const bool attached=record!=runtime->records.end()&&(record->sourceCharacter>=0||record->targetCharacter>=0);
-    const bool affineAnimation=attached||(record!=runtime->records.end()&&coordinateAnimation(rootPrepared,record->flags))||
+    const bool affineAnimation=attached||(record!=runtime->records.end()&&coordinateAnimation(rootPrepared,record->flags,*prepared_))||
         fieldScreenLogoAnimation(rootPrepared.command.bank,rootPrepared.resolvedEntry);
     // MtxEfcCtrl::Draw draws a kind-4 layer's nested controller at the layer's frame inside the
     // layer's transform (battle_effects.cpp render; FFOracle effects.md §3.4).
@@ -377,7 +403,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         else if(op.name=="rect" || op.name=="rect_fill") {
             const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3));
             const auto color=std::uint32_t(a.at(4));
-            if(op.name=="rect_fill"&&attached) {
+            if(op.name=="rect_fill"&&(attached||nestedDraw)) {
                 drawEffectFillRect(out,m,left,top,w,h,color,blend);
                 continue;
             }
@@ -439,7 +465,8 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
                     const double cosine=std::cos(angle),sine=std::sin(angle);
                     const Point origin{m.origin.x+x.x*part.x+y.x*part.y,m.origin.y+x.y*part.x+y.y*part.y};
                     const auto& frame=asset.data.frames[part.sprite];
-                    const auto& texture=prepared.images.at(asset.images.at(frame.texture));const auto& image=artworkPixels(texture.asset);
+                    const auto index=asset.images.at(frame.texture);if(!index)continue;
+                    const auto& texture=prepared.images.at(*index);const auto& image=artworkPixels(texture.asset);
                     drawAffineEffectSprite(out,image,{x.x*cosine+y.x*sine,x.y*cosine+y.y*sine,
                         -x.x*sine+y.x*cosine,-x.y*sine+y.y*cosine,origin.x,origin.y},
                         {int(frame.x),int(frame.y),int(frame.width),int(frame.height)},part.flip,std::uint32_t(a.at(4)),part.color,blend,
@@ -455,8 +482,10 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
                 if(part.sprite<0 || std::size_t(part.sprite)>=asset.data.frames.size()) continue;
                 if(part.rotation!=0 || part.color!=0xffffffffU || part.flip<0 || part.flip>3) throw Unsupported("Opening sprite rotation/color/orientation");
                 const auto& f=asset.data.frames[part.sprite];
-                if(texturePalette(prepared.images.at(asset.images.at(f.texture)).key))throw Unsupported("Field effect animation with a changed texture palette");
-                const auto& image=artworkPixels(prepared.images.at(asset.images.at(f.texture)).asset);
+                const auto index=asset.images.at(f.texture);if(!index)continue;
+                const auto& texture=prepared.images.at(*index);
+                if(texturePalette(texture.key))throw Unsupported("Field effect animation with a changed texture palette");
+                const auto& image=artworkPixels(texture.asset);
                 if(f.x>unsigned(image.width) || f.width>unsigned(image.width)-f.x || f.y>unsigned(image.height) || f.height>unsigned(image.height)-f.y) throw Unsupported("Opening sprite exceeds texture");
                 for(unsigned y=0;y<f.height;++y) for(unsigned x=0;x<f.width;++x) {
                     const int px=ox+sx*(part.x+int(x))+(sx<0 ? -1 : 0),py=oy+sy*(part.y+int(y))+(sy<0 ? -1 : 0);

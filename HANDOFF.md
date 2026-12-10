@@ -3,6 +3,9 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.317 implements nested coordinate-bound field animations and their
+character/monster image references. [Map 1211 evidence](reports/nested-field-effects-317.md)
+
 Version 0.1.316 completes the [portable launcher artwork picker](launcher/README.md)
 and uses its texture exclusions both at startup and when F1 loads artwork.
 

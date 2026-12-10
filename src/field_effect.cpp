@@ -203,13 +203,17 @@ PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand& command,int lan
                 // Banks 0 / 1 bind the base / target object itself (BattleClass::EffectPlay c:77002); the
                 // field's effect objects carry no animation, so there is no resource to prepare.
                 if(layer.bank<2){out.bindings.push_back(binding);continue;}
-                if(layer.bank==2 || layer.bank==5 || (layer.bank==6 && layer.entry==0))
+                if(layer.bank==2 || (layer.bank==6 && layer.entry==0))
                     throw Unsupported("Effect animation requires actor/weapon/special image ownership");
                 std::size_t index=0;
                 for(;index<out.animations.size();++index) if(out.animations[index].bank==layer.bank && out.animations[index].entry==layer.entry) break;
                 if(index==out.animations.size()) {
                     PreparedEffectAnimation a{layer.bank,layer.entry,battleAnimation(animations,unsigned(layer.bank),unsigned(layer.entry)),{}};
-                    for(const auto& ref:a.data.imageReferences) a.images.push_back(image(ref[0],ref[1]));
+                    for(const auto& ref:a.data.imageReferences) {
+                        if(layer.bank!=5)a.images.push_back(image(ref[0],ref[1]));
+                        else if(ref[1]>=0)a.images.push_back(image(EffectImageKey::characterBank,ref[1]));
+                        else a.images.push_back(std::nullopt);
+                    }
                     out.animations.push_back(std::move(a));
                 }
                 binding.animation=index;

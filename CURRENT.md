@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.316**. The [portable launcher](launcher/README.md)
+- FFSeraph main is **0.1.317**. The [Map 1211 field effect](reports/nested-field-effects-317.md)
+  uses the same coordinated screen effect owner as the other nested animations.
+- In 0.1.316, the [portable launcher](launcher/README.md)
   remembers verified imports and lets players choose individual Mobile textures.
 - In 0.1.315, [enemy spells and the formation sweep](reports/enemy-spell-admission-315.md):
   1,871 retail formations swept; stops fall from 114 to 2.
@@ -10,8 +12,8 @@
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
-- The converter consumes FFOracle **0.42.0** at
-  `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
+- The converter consumes FFOracle **0.43.1** at
+  `23097ad745a7b48c151f6b89e1dc8e3deea3ff49`. This is separate from the
   gameplay and presentation contract pins. FFOracle stays read-only.
   Adopted circle authority remains
   `a8b7fe7054478d259ec2dbe4f6a356b80e242215`.
@@ -32,6 +34,10 @@ The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
 compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
+
+The recorded Map 1211 automatic stop #896 reaches the next battle at frame
+1741080, and #897 resumes and renders the field after the failing instruction.
+[Continuation evidence](reports/nested-field-effects-317.md)
 
 **Portable File 11** loads on the Chapter 4 world map, story bank 9, tile
 (80,107), frame 1700807. Android 1.2.0 and converted Mobile both loaded

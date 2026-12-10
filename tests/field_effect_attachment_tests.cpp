@@ -655,12 +655,64 @@ void verifyMazewoodEffects(const std::filesystem::path& assets) {
 }
 }
 
+void verifyNestedScreenEffect(const std::filesystem::path& assets) {
+    // Bank 9, Map 1211, event 2, block 55. Original ARM allocates one root
+    // and five children, with two uses of texture reference 0x0500005c.
+    const FieldEffectCommand command{6,40,1,4,0,2,320,160,2,320,160,0x300c};
+    for(bool detachAtSceneEnd:{false,true}) {
+        FieldEffectPlayer player(assets,1);
+        auto& effects=*player.runtime;
+        check(effects.start(command)==0,"Nested screen effect must start through the normal owner");
+        const auto& root=effects.controllers.at(effects.active.front());
+        check(root.duration==160&&root.drawOrder==4&&effects.active.size()==1&&effects.controllerPool.used.size()==6&&
+            effects.animationPool.used.size()==38&&effects.objectPool.used.size()==2,"ARM nested ownership");
+        const auto imageRefs=std::count_if(effects.textureReferences.begin(),effects.textureReferences.end(),[](const auto& key){
+            return key.bank==EffectImageKey::characterBank&&key.entry==92&&key.variant==0;
+        });
+        check(imageRefs==2&&effects.textureReferences.size()==38,"ARM field effect texture bindings");
+        bool drawn=false;
+        const std::vector<std::uint8_t> baseline(640*384*4,32);
+        int triggers=0;
+        for(int frame=0;frame<(detachAtSceneEnd?16:164);++frame) {
+            effects.advance([&](int type,int index){check(frame==0&&type==16&&index==0,"ARM nested effect trigger");++triggers;});
+            ImagePixels framePixels{640,384,baseline};
+            player.draw(framePixels);
+            drawn|=framePixels.rgba!=baseline;
+        }
+        check(drawn&&triggers==1,"Nested screen animation and event trigger");
+        if(!detachAtSceneEnd){effects.remove(0);effects.advance([](int,int){});}
+        player.releaseSceneResources();effects.releaseFieldManagers();
+        check(effects.active.empty()&&effects.controllerPool.used.empty()&&effects.animationPool.used.empty()&&
+            effects.objectPool.used.empty()&&effects.textureReferences.empty(),"Nested screen teardown clears all owners");
+    }
+
+    // The same retail packet family occurs on other maps, without any actor atlases.
+    const FieldEffectCommand siblings[]{
+        {4,23,1,4,0,2,0,0,2,224,174,0x300e}, // Bank 9, Map 900
+        {4,127,1,4,0,2,320,64,2,320,64,0x300e}, // Bank 11, Map 1201
+        {4,158,1,3,0,2,0,40,2,0,40,0x300f}, // Bank 4, Map 910
+        {4,199,1,3,0,2,0,280,2,0,280,0x300f}, // One of eleven Bank 4 maps
+    };
+    for(const auto& sibling:siblings){
+        FieldEffectPlayer player(assets,1);auto& effects=*player.runtime;
+        check(effects.start(sibling)==0&&effects.controllerPool.used.size()>1,"Sibling coordinate effect owns its children");
+        for(int frame=0;frame<100;++frame){
+            effects.advance([](int,int){});
+            ImagePixels framePixels{640,384,std::vector<std::uint8_t>(640*384*4)};
+            player.draw(framePixels);
+        }
+        check(effects.active.empty()&&effects.controllerPool.used.empty()&&effects.animationPool.used.empty()&&
+            effects.objectPool.used.empty(),"Sibling coordinate effect auto-releases its children");
+    }
+}
+
 int main(int argc,char** argv) {
     unsigned count=0;
     try {
         if(argc==4 && std::string(argv[1])=="--screen-animation") {
             verifyScreenAnimation(argv[2],argv[3]);
-            std::cout<<"98 original screen animation frames drew and released\n";
+            verifyNestedScreenEffect(argv[2]);
+            std::cout<<"Original screen and nested field animations drew and released\n";
             return 0;
         }
         if(argc==3 && std::string(argv[1])=="--render") {

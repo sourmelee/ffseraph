@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.317 - 2026-12-10
+
+- Start and draw nested coordinate-bound field effects. Bank 5 animation
+  layers use the original character or monster image reference. Release child
+  controllers at removal and field teardown. This clears the Map 1211 stop.
+- Snapshot validation accepts native suspend checkpoints through the desktop
+  load path, including the bounded input journals in automatic stop bundles.
+
 ## 0.1.316 - 2026-12-10
 
 - Reuse verified portable imports while files and profile metadata match.

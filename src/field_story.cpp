@@ -2653,7 +2653,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.effects->retainLegacyAttachedAnimationBoundary=legacyBoundaryValidation_==fieldAttachedAnimationLegacyBoundary;
         scene.effects->retainLegacyNestedBoundary=legacyBoundaryValidation_==fieldNestedEffectLegacyBoundary;
         scene.effects->retainLegacyEffectPaletteBoundary=legacyBoundaryValidation_==fieldEffectPaletteLegacyBoundary;
-        scene.effects->acquireTexture=[this](const EffectImageKey& key){return resources.acquireEffectImage(root_,key.bank,key.entry,key.variant);};
+        scene.effects->acquireTexture=[this](const EffectImageKey& key){
+            return key.bank==EffectImageKey::characterBank?resources.acquireCharacterEffectImage(key.entry):
+                resources.acquireEffectImage(root_,key.bank,key.entry,key.variant);
+        };
         scene.effects->retainLegacyBoundObjectBoundary=legacyBoundaryValidation_==fieldBoundObjectImageLegacyBoundary||legacyBoundaryValidation_==fieldBoundObjectUpdateLegacyBoundary;
         scene.effects->legacyBindingBoundary=(fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)||fieldTitleCardLegacyBoundary(legacyBoundaryValidation_)||fieldScreenRectLegacyBoundary(legacyBoundaryValidation_)||fieldCoordinateAnimationLegacyBoundary(legacyBoundaryValidation_))?legacyBoundaryValidation_:std::string{};
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};

@@ -3967,13 +3967,21 @@ int wmain(int argc,wchar_t** argv) {
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();refreshQuickSave();refreshRecovery();}
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
-            const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=storyFixedWidth10Layout && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");
-            const bool desktopLayout=c.layout==layoutFingerprint();
-            const auto replayLayout=desktopLayout?configureStory:configureStoryFixedWidth10;
-            StoryReplay load(c,storyAssetFingerprint(root),c.layout,root,replayLayout,checkedReplayData());while(!load.step()){}
-            const auto restored=load.checkpoint();story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
-            scene=&story->scene;journal=restored.journal;frame=story->frame;storySeed=restored.seed;stopped=restored.boundary;paused=!stopped.empty();
-            if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
+            if(testCheckpoint.extension()==L".ffsave") {
+                auto load=desktopSuspendReplay(storySuspendFromNativeSave(readNativeSave(testCheckpoint)));
+                while(!load->step()){}
+                story=load->take();nativeSession=true;
+                if(automaticCapture)automaticCapture->startNativeSession();
+            } else {
+                const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=storyFixedWidth10Layout && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");
+                const bool desktopLayout=c.layout==layoutFingerprint();
+                const auto replayLayout=desktopLayout?configureStory:configureStoryFixedWidth10;
+                StoryReplay load(c,storyAssetFingerprint(root),c.layout,root,replayLayout,checkedReplayData());while(!load.step()){}
+                const auto restored=load.checkpoint();story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
+                journal=restored.journal;storySeed=restored.seed;stopped=restored.boundary;paused=!stopped.empty();
+                if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
+            }
+            scene=&story->scene;frame=story->frame;
             if(!showTitleAfterDefeat())prepareBattleArt();
         }
         if(output) {
