@@ -39,7 +39,7 @@ inline constexpr std::array controlActions{
 inline constexpr int controlCount=int(controlActions.size());
 inline constexpr int dashControl=14,gameplayControlCount=dashControl+1;
 inline constexpr int cancelControl=5,partyMenuControl=6,sortControl=9,shopModeControl=10;
-inline bool sharesSecondaryMenuButton(int a,int b){return std::min(a,b)==sortControl&&std::max(a,b)==shopModeControl;}
+inline bool sharesSecondaryMenuButton(int a,int b){return (std::min)(a,b)==sortControl&&(std::max)(a,b)==shopModeControl; // parenthesised: windows.h min/max macros}
 inline constexpr std::array<const char*,controlCount> controlIds{
     "up","down","left","right","confirm","cancel","party_menu","previous_member","next_member",
     "sort","shop_mode","optimize","remove_equipment","restore_name","field_dash",

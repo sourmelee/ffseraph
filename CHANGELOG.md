@@ -12,6 +12,8 @@
   bank 12) start the battle with them instead of stopping at
   `SetBtlEnemyParam requires SetMagicStatus`. Sessions archived at that stop
   replay to it.
+- `seraph_desktop_controls_tests` builds with MSVC again (`std::min`/`std::max`
+  in `preview_controls.h` collided with the `windows.h` macros).
 - `ffseraph_battle_sweep --formation-sweep` runs every retail formation from the
   Debug field and records the first stop, and `--enemy-spell-lab` makes enemies
   cast chosen spells. With these changes the 1,871 formations reach 2 stops
