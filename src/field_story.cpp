@@ -2647,6 +2647,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             scroll[layer].speed4096={x,y};
         };
         banks.retainSpecialReadBoundary=legacyBoundaryValidation_.rfind("Unspecified field special-variable read",0)==0;
+        banks.retainItemAppearanceBoundary=legacyBoundaryValidation_==fieldItemAppearanceLegacyBoundary;
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.view.retainLegacyTimedOblique=legacyBoundaryValidation_.rfind("Timed oblique changes require frame and wait ownership",0)==0;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;

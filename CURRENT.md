@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.317**. The [Map 1211 field effect](reports/nested-field-effects-317.md)
+- FFSeraph main is **0.1.318**. Item-dependent field events consult the active inventory.
+  [Map 700 replay and coverage](reports/field-item-appearance-318.md)
+- In 0.1.317, the [Map 1211 field effect](reports/nested-field-effects-317.md)
   uses the same coordinated screen effect owner as the other nested animations.
 - In 0.1.316, the [portable launcher](launcher/README.md)
   remembers verified imports and lets players choose individual Mobile textures.

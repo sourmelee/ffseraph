@@ -64,7 +64,11 @@ int main(int argc,char** argv) {
         banks.setFlag(0,7,false);
         check(!fieldEventAppears(flag,banks),"matching member cannot bypass a failed flag condition");
         FieldEvent timer=memberEvent(10);timer.header[34]=1;
-        rejects([&]{fieldEventAppears(timer,banks);},"matching member cannot bypass an enabled timer boundary");
+        banks.timer.ticks=14;
+        check(fieldEventAppears(timer,banks),"A matching member and timer inside the window make the event appear");
+        banks.timer.ticks=15;
+        check(!fieldEventAppears(timer,banks),"A matching member cannot bypass the end of the timer window");
+        banks.timer.ticks=0;
         FieldEvent independentVariable=memberEvent(10);
         independentVariable.header[19]=1;independentVariable.header[20]=0;
         independentVariable.header[21]=0;independentVariable.header[22]=0;
@@ -74,9 +78,7 @@ int main(int argc,char** argv) {
         check(!fieldEventAppears(independentVariable,banks),"matching member cannot bypass an independent failed variable condition");
 
         FieldEvent item{};item.header[28]=1;
-        rejects([&]{fieldEventAppears(item,banks);},"item appearance at offset 28 remains unsupported");
-        timer.header[34]=1;
-        rejects([&]{fieldEventAppears(timer,banks);},"timer appearance at offset 34 remains unsupported");
+        rejects([&]{fieldEventAppears(item,banks);},"item appearance at offset 28 needs an inventory owner");
 
         if(argc==2) {
             const std::filesystem::path root=argv[1];

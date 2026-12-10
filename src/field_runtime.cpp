@@ -309,7 +309,11 @@ bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
     // s_AppearIndexMaxs = {4,4,8,2,2,5}; each slot includes its presence byte.
     for(auto at:{9U,14U}) if(b.u8(at) && state.flag(b.u8(at+1),b.sbe16(at+2))!=(b.u8(at+4)!=0)) return false;
     if(b.u8(19) && !fieldCompare(state.variable(b.u8(20),b.sbe16(21)),b.u8(27),signedWord(b.be32(23)))) return false;
-    if(b.u8(28))throw Unsupported("Field item appearance service is not implemented");
+    if(b.u8(28)) {
+        if(state.retainItemAppearanceBoundary)throw Unsupported(fieldItemAppearanceLegacyBoundary);
+        if(!state.inventory)throw Unsupported("Field item appearance requires the active inventory");
+        if(state.inventory->stock(b.sbe16(29))<=0)return false;
+    }
     if(b.u8(31)) {
         if(!state.partyReferences)throw Unsupported("Member appearance requires live party owner");
         const int target=b.sbe16(32);

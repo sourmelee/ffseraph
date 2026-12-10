@@ -23,6 +23,7 @@ inline constexpr char fieldHeldKeyReferenceBoundary[]="Field reference target 11
 inline constexpr char fieldEtcReferenceLegacyPrefix[]="Field reference target 11 requires an unimplemented service at event ";
 inline constexpr char fieldHeldKeyReferenceLegacyBoundary[]="Field reference target 11 requires an unimplemented service at event 267 block 226 offset 10219";
 struct FieldMoney;
+inline constexpr char fieldItemAppearanceLegacyBoundary[]="Field item appearance service is not implemented";
 // InitGameData clears three640-word count arrays followed by three slot arrays.
 // These are persistent game owners; map selection/release must preserve them.
 struct FieldItemInventory {
@@ -63,6 +64,7 @@ public:
     void setFlag(int bank,int index,bool value);
     std::int32_t variable(int bank,int index) const;
     bool retainSpecialReadBoundary=false; // Archived failed-state validation only.
+    bool retainItemAppearanceBoundary=false;
     void setVariable(int bank,int index,std::int32_t value);
     // ModeInit(0x10000), after InitInit/ReleaseProcess and before LoadMap.
     // Clears map-local state only; preserves the current/base pages and globals.

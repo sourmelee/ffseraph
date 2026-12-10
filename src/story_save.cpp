@@ -892,6 +892,10 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy title card failure has no input");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_&&checkpoint_.boundary==fieldItemAppearanceLegacyBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy item appearance failure has no input");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_&&(fieldScreenLogoLegacyBoundary(checkpoint_.boundary)||fieldScreenRectLegacyBoundary(checkpoint_.boundary)||
                         fieldCoordinateAnimationLegacyBoundary(checkpoint_.boundary))){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy screen effect failure has no input");

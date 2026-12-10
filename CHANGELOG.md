@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.318 - 2026-12-10
+
+- Evaluate field event item conditions against the active inventory bag,
+  including the original absent-slot marker. This clears the Map 700 stop.
+
 ## 0.1.317 - 2026-12-10
 
 - Start and draw nested coordinate-bound field effects. Bank 5 animation

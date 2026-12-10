@@ -3,6 +3,9 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.318 evaluates the item appearance condition in the field event header.
+[Map 700 replay and coverage](reports/field-item-appearance-318.md)
+
 Version 0.1.317 implements nested coordinate-bound field animations and their
 character/monster image references. [Map 1211 evidence](reports/nested-field-effects-317.md)
 

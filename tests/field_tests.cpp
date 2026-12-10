@@ -404,7 +404,21 @@ int main(int argc,char** argv) {
         check(!fieldEventStarts({e,duplicate},1,s,{},false),"duplicate event IDs use first local/common appearance record");
         e.header[9]=0;e.header[14]=0;e.header[19]=0;
         e.header[28]=1;e.header[31]=0;e.header[34]=0;
-        rejects([&]{fieldEventAppears(e,s);},"item appearance predicate remains unsupported");
+        rejects([&]{fieldEventAppears(e,s);},"item appearance needs a live inventory");
+        s.inventory=std::make_shared<FieldItemInventory>();
+        s.inventory->catalog.resize(640);
+        e.header[29]=1;e.header[30]=17; // Item 273, big-endian.
+        s.inventory->counts[0][273]=2;
+        check(fieldEventAppears(e,s),"Positive stock makes the event appear");
+        s.inventory->slots[0][273]=-1;
+        check(!fieldEventAppears(e,s),"Original -1 inventory marker masks the positive stock");
+        s.inventory->activeBag=1;
+        check(!fieldEventAppears(e,s),"An item in another bag does not make the event appear");
+        s.inventory->counts[1][273]=1;
+        check(fieldEventAppears(e,s),"The active bag is queried after a bag change");
+        s.retainItemAppearanceBoundary=true;
+        rejects([&]{fieldEventAppears(e,s);},"Preserve the exact old item appearance stop when replaying it");
+        s.retainItemAppearanceBoundary=false;
         e.header[28]=0;e.header[31]=1;e.header[32]=0;e.header[33]=10;
         std::array<int,8> ids{0,4,10,-1,-1,-1,-1,-1};
         int controlPosition=2;
