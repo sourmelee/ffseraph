@@ -106,6 +106,79 @@ int playerItemSweep(int argc,char** argv,bool throwItems=false){
     return 0;
 }
 
+// Select twice through the live menu, including a stack that runs out between passes.
+int playerWItemSweep(char** argv){
+    const std::filesystem::path root=argv[1],reports=argv[2],out=argv[3];
+    std::filesystem::create_directories(out);
+    const auto source=readStoryCheckpoint(reports/"debug-party-prepared-122.ffs");
+    const auto artwork=storyAssetFingerprint(root);
+    require(source.assets==artwork,"Original asset fingerprint");
+    Session session(source,root,out);
+    debugSelectAbility(session,75,0);
+    const auto& anchor=*session.state;
+    const auto data=storyReplayDataFingerprint(root);
+    const auto field=captureNativeSave(anchor,NativeSaveKind::normal,data,artwork,1700000000);
+    const auto& party=field.groups.at(field.activeParty);
+    struct Selection {const char* name;int first,second,stock,firstTarget;};
+    constexpr int potion=420,ether=423,phoenix=426;
+    const std::array<Selection,4> selections{{
+        {"distinct-targets",potion,ether,1,0},
+        {"same-stack-two",potion,potion,2,1},
+        {"same-stack-last",potion,potion,1,1},
+        {"revive-then-heal",phoenix,potion,1,1},
+    }};
+    std::ofstream rows(out/"player-w-item-lab.jsonl");rows<<std::boolalpha;
+    require(bool(rows),"Open W-Item lab output");
+    bool passed=true;
+    for(const auto& [name,first,second,stock,firstTarget]:selections){
+        auto scenario=field;
+        auto bag=*anchor.banks.inventory;
+        for(const int item:std::set<int>{first,second})
+            addEquipmentInventoryItem(bag,anchor.battlePersistent,item,stock-bag.stock(item));
+        scenario.slots=bag.slots;scenario.counts=bag.counts;
+        for(auto& member:scenario.members){
+            if(member.id!=party.at(0)&&member.id!=party.at(1))continue;
+            auto image=member.image.view();
+            const bool ko=member.id==party.at(1)&&first==phoenix;
+            image.put32(0x118,ko?0:std::max(1,image.i32(0x1f0)/2));
+            image.put32(0x11c,image.i32(0x1f4)/2);
+            if(ko)image.put32(0x120,0x80);
+        }
+        auto state=loadNativeSave(scenario,root,[&](FieldStoryRuntime& s){configure(s,root);},data);
+        auto& s=*state;
+        require(openPlayerSweepTurn(s),"Reach the W-Item command menu");
+        const auto start=storyStateFingerprint(s);
+        const auto rng=s.battlePersistent.random.used();
+        const auto ally=s.battle.actor(1);
+        const int beforeMP=ally.i32(0x38);
+        const auto result=runDebugLiveCase(s,{26,0,true,first,second,{firstTarget,1}},0);
+        const int afterMP=ally.i32(0x38);
+        const int firstStock=s.banks.inventory->stock(first),secondStock=s.banks.inventory->stock(second);
+        const auto& slots=s.banks.inventory->slots.at(s.banks.inventory->activeBag);
+        const bool consumed=firstStock==0&&secondStock==0&&
+            std::none_of(slots.begin(),slots.end(),[&](int item){return item==first||item==second;});
+        const int casterHP=result.hpAfter[0]-result.hpBefore[0],allyHP=result.hpAfter[1]-result.hpBefore[1];
+        const bool applied=second==ether?casterHP==100&&allyHP==0&&afterMP==beforeMP+50:
+            first==phoenix?casterHP==0&&allyHP>100&&!(result.statusAfter[1]&0x80U)&&afterMP==beforeMP:
+            casterHP==0&&allyHP==stock*100&&afterMP==beforeMP;
+        const bool exhausted=first==second&&stock==1;
+        const bool ok=result.returned&&result.target==firstTarget&&result.itemActionPasses==std::set<int>{0,1}&&
+            result.itemStockExhausted==exhausted&&consumed&&applied&&result.mpAfter==result.mpBefore;
+        passed&=ok;
+        rows<<"{\"case\":"<<quote(name)<<",\"first\":"<<first<<",\"second\":"<<second<<",\"stock_before\":"<<stock
+            <<",\"first_stock_after\":"<<firstStock<<",\"second_stock_after\":"<<secondStock<<",\"consumed\":"<<consumed
+            <<",\"stock_exhausted_during_action\":"<<result.itemStockExhausted
+            <<",\"ally_mp_before\":"<<beforeMP<<",\"ally_mp_after\":"<<afterMP<<",\"item_passes\":[";
+        bool comma=false;for(const int pass:result.itemActionPasses){rows<<(comma?",":"")<<pass;comma=true;}
+        rows<<"],\"data\":\""<<data<<"\",\"start\":\""<<start<<"\",\"final\":\""<<storyStateFingerprint(s)
+            <<"\",\"rng_draws\":"<<s.battlePersistent.random.used()-rng<<",\"passed\":"<<ok<<",\"trial\":";
+        writeLive(rows,result);rows<<"}\n"<<std::flush;
+        std::cout<<"W-ITEM "<<name<<' '<<(ok?"passed":"failed")<<' '<<result.status
+            <<" HP "<<casterHP<<'/'<<allyHP<<" ally MP "<<beforeMP<<" -> "<<afterMP<<' '<<result.reason<<'\n';
+    }
+    return passed?0:2;
+}
+
 // A leaf probe cannot supply some full action services. Use this route to
 // distinguish those probe gaps from an actual stop on the current defaults.
 int playerAbilityLab(char** argv,std::optional<int> callSpell={}){

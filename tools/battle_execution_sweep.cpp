@@ -173,6 +173,8 @@ Probe probe(const FieldStoryRuntime& source,int spell){
     return result;
 }
 struct Live {
+    std::set<int> itemActionPasses;
+    bool itemStockExhausted=false;
     int spell=0,command=0,target=-1,boundaryActor=-1;
     std::string name,status,reason;unsigned frame=0,frames=0;long long replayMs=0;
     bool submitted=false,parent=false,child=false,effect=false,returned=false,poisonContext=false;
@@ -248,6 +250,7 @@ int main(int argc,char** argv){try{
     if(argc==7&&std::string(argv[4])=="--debug-lab")return debugBattleLab(argv);
     if(argc>=7&&std::string(argv[4])=="--debug-jobs")return debugJobs(argc,argv);
     if((argc==5||argc==6)&&std::string(argv[4])=="--player-item-lab")return playerItemSweep(argc,argv);
+    if(argc==5&&std::string(argv[4])=="--player-w-item-lab")return playerWItemSweep(argv);
     if(argc>=5&&argc<=7&&std::string(argv[4])=="--player-throw-lab")return playerItemSweep(argc,argv,true);
     if(argc==7&&std::string(argv[4])=="--player-ability-lab")return playerAbilityLab(argv);
     if(argc==6&&std::string(argv[4])=="--player-call-lab")return playerAbilityLab(argv,std::stoi(argv[5]));

@@ -3,6 +3,12 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+The 0.1.322 validation follow-up adds a W-Item regression and lets formation
+sweeps specify the party. Bank 10 Formation 176 reaches its ending with the
+four named members and The Mask. The old palette stop comes from the
+two-member Debug roster and has a corresponding native null access.
+[W-Item payment and Cocytus evidence](reports/battle-w-item-cocytus-322.md)
+
 Version 0.1.322 evaluates the original battle-script learned condition. Call
 returns through its summon or failure branch, including from the archived
 loadout that used to stop. [Call and replay evidence](reports/battle-call-322.md)

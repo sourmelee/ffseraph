@@ -1,6 +1,9 @@
 // Included by the execution sweep. The original historical sweep stays separate.
 struct DebugLoadout {int member=0,job=0,ability=0,command=0;};
-struct DebugMenuCase {int command=0,spell=0;bool enabled=false;int item=0;};
+struct DebugMenuCase {
+    int command=0,spell=0;bool enabled=false;int item=0,secondItem=0;
+    std::array<int,2> itemTargets{1,1};
+};
 
 std::vector<DebugMenuCase> debugBattleCases(const Presence& menu,const FieldStoryRuntime& s) {
     std::vector<DebugMenuCase> cases;
@@ -65,11 +68,13 @@ Live runDebugLiveCase(FieldStoryRuntime& s,const DebugMenuCase& test,unsigned ac
             }
             if(tick%2==0&&v.u8(0x6e0d)&&v.i32(0x6e30)<=0){
                 if(owner==std::optional<unsigned>(actor)&&!result.submitted){
+                    const int pass=a.i32(0x478);
+                    const int item=pass==1&&test.secondItem?test.secondItem:test.item;
                     if(v.u8(0x7c4c)){
                         key=confirmKey;
-                        if(test.item&&test.command==2){
-                            const auto& targets=s.battleControls.rows.at(unsigned(a.i32(0x478)+3));
-                            if(const auto ally=toward(targets,1))key=ally;
+                        if(item&&(test.command==2||test.secondItem)){
+                            const auto& targets=s.battleControls.rows.at(unsigned(pass+3));
+                            if(const auto ally=toward(targets,test.itemTargets.at(unsigned(pass))))key=ally;
                         }
                     }
                     else if(v.i32(0x6e18)==1){
@@ -87,7 +92,7 @@ Live runDebugLiveCase(FieldStoryRuntime& s,const DebugMenuCase& test,unsigned ac
                         const auto& rows=s.battleControls.rows.at(unsigned(a.i32(0x478)+1));
                         const int header=(v.u32(0x6e14)&2U)?v.i32(0x6fc4):0;
                         for(int index=header;index<int(rows.values.size());++index)if(rows.values[index]>0&&
-                            (!test.item||rows.values[index]==test.item)&&v.u8(0x79cc+index-header)){
+                            (!item||rows.values[index]==item)&&v.u8(0x79cc+index-header)){
                             key=toward(rows,rows.values[index]);break;
                         }
                         if(!key){result.status="item-unavailable";break;}
@@ -108,7 +113,8 @@ Live runDebugLiveCase(FieldStoryRuntime& s,const DebugMenuCase& test,unsigned ac
                 }
             }
             ++result.frames;
-            result.submitted|=a.i32(0x474)==test.command&&(!selection||a.i32(0x47c)==selection)&&!v.u8(0x6e0d);
+            result.submitted|=a.i32(0x474)==test.command&&(!selection||a.i32(0x47c)==selection)&&
+                (!test.secondItem||(a.i32(0x478)==2&&a.i32(0x480)==test.secondItem))&&!v.u8(0x6e0d);
             if(result.submitted&&result.target<0)if(const auto target=battleActorSlot(a.u64(0x4a0)))result.target=*target;
             if(result.submitted&&a.u8(0x504)){
                 const bool selectedRoot=a.i32(0x508)==10&&a.i32(0x418)==test.command&&
@@ -116,7 +122,14 @@ Live runDebugLiveCase(FieldStoryRuntime& s,const DebugMenuCase& test,unsigned ac
                 result.parent|=selectedRoot;
                 if(result.parent){
                     const int depth=a.i32(0x608);
-                    if(depth>=0&&depth<25)result.actions.insert(a.i32(0x508+32*unsigned(depth)));
+                    if(depth>=0&&depth<25){
+                        const int action=a.i32(0x508+32*unsigned(depth));
+                        result.actions.insert(action);
+                        if(test.secondItem&&action==2){
+                            result.itemActionPasses.insert(a.i32(0x41c));
+                            result.itemStockExhausted|=a.i32(0x510+32*unsigned(depth))==500;
+                        }
+                    }
                 }
             }
             const int mp=a.i32(0x38);if(mp<previousMP)++result.charges;previousMP=mp;

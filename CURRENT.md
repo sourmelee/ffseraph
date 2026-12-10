@@ -2,6 +2,10 @@
 
 ## Repository baseline
 
+- The W-Item lab verifies both selections, precise inventory payments,
+  and the last-stack case. Cocytus completes its battle script when the
+  formation sweep includes all five members it addresses.
+  [W-Item and Cocytus evidence](reports/battle-w-item-cocytus-322.md)
 - FFSeraph main is **0.1.322**. Call completes through the learned-action
   condition and the existing child action scheduler. [Call evidence](reports/battle-call-322.md)
 - In 0.1.321, Throw completes for all 103 retail choices in

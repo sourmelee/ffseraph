@@ -3,7 +3,7 @@
 // leaves phase 4, a frame cap, or the first explicit native boundary. The result
 // is an inventory of the stops a player can reach in battle, grouped by reason.
 // Output is ids and FFSeraph messages only (no game text or data).
-struct SweepCase {int bank=0,formation=0,frames=0;std::string outcome,reason;std::vector<int> enemies;};
+struct SweepCase {int bank=0,formation=0,frames=0;std::string outcome,reason,lastScriptStep;std::vector<int> enemies;};
 std::string sweepGroup(const std::string& reason){
     // Drop the trailing ": formation N from Map M" style context and numbers so stops group by owner.
     std::string out;bool digits=false;
@@ -17,6 +17,13 @@ SweepCase sweepFormation(const NativeSaveState& field,const std::filesystem::pat
     for(unsigned i=0;i<600&&!s->canOpenFieldMenu();++i)applyStoryInput(*s,StoryInput{});
     s->banks.setVariable(5,0,bank);
     try{s->startDebugEncounter(id,0);}catch(const Unsupported& e){result.outcome="not-started";result.reason=e.what();return result;}
+    const auto recordScriptStep=[&]{
+        if(s->battleScriptRuntime.trace.empty())return;
+        const auto& op=s->battleScriptRuntime.trace.back();
+        result.lastScriptStep="pc="+std::to_string(op.pc)+" opcode="+std::to_string(op.opcode)+
+            " owner="+std::to_string(op.owner)+" selected="+std::to_string(op.selected)+
+            (op.completed?" completed":" waiting");
+    };
     bool entered=false;
     try{for(unsigned i=0;i<cap;++i){
         StoryInput input;unsigned key=0;const auto v=s->battle.view();
@@ -27,17 +34,19 @@ SweepCase sweepFormation(const NativeSaveState& field,const std::filesystem::pat
                 else key=cancelKey;                                // any sub-list: back out
                 if(!key)key=confirmKey;
             }else if(i%16==0)key=confirmKey;                       // messages and result screens
-        }else if(entered){result.outcome=s->battleGame.current==0||s->canOpenFieldMenu()?"returned-to-field":"left-battle";result.frames=int(i);return result;}
+        }else if(entered){result.outcome=s->battleGame.current==0||s->canOpenFieldMenu()?"returned-to-field":"left-battle";result.frames=int(i);recordScriptStep();return result;}
         else if(i%16==0)key=confirmKey;
         input.keys=key;input.confirm=key==confirmKey;
         if(applyStoryInput(*s,input).service){result.outcome="field-service";result.frames=int(i);return result;}
         result.frames=int(i)+1;
     }}catch(const Unsupported& e){result.outcome="stop";result.reason=e.what();return result;}
     catch(const std::exception& e){result.outcome="error";result.reason=e.what();return result;}
-    result.outcome=entered?"frame-cap":"never-entered";return result;
+    result.outcome=entered?"frame-cap":"never-entered";
+    if(entered)recordScriptStep();
+    return result;
 }
 int formationSweep(int argc,char** argv){
-    // assets reports output --formation-sweep FIRST_BANK LAST_BANK [CAP [DEFEND_FRAMES [ID,ID,...]]]
+    // assets reports output --formation-sweep FIRST_BANK LAST_BANK [CAP [DEFEND_FRAMES [ID,ID,... [MEMBER,MEMBER,...]]]]
     const std::filesystem::path root=argv[1],reports=argv[2],out=argv[3];std::filesystem::create_directories(out);
     const int first=std::stoi(argv[5]),last=std::stoi(argv[6]);const unsigned cap=argc>7?unsigned(std::stoul(argv[7])):12000,defend=argc>8?unsigned(std::stoul(argv[8])):5000;
     auto source=readStoryCheckpoint(reports/"debug-party-prepared-122.ffs");
@@ -45,8 +54,22 @@ int formationSweep(int argc,char** argv){
     Session session(source,root,out);auto& s=*session.state;require(s.debugProfile==1&&s.canOpenFieldMenu(),"Prepared debug field");
     const auto data=storyReplayDataFingerprint(root);
     require(nativeSaveBlocker(s).empty(),"Debug field must be a native safe point: "+nativeSaveBlocker(s));
-    const auto field=captureNativeSave(s,NativeSaveKind::normal,data,storyAssetFingerprint(root),1700000000);
+    auto field=captureNativeSave(s,NativeSaveKind::normal,data,source.assets,1700000000);
     std::set<int> only;if(argc>9){std::istringstream ids(argv[9]);std::string id;while(std::getline(ids,id,','))only.insert(std::stoi(id));}
+    auto& party=field.groups.at(field.activeParty);
+    if(argc>10){
+        std::istringstream ids(argv[10]);std::string id;
+        std::set<int> seen;unsigned slot=0;
+        party.fill(-1);
+        while(std::getline(ids,id,',')){
+            std::size_t length=0;
+            const int member=std::stoi(id,&length);
+            require(length==id.size()&&slot<5&&seen.insert(member).second&&std::any_of(field.members.begin(),field.members.end(),
+                [&](const auto& entry){return entry.id==member;}),"Invalid formation sweep party");
+            party.at(slot++)=member;
+        }
+        require(slot>0,"Formation sweep party must have at least one member");
+    }
     const auto forms=Bytes::load(root/"form.bin");
     std::ofstream jsonl(out/("formation-sweep-"+std::to_string(first)+"-"+std::to_string(last)+".jsonl"));
     std::map<std::string,unsigned> groups;unsigned cases=0;
@@ -56,7 +79,10 @@ int formationSweep(int argc,char** argv){
         const auto r=sweepFormation(field,root,data,bank,id,record,cap,defend);++cases;
         if(r.outcome=="stop")++groups[sweepGroup(r.reason)];
         jsonl<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"bank\":"<<r.bank<<",\"formation\":"<<r.formation<<",\"outcome\":"<<quote(r.outcome)<<",\"frames\":"<<r.frames
-             <<",\"reason\":"<<quote(r.reason)<<",\"group\":"<<quote(r.outcome=="stop"?sweepGroup(r.reason):"")<<",\"enemies\":[";
+             <<",\"reason\":"<<quote(r.reason)<<",\"group\":"<<quote(r.outcome=="stop"?sweepGroup(r.reason):"")
+             <<",\"last_script_step\":"<<quote(r.lastScriptStep)<<",\"party\":[";
+        bool comma=false;for(const int member:party)if(member>=0){jsonl<<(comma?",":"")<<member;comma=true;}
+        jsonl<<"],\"enemies\":[";
         for(std::size_t k=0;k<r.enemies.size();++k)jsonl<<(k?",":"")<<r.enemies[k];jsonl<<"]}\n"<<std::flush;
     }
     std::cout<<"FORMATIONS "<<cases<<" banks "<<first<<".."<<last<<'\n';
