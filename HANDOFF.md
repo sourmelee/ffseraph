@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+The [player menu sweep](reports/player-menu-sweep-319.md) starts focused
+trials from a copied native Debug anchor. The archived live loadouts also
+reproduce the Throw and Call script stops. Begin with the shared selected-item
+script service and use FFOracle’s whole Throw action vectors.
+
 Version 0.1.319 runs the five enemy spells left gated in 0.1.315, including
 Eject’s follow-up command. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)
 

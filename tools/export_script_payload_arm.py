@@ -19,7 +19,7 @@ from ffd.battle.actor import Magic
 # Every ATK_CAST payload of a bank-1 action script a player ability starts (bsc_disasm census).
 PAYLOADS=[4,5,6,8,9,11,15,16,17,18,24,25,26,27,28,29,35,44,47,48,49,51,52,53,54,55,56,57,58,59,60,61,62,71,72,85,98,105,135,176,183,184,193,195,203,212,220,229,334,350,390,426]
 # --all: every ATK_CAST payload of bank 1 (items and enemy actions too), written under build/ for a survey run
-# (seraph_script_payload_tests <file> survey). 109 of these 113 match; 323, 328, 388 and 502 stay guarded.
+# (seraph_script_payload_tests <file> survey). All 113 match as of 0.1.319.
 ALL_BANK1=[4,5,6,8,9,11,15,16,17,18,22,24,25,26,27,28,29,30,35,38,40,41,42,44,47,48,49,51,52,53,54,55,56,57,58,59,60,61,62,71,72,85,98,105,135,161,174,176,183,184,193,195,203,212,220,229,269,270,271,275,276,277,280,281,284,286,287,288,290,292,295,323,328,334,350,363,365,388,389,390,397,409,411,412,413,425,426,429,437,438,444,445,447,451,453,457,458,459,461,462,463,470,471,472,475,480,485,491,501,502,505,507,509]
 EVERY='--all' in sys.argv
 if EVERY:PAYLOADS=ALL_BANK1

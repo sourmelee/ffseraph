@@ -5,6 +5,7 @@
 #include "field_collision.h"
 #include "battle_spells.h"
 #include "battle_equipment.h"
+#include "battle_menu.h"
 #include "battle_message.h"
 #include "field_ability.h"
 #include "field_job.h"
@@ -238,6 +239,7 @@ void writeLive(std::ostream& out,const Live& r){
 #include "debug_job_validation.h"
 #include "debug_battle_lab.h"
 #include "formation_sweep.h"
+#include "player_menu_sweep.h"
 }
 int main(int argc,char** argv){try{
     std::cout<<std::unitbuf;
@@ -245,6 +247,8 @@ int main(int argc,char** argv){try{
     if(argc>=7&&std::string(argv[4])=="--formation-sweep")return formationSweep(argc,argv);
     if(argc==7&&std::string(argv[4])=="--debug-lab")return debugBattleLab(argv);
     if(argc>=7&&std::string(argv[4])=="--debug-jobs")return debugJobs(argc,argv);
+    if((argc==5||argc==6)&&std::string(argv[4])=="--player-item-lab")return playerItemSweep(argc,argv);
+    if(argc==7&&std::string(argv[4])=="--player-ability-lab")return playerAbilityLab(argv);
     require(argc==4||argc==6,"Expected assets, reports, output directory and optional --cases 1,2,3,25,49,155");
     const std::filesystem::path root=argv[1],reports=argv[2],output=argv[3];std::filesystem::create_directories(output);
     std::set<int> requested{1,2,3,25,49,155};if(argc==6){require(std::string(argv[4])=="--cases","Expected --cases");requested.clear();std::istringstream ids(argv[5]);std::string id;while(std::getline(ids,id,','))requested.insert(std::stoi(id));}

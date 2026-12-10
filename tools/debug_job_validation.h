@@ -1,6 +1,6 @@
 // Included by the execution sweep. The original historical sweep stays separate.
 struct DebugLoadout {int member=0,job=0,ability=0,command=0;};
-struct DebugMenuCase {int command=0,spell=0;bool enabled=false;};
+struct DebugMenuCase {int command=0,spell=0;bool enabled=false;int item=0;};
 
 std::vector<DebugMenuCase> debugBattleCases(const Presence& menu,const FieldStoryRuntime& s) {
     std::vector<DebugMenuCase> cases;
@@ -33,12 +33,12 @@ Probe debugCommandProbe(const FieldStoryRuntime& source,int command) {
     result.unchanged=before==battle.words;return result;
 }
 
-Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& root,
-    const std::filesystem::path& out,const DebugMenuCase& test,unsigned actor=0,const std::string& capture={}) {
-    Session session(prefix,root,out);
-    auto& s=*session.state;auto a=s.battle.actor(actor);
+Live runDebugLiveCase(FieldStoryRuntime& s,const DebugMenuCase& test,unsigned actor,
+    Session* session=nullptr,const std::string& capture={}) {
+    auto a=s.battle.actor(actor);
     Live result;result.spell=test.spell;result.command=test.command;result.mpBefore=a.i32(0x38);
-    result.replayMs=session.replayMs;
+    if(session)result.replayMs=session->replayMs;
+    const int selection=test.item?test.item:test.spell;
     if(test.spell)result.cost=battleMagicCost(s.battlePersistent,a,s.battlePersistent.magic.at(test.spell).view());
     for(unsigned slot=0;slot<13;++slot){
         result.hpBefore[slot]=s.battle.actor(slot).i32(0x30);result.statusBefore[slot]=s.battle.actor(slot).u32(0xb4);
@@ -49,6 +49,9 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
     const auto stopped=[&](const std::exception& error){
         result.reason=error.what();const auto owner=battleActorSlot(s.battle.view().u64(0x6d70));
         if(owner)result.boundaryActor=*owner;
+        const auto& script=s.battleScriptRuntime;
+        if(script.active&&!script.trace.empty()&&!script.trace.back().completed)
+            result.boundaryActor=script.trace.back().owner;
         result.status=result.submitted&&result.boundaryActor==int(actor)?"submitted-action-boundary":"encounter-or-menu-boundary";
     };
     try {
@@ -62,8 +65,17 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
             }
             if(tick%2==0&&v.u8(0x6e0d)&&v.i32(0x6e30)<=0){
                 if(owner==std::optional<unsigned>(actor)&&!result.submitted){
-                    if(v.u8(0x7c4c))key=confirmKey;
-                    else if(v.i32(0x6e18)==1)key=commandKey(s,test.command);
+                    if(v.u8(0x7c4c)){
+                        key=confirmKey;
+                        if(test.item){
+                            const auto& targets=s.battleControls.rows.at(unsigned(a.i32(0x478)+3));
+                            if(const auto ally=toward(targets,1))key=ally;
+                        }
+                    }
+                    else if(v.i32(0x6e18)==1){
+                        key=commandKey(s,test.command);
+                        if(!key&&commandReady(s,actor)){result.status="command-unavailable";break;}
+                    }
                     else if(v.i32(0x6e18)==2){
                         const auto& rows=s.battleControls.rows.at(unsigned(a.i32(0x478)+1));
                         const auto found=std::find(rows.values.begin(),rows.values.end(),test.spell);
@@ -74,32 +86,33 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
                     }else if(v.i32(0x6e18)==3&&!test.spell){
                         const auto& rows=s.battleControls.rows.at(unsigned(a.i32(0x478)+1));
                         const int header=(v.u32(0x6e14)&2U)?v.i32(0x6fc4):0;
-                        for(int index=header;index<int(rows.values.size());++index)if(rows.values[index]>0&&v.u8(0x79cc+index-header)){
+                        for(int index=header;index<int(rows.values.size());++index)if(rows.values[index]>0&&
+                            (!test.item||rows.values[index]==test.item)&&v.u8(0x79cc+index-header)){
                             key=toward(rows,rows.values[index]);break;
                         }
                         if(!key){result.status="item-unavailable";break;}
                     }
                 }else if(owner&&*owner!=actor)key=commandKey(s,3);
             }
-            if(capture.empty()){
-                StoryInput input;input.keys=key;input.confirm=key==confirmKey;session.journal.append(input);
+            if(!session||capture.empty()){
+                StoryInput input;input.keys=key;input.confirm=key==confirmKey;
                 require(!applyStoryInput(s,input).service,"Unhandled field service");
             }else{
                 const auto first=s.battleScriptRuntime.trace.size();
-                session.tick(key);
+                session->tick(key);
                 const auto& trace=s.battleScriptRuntime.trace;
                 for(auto index=first;!capturedMessage&&index<trace.size();++index){
                     if(trace[index].completed&&trace[index].opcode==12&&battleTopMessageText(s.battle)){
-                        session.save(capture+"-message");capturedMessage=true;
+                        session->save(capture+"-message");capturedMessage=true;
                     }
                 }
             }
             ++result.frames;
-            result.submitted|=a.i32(0x474)==test.command&&(!test.spell||a.i32(0x47c)==test.spell)&&!v.u8(0x6e0d);
+            result.submitted|=a.i32(0x474)==test.command&&(!selection||a.i32(0x47c)==selection)&&!v.u8(0x6e0d);
             if(result.submitted&&result.target<0)if(const auto target=battleActorSlot(a.u64(0x4a0)))result.target=*target;
             if(result.submitted&&a.u8(0x504)){
                 const bool selectedRoot=a.i32(0x508)==10&&a.i32(0x418)==test.command&&
-                    (!test.spell||a.i32(0x424)==test.spell);
+                    (!selection||a.i32(0x424)==selection);
                 result.parent|=selectedRoot;
                 if(result.parent){
                     const int depth=a.i32(0x608);
@@ -115,9 +128,10 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
             }
             if(s.battleGame.current!=4){result.status=result.submitted?"battle-ended-after-submit":"battle-ended-before-submit";break;}
         }
-    }catch(const Stop& e){session.saveStop(capture,e);stopped(e);}
-    catch(const std::exception& e){stopped(e);}
-    if(result.returned&&!capture.empty())session.save(capture+"-return");
+    }catch(const Stop& e){if(session)session->saveStop(capture,e);stopped(e);}
+    catch(const Unsupported& e){stopped(e);}
+    catch(const std::exception& e){result.status="harness-error";result.reason=e.what();}
+    if(result.returned&&session&&!capture.empty())session->save(capture+"-return");
     if(result.status.empty())result.status="frame-budget";
     result.effect=s.battleEffects.history.size()>effects;
     result.frame=s.frame;result.mpAfter=a.i32(0x38);
@@ -126,6 +140,12 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
         result.rowAfter[slot]=s.battle.actor(slot).i32(0xa0);result.baseAfter[slot]=s.battle.actor(slot).i32(0x63c);
     }
     return result;
+}
+
+Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& root,
+    const std::filesystem::path& out,const DebugMenuCase& test,unsigned actor=0,const std::string& capture={}) {
+    Session session(prefix,root,out);
+    return runDebugLiveCase(*session.state,test,actor,&session,capture);
 }
 
 void debugFieldPulse(Session& session,unsigned key){

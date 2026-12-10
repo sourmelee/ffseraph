@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add live sweeps for exact battle Item selections and focused player abilities.
+  Reports include payment, action return, effect evidence and state fingerprints.
+
 ## 0.1.319 - 2026-12-10
 
 - Enable Zantetsuken, Eject, Transfusion, 10000 Gs and Pandora’s Box in enemy

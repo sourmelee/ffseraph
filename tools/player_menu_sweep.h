@@ -1,0 +1,127 @@
+// Player menu sweeps start an unmodified retail formation from a copied Debug party.
+bool openPlayerSweepTurn(FieldStoryRuntime& s){
+    const auto tick=[&](unsigned key){
+        StoryInput input;input.keys=key;input.confirm=key==confirmKey;
+        require(!applyStoryInput(s,input).service,"Unhandled field service");
+    };
+    for(unsigned i=0;i<600&&!s.canOpenFieldMenu();++i)tick(0);
+    s.banks.setVariable(5,0,0);
+    s.startDebugEncounter(1,0);
+    for(unsigned i=0;i<1200&&!commandReady(s,0);++i){
+        const auto owner=menuActor(s);
+        tick(i%2==0&&owner&&*owner!=0?commandKey(s,3):0);
+    }
+    return commandReady(s,0);
+}
+
+// Exercise the exact retail Item menu rows from independent copies of one Debug anchor.
+int playerItemSweep(int argc,char** argv){
+    const std::filesystem::path root=argv[1],reports=argv[2],out=argv[3];
+    std::filesystem::create_directories(out);
+    std::set<int> selected;
+    if(argc==6){
+        std::istringstream ids(argv[5]);std::string id;
+        while(std::getline(ids,id,','))selected.insert(std::stoi(id));
+    }
+    constexpr int command=2;
+    const auto source=readStoryCheckpoint(reports/"debug-party-prepared-122.ffs");
+    const auto artwork=storyAssetFingerprint(root);
+    require(source.assets==artwork,"Original asset fingerprint");
+    Session session(source,root,out);
+    auto& anchor=*session.state;
+    const auto data=storyReplayDataFingerprint(root);
+    const auto field=captureNativeSave(anchor,NativeSaveKind::normal,data,artwork,1700000000);
+    const int ally=field.groups.at(field.activeParty).at(1);
+    const auto& game=anchor.battlePersistent;
+    const auto anchorState=nativePersistentFingerprint(field);
+    std::ofstream rows(out/"player-item-sweep.jsonl");rows<<std::boolalpha;
+    require(bool(rows),"Open player item sweep output");
+    std::map<std::string,unsigned> totals;
+    for(const auto& [id,record]:game.items){
+        if(!battleItemSelectable(game,command,id,true)||(!selected.empty()&&!selected.count(id)))continue;
+        auto scenario=field;
+        auto bag=*anchor.banks.inventory;
+        addEquipmentInventoryItem(bag,game,id,2-bag.stock(id));
+        scenario.slots=bag.slots;scenario.counts=bag.counts;
+        const auto item=record.view();
+        unsigned cure=0;
+        const auto payload=game.magic.find(item.u16(0x1c));
+        if(payload!=game.magic.end()&&payload->second.view().u8(0x3e)==2)cure=payload->second.view().u16(0x40);
+        for(auto& member:scenario.members){
+            if(member.id!=field.groups.at(field.activeParty).at(0)&&member.id!=ally)continue;
+            auto image=member.image.view();
+            image.put32(0x118,std::max(1,image.i32(0x1f0)/2));
+            image.put32(0x11c,image.i32(0x1f4)/2);
+            if(member.id==ally&&cure){
+                const unsigned status=cure&(~cure+1U);
+                image.put32(0x120,status);
+                if(status==0x80)image.put32(0x118,0);
+            }
+        }
+        auto state=loadNativeSave(scenario,root,[&](FieldStoryRuntime& s){configure(s,root);},data);
+        auto& s=*state;
+        Live result;
+        auto start=storyStateFingerprint(s);
+        auto rng=s.battlePersistent.random.used();
+        int allyMPBefore=0;
+        try{
+            if(!openPlayerSweepTurn(s))result.status="command-menu-not-reached";
+            else{
+                start=storyStateFingerprint(s);
+                rng=s.battlePersistent.random.used();
+                allyMPBefore=s.battle.actor(1).i32(0x38);
+                result=runDebugLiveCase(s,{command,0,true,id},0);
+            }
+        }catch(const Unsupported& e){result.status="encounter-or-menu-boundary";result.reason=e.what();}
+        const int remaining=s.banks.inventory->stock(id);
+        const int expected=(item.u16(0x20)&0x10U)?1:2;
+        const int allyMPAfter=s.battle.actor(1).i32(0x38);
+        if(result.returned&&remaining!=expected){
+            result.status="stock-mismatch";
+            result.reason="Returned with "+std::to_string(remaining)+" items; expected "+std::to_string(expected);
+        }else if(result.returned&&result.hpBefore[1]==result.hpAfter[1]&&
+                 result.statusBefore[1]==result.statusAfter[1]&&allyMPBefore==allyMPAfter){
+            result.status="returned-without-observed-item-effect";
+        }
+        rows<<"{\"item\":"<<id<<",\"payload\":"<<item.u16(0x1c)<<",\"formation\":"<<s.battle.view().i32(0x7dc4)
+            <<",\"stock_before\":2,\"stock_after\":"<<remaining<<",\"stock_expected\":"<<expected
+            <<",\"ally_mp_before\":"<<allyMPBefore<<",\"ally_mp_after\":"<<allyMPAfter
+            <<",\"rng_draws\":"<<s.battlePersistent.random.used()-rng
+            <<",\"data\":\""<<data<<"\",\"anchor\":\""<<anchorState<<"\",\"start\":\""<<start
+            <<"\",\"final\":\""<<storyStateFingerprint(s)<<"\",\"trial\":";
+        writeLive(rows,result);rows<<"}\n"<<std::flush;
+        ++totals[result.status];
+        if(result.status!="turn-returned")std::cout<<"ITEM "<<id<<' '<<result.status<<' '<<result.reason<<'\n';
+    }
+    require(!totals.empty(),"No retail Item rows selected");
+    for(const auto& [status,count]:totals)std::cout<<count<<'\t'<<status<<'\n';
+    if(!selected.empty()&&totals["turn-returned"]!=selected.size())return 2;
+    return 0;
+}
+
+// A leaf probe cannot supply some full action services. Use this route to
+// distinguish those probe gaps from an actual stop on the current defaults.
+int playerAbilityLab(char** argv){
+    const std::filesystem::path root=argv[1],reports=argv[2],out=argv[3];
+    std::filesystem::create_directories(out);
+    const auto source=readStoryCheckpoint(reports/"debug-party-prepared-122.ffs");
+    const auto artwork=storyAssetFingerprint(root);
+    require(source.assets==artwork,"Original asset fingerprint");
+    Session session(source,root,out);
+    const auto data=storyReplayDataFingerprint(root);
+    const auto field=captureNativeSave(*session.state,NativeSaveKind::normal,data,artwork,1700000000);
+    auto state=loadNativeSave(field,root,[&](FieldStoryRuntime& s){configure(s,root);},data);
+    require(openPlayerSweepTurn(*state),"Reach the current battle command menu");
+    const auto start=storyStateFingerprint(*state);
+    const auto rng=state->battlePersistent.random.used();
+    const auto result=runDebugLiveCase(*state,{std::stoi(argv[5]),std::stoi(argv[6]),true},0);
+    std::ofstream outFile(out/"player-ability-lab.json");
+    require(bool(outFile),"Open player ability lab output");
+    outFile<<std::boolalpha<<"{\"start\":\""<<start<<"\",\"final\":\""<<storyStateFingerprint(*state)
+        <<"\",\"rng_draws\":"<<state->battlePersistent.random.used()-rng<<",\"trial\":";
+    writeLive(outFile,result);outFile<<"}\n";
+    std::cout<<"ABILITY "<<result.command<<' '<<result.spell<<' '<<result.status
+        <<" MP "<<result.mpBefore<<" -> "<<result.mpAfter<<' '<<result.reason<<'\n';
+    return result.returned&&result.mpBefore-result.mpAfter==result.cost&&
+        result.charges==int(result.cost>0)?0:2;
+}
