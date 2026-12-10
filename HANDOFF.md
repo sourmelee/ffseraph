@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+
+Version 0.1.313 makes the mouse opt-in after keyboard or controller use
+and removes the Classic victory scale change.
 Version 0.1.312 corrects the completed-step collision bypass at dash speed,
 adds console-style controls and menu focus, and groups the battle HUD on
 one integer-scaled frame. [Verification](reports/mounted-dash-classic-ui-312.md)

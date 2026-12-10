@@ -1829,7 +1829,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     }
     if(!frontNotice.empty())paint.text(wide(frontNotice).c_str(),-1,&subtitle,RectF(84,579,800,70),nullptr,&accent);
     else if(story)paint.text((L"Current game: Map "+std::to_wstring(story->mapId)).c_str(),-1,&subtitle,PointF(84,579),&muted);
-    paint.text(L"Arrow keys to choose    Enter to select    Esc to go back    Mouse supported",-1,&captionFont,PointF(84,682),&muted);
+    paint.text(L"Arrows to choose    Enter to select    Esc to go back    Click to enable mouse",-1,&captionFont,PointF(84,682),&muted);
 }
 void menuKey(HWND window,WPARAM key) {
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
@@ -1935,7 +1935,9 @@ void menuKey(HWND window,WPARAM key) {
 }
 enum class SharedPadHold {none,dash,cancel};
 SharedPadHold sharedPadHold=SharedPadHold::none;
+void useKeyboardOrController();
 void handleController(HWND window,unsigned buttons) {
+    if(buttons)useKeyboardOrController();
     const unsigned edge=buttons&~priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
@@ -2491,12 +2493,13 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::StringFormat right;right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::StringFormat left;left.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-        g.DrawString(wide(result->title).c_str(),-1,&itemFont,Gdiplus::RectF(0,0,640,32),&centered,&ink);
         for(const auto& row:result->rows) {
             if(row.icon>=0)drawIcon(g,row.icon,row.x,row.y-8);
             g.DrawString(wide(row.name).c_str(),-1,&itemFont,Gdiplus::RectF(float(row.x+16),float(row.y-10),180,20),&left,&ink);
             g.DrawString(std::to_wstring(row.count).c_str(),-1,&itemFont,Gdiplus::RectF(float(row.x+176),float(row.y-10),48,20),&right,&ink);
         }
+        auto& title=layers.ui(UiFamily::panel,UiAnchor::top);
+        title.DrawString(wide(result->title).c_str(),-1,&itemFont,Gdiplus::RectF(0,0,640,32),&centered,&ink);
         if(result->fade)layers.fullscreen(presentationColor(result->fade));
     }
     if(showingBattleArt && story->battle.view().i32(0x6de8)==1) {
@@ -2838,7 +2841,7 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
         }
         const auto focus=presentationUnion(boxes);
         lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;originalUiTransform.reset();
-        if(classic)applyClassicBattleLayout(*lastLayout,display.presentation,focus,story->battle.view().i32(0x6dfc)<3);
+        if(classic)applyClassicBattleLayout(*lastLayout,display.presentation,focus);
         const auto& layout=*lastLayout;
         lastCroppedCombatants=showingBattleArt?presentationCroppedBoxes(layout.battle,boxes):0;
         if(showingBattleArt) {
@@ -2863,6 +2866,14 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
     presentFrame(g,presentationFrame);
 }
 std::optional<std::array<int,2>> pointer;
+bool mouseInputEnabled=false;
+void useKeyboardOrController() {
+    if(!mouseInputEnabled)return;
+    mouseInputEnabled=false;
+    pointer.reset();
+    lastBattleHover.reset();
+    fieldHoverMiss.reset();
+}
 std::wstring presentationStatus() {
     const auto& p=display.presentation;
     if(p.mode==PresentationMode::original)return L"Original presentation   Shift+F7 adaptive";
@@ -3125,6 +3136,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {const auto key=controls.logicalKey(unsigned(wp));if(key<heldKeys.size()) heldKeys[key]=false;return 0;}
         if(message==WM_KILLFOCUS) {heldKeys.fill(false);padKeys.fill(false);return 0;}
+        if(message==WM_KEYDOWN||message==WM_SYSKEYDOWN)useKeyboardOrController();
+        if(!mouseInputEnabled) {
+            if(message==WM_LBUTTONUP||message==WM_RBUTTONUP||message==WM_MBUTTONUP||message==WM_XBUTTONUP) {
+                mouseInputEnabled=true;
+                return message==WM_XBUTTONUP?TRUE:0;
+            }
+            if(message==WM_MOUSEMOVE||message==WM_MOUSEWHEEL)return 0;
+        }
         if(message==WM_MOUSEMOVE && front.playing()) {
             // Debug readout of the inverse scene/UI transforms, and the battle list hover.
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};
@@ -3354,6 +3373,19 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
     const auto key=[&](WPARAM code){SendMessageW(window,WM_KEYDOWN,code,0);SendMessageW(window,WM_KEYUP,code,0);};
     const auto tick=[&]{SendMessageW(window,WM_TIMER,1,0);};
+    const auto click=[&](LPARAM point){SendMessageW(window,WM_LBUTTONUP,0,point);};
+    const auto mouseAction=[&](LPARAM point){if(!mouseInputEnabled)click(point);click(point);};
+    const auto loadPoint=MAKELPARAM(580,268);
+    const int initialRow=front.row;
+    SendMessageW(window,WM_MOUSEMOVE,0,loadPoint);
+    check(!mouseInputEnabled&&front.row==initialRow,"Mouse movement took focus at startup");
+    click(loadPoint);
+    check(mouseInputEnabled&&front.page==FrontPage::title&&front.row==initialRow,"First click must only enable mouse");
+    handleController(window,XINPUT_GAMEPAD_DPAD_DOWN);handleController(window,0);
+    const int controllerRow=front.row;
+    SendMessageW(window,WM_MOUSEMOVE,0,MAKELPARAM(580,214));
+    check(!mouseInputEnabled&&front.row==controllerRow,"Mouse movement overrode controller navigation");
+    front.row=initialRow;
     display.file=directory/"display.cfg";
     key(VK_F8);key(VK_F9);key(VK_F11);
     PreviewDisplay displayPreferences;displayPreferences.file=display.file;displayPreferences.load();
@@ -3396,7 +3428,8 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     snapshot(directory/"options.png",960,736);
     const int optionsRow=front.row;
     const auto footerPoint=MAKELPARAM(560,frontRowsBottom()+10);
-    SendMessageW(window,WM_MOUSEMOVE,0,footerPoint);SendMessageW(window,WM_LBUTTONUP,0,footerPoint);
+    check(!mouseInputEnabled,"Keyboard navigation did not disable the mouse");
+    SendMessageW(window,WM_MOUSEMOVE,0,footerPoint);click(footerPoint);
     check(front.page==FrontPage::options&&front.row==optionsRow,"Options footer selected or activated a row");
     SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(560,frontRowsBottom()-frontRowStep()/2));
     check(front.page==FrontPage::title,"Clicking the Options Back row did not return to the title");
@@ -3437,7 +3470,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     snapshot(directory/"controls.png",960,736);
     bindingRow=controlCount+1;key(VK_RETURN);check(controls.logicalKey(VK_DOWN)==VK_DOWN,"Controls restored defaults");
     key(VK_ESCAPE);check(front.page==FrontPage::title,"Controls returned to its caller");
-    SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(580,268));check(front.page==FrontPage::load,"Mouse Load Game did not open");
+    mouseAction(loadPoint);check(front.page==FrontPage::load,"Mouse Load Game did not open");
     key(VK_F3);key(VK_ESCAPE);check(front.page==FrontPage::load && front.back==FrontPage::title,"Nested Options lost Load Game's return page");
     key(VK_RETURN);check(!frontNotice.empty() && !story,"Empty slot started a game");snapshot(directory/"load-empty.png",960,736);key(VK_ESCAPE);
     key(VK_RETURN);check(story && front.playing() && story->frame==0,"New Game did not start the actual runtime");
@@ -3506,7 +3539,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     for(int i=0;i<5;++i)key(VK_RIGHT);
     check(front.firstSaveRow()==25&&front.row==25,"Right should reveal slots 26 through 30");
     const auto lastSlotPoint=MAKELPARAM(saveListX+40,saveListY+4*saveRowStep+18);
-    SendMessageW(window,WM_LBUTTONUP,0,lastSlotPoint);
+    mouseAction(lastSlotPoint);
     check(front.row==29&&saveSlots[29].valid,"Clicking the last row did not save to slot 30");
     const auto normalThirty=Bytes::load(slotPath(29)).data;
     snapshot(directory/"save-slot-30.png",960,736);
@@ -3525,6 +3558,9 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     for(int i=0;i<10;++i)tick();key(VK_F6);
     key(VK_END);
     SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
+    check(front.row==front.rows()-1,"Mouse wheel overrode keyboard navigation");
+    click(lastSlotPoint);
+    SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
     check(front.row==25,"Mouse wheel did not return to the last numbered page");
     SendMessageW(window,WM_LBUTTONUP,0,lastSlotPoint);
     check(front.page==FrontPage::loading && replay,"Load Game did not start a candidate");
@@ -3536,7 +3572,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_F3);tick();check(story->frame==savedFrame,"In-game audio options advanced gameplay");key(VK_ESCAPE);
     key(VK_ESCAPE);for(int i=0;i<4;++i)key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::title && front.hasGame,"Pause Title Screen lost Resume");
     tick();check(story->frame==savedFrame,"Title advanced retained game");
-    SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(580,400));check(front.playing(),"Mouse Resume did not return to game");
+    mouseAction(MAKELPARAM(580,400));check(front.playing(),"Mouse Resume did not return to game");
     key(VK_F6);
     {std::ofstream broken(slotPath(1));broken<<"damaged";}refreshSlots();front.row=1;key(VK_RETURN);
     check(front.page==FrontPage::load && storyStateFingerprint(*story)==savedState,"Broken save changed live game");

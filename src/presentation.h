@@ -455,10 +455,10 @@ inline PresentationLayout computePresentationLayout(const PixelRect& region,cons
     return l;
 }
 inline void applyClassicBattleLayout(PresentationLayout& layout,const PresentationSettings& settings,
-    const std::optional<SceneBox>& focus,bool allowTrim) {
+    const std::optional<SceneBox>& focus) {
     const auto& viewport=layout.viewport;
     constexpr int compactHeight=360;
-    const int room=integerFitScale(viewport,presentationNativeWidth,allowTrim?compactHeight:presentationNativeHeight);
+    const int room=integerFitScale(viewport,presentationNativeWidth,compactHeight);
     auto options=settings;
     options.battleZoom=BattleZoomMode::manual;
     options.battleScale=std::clamp(int(std::lround(layout.battle.scale)),1,room);

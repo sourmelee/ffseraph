@@ -179,12 +179,20 @@ void visibility() {
     check(safe.physicalX(0)<=0 && safe.physicalX(640)>=1920,"Visibility-safe pan never exposes area outside the battlefield");
     s.battleScale=2;
     auto classic=computePresentationLayout(full(1280,720),s,false);
-    applyClassicBattleLayout(classic,s,SceneBox{100,30,530,269},true);
+    applyClassicBattleLayout(classic,s,SceneBox{100,30,530,269});
     check(classic.battle.integerScale==2&&classic.battle.crop==std::array<int,4>{0,24,0,24},"Classic 720p trims 12 logical pixels per edge");
     check(classic.overlay.scale==2&&classic.overlay.offset(UiAnchor::bottom)[1]==-12,"Classic HUD stays on the integer grid above the crop");
     classic=computePresentationLayout(full(1280,720),s,false);
-    applyClassicBattleLayout(classic,s,SceneBox{100,3,530,377},true);
+    applyClassicBattleLayout(classic,s,SceneBox{100,3,530,377});
     check(classic.battle.integerScale==1&&!classic.battle.cropped(),"Classic 720p fits the whole frame when a crop would cut combatants");
+    s.battleZoom=BattleZoomMode::autoCover;
+    auto active=computePresentationLayout(full(1920,1080),s,false),rewards=active;
+    applyClassicBattleLayout(active,s,SceneBox{100,30,530,269});
+    applyClassicBattleLayout(rewards,s,SceneBox{400,30,530,269});
+    check(active.battle.integerScale==3&&rewards.battle.integerScale==3&&active.battle.originY==rewards.battle.originY,
+        "Classic 1080p keeps its framing after the enemies disappear");
+    const auto& ui=rewards.panel;
+    check(ui.originY+ui.offset(UiAnchor::top)[1]*ui.scale>=ui.clip.y,"The item-results title starts below the crop");
 }
 void settingsFile() {
     {const auto v1=parseDisplayFile("FFSERAPH_DISPLAY 1\n1 0 1\n");

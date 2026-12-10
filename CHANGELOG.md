@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.313 - 2026-12-10
+
+- The first click enables the mouse. Keyboard or controller activity hands
+  focus back to those controls, and mouse movement and scrolling wait for a click.
+- Keep the Classic battle framing through victory and move the item result
+  title inside the visible area when the battlefield is cropped.
+
 ## 0.1.312 - 2026-12-10
 
 - Stop completed two-tick field moves from repeating their last movement
