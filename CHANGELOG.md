@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.319 - 2026-12-10
+
+- Enable Zantetsuken, Eject, Transfusion, 10000 Gs and Pandora’s Box in enemy
+  turns. Battle scripts can transfer a command, set HP and clear the backdrop
+  fade through the corresponding native subsystems.
+- Match the original RNG draw for formula 6 when damage spread is enabled.
+
 ## 0.1.318 - 2026-12-10
 
 - Evaluate field event item conditions against the active inventory bag,

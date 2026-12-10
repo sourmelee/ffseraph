@@ -492,7 +492,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.scriptImpact=[&b](bool active,unsigned kind,int entry,unsigned variant){setBattleScriptImpact(b,active,kind,entry,variant);};
             work.state.scriptPower=[&b](int k,int power){setBattleScriptPower(b,k,power);};
         }
-        if(visuals.scriptedRevival||(visuals.impact&&v.u32(at)==0))
+        if(visuals.scriptedRevival||(visuals.impact&&(v.u32(at)==0||visuals.sharedAction)))
             work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key,std::int32_t value){
                 if(key==5)setBattleScriptRevivalHP(b,k,value,wait);
                 else setBattleScriptActorParameter(b,k,key,value,plain);
@@ -522,7 +522,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                 work.state.paletteEffect=visuals.paletteEffect;
             }
             if(visuals.scriptedStrikes==161||(visuals.sharedAction&&visuals.move))work.state.actorOrder=visuals.actorOrder;
-            if(visuals.boostJump==162||visuals.dragoonJump==822)work.state.commandChange=visuals.commandChange;
+            if(visuals.boostJump==162||visuals.dragoonJump==822||visuals.sharedAction)work.state.commandChange=visuals.commandChange;
             if(visuals.boostJump!=162&&visuals.dragoonJump!=822)work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
             if(!visuals.boostJump&&!visuals.dragoonJump)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
         }
@@ -578,10 +578,14 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         // Screen fade and fade wait are ordinary BattleScript family operations,
         // not exclusive to escape/shared-action scripts. The live BattleState
         // owns the 0x50/0xa8 fade words in all bank 0/1 script frames.
-        work.state.screenFade=[&b](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+        work.state.screenFade=[&b,&visuals](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+            if(layer==2&&visuals.backgroundFade){visuals.backgroundFade(int(color),to,frames,false);return;}
             setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);
         };
-        work.state.clearScreenFade=[&b](unsigned layer){clearBattleScriptScreenFade(b,layer);};
+        work.state.clearScreenFade=[&b,&visuals](unsigned layer){
+            if(layer==2&&visuals.backgroundFade){visuals.backgroundFade(-1,0,1,true);return;}
+            clearBattleScriptScreenFade(b,layer);
+        };
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         if(visuals.genericTargets){
             work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};

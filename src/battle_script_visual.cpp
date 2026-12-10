@@ -38,6 +38,12 @@ void clearBattleScriptScreenFade(BattleState& b,unsigned layer){
     const unsigned base=layer?0xa8:0x50;
     auto v=b.view();v.put32(base,v.u32(base)&0xffffffc0U);
 }
+void setBattleScriptBackgroundFade(BattleState& b,PaletteControllers& palettes,int color,unsigned strength,unsigned frames,bool reverse) {
+    if(color<-1||color>=int(colors.size())||strength>255||frames>255)
+        throw Unsupported("Battle script backdrop fade exceeds its original operands");
+    if(palettes.texture(12).valid)palettes.setEventFade(12,color<0?0xffffffffU:colors[unsigned(color)],int(strength),int(frames),reverse);
+    b.view().put8(0x20,1);
+}
 void setBattleScriptActorOrder(const BattleState& b,int selected,unsigned order,unsigned partySlots,
     std::array<BattlePlayerModel,13>& models,const FieldEffects& effects){
     if(std::uint32_t(selected)>=13)return;

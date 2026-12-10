@@ -3,6 +3,9 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.319 runs the five enemy spells left gated in 0.1.315, including
+Eject’s follow-up command. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)
+
 Version 0.1.318 evaluates the item appearance condition in the field event header.
 [Map 700 replay and coverage](reports/field-item-appearance-318.md)
 

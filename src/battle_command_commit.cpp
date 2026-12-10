@@ -1,4 +1,5 @@
 #include "battle_command_commit.h"
+#include "battle_action_exec.h"
 #include "battle_actors.h"
 #include "battle_scheduler_main.h"
 #include <algorithm>
@@ -48,6 +49,23 @@ void setBattleCommand(BattleState& b,BattlePersistentState& game,unsigned slot,i
     if(!(a.u32(0xb4)&0x18c0U) && !(a.u32(0xb8)&2U) && a.i32(0x1b0)<1 && !(a.u32(0xbc)&0x200000U) && a.i32(0x414)<1) {
         a.put32(0xbc,a.u32(0xbc)&~0x100000U);battleAddCommandQueue(b,slot);a.put32(0xbc,a.u32(0xbc)|0x200000U);
     }
+}
+bool transferBattleScriptCommand(BattleState& b,BattlePersistentState& game,int selected,unsigned command,const BattleCommandCommitServices& s) {
+    if(std::uint32_t(selected)>=13)return false;
+    if(!game.commands.count(command))throw Unsupported("BSC command transfer needs its retail command record");
+    auto a=b.actor(unsigned(selected));
+    auto v=b.view();
+    if(a.u8(0x504)) {
+        bool pending=false;
+        for(unsigned i=0;i<13;++i)pending|=v.i32(0x8138+4*i)==a.i32(4);
+        if(!pending||a.i32(0x608)<0||a.i32(0x608)>=25)
+            throw Unsupported("BSC command transfer needs the selected actor's action stack");
+    }
+    v.put8(0x7c6c,0);
+    while(a.u8(0x504))resetBattleAction(b,unsigned(selected));
+    setBattleCommand(b,game,unsigned(selected),int(command),s);
+    a.put32(0xbc,(a.u32(0xbc)&0xffcfffffU)|0x100000U);
+    return true;
 }
 void endBattleMenu(BattleState& b,BattlePersistentState& game,bool confirmed,const BattleCommandCommitServices& s) {
     auto v=b.view();if(!v.u8(0x6e0d) || v.i32(0x6dfc)!=2) return;

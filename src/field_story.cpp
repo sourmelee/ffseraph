@@ -1290,10 +1290,15 @@ bool FieldStoryRuntime::executeBattleScript() {
     visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
     visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
     if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
-    visuals.commandChange=[this,dragoon=visuals.dragoonJump](int k,unsigned command){BattleCommandCommitServices commit;
+    visuals.backgroundFade=[this](int color,unsigned strength,unsigned frames,bool reverse){
+        setBattleScriptBackgroundFade(battle,resources.palette.controllers,color,strength,frames,reverse);
+    };
+    visuals.commandChange=[this,dragoon=visuals.dragoonJump,boost=visuals.boostJump](int k,unsigned command){BattleCommandCommitServices commit;
         commit.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
         commit.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
-        return dragoon?transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit):transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);};
+        if(dragoon)return transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit);
+        if(boost)return transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);
+        return transferBattleScriptCommand(battle,battlePersistent,k,command,commit);};
     visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
     if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
         visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};

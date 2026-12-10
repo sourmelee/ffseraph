@@ -358,16 +358,16 @@ bool battleMagicHit(BattleState& b,BattlePersistentState& g,unsigned attacker,un
 int calcBattleMagicDamage(BattleState& b,BattlePersistentState& g,unsigned attacker,unsigned target){
     auto a=b.actor(attacker);const auto t=b.actor(target);const auto m=magic(g,a);if(a.u8(0x631))return word(1LL-t.i32(0x30));if(a.u8(0x154))return a.i32(0x158);
     const auto flags=m.u16(0x42);if(flags&0x400U)flag(a,0xb8,0x8000);if(flags&0x10U)flag(a,0xb8,0x4000);if(flags&0x20U)flag(a,0xc0,0x2000000);
-    const int e=calcBattleElementPoint(b,target,m.u8(0x3d),true),f=m.i16(0x28);const bool extended=(f>=3&&f<=5)||f==7;if(f<1||f>8)throw Unsupported("Spell damage formula "+std::to_string(f)+" requires its native owner");
+    const int e=calcBattleElementPoint(b,target,m.u8(0x3d),true),f=m.i16(0x28);const bool extended=f>=3&&f<=7;if(f<1||f>8)throw Unsupported("Spell damage formula "+std::to_string(f)+" requires its native owner");
     int d,mult=64;
     if(extended){const auto source=m.u16(0x26)==2?t:a;int base=0;
         if(f==3)base=mul(source.i32(0x2c),m.i16(0x2a))/100;
         else if(f==4)base=mul(source.i32(0x30),m.i16(0x2a))/100;
         else if(f==5)base=mul(word(std::int64_t(source.i32(0x2c))-source.i32(0x30)),m.i16(0x2a))/100;
+        else if(f==6)base=mul(m.i16(0x2c),m.i16(0x2a));
         else base=word(std::int64_t(g.random.rand(std::max(0,int(m.i16(0x2a)))))+m.i16(0x2c));
         d=mul(base,64);if(!(flags&0x20U)&&!(a.u32(0xc0)&0x2000000U))d=word(std::int64_t(g.random.rand(std::max(128,d/20)))+d);
-    }else if(f==6)d=mul(mul(m.i16(0x2c),m.i16(0x2a)),64);
-    else if(f==8){const MemberStatusImage* p=nullptr;if(a.u64(8))p=&g.members.at(int(a.u64(8)-1));setBattleUseWeaponParam(a,p,g,a.i32(0x174));
+    }else if(f==8){const MemberStatusImage* p=nullptr;if(a.u64(8))p=&g.members.at(int(a.u64(8)-1));setBattleUseWeaponParam(a,p,g,a.i32(0x174));
         const int physical=calcBattlePhysicalAttackDamage(b,g,attacker,target,m.i16(0x2a));d=physical<0?word(-std::int64_t(physical)):physical;
         if(m.i16(0x2c)>0)d=mul(d,m.i16(0x2c))/100;d=mul(d,64);
     }else{d=word(std::int64_t(mul(std::max(1,int(m.i16(0x2c))),m.i16(0x2a)))*64);const auto stat=battleCharacterParam(b,a,4,f==1?3:4);
@@ -608,12 +608,12 @@ bool selfDestructPayload(ConstBattleImageView m){
     return m.i16(0x34)==10&&m.u16(0x22)==1&&m.u16(0x24)==4&&
         m.i16(0x28)==5&&!(m.u16(0x42)&~0x1b4U)&&!m.u32(0x38)&&!m.u8(0x3e);
 }
-// Payload records outside every direct-cast family: plain HP damage or healing, a status
-// addition and timed statuses, with no special effect, drain or caster-side mode.
+// ATK_CAST can carry HP damage, recovery or a set-HP payload, and status
+// records with the original full-recovery deltas (specials 1–3).
 bool scriptPayloadRecord(ConstBattleImageView m){
-    const auto kind=m.u16(0x22),mode=m.u16(0x24);
-    return selfDestructPayload(m)||
-        ((kind==0||(kind==1&&(mode==1||mode==2)&&!(m.u16(0x42)&2U)))&&!m.i16(0x34)&&m.u8(0x3e)<=2);
+    const auto kind=m.u16(0x22),mode=m.u16(0x24),special=m.u16(0x34);
+    return selfDestructPayload(m)||(m.u8(0x3e)<=2&&
+        ((kind==0&&special<=3)||(kind==1&&mode>=1&&mode<=3&&!special&&!(m.u16(0x42)&2U))));
 }
 // SetMagicDamage for those records (FFOracle ffd/battle/magic.py set_magic_damage; original
 // ARM images in tests/fixtures/script_payload_arm.txt).
@@ -668,13 +668,16 @@ void generalMagicMP(BattleState& b,BattlePersistentState& g,unsigned k,unsigned 
 // SetMagicDamage for records no family owns (FFOracle ffd/battle/magic.py set_magic_damage).
 void generalMagicDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n){
     auto v=b.view();auto a=b.actor(k),t=b.actor(n);const auto m=magic(g,a);const auto flags=m.u16(0x42);
-    if((m.i16(0x34)&&!selfDestructPayload(m))||m.u16(0x22)>2||m.u8(0x3e)>2)
+    const auto special=m.u16(0x34);
+    if((special&&!(special<=3&&!m.u16(0x22))&&!selfDestructPayload(m))||m.u16(0x22)>2||m.u8(0x3e)>2)
         throw Unsupported("Spell damage family requires its native owner");
     if(flags&0x40U)flag(v,0x7df0,0x10000U);
     if(a.i32(0x468)==1&&(flags&0x200U)&&(t.u32(0xc0)&0x100000U))throw Unsupported("Spell Runic chant interruption requires its native refund owner");
     flag(t,0x1a4,m.u8(0x10)==3?6:2);if(a.i32(0x14)==0)flag(t,0x1a4,0x80);else if(a.i32(0x14)==1)flag(t,0x1a4,0x100);
     if(m.u16(0x56)&0x400U)flag(t,0xbc,0x200);
     t.put32(0x1a8,m.u8(0x3d));
+    if(special==1||special==3){t.put32(0xc8,9999);flag(t,0xbc,0x19);}
+    if(special==2||special==3){t.put32(0xd0,999);flag(t,0xbc,0x29);}
     if(m.u16(0x22)==1)generalMagicHP(b,g,k,n);
     else if(m.u16(0x22)==2)generalMagicMP(b,g,k,n);
     if(m.u8(0x3e)==1){

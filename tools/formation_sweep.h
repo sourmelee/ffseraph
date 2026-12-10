@@ -66,13 +66,20 @@ int formationSweep(int argc,char** argv){
 // Enemy-spell lab: Goblins x2 (bank 0 formation 1) with the Goblin AI body rewritten in the
 // loaded copy of bsc.dat to TARGET <mode>; ACTION 1 <spell>; END_ACTION, so the enemies cast the
 // spell on their turns while the party defends. Retail files are not modified.
-struct LabCase {int spell=0,mode=0,casts=0,returns=0,frames=0;std::string outcome,reason;int partyHPBefore=0,partyHPAfter=0;};
+struct LabCase {
+    int spell=0,mode=0,casts=0,returns=0,frames=0,commandTransfers=0,commandReturns=0;
+    std::string outcome,reason;
+    int partyHPBefore=0,partyHPAfter=0;
+};
 LabCase enemySpell(const NativeSaveState& field,const std::filesystem::path& root,std::uint64_t data,int spell,int mode,unsigned cap){
     LabCase r;r.spell=spell;r.mode=mode;
     auto s=loadNativeSave(field,root,[&](FieldStoryRuntime& x){configure(x,root);},data);
     for(unsigned i=0;i<600&&!s->canOpenFieldMenu();++i)applyStoryInput(*s,StoryInput{});
     s->banks.setVariable(5,0,0);s->startDebugEncounter(1,0);
-    bool patched=false;std::array<bool,13> acting{};
+    bool patched=false;
+    std::array<std::optional<unsigned>,13> casting{},followup{};
+    std::set<unsigned> waitingForCommand;
+    std::size_t nextTrace=0;
     try{for(unsigned i=0;i<cap;++i){
         auto& script=s->battleScene.script;
         if(!patched&&script.references&&!script.bytes.data.empty()){
@@ -86,13 +93,43 @@ LabCase enemySpell(const NativeSaveState& field,const std::filesystem::path& roo
             if(v.u8(0x7c4c))key=confirmKey;else if(v.i32(0x6e18)==1)key=commandKey(*s,3);else key=cancelKey;if(!key)key=confirmKey;}
         else if(i%16==0)key=confirmKey;
         StoryInput input;input.keys=key;input.confirm=key==confirmKey;applyStoryInput(*s,input);r.frames=int(i)+1;
-        for(unsigned k=5;k<13;++k){const auto a=s->battle.actor(k);const bool now=a.u8(0)&&a.u8(0x504)&&a.i32(0x46c)==spell;
-            if(now&&!acting[k])++r.casts;if(!now&&acting[k])++r.returns;acting[k]=now;}
-        if(r.returns>=2||s->battleGame.current!=4&&patched)break;
+        const auto& trace=s->battleScriptRuntime.trace;
+        for(;nextTrace<trace.size();++nextTrace){
+            const auto& step=trace[nextTrace];
+            if(step.completed&&step.opcode==0x68&&unsigned(step.owner)<13&&
+               casting[unsigned(step.owner)]&&unsigned(step.selected)<13&&
+               s->battle.actor(unsigned(step.selected)).i32(0x474)==46){
+                ++r.commandTransfers;
+                waitingForCommand.insert(unsigned(step.selected));
+            }
+        }
+        for(unsigned k=0;k<13;++k){
+            const auto a=s->battle.actor(k);
+            const bool active=a.u8(0)&&a.u8(0x504);
+            const auto serial=a.u32(0x50c);
+            if(casting[k]&&(!active||serial!=*casting[k])){
+                casting[k].reset();
+                ++r.returns;
+            }
+            if(k>=5&&!casting[k]&&active&&a.i32(0x508)==0x12&&a.i32(0x46c)==spell){
+                casting[k]=serial;
+                ++r.casts;
+            }
+            if(followup[k]&&(!active||serial!=*followup[k])){
+                followup[k].reset();
+                ++r.commandReturns;
+            }
+            if(active&&a.i32(0x508)==10&&a.i32(0x418)==46&&waitingForCommand.erase(k))
+                followup[k]=serial;
+        }
+        if((r.returns>=2&&r.commandReturns==r.commandTransfers)||s->battleGame.current!=4&&patched)break;
     }}catch(const Unsupported& e){r.outcome="stop";r.reason=e.what();}
     catch(const std::exception& e){r.outcome="error";r.reason=e.what();}
     for(unsigned k=0;k<5;++k)r.partyHPAfter+=s->battle.actor(k).i32(0x30);
-    if(r.outcome.empty())r.outcome=r.returns>0?"completed":r.casts?"cast-not-returned":"not-cast";
+    if(r.outcome.empty()){
+        if(r.commandTransfers!=r.commandReturns)r.outcome="command-not-returned";
+        else r.outcome=r.returns>0?"completed":r.casts?"cast-not-returned":"not-cast";
+    }
     return r;
 }
 int enemySpellLab(int argc,char** argv){
@@ -107,6 +144,7 @@ int enemySpellLab(int argc,char** argv){
     while(std::getline(list,item,',')){const auto colon=item.find(':');const int spell=std::stoi(item.substr(0,colon)),mode=colon==std::string::npos?2:std::stoi(item.substr(colon+1));
         const auto r=enemySpell(field,root,data,spell,mode,cap);
         jsonl<<"{\"spell\":"<<r.spell<<",\"target_mode\":"<<r.mode<<",\"outcome\":"<<quote(r.outcome)<<",\"casts\":"<<r.casts<<",\"returns\":"<<r.returns
+             <<",\"command_transfers\":"<<r.commandTransfers<<",\"command_returns\":"<<r.commandReturns
              <<",\"frames\":"<<r.frames<<",\"party_hp_before\":"<<r.partyHPBefore<<",\"party_hp_after\":"<<r.partyHPAfter<<",\"reason\":"<<quote(r.reason)<<"}\n"<<std::flush;
         std::cout<<r.spell<<" "<<r.outcome<<" casts="<<r.casts<<" returns="<<r.returns<<" hp "<<r.partyHPBefore<<"->"<<r.partyHPAfter<<" "<<r.reason<<'\n';
         all&=r.outcome=="completed";}

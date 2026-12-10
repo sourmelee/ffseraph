@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.318**. Item-dependent field events consult the active inventory.
+- FFSeraph main is **0.1.319**. The five remaining gated enemy spells now run through
+  the shared battle engine. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)
+- In 0.1.318, item-dependent field events consult the active inventory.
   [Map 700 replay and coverage](reports/field-item-appearance-318.md)
 - In 0.1.317, the [Map 1211 field effect](reports/nested-field-effects-317.md)
   uses the same coordinated screen effect owner as the other nested animations.
