@@ -46,7 +46,7 @@ void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
     const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::clearSaveResult),"Unknown checkpoint input");
-    require((a.keys&~(0x7f0e80U|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput))==0,"Unknown checkpoint key");
+    require((a.keys&~(0x7f0e80U|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
     else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");

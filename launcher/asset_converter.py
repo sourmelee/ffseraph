@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-from asset_import import catalog_choices, import_profile, restore_music_loops
+from asset_import import catalog_choices, catalog_metadata, import_profile, restore_music_loops, write_profile
 from profile_store import REPO, installation, read_profile, sha256
 
 
@@ -70,6 +70,43 @@ def check_data(oracle, root, save):
             "matches": actual == expected if expected is not None else None}
 
 
+def archive_imported_sources(install, workspace, profile):
+    """Move only the installed sibling archives whose bytes match the active import."""
+    destination = install / "assets"
+    moved = []
+    warnings = []
+    updated = False
+    if destination.is_symlink() or destination.resolve().parent != install:
+        return moved, ["The assets folder points outside the launcher."]
+    inputs = profile["inputs"]
+    for source in (inputs["obb"], *inputs["chapters"].values()):
+        path = Path(source["path"])
+        if path.parent != install or path.suffix.casefold() not in {".obb", ".sp"}:
+            continue
+        archived = destination / path.name
+        try:
+            if not path.exists() and archived.is_file() and not archived.is_symlink() and sha256(archived) == source["sha256"]:
+                # Recover if the file move completed just before a launcher exit.
+                source["path"] = str(archived)
+                updated = True
+            elif path.is_file() and not path.is_symlink() and not archived.exists() and not archived.is_symlink():
+                if sha256(path) != source["sha256"]:
+                    warnings.append(f"{path.name} changed since import and stayed beside the launcher.")
+                    continue
+                destination.mkdir(exist_ok=True)
+                path.rename(archived)
+                source["path"] = str(archived)
+                moved.append(path.name)
+                updated = True
+            elif path.exists() and archived.exists():
+                warnings.append(f"{path.name} already exists in assets. Both files were kept.")
+        except OSError as error:
+            warnings.append(f"Could not archive {path.name}: {error}")
+    if updated:
+        write_profile(workspace / "active.json", profile)
+    return moved, warnings
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     internal = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else (
@@ -84,7 +121,7 @@ def main(argv=None):
     pin = json.loads(Path(__file__).with_name("recipe-source.json").read_text(encoding="utf-8"))
     parser.add_argument("--version", action="version",
                         version=f"FFOracleConverter {pin['fforacle_version']} ({pin['commit']})")
-    parser.add_argument("action", choices=("scan", "import", "check-data", "restore-music-loops"))
+    parser.add_argument("action", choices=("scan", "import", "check-data", "restore-music-loops", "archive"))
     args = parser.parse_args(argv)
     try:
         if args.action == "check-data":
@@ -98,11 +135,17 @@ def main(argv=None):
             print(json.dumps({"music_tracks": restore_music_loops(workspace, args.oracle)}))
             return 0
         previous = read_profile(workspace)
+        if args.action == "archive":
+            if not previous:
+                raise ValueError("Import an Android OBB first.")
+            moved, warnings = archive_imported_sources(install, workspace, previous)
+            print(json.dumps({"moved": moved, "warnings": warnings}))
+            return 0
         slots, optional = catalog_choices(args.oracle)
         folders = [args.folder] if args.folder else []
-        selection = discover([*folders, install, install / "raw_data"], slots, previous)
+        selection = discover([*folders, install, install / "raw_data", install / "assets"], slots, previous)
         if args.action == "scan":
-            print(json.dumps({**selection, "optional": optional,
+            print(json.dumps({**selection, "optional": optional, "catalog": catalog_metadata(args.oracle),
                               "enabled": previous["inputs"]["optional"] if previous else []}))
             return 0
         if not selection["obb"]:
@@ -110,8 +153,9 @@ def main(argv=None):
         recipes = args.recipe if args.recipe is not None else previous["inputs"]["optional"] if previous else []
         profile = import_profile(workspace, args.oracle, selection["obb"], selection["chapters"], None,
                                  [recipe for recipe in recipes if recipe], log=lambda _: None)
+        moved, warnings = archive_imported_sources(install, workspace, profile)
         print(json.dumps({"png_count": len(profile["assets"]), "skipped": len(profile["skipped"]),
-                          "excluded": len(profile["excluded"])}))
+                          "excluded": len(profile["excluded"]), "moved": moved, "warnings": warnings}))
     except (ValueError, OSError) as error:
         print(str(error), file=sys.stderr)
         return 1

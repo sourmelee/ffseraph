@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.314 - 2026-12-10
+
+- Preview the selected member in each outfit on the Job grid. Party menu
+  sprites and menu icons follow the live artwork selection where imported.
+- Select Sort at the top of Items and confirm to run the retail sort.
+  The Items, Magic, Equipment, Status, shop, and battle lists use retail icons.
+
 ## 0.1.313 - 2026-12-10
 
 - The first click enables the mouse. Keyboard or controller activity hands

@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.314 adds Job grid previews, routes field menu artwork through F1,
+and adds retail list icons and a selectable Sort option. The new journal input
+marker preserves historical Items shortcut behavior on replay.
+
 Version 0.1.313 makes the mouse opt-in after keyboard or controller use
 and removes the Classic victory scale change.
 Version 0.1.312 corrects the completed-step collision bypass at dash speed,

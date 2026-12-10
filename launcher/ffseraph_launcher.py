@@ -7,8 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-from profile_store import (MUSIC_LOOPS, REPO, android_signature, artwork_path, changed_artwork, installation,
-                           profile_path, read_profile, ready)
+from artwork_options import OPTIONS, read_options
+from profile_store import (MUSIC_LOOPS, REPO, artwork_path, installation,
+                           profile_path, read_profile, ready, verify_artwork)
 
 
 PROFILES = {"android": "Android", "mobile": "Mobile", "hybrid": "Android with Mobile artwork"}
@@ -58,17 +59,15 @@ def game_root(workspace, mode, install=REPO, *, profile=None):
     return root
 
 
-def launch_profile(workspace, mode, install):
+def launch_profile(workspace, mode, install, *, force=False):
     profile = read_profile(workspace)
     root = game_root(workspace, mode, install, profile=profile)
     overlay = artwork_path(workspace, profile) if mode != "mobile" else None
     if overlay is None:
         return root, None, "No Mobile artwork imported."
     try:
-        if profile.get("android_sha256") != android_signature(root):
-            return root, None, "Mobile artwork was verified for different game data. Android artwork is available."
-        if corrupt := changed_artwork(overlay, profile["assets"]):
-            return root, None, f"Artwork changed since import: {corrupt}. Import the original files again."
+        if warning := verify_artwork(workspace, profile, root, overlay, force=force):
+            return root, None, warning
     except OSError as error:
         return root, None, f"Could not verify Mobile artwork: {error}"
     return root, overlay, f"Mobile artwork verified for this folder ({len(profile['assets'])} textures)."
@@ -80,8 +79,17 @@ def start_game(workspace, mode, executable, install, args=(), *, prepared=None):
     root, overlay, notice = prepared or launch_profile(workspace, mode, install)
     if mode == "hybrid" and overlay is None:
         raise ValueError(notice)
+    options = workspace / OPTIONS
+    art_options = []
+    if overlay and options.is_file():
+        excluded, _ = read_options(workspace)
+        profile = read_profile(workspace)
+        if profile and all(asset["file"] in excluded for asset in profile["assets"]):
+            overlay = None
+        else:
+            art_options = ["--artwork-options", str(options.resolve())]
     art_args = ["--artwork-overlay", str(overlay), "--mobile-art", str(int(mode == "hybrid"))] if overlay else []
-    return subprocess.Popen([str(executable), str(root), *art_args, *args], cwd=install,
+    return subprocess.Popen([str(executable), str(root), *art_args, *art_options, *args], cwd=install,
                             creationflags=0 if args else getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
@@ -116,8 +124,8 @@ def convert_command(install, workspace, action, folder=None, recipes=None):
     return json.loads(result.stdout)
 
 
-def prepare_launch_profile(workspace, mode, install):
-    root, overlay, notice = launch_profile(workspace, mode, install)
+def prepare_launch_profile(workspace, mode, install, *, force=False):
+    root, overlay, notice = launch_profile(workspace, mode, install, force=force)
     profile = read_profile(workspace)
     if (profile and root == profile_path(workspace, profile["android"]) and
             not (root.parent / MUSIC_LOOPS).is_file()):
@@ -152,22 +160,22 @@ def gui(install, workspace, executable, smoke=None):
     from concurrent.futures import ThreadPoolExecutor
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
+    from artwork_dialog import open_artwork_dialog
 
     window = tk.Tk()
     if smoke:
         window.withdraw()
     window.title("FFSeraph Launcher")
-    window.minsize(565, 280)
+    window.minsize(645, 320)
     pane = ttk.Frame(window, padding=22)
     pane.pack(fill="both", expand=True)
-    status = tk.StringVar(value="Looking for game files…")
+    profile = read_profile(workspace)
+    status = tk.StringVar(value="Using the last import." if profile else "Looking for game files…")
     details = tk.StringVar()
     game_details = tk.StringVar()
-    profile = read_profile(workspace)
     use_mobile = tk.BooleanVar(value=bool(artwork_path(workspace, profile)))
     folder = None
     selection = {}
-    recipes = None
     checked = None
     scan_report = None
     with ThreadPoolExecutor(max_workers=1) as worker:
@@ -197,13 +205,15 @@ def gui(install, workspace, executable, smoke=None):
                 use_mobile.set(False)
             play_button.state(["!disabled" if available else "disabled"])
             verify_button.state(["!disabled" if available else "disabled"])
-            import_button.state(["!disabled" if selection.get("obb") else "disabled"])
+            import_button.state(["!disabled" if selection.get("obb") or read_profile(workspace) else "disabled"])
             folder_button.state(["!disabled"])
             choice = existing_game_data(workspace)
             has_imported = read_profile(workspace) is not None or ready(install / "obb_data")
             imported_button.configure(text="Use automatic data" if choice == "imported" or not has_imported else "Use imported data")
             imported_button.state(["!disabled" if choice else "disabled"])
-            extras.state(["!disabled" if selection.get("optional") else "disabled"])
+            extras.state(["!disabled"])
+            archive_button.state(["!disabled" if read_profile(workspace) else "disabled"])
+            verify_assets_button.state(["!disabled" if available else "disabled"])
 
         def complete(action):
             nonlocal pending, selection, checked, scan_report
@@ -213,7 +223,7 @@ def gui(install, workspace, executable, smoke=None):
             try:
                 result = pending.result()
             except (OSError, ValueError) as error:
-                if action == "profile":
+                if action in ("profile", "verify"):
                     game_details.set(str(error))
                     checked = None
                 elif action == "check-data":
@@ -225,7 +235,7 @@ def gui(install, workspace, executable, smoke=None):
                 result = None
             finally:
                 pending = None
-            if result is not None and action == "profile":
+            if result is not None and action in ("profile", "verify"):
                 checked = result
                 root, _, notice = checked
                 game_details.set(f"Game data: {root}\n{notice}")
@@ -242,7 +252,7 @@ def gui(install, workspace, executable, smoke=None):
                             f"The selected data is {result['fingerprint']}.\n"
                             "Choose the extracted folder used to make the save.")
                 messagebox.showinfo("Save compatibility", text, parent=window)
-            if result is not None and action == "scan":
+            if result is not None and action in ("scan", "artwork"):
                 selection = result
                 obb = Path(selection["obb"]).name if selection["obb"] else "No OBB found"
                 count = len(selection["chapters"])
@@ -258,14 +268,21 @@ def gui(install, workspace, executable, smoke=None):
                 use_mobile.set(count > 0)
                 status.set(f"Import complete · {count} Mobile artwork files")
                 remaining = result["skipped"] + result["excluded"]
-                details.set(f"{remaining} items use their Android artwork. See launcher-data/active.json."
+                details.set(f"{remaining} conversions use their Android artwork."
                             if remaining else "")
+            elif result is not None and action == "archive":
+                count = len(result["moved"])
+                status.set(f"Moved {count} verified archive{'s' if count != 1 else ''} into assets.")
+            if result is not None and action in ("import", "archive") and result.get("warnings"):
+                details.set("\n".join(result["warnings"]))
             if action in ("scan", "import"):
                 if action == "scan":
                     scan_report = result
                 work("profile")
             else:
                 update()
+                if result is not None and action == "artwork":
+                    optional_art()
                 if smoke and action == "profile":
                     smoke.write_text(json.dumps({"scan": scan_report, "title": window.title(),
                                                  "game_data": str(checked[0]) if checked else None,
@@ -278,22 +295,31 @@ def gui(install, workspace, executable, smoke=None):
             nonlocal pending
             if pending is not None:
                 return
-            if action == "profile":
-                game_details.set("Verifying the selected game data and artwork…")
+            recipes = None
+            if action == "import":
+                try:
+                    _, chosen = read_options(workspace)
+                    recipes = sorted(chosen) if chosen is not None else None
+                except (OSError, ValueError) as error:
+                    messagebox.showerror("Artwork choices", str(error), parent=window)
+                    return
+            if action in ("profile", "verify"):
+                game_details.set("Verifying the selected game data and artwork…" if action == "verify" else "Opening the selected game data…")
             elif action == "check-data":
                 game_details.set("Checking save compatibility…")
             else:
-                status.set("Importing game files…" if action == "import" else "Looking for game files…")
+                status.set({"import": "Importing game files…", "archive": "Organizing verified archives…",
+                            "artwork": "Reading the artwork catalog…"}.get(action, "Looking for game files…"))
                 details.set("")
             for button in buttons:
                 button.state(["disabled"])
             mobile.state(["disabled"])
-            if action == "profile":
-                pending = worker.submit(prepare_launch_profile, workspace, "android", install)
+            if action in ("profile", "verify"):
+                pending = worker.submit(prepare_launch_profile, workspace, "android", install, force=action == "verify")
             elif action == "check-data":
                 pending = worker.submit(check_save_data, executable, checked[0], save)
             else:
-                pending = worker.submit(convert_command, install, workspace, action, folder, recipes)
+                pending = worker.submit(convert_command, install, workspace, "scan" if action == "artwork" else action, folder, recipes)
             window.after(60, complete, action)
 
         def choose_folder():
@@ -328,36 +354,25 @@ def gui(install, workspace, executable, smoke=None):
                 work("check-data", Path(chosen))
 
         def optional_art():
-            popup = tk.Toplevel(window)
-            popup.title("Optional artwork")
-            popup.transient(window)
-            popup.grab_set()
-            choices = tk.Listbox(popup, selectmode="multiple", width=48, height=12, exportselection=False)
-            choices.pack(fill="both", expand=True, padx=10, pady=10)
-            enabled = selection["enabled"] if recipes is None else recipes
-            items = selection["optional"]
-            for index, (key, kind) in enumerate(items):
-                choices.insert("end", f"{key} ({kind})")
-                if key in enabled:
-                    choices.selection_set(index)
-
-            def save():
-                nonlocal recipes
-                recipes = [items[index][0] for index in choices.curselection()]
-                popup.destroy()
-
-            ttk.Button(popup, text="Apply", command=save).pack(pady=(0, 10))
-            choices.focus_set()
+            if "catalog" not in selection:
+                work("artwork")
+                return
+            try:
+                open_artwork_dialog(window, workspace, read_profile(workspace), selection)
+            except (OSError, ValueError) as error:
+                messagebox.showerror("Artwork choices", str(error), parent=window)
 
         play_button = ttk.Button(actions, text="Play", command=play)
         import_button = ttk.Button(actions, text="Import found files", command=lambda: work("import"))
         folder_button = ttk.Button(actions, text="Choose folder…", command=choose_folder)
-        extras = ttk.Button(actions, text="Optional artwork…", command=optional_art)
+        extras = ttk.Button(actions, text="Mobile artwork…", command=optional_art)
         checks = ttk.Frame(pane)
         checks.pack(fill="x", pady=(6, 0))
         imported_button = ttk.Button(checks, text="Use imported data", command=use_imported)
         verify_button = ttk.Button(checks, text="Check save…", command=check_save)
-        buttons = [play_button, import_button, folder_button, extras, imported_button, verify_button]
+        verify_assets_button = ttk.Button(checks, text="Verify assets", command=lambda: work("verify"))
+        archive_button = ttk.Button(checks, text="Organize archives", command=lambda: work("archive"))
+        buttons = [play_button, import_button, folder_button, extras, imported_button, verify_assets_button, archive_button, verify_button]
         for button in buttons:
             button.pack(side="left", padx=(0, 5))
 
@@ -403,7 +418,7 @@ def gui(install, workspace, executable, smoke=None):
         window.bind("<Down>", lambda event: arrow(event, False))
         if read_pad and not smoke:
             window.after(60, controller_tick)
-        window.after(1, work, "scan")
+        window.after(1, work, "profile" if profile else "scan")
         window.mainloop()
 
 

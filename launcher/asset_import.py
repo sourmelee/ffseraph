@@ -43,15 +43,27 @@ def review_items(catalog):
             and item["target"].get("mode", "replace") == "replace"]
 
 
-def catalog_choices(oracle):
+def catalog_entries(oracle):
     catalog = catalog_at(oracle)
     items = json.loads(catalog.read_text(encoding="utf-8"))["items"]
     known = {item["id"] for item in items}
     drafts = [item for item in review_items(catalog) if item["id"] not in known]
+    return items, drafts
+
+
+def catalog_choices(oracle):
+    items, drafts = catalog_entries(oracle)
     slots = sorted({item["source"]["slot"] for item in [*items, *drafts] if item["source"].get("slot")})
     optional = [(item["id"], item["kind"]) for item in items if not item.get("enabled", True)]
     optional.extend((item["id"], "review draft, " + item["kind"]) for item in drafts)
     return slots, optional
+
+
+def catalog_metadata(oracle):
+    items, drafts = catalog_entries(oracle)
+    return {entry["id"]: {"kind": entry["kind"], "label": entry.get("note", ""),
+                          "source": entry["source"], "target": entry["target"],
+                          "optional": not entry.get("enabled", True)} for entry in [*items, *drafts]}
 
 
 def safe_name(name):

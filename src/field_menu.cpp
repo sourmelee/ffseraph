@@ -1,4 +1,6 @@
 #include "field_menu.h"
+#include "artwork_overlay.h"
+#include "battle_hud.h"
 #include "battle_render.h"
 #include "field_equipment_auto.h"
 #include "menu_canvas.h"
@@ -122,10 +124,10 @@ void FieldMenu::loadJobModel(const std::filesystem::path& root,int position,cons
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
     const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
-    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid,bool consoleGrid) {
+    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid,bool consoleGrid,bool itemsSort) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
-        preferredColumn=-1;
+        preferredColumn=-1;itemSortFocus=false;
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
         if(v.i32(0x10)==6){refresh(v.i32(0x38));v.put32(0x3ec,0);}
         else if(v.i32(0x10)==3&&itemServices){v.put64(0x24,0);v.put64(0x2c,0);v.put32(0x2bc,0);v.put8(0x2c4,0);fieldItemListCount(v,itemServices->bag);}
@@ -226,7 +228,13 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 // (+0x1c bit 10 = byte +0x1d bit 2) and IsSaveEnabled; then UseItem closes the menu.
                 const bool restItem=restItemsEnabled&&id>0&&itemServices->game.items.count(id)&&
                     (itemServices->game.items.at(id).view().u16(0x20)&0x28U)==0x28U&&!(itemServices->game.items.at(id).view().u16(0x20)&1U);
-                if((key&0x100020)&&restItem){
+                if(itemsSort&&((key&0x200000)||(itemSortFocus&&(key&0x100020)))){
+                    se(1);fieldSortItemScreen(v,itemServices->bag,itemServices->game);itemSortFocus=true;notice="Items sorted.";
+                }else if(itemsSort&&!(key&0x400000)&&itemSortFocus){
+                    if(repeat&0x80100){se(1);notice.clear();itemSortFocus=false;}
+                }else if(itemsSort&&cursor<2&&(repeat&0x20004)&&!(key&0x500020)){
+                    se(1);notice.clear();itemSortFocus=true;
+                }else if((key&0x100020)&&restItem){
                     se(1);
                     if(!fieldItemSelectable(itemServices->game.items.at(id).view(),false,(v.u32(0x1c)>>10)&1U,saveAllowed)){notice="This item requires a save point.";se(3);}
                     else if(fieldUseEventItem(*itemServices,id)){notice.clear();v.put64(4,2);}
@@ -349,9 +357,12 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
     if(drawSprites)p.sprites={spriteCanvas[0],spriteCanvas[1],std::vector<std::uint8_t>(std::size_t(spriteCanvas[0])*spriteCanvas[1]*4)};
     auto drawModel=[&](const BattlePlayerModel& model,const FieldImage& image,int x,int y){
         const std::array<float,2> point{float(std::lround(spriteSpace.x(x))),float(std::lround(spriteSpace.y(y)))};
-        for(const auto& cmd:battleModelDraw(model,point,0))drawBattleRectangle(p.sprites,image.pixels,cmd);
+        const auto& pixels=artworkPixels(image);
+        for(const auto& cmd:battleModelDraw(model,point,0))drawBattleRectangle(p.sprites,pixels,cmd);
     };
     auto text=[&](std::string s,int x,int y,int w=0,int flags=0,std::uint32_t color=0xffffffff,int height=20){p.text.push_back({std::move(s),x,y,w,height,flags,color});};
+    const auto icon=[&](int frame,int x,int y){if(frame>=0)p.icons.push_back({frame,x,y});};
+    const auto itemIcon=[&](int id,int x,int y,bool enabled=true){if(id>0)icon(battleItemListIcon(game.items.at(id).view().u8(0x10),enabled),x,y);};
     auto memberText=[&](int slot,int kind){return fieldMenuMemberText(game.members.at(ids.at(slot)).view(),tables,kind,jobs,message);};
     auto sprite=[&](int slot,int x,int y){if(!drawSprites)return;const auto physical=formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);auto model=models.at(physical);const auto m=game.members.at(ids.at(slot)).view();
         model.clock.sequence=(m.i32(0x118)==0 || m.i8(0x120)<0)?9:m.i32(0x118)<=m.i32(0x1f0)/8?3:0;
@@ -434,11 +445,24 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             p.selections.push_back({164+156*v.i32(0x34),209,146,32});
             text("Yes",178,214);text("No",334,214);
         }else{
+            const auto physical=v.u32(0x54+4*position);
+            const auto& member=game.members.at(ids.at(position));
+            auto model=models.at(physical);model.clock.sequence=0;
             for(int i=0;i<v.i32(0x3c0);++i){
                 const int id=v.i32(0x370+4*i),x=10+157*(i%4),y=105+42*(i/4);
                 if(phase!=0&&v.i32(0x28)==i)p.selections.push_back({x,y,151,39});
-                text(jobName(id),x+8,y+1,138);
-                text((m.u8(0x34)==id?"Current  ":"")+std::string(id>=2?"Lv "+std::to_string(level(id))+"/"+std::to_string(cap(id)):""),x+8,y+18,138,0,0xa9bcd4ff);
+                if(drawSprites&&model.data){
+                    auto costume=member;costume.view().put8(0x34,id);
+                    const auto appearance=battlePlayerAppearance(costume,tables,0,true,true);
+                    auto [art,fresh]=jobGridImages.try_emplace({appearance.image,appearance.palette});
+                    if(fresh){
+                        const auto path=images.at(physical).source.parent_path()/("fldchr"+std::to_string(appearance.image)+"_"+std::to_string(appearance.palette)+"_1.png");
+                        if(std::filesystem::is_regular_file(path)){art->second=decodeFieldImage(Bytes::load(path));art->second.source=path;}
+                    }
+                    if(!art->second.pixels.rgba.empty())drawModel(model,art->second,x+21,y+21);
+                }
+                text(jobName(id),x+40,y+1,108);
+                text((m.u8(0x34)==id?"Current  ":"")+std::string(id>=2?"Lv "+std::to_string(level(id))+"/"+std::to_string(cap(id)):""),x+40,y+18,108,0,0xa9bcd4ff);
             }
             if(!v.i32(0x3c0))text("No jobs available for this member.",23,111);
         }
@@ -527,10 +551,10 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         const auto& slots=bag->slots.at(bag->activeBag);const int cursor=v.i32(0x28),id=slots.at(cursor),phase=v.i32(0x40);const bool targets=phase==5||phase==10;
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("Esc/Backspace: back",626,5,0,4);
         const auto sortName=[](int mode){return mode==1?"Weapons first":mode==2?"Armor first":"Items first";};
-        if(phase==0)text(std::string("S: sort (")+sortName(bag->sortMode)+")",200,5,240,0,0xa9bcd4ff);
-        else if(phase==12)text(std::string("Sorted: ")+sortName(v.i32(0x2cc))+"   S: sort again",200,5,300,0,0xa9bcd4ff);
+        if(phase==0){if(itemSortFocus)p.selections.push_back(fieldItemsSortRect);text(std::string("Sort (")+sortName(bag->sortMode)+")",210,5,216);}
+        else if(phase==12)text(std::string("Sorted: ")+sortName(v.i32(0x2cc)),210,5,216,0,0xa9bcd4ff);
         if(targets){
-            const int used=phase==10?v.i32(0x50):id;text(items.at(used)[0]+"  x"+std::to_string(bag->counts.at(bag->activeBag).at(used)),20,39);
+            const int used=phase==10?v.i32(0x50):id;itemIcon(used,20,42);text(items.at(used)[0]+"  x"+std::to_string(bag->counts.at(bag->activeBag).at(used)),42,39);
             for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int col=slot%2,row=slot/2,x=col*320,y=68+row*59;
                 if(phase==5&&(v.u8(0x2c4)||v.i32(0x30)==slot))p.selections.push_back({x+4,y,312,56});
                 sprite(slot,x+35,y+30);text(memberText(slot,0),x+65,y+3);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),x+65,y+22);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),x+65,y+39);
@@ -538,23 +562,24 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             }
             text(notice.empty()?(v.u8(0x2c4)?"Use on the whole party?":"Choose a party member. Enter: use"):notice,14,320,612,0,0xffffffff,56);
         }else if(phase==4&&id){
-            const auto item=game.items.at(id).view();text(items.at(id)[0],24,54);text(items.at(id).at(1),24,92,592,0,0xffffffff,84);
+            const auto item=game.items.at(id).view();itemIcon(id,24,57);text(items.at(id)[0],46,54);text(items.at(id).at(1),24,92,592,0,0xffffffff,84);
             text("STR "+std::to_string(item.i16(0x40))+"   AGI "+std::to_string(item.i16(0x42))+"   VIT "+std::to_string(item.i16(0x44))+"   INT "+std::to_string(item.i16(0x46))+"   MND "+std::to_string(item.i16(0x48)),24,204);
             text("Equipment details. Enter or Esc: return to Items",14,320,612,0,0xffffffff,56);
         }else{
             const int top=(cursor/2/10)*20,end=std::min(top+20,v.i32(0x2c8));bool any=false;
-            for(int k=top;k<end;++k){const int x=(k%2)*320,y=42+((k-top)/2)*26,item=slots[k];if(k==cursor)p.selections.push_back({x+4,y-1,312,25});if(!item)continue;any=true;
-                const bool rest=restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;const bool available=rest?saveAllowed:fieldItemUnavailable(game,item).empty();text(items.at(item)[0],x+20,y,248,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
+            for(int k=top;k<end;++k){const int x=(k%2)*320,y=42+((k-top)/2)*26,item=slots[k];if(k==cursor&&!itemSortFocus)p.selections.push_back({x+4,y-1,312,25});if(!item)continue;any=true;
+                const bool rest=restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;const bool available=rest?saveAllowed:fieldItemUnavailable(game,item).empty();itemIcon(item,x+19,y+3,available);text(items.at(item)[0],x+39,y,229,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
             }
             if(!any)text("No items.",24,90);text(std::to_string(cursor/2+1)+" / "+std::to_string(v.i32(0xbe8)),626,285,0,4);
-            text(!notice.empty()?notice:id?items.at(id).at(1):"Choose an item. Arrows: select   Enter: confirm",14,320,612,0,0xffffffff,56);
+            text(!notice.empty()?notice:itemSortFocus?"Sort the inventory.":id?items.at(id).at(1):"Choose an item. Arrows: select   Enter: confirm",14,320,612,0,0xffffffff,56);
         }
     }else if(v.i32(0x10)==4){
         const int caster=v.i32(0x38),phase=v.i32(0x40);const auto m=game.members.at(ids.at(caster)).view();
         p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,312,640,72}}};text(message(26),14,5);text("Esc/Backspace: back",626,5,0,4);
         sprite(caster,35,63);text(memberText(caster,0),65,42);text(memberText(caster,1),210,42);text("MP "+memberText(caster,6)+" / "+memberText(caster,7),620,42,0,4);
         if(phase>=2){
-            const int spell=magic.spells.at(magic.cursor);const auto definition=game.magic.at(spell).view();text(spells.at(spell)[0]+"   MP "+std::to_string(definition.u8(0x19)),65,65);
+            const int spell=magic.spells.at(magic.cursor);const auto definition=game.magic.at(spell).view();const int frame=magic.icons.at(magic.cursor);
+            if(frame)icon(frame,65,68);text(spells.at(spell)[0]+"   MP "+std::to_string(definition.u8(0x19)),frame?84:65,65);
             p.windows.push_back({0,92,640,220});
             for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int x=(slot%2)*320,y=94+(slot/2)*54;
                 if(v.i32(0x2b4)||v.i32(0x30)==slot)p.selections.push_back({x+4,y+2,312,50});sprite(slot,x+34,y+30);text(memberText(slot,0),x+65,y+2);
@@ -574,7 +599,8 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             for(int i=first;i<std::min(first+8*magic.columns,int(magic.spells.size()));++i){const int id=magic.spells[i],x=184+(i%magic.columns)*cell,y=100+((i-first)/magic.columns)*26;
                 if(phase==1&&i==magic.cursor)p.selections.push_back({x,y-1,cell-4,25});if(!id)continue;
                 const bool enabled=magic.selectable[i]&&fieldMagicUnavailable(game,id,true).empty();const auto color=enabled?0xffffffff:0x8295b2ff;
-                text(spells.at(id)[0],x+16,y,cell-48,0,color);text(std::to_string(game.magic.at(id).view().u8(0x19)),x+cell-10,y,0,4,color);
+                const int frame=magic.icons.at(i),inset=frame?34:16;
+                if(frame)icon(frame+(enabled?0:1),x+14,y+3);text(spells.at(id)[0],x+inset,y,cell-inset-32,0,color);text(std::to_string(game.magic.at(id).view().u8(0x19)),x+cell-10,y,0,4,color);
             }
             if(magic.spells.empty())text("No spells.",200,115);
             const int chosen=magic.spells.empty()?0:magic.spells.at(magic.cursor);
@@ -588,9 +614,9 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         text((choosing||jobFollow?"S: sort (":"Q/E: member   S: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
         if(choosing){const int first=(equipment.cursor/8)*8;for(int i=first;i<std::min(first+8,int(equipment.ids.size()));++i){const int id=equipment.ids[i],y=100+25*(i-first);if(i==equipment.cursor)p.selections.push_back({4,y-1,352,24});
                 const bool enabled=id?bag->counts.at(bag->activeBag).at(id)>0:m.i16(0x4e +2*part)!=0;const auto color=enabled?0xffffffff:0x8295b2ff;
-                text(id?items.at(id)[0]:"Remove",20,y,288,0,color);if(id)text(std::to_string(bag->counts.at(bag->activeBag).at(id)),340,y,0,4,color);
+                itemIcon(id,20,y+3,enabled);text(id?items.at(id)[0]:"Remove",id?39:20,y,id?269:288,0,color);if(id)text(std::to_string(bag->counts.at(bag->activeBag).at(id)),340,y,0,4,color);
             }
-        }else for(int i=0;i<5;++i){const int y=100+40*i,id=m.u16(0x4e +2*i);if(i==part)p.selections.push_back({4,y-1,352,36});const auto color=equipmentPartSelectable(game,m,i)?0xffffffff:0x8295b2ff;text(message(0x4a+i),20,y,96,0,color);text(id?items.at(id)[0]:message(12),120,y,226,0,color);}
+        }else for(int i=0;i<5;++i){const int y=100+40*i,id=m.u16(0x4e +2*i);if(i==part)p.selections.push_back({4,y-1,352,36});const bool enabled=equipmentPartSelectable(game,m,i);const auto color=enabled?0xffffffff:0x8295b2ff;text(message(0x4a+i),20,y,96,0,color);itemIcon(id,120,y+3,enabled);text(id?items.at(id)[0]:message(12),id?139:120,y,id?207:226,0,color);}
         const char* labels[]{"Max HP","Max MP","Strength","Agility","Stamina","Intellect","Spirit","Attack","Accuracy","Defense","Evasion","Magic DEF","Magic EVA"};
         text("Now",531,94,0,4,0xffe8a9ff,16);p.text.back().fontSize=12;text("After",626,94,0,4,0xffe8a9ff,16);p.text.back().fontSize=12;
         const auto current=fieldEquipmentStats(m);for(unsigned i=0;i<13;++i){const int y=111+15*i,after=v.i32(0x33c+4*i);text(labels[i],372,y,120,0,0xffffffff,16);p.text.back().fontSize=12;text(std::to_string(current[i]),531,y,0,4,0xffffffff,16);p.text.back().fontSize=12;
@@ -619,11 +645,11 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
                 if(texture<0 || texture>=4)throw Unsupported("Status equipment icon requires its original system texture");
                 BattleDrawCommand cmd;cmd.source={int(r.x),int(r.y),int(r.width),int(r.height)};
                 cmd.destination={float(std::lround(spriteSpace.x(icon[1]))),float(std::lround(spriteSpace.y(icon[2]))),float(r.width),float(r.height)};
-                drawBattleRectangle(p.sprites,systemImages[texture].pixels,cmd);
+                drawBattleRectangle(p.sprites,artworkPixels(systemImages[texture]),cmd);
             }
         }else{
             p.windows.push_back({232,56,344,104});p.windows.push_back({64,88,133,240});
-            for(unsigned i=0;i<5;++i){const auto item=m.u16(0x4e +2*i);text(message(0x4a+i),246,60+20*i);text(items.at(item)[0],360,60+20*i);}
+            for(unsigned i=0;i<5;++i){const auto item=m.u16(0x4e +2*i);const int y=60+20*i;text(message(0x4a+i),246,y);itemIcon(item,360,y+3);text(items.at(item)[0],item?379:360,y);}
             text(message(0x5a),76,91,0,0,0xffe8a9ff);
             const auto n=m.i16(0x412);if(n<0 || n>64)throw Unsupported("Status command list outside original owner");
             for(int i=0;i<n && i<10;++i)text(commands.at(m.u16(0x414+2*i))[0],76,114+20*i);

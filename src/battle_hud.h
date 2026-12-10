@@ -2,6 +2,8 @@
 #include "battle_render.h"
 
 namespace seraph {
+inline int battleItemListIcon(int type,bool enabled=true){return type>=0&&type<24?0x3a+2*type+int(!enabled):-1;}
+inline int battleSpellListIcon(int category,bool enabled=true){return category>=1&&category<=3?0x68+2*category+int(!enabled):-1;}
 enum class BattleHudKind {window,border,text,icon,fill};
 struct BattleHudDraw {
     BattleHudKind kind=BattleHudKind::text;

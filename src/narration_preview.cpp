@@ -482,12 +482,12 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
             automaticCapture->stopped(*story,captureJournal(),stopped,kind,text);}
     }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
 }
-// The Item screen's list (or its just-sorted state), where S is Sort.
+// The Item screen's list, where Sort is a separate focusable row.
 bool itemSortScreen() {
     if(!story||!story->fieldMenu.active()||!story->fieldMenu.itemsEnabled)return false;
-    const auto m=story->fieldMenu.state.view();return m.i32(0x10)==3&&(m.i32(0x40)==0||m.i32(0x40)==12);
+    const auto m=story->fieldMenu.state.view();return m.i32(0x10)==3&&m.i32(0x40)==0;
 }
-void advance(bool confirm=false) {
+void advance(bool confirm=false,bool sortItems=false) {
     if(!story || !stopped.empty()) return;
     try {
         const auto pressed=[](unsigned key){return heldKeys[key]||padKeys[key];};
@@ -499,7 +499,7 @@ void advance(bool confirm=false) {
             *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=pressed('S')?0x200000U:0U;
         if(story->worldMap) *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U); // World map zoom out / in.
-        if(itemSortScreen()) *scene->heldKeys|=pressed('S')?0x200000U:0U;
+        if(sortItems&&itemSortScreen()) *scene->heldKeys|=0x200000U;
         if(story->fieldMenu.active()&&story->fieldMenu.abilityEnabled&&story->fieldMenu.state.view().i32(0x10)==2){
             const int phase=story->fieldMenu.state.view().i32(0x40);
             if(!story->fieldMenu.jobFollow&&(phase==0||phase==0x14))*scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
@@ -516,6 +516,7 @@ void advance(bool confirm=false) {
             scene->eventMode->current==0x20000&&scene->eventMode->next==0x20000)
             input.keys|=fieldDashInput;
         if(story->fieldMenu.active()&&*scene->heldKeys)input.keys|=fieldMenuConsoleInput;
+        if(itemSortScreen()&&*scene->heldKeys)input.keys|=fieldItemsSortInput;
         const auto result=recordedInput(input);frame=story->frame;
         if(showTitleAfterDefeat())return;
         prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
@@ -2226,7 +2227,12 @@ bool fieldMenuMouse(int px,int py,bool click) {
             if(dx*dx+dy*dy<bestDistance){bestDistance=dx*dx+dy*dy;best=r;}}
         return best;
     };
-    {   // The "S: sort" label stands for a key in the Item and Equip screens.
+    const bool itemList=itemSortScreen();
+    if(itemList&&inside(fieldItemsSortRect)){
+        if(click){advance(false,true);advance();}
+        return true;
+    }
+    {   // The equipment list still has its own sort shortcut.
         const auto m=fieldMenuView();
         if(click)for(const auto& t:m.text)if(t.text.find("S: sort")!=std::string::npos){
             const int left=(t.flags&7)==4?t.x-(t.width?t.width:300):t.x,width=t.width?t.width:300;
@@ -2242,7 +2248,7 @@ bool fieldMenuMouse(int px,int py,bool click) {
         // The window that holds the highlight (the smallest one around its centre) bounds the walk.
         std::optional<std::array<int,4>> frame;const double cx=s[0]+s[2]/2.0,cy=s[1]+s[3]/2.0;
         for(const auto& w:m.windows)if(cx>=w[0]&&cx<w[0]+w[2]&&cy>=w[1]&&cy<w[1]+w[3]&&(!frame||w[2]*w[3]<(*frame)[2]*(*frame)[3]))frame=w;
-        if(!frame||!inside(*frame))return false;
+        if(!frame||(!inside(*frame)&&!(itemList&&story->fieldMenu.itemSortFocus&&y>=32&&y<312&&x>=0&&x<640)))return false;
         const auto miss=std::make_tuple(s,int(x)/16,int(y)/16);
         if(!click&&step==0&&fieldHoverMiss==miss)return true;
         const double dx=x<s[0]?x-s[0]:x>=s[0]+s[2]?x-(s[0]+s[2]):0,dy=y<s[1]?y-s[1]:y>=s[1]+s[3]?y-(s[1]+s[3]):0;
@@ -2384,11 +2390,13 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             for(unsigned i=0;i<list.buttons.size();++i) {
                 const auto& row=*list.buttons[i];if(!row.visible)continue;const int y=row.rect[1]+int(list.scroll[1]);
                 if(int(i)==rows.cursor && !row.text.empty())previewSelection(g,row.rect[0]+1,y+1,row.rect[2]-4,row.rect[3]-2);
-                const bool spellRow=!v.u8(0x7c4c)&&v.i32(0x6e18)==2&&row.id>0;
-                const int category=spellRow?story->battlePersistent.magic.at(row.id).view().u8(0x10):0;
-                const bool spellIcon=category>=1&&category<=3;
-                if(spellIcon)drawIcon(g,0x68+2*category+(row.active?0:1),row.rect[0]+14,y+13);
-                const float countSpace=row.count>=0?44.0f:0.0f;const int inset=spellIcon?36:16;
+                const int mode=v.i32(0x6e18);int icon=-1;
+                if(!v.u8(0x7c4c)&&row.id>0){
+                    if(mode==2)icon=battleSpellListIcon(story->battlePersistent.magic.at(row.id).view().u8(0x10),row.active);
+                    if(mode==3||equipment)icon=battleItemListIcon(story->battlePersistent.items.at(row.id).view().u8(0x10),row.active);
+                }
+                if(icon>=0)drawIcon(g,icon,row.rect[0]+14,y+13);
+                const float countSpace=row.count>=0?44.0f:0.0f;const int inset=icon>=0?36:16;
                 g.DrawString(wide(row.text).c_str(),-1,&menuFont,Gdiplus::RectF(float(row.rect[0]+inset),float(y),float(row.rect[2]-inset-6)-countSpace,float(row.rect[3])),&middle,row.active?&ink:&disabled);
                 if(row.count>=0){Gdiplus::StringFormat right;right.SetLineAlignment(Gdiplus::StringAlignmentCenter);right.SetAlignment(Gdiplus::StringAlignmentFar);g.DrawString(std::to_wstring(row.count).c_str(),-1,&menuFont,Gdiplus::RectF(float(row.rect[0]+row.rect[2]-48),float(y),38,float(row.rect[3])),&right,row.active?&accent:&disabled);}
             }
@@ -2414,7 +2422,10 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                     previewWindow(g,x+2,56,294,39);if(hand==v.i32(0x6e18)-4)previewSelection(g,x+5,59,288,33);
                     const int label=equipmentTakesBothHands(story->battlePersistent,m,hand)?0x49:0x4a+hand;
                     g.DrawString(wide(story->battleSystemMessage(label)).c_str(),-1,&menuFont,Gdiplus::RectF(float(x+10),56,65,39),&middle,active?&ink:&disabled);
-                    g.DrawString(id>0?wide(story->battleControls.items.at(id)[0]).c_str():L"—",-1,&menuFont,Gdiplus::RectF(float(x+78),56,205,39),&middle,active?&ink:&disabled);
+                    const int icon=id>0?battleItemListIcon(story->battlePersistent.items.at(id).view().u8(0x10),active):-1;
+                    if(icon>=0)drawIcon(g,icon,x+78,68);
+                    const int inset=icon>=0?98:78;
+                    g.DrawString(id>0?wide(story->battleControls.items.at(id)[0]).c_str():L"—",-1,&menuFont,Gdiplus::RectF(float(x+inset),56,float(283-inset),39),&middle,active?&ink:&disabled);
                     if(rows.cursor<0 && hand==v.i32(0x6e18)-4)g.DrawString(L"›",-1,&menuFont,Gdiplus::PointF(float(x+2),66),&ink);
                 }}
                 auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);bandWindow(g,280,104);
@@ -2487,7 +2498,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     if(showingBattleArt && !story->battleEnd.completed) if(const auto result=battleItemResultPresentation(story->battle,
         [&](int id){return story->battleSystemMessage(id);},[&](int id){return std::make_pair(story->battleControls.items.at(id)[0],int(story->battlePersistent.items.at(id).view().u8(0x10)));})) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
-        for(const auto& r:result->windows)previewWindow(g,r[0],r[1],r[2],r[3]);
+        const auto& body=result->windows[1];previewWindow(g,body[0],body[1],body[2],body[3]);
         Gdiplus::Font itemFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
         Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);
@@ -2499,6 +2510,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             g.DrawString(std::to_wstring(row.count).c_str(),-1,&itemFont,Gdiplus::RectF(float(row.x+176),float(row.y-10),48,20),&right,&ink);
         }
         auto& title=layers.ui(UiFamily::panel,UiAnchor::top);
+        const auto& bar=result->windows[0];previewWindow(title,bar[0],bar[1],bar[2],bar[3]);
         title.DrawString(wide(result->title).c_str(),-1,&itemFont,Gdiplus::RectF(0,0,640,32),&centered,&ink);
         if(result->fade)layers.fullscreen(presentationColor(result->fade));
     }
@@ -2694,6 +2706,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
         for(const auto& r:menu.windows){const auto box=placement.rect(r[0],r[1],r[2],r[3]);previewWindow(g,box.x,box.y,box.width,box.height);}
         for(const auto& r:menu.selections){const auto box=placement.rect(r[0],r[1],r[2],r[3]);previewSelection(g,box.x,box.y,box.width,box.height);}
+        for(const auto& icon:menu.icons)drawIcon(g,icon[0],int(std::lround(placement.x(icon[1]))),int(std::lround(placement.y(icon[2]))));
         if(!menu.sprites.rgba.empty()){
             auto pixels=menu.sprites.rgba;for(std::size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
             Gdiplus::Bitmap bitmap(bounds.width,bounds.height,bounds.width*4,PixelFormat32bppARGB,pixels.data());
@@ -3343,7 +3356,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(!fromController&&wp<heldKeys.size()) heldKeys[wp]=true;
             const auto fm=story->fieldMenu.state.view();const bool equip=story->fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
             const bool casterKey=((story->fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))&&(wp=='Q'||wp=='E');
-            const bool sortKey=(equip||itemSortScreen())&&wp=='S';
+            const bool sortKey=equip&&wp=='S';
             const bool automaticKey=equip&&story->fieldMenu.equipmentAutoEnabled&&(fm.i32(0x40)==1||fm.i32(0x40)==10)&&(wp=='O'||wp=='R');
             if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK || casterKey || sortKey || automaticKey)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(story->fieldShopOpen()&&(wp==VK_UP||wp==VK_DOWN||wp==VK_LEFT||wp==VK_RIGHT||wp==VK_BACK||wp==VK_TAB)){

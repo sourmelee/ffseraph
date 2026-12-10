@@ -52,6 +52,12 @@ int main(int argc,char** argv){try{
  loaded=restore(cp());check(storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Item Sort replay");
  press(0x200000);check(s->fieldMenu.state.view().i32(0x40)==12&&s->banks.inventory->sortMode==2,"Sort again from the just-sorted state");
  press(0x400000);check(s->fieldMenu.state.view().i32(0x10)==3&&s->fieldMenu.state.view().i32(0x40)==0,"Any key leaves the just-sorted state for the list");
+ const auto stock=s->banks.inventory->counts;
+ press(fieldItemsSortInput|0x20000);check(s->fieldMenu.itemSortFocus,"Up from the first row focuses Sort");
+ press(fieldItemsSortInput|0x100000);check(s->fieldMenu.itemSortFocus&&s->fieldMenu.state.view().i32(0x40)==0&&
+     s->banks.inventory->sortMode==0&&s->banks.inventory->counts==stock,"Sort confirms immediately with the current retail mode");
+ loaded=restore(cp());check(loaded->fieldMenu.itemSortFocus&&storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Sort row and inventory replay");
+ press(fieldItemsSortInput|0x80000);check(!s->fieldMenu.itemSortFocus&&s->fieldMenu.state.view().i32(0x28)==0,"Down restores item focus");
  press(0x400000);check(s->fieldMenu.state.view().i32(0x10)==0,"Items Back returns to main");press(0x400000);for(int i=0;i<25;++i)tick();check(s->canOpenFieldMenu(),"Menu must restore field control");
  check(s->actors->at(0).words==actor&&s->battlePersistent.random.used()==rng&&s->randomDraws==fieldRng&&s->scene.money->wallets==money,"Browsing advanced field or RNG owners");
  writeStoryCheckpoint(out/"field-items-return-119.ffs",cp());loaded=restore(cp());check(storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Returned-field replay");

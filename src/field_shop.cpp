@@ -1,5 +1,6 @@
 #include "field_shop.h"
 #include "battle_equipment.h"
+#include "battle_hud.h"
 #include "field_menu.h"
 #include <algorithm>
 #include <iterator>
@@ -322,7 +323,11 @@ FieldMenuPresentation FieldShop::presentation(const FieldMoney& money,const Fiel
         const bool enabled=selling()?fieldShopSellable(game.items.at(id).view()):!known;
         if(row==cursor)out.selections.push_back(rect);
         const auto color=enabled?0xffffffffU:0x8295b2ffU;
-        text(names.at(id).front(),x+11,y+3,columnWidth-107,0,color);
+        const int icon=spells?battleSpellListIcon(game.magic.at(id).view().u8(0x10),enabled):
+            battleItemListIcon(game.items.at(id).view().u8(0x10),enabled);
+        if(icon>=0)out.icons.push_back({icon,x+11,y+6});
+        const int inset=icon>=0?30:11;
+        text(names.at(id).front(),x+inset,y+3,columnWidth-96-inset,0,color);
         if(!spells)text("x"+std::to_string(counts.at(id)),x+columnWidth-113,y+3,40,4,color);
         text(known?"Known":std::to_string(price),x+columnWidth-71,y+3,57,4,color);
     }

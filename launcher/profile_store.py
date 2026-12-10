@@ -1,13 +1,26 @@
 """Shared layout for the portable launcher and the import worker."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 
 
 REPO = Path(__file__).resolve().parents[1]
 REQUIRED = ("boot_data.dat", "field_constant.dat", "layout.dat", "system_message.msd")
 MUSIC_LOOPS = "ffseraph-music-loops.txt"
+
+
+def write_json(path, data):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as out:
+        temporary = Path(out.name)
+        json.dump(data, out, ensure_ascii=False)
+        out.write("\n")
+    try:
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def installation():
@@ -65,3 +78,44 @@ def artwork_path(workspace, profile):
     old = profile_path(workspace, profile["hybrid"]).parent
     path = old / "sp_data"
     return path if path.is_dir() else old / "overlay"
+
+
+def directory_stamp(root):
+    with os.scandir(root) as entries:
+        files = {}
+        for entry in entries:
+            if entry.is_file():
+                info = entry.stat()
+                files[entry.name] = [info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+        return files
+
+
+def verify_artwork(workspace, profile, root, overlay, *, force=False):
+    """Keep the content verification across launches until the manifest, roots or files change."""
+    cache_path = workspace / "verified-artwork.json"
+
+    def stamp():
+        manifest = {"base": profile.get("android_sha256"), "assets": profile["assets"]}
+        manifest_digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode("utf-8")).hexdigest()
+        return {"format": 1, "manifest": manifest_digest, "android": str(root.resolve()),
+                "overlay": str(overlay.resolve()), "base_files": directory_stamp(root),
+                "artwork_files": directory_stamp(overlay)}
+
+    before = stamp()
+    if not force:
+        try:
+            if json.loads(cache_path.read_text(encoding="utf-8")) == before:
+                return None
+        except (OSError, ValueError):
+            pass
+    if profile.get("android_sha256") != android_signature(root):
+        return "Mobile artwork was verified for different game data. Android artwork is available."
+    if corrupt := changed_artwork(overlay, profile["assets"]):
+        return f"Artwork changed since import: {corrupt}. Import the original files again."
+    if before != stamp():
+        return "Game files changed during verification. Verify the selected data again."
+    try:
+        write_json(cache_path, before)
+    except OSError:
+        pass  # The verified profile can still play from a read-only launcher folder.
+    return None
