@@ -651,6 +651,34 @@ void otherValueBank() {
         battleScriptVariable(b,4)==8 && battleScriptVariable(b,5)==0,
         "Other bank derived values do not match the native VM");
 }
+void itemValueBank() {
+    // Frozen ARM bank-4 observations. The active count is read directly and
+    // assignment is reconciled with the current bag list by AddItem(id, 0).
+    for(const auto [stock,destination,expected]:std::array<std::array<int,3>,4>{
+            {{2,1,1},{1,0,0},{7,-4,0},{2,120,99}}}){
+        const auto code=script({
+            8,3,0,0,0,0,0,4,0x10,0,0,0,
+            8,3,0,0,0,1,0,4,0x10,0,0,1,
+            8,3,0,0,0,2,0,4,0,22,0,1,
+            8,4,0x10,0,0,0,0,0,0,0,0,0,0xff});
+        auto program=code;
+        const auto body=mainEntry(program.bytes,0,0).record+8;
+        be(program.bytes,unsigned(body+44),std::uint32_t(destination));
+        auto b=image();b.actor(0).put32(0x470,22);
+        BattlePersistentState game;game.items[22].view().put16(0x38,std::uint16_t(-15));
+        FieldItemInventory bag;bag.activeBag=1;bag.counts[0][22]=12;
+        bag.counts[1][22]=stock;bag.slots[1][2]=22;
+        BattleScriptVisualServices services;services.inventory=&bag;
+        BattleScriptRuntimeWork work;
+        require(startNativeBattleScript(b,program,0,0,0,0),"Item value script did not start");
+        execNativeBattleScript(work,b,program,game,5,{},{},{},services);
+        require(work.completedFrames==1&&battleScriptVariable(b,0)==stock&&
+            battleScriptVariable(b,1)==-15&&battleScriptVariable(b,2)==-15&&
+            bag.counts[1][22]==expected&&bag.slots[1][2]==(expected?22:0)&&
+            bag.counts[0][22]==12&&!game.random.used(),
+            "BSC item reads, signed power, stock assignment and slot cleanup match ARM");
+    }
+}
 void nativeGuardsAndUnboundedRun() {
     BattlePersistentState persistent;BattleScriptRuntimeWork work;BattleScriptBuffer absent;auto b=image();const auto empty=b.words;
     require(!execNativeBattleScript(work,b,absent,persistent,5) && b.words==empty,"Empty stack must return before touching the unloaded buffer");
@@ -2225,7 +2253,7 @@ int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         asmodaiRetailScript(argc>1?argv[1]:nullptr);
-        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
+        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();itemValueBank();
         battleEndingFlags();battleClearCommand();battleMusicReservations();battleBackgroundOps();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();

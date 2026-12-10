@@ -73,6 +73,7 @@ std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key, st
         if (key>=s.variables.size()) throw std::runtime_error("Battle variable index out of bounds");
         return s.variables[key];
     }
+    if(type==4&&s.itemValueRead)return s.itemValueRead(selected.value_or(s.selectedSlot),key);
     if(type==5) {
         auto lo=key>>16,hi=key&0xffffU;
         return std::int32_t(hi<lo ? lo : lo+randomBelow(s,hi-lo+1));
@@ -180,7 +181,8 @@ Step ScriptMachine::step(State& s) {
     case 8: {
         require(p,12); auto dstType=bytes_.u8(p+1); auto dst=bytes_.be32(p+2);
         auto operation=bytes_.u8(p+6); auto srcType=bytes_.u8(p+7); auto src=bytes_.be32(p+8);
-        if (dstType!=3 && (dstType!=1 || !s.actorVariableWrite) && (dstType!=2 || !s.actorParameterWrite) && (dstType!=6 || !s.otherValueWrite))
+        if (dstType!=3 && (dstType!=1 || !s.actorVariableWrite) && (dstType!=2 || !s.actorParameterWrite) &&
+            (dstType!=4 || !s.itemValueWrite) && (dstType!=6 || !s.otherValueWrite))
             throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
         auto a=value(s,dstType,dst), b=value(s,srcType,src);
         auto result=calculate(operation,a,b);
@@ -189,6 +191,7 @@ Step ScriptMachine::step(State& s) {
             if(dst>=16) throw Unsupported("BSC actor variable "+std::to_string(dst)+" lies outside the script words");
             if(std::uint32_t(s.selectedSlot)<13)s.actorVariableWrite(s.selectedSlot,dst,result);
         }
+        else if(dstType==4)s.itemValueWrite(s.selectedSlot,dst,result);
         else if(dstType==6)s.otherValueWrite(dst,result);
         else s.actorParameterWrite(s.selectedSlot,dst,result);
         out.next=p+12; out.detail="battle variable " + std::to_string(dst) + " = " + std::to_string(result); break;

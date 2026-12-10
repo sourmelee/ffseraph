@@ -1337,6 +1337,7 @@ bool FieldStoryRuntime::executeBattleScript() {
     visuals.startFlags=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&
         !battleScriptStartFlagsLegacyBoundary(legacyBoundaryValidation_);
     if(banks.inventory)visuals.addItem=scene.addItem;
+    if(!battleScriptItemValueLegacyBoundary(legacyBoundaryValidation_))visuals.inventory=banks.inventory.get();
     if(!battleScriptMusicLegacyBoundary(legacyBoundaryValidation_))
         visuals.reserveBgm=[this](unsigned id){scene.reserveBgm(int(id),false);};
     if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
@@ -1371,6 +1372,7 @@ bool FieldStoryRuntime::executeBattleScript() {
                 const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
                     int(bank),entry,base,target,int(variant),int(priority),weapon);
                 if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
+                return id>=0;
             });
     };
     return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,

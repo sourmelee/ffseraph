@@ -291,6 +291,8 @@ struct State {
     std::function<void()> closeBottomMessage;
     std::function<void()> closeTopMessage,waitTopMessage;
     std::function<std::optional<std::int32_t>(unsigned,std::uint32_t)> externalValueRead;
+    std::function<std::int32_t(int,std::uint32_t)> itemValueRead;
+    std::function<void(int,std::uint32_t,std::int32_t)> itemValueWrite;
     std::function<void(std::uint32_t,std::int32_t)> otherValueWrite;
     std::function<void(unsigned)> targetSave,targetLoad;
     std::function<void(int,unsigned,unsigned,int)> attackModifiers;

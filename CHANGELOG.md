@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.321 - 2026-12-10
+
+- Enable Throw through the shared battle-script inventory service. Render the
+  selected weapon’s flight and impact and deduct it from the active bag.
+- Keep the backdrop fade callback available when a battle script resumes after a wait.
+
 ## 0.1.320 - 2026-12-10
 
 - Keep actor-attached status icons such as Silence over the correct battler

@@ -122,7 +122,7 @@ void setBattleScriptPaletteEffect(BattleState& b,int selected,unsigned who,unsig
 }
 void dispatchBattleScriptEffect(BattleState& b,const BattlePersistentState& game,int base,int target,unsigned mode,bool hitOnly,
     unsigned kind,int entry,unsigned variant,unsigned priority,
-    const std::function<void(unsigned,int,int,int,unsigned,unsigned,int,bool)>& play){
+    const std::function<bool(unsigned,int,int,int,unsigned,unsigned,int,bool)>& play){
     if(std::uint32_t(base)>=13)throw Unsupported("Battle script effect requires its original base actor");
     auto a=b.actor(unsigned(base));const MemberStatusImage* member=nullptr;
     if(a.u64(8)){const auto it=game.members.find(int(a.u64(8)-1));if(it==game.members.end())throw Unsupported("Battle script effect lacks its persistent member");member=&it->second;}
@@ -133,9 +133,30 @@ void dispatchBattleScriptEffect(BattleState& b,const BattlePersistentState& game
         for(int i=0;i<n;++i){const auto s=battleActorSlot(b.view().u64(0x7ea0+8*i));if(!s)throw Unsupported("Battle script effect requires real target handles");targets.push_back(unsigned(*s));}}
     for(auto slot:targets)if(!hitOnly||(b.actor(slot).u32(0xbc)&0x3f0U)){
         if(kind>5)continue;
-        if(kind==1&&entry==0x1000)throw Unsupported("Battle script throw-item effect requires its native item owner");
         if(!play)throw Unsupported("Battle script effect requires its live effect owner");
-        play(kind+1,entry,base,int(slot),variant,priority,a.i32(0x17c),a.u8(0x83c)!=0);
+        const bool flip=a.u8(0x83c)!=0;
+        if(kind!=1||entry!=0x1000){
+            play(kind+1,entry,base,int(slot),variant,priority,a.i32(0x17c),flip);
+            continue;
+        }
+        // PlayThrowItemEffect uses the chosen item, its flight and impact entries,
+        // and the resolved hit list. The outer BSC effect target is independent.
+        const int weapon=a.i32(0x470);
+        a.put32(0x17c,std::uint32_t(weapon));
+        const auto item=game.items.find(weapon);
+        if(item==game.items.end())continue;
+        const auto record=item->second.view();
+        const auto view=b.view();
+        const int count=view.i32(0x7e9c);
+        if(count<0||count>13)throw Unsupported("Thrown-item effect target list exceeds its owner");
+        for(int i=0;i<count;++i){
+            const auto victim=battleActorSlot(view.u64(0x7ea0+8*i));
+            if(!victim)throw Unsupported("Thrown-item effect requires real target handles");
+            if(!(b.actor(unsigned(*victim)).u32(0xbc)&0x3f0U))continue;
+            const int flight=record.i16(0x52),impact=record.i16(0x54);
+            if(flight<0||!play(1,flight,base,*victim,record.u16(0x50),7,weapon,flip))break;
+            if(impact<0||!play(1,impact,base,*victim,0,7,weapon,flip))break;
+        }
     }
 }
 }

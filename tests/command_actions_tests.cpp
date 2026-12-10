@@ -19,6 +19,25 @@ std::string encode(const PaletteController& c){Bytes b;auto word=[&](std::uint32
     for(const auto* p:{&c.target,&c.eventStart,&c.eventEnd}){word(p->blend);for(auto f:p->multiply)word(bits(f));for(auto f:p->add)word(bits(f));}
     std::ostringstream out;for(auto v:b.data)out<<std::hex<<std::setfill('0')<<std::setw(2)<<unsigned(v);return out.str();}
 std::string encode(const PaletteColor& c){PaletteController work;work.target=c;return encode(work).substr(56,72);}
+void thrownEffect(){
+    auto b=base();auto a=b.actor(3);a.put32(0x14,1);a.put32(0x174,UINT32_MAX);
+    a.put32(0x470,22);a.put8(0x83c,1);
+    BattlePersistentState game;
+    auto item=game.items[22].view();item.put16(0x50,3);item.put16(0x52,10);item.put16(0x54,7);
+    b.actor(5).put32(0xbc,0x10);
+    b.view().put32(0x7e9c,2);b.view().put64(0x7ea0,battleActorHandle(5));b.view().put64(0x7ea8,battleActorHandle(6));
+    const std::vector<std::array<int,8>> expected{{1,10,3,5,3,7,22,1},{1,7,3,5,0,7,22,1}};
+    for(const bool allocated:{false,true}){
+        std::vector<std::array<int,8>> calls;
+        dispatchBattleScriptEffect(b,game,3,3,0,false,1,0x1000,0,7,
+            [&](unsigned bank,int entry,int base,int target,unsigned variant,unsigned priority,int weapon,bool flip){
+                calls.push_back({int(bank),entry,base,target,int(variant),int(priority),weapon,int(flip)});
+                return allocated;
+            });
+        check(a.i32(0x17c)==22&&calls.size()==(allocated?2:1)&&std::equal(calls.begin(),calls.end(),expected.begin()),
+            "Throw uses the selected-item flight and impact and stops on allocation failure");
+    }
+}
 }
 int main(int argc,char** argv){try{
     check(argc==3,"Expected native command action traces and original script");const auto script=Bytes::load(argv[2]);std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_COMMAND_ACTIONS_ARM_V1","Fixture header");
@@ -43,7 +62,7 @@ int main(int argc,char** argv){try{
         }else if(tag=='E'){unsigned mode,hit,kind,variant,priority,next,pending,flip,count;int entry;row>>mode>>hit>>kind>>entry>>variant>>priority>>next>>pending>>flip>>count;
             a.put32(0x14,1);a.put32(0x174,UINT32_MAX);a.put8(0x83c,kind%2);b.actor(5).put32(0xbc,0x10);b.view().put32(0x7e9c,2);b.view().put64(0x7ea0,battleActorHandle(3));b.view().put64(0x7ea8,battleActorHandle(5));
             std::vector<std::array<std::uint32_t,7>> calls,want(count);for(auto& call:want)for(auto& n:call)row>>n;unsigned effectFlip=0;BattlePersistentState game;
-            State s;s.actorEffect=[&](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){dispatchBattleScriptEffect(b,game,3,5,mode,hitOnly,kind,id,variant,priority,[&](unsigned bank,int id,int base,int target,unsigned variant,unsigned priority,int weapon,bool reverse){calls.push_back({bank,std::uint32_t(id),unsigned(base),unsigned(target),variant,priority,std::uint32_t(weapon)});if(reverse)effectFlip=1;});};
+            State s;s.actorEffect=[&](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){dispatchBattleScriptEffect(b,game,3,5,mode,hitOnly,kind,id,variant,priority,[&](unsigned bank,int id,int base,int target,unsigned variant,unsigned priority,int weapon,bool reverse){calls.push_back({bank,std::uint32_t(id),unsigned(base),unsigned(target),variant,priority,std::uint32_t(weapon)});if(reverse)effectFlip=1;return true;});};
             Bytes bytes;bytes.data={0,0x1b,std::uint8_t(mode),std::uint8_t(hit),std::uint8_t(kind),std::uint8_t(unsigned(entry)>>8),std::uint8_t(entry),std::uint8_t(variant),std::uint8_t(priority),0x1c,255};ScriptMachine vm(bytes,1,0,bytes.data.size());vm.step(s);const auto step=vm.step(s);
             check(calls==want&&effectFlip==flip&&step.next==next&&s.pending==pending,"Native effect packet/dispatch/priority/facing/wait");
         }else if(tag=='N'){unsigned party,mode,next,pending,count;row>>party>>mode>>next>>pending>>count;std::vector<unsigned> want(count);for(auto& slot:want)row>>slot;
@@ -73,6 +92,7 @@ int main(int argc,char** argv){try{
             check(encode(palette.texture(14).color)==texture,"Native palette texture frame profile"+std::to_string(id)+" tick"+std::to_string(tick));palette.exec();
         }else throw std::runtime_error("Unknown command profile");
     }
+    thrownEffect();
     check(counts['C']==192&&counts['F']==312&&counts['P']==132&&counts['A']==32&&counts['E']==42&&counts['N']==36&&counts['H']==6&&counts['S']==8&&counts['B']==2&&counts['V']==800,"Missing original profiles");
     std::cout<<"192 Change whole images;312 actor flags;132 raw parameters;32 animation packets;42 effect packets;36 palette groups;6 flag/status sequences;8 complete Focus programs;2 GL blends;800 native palette states passed\n";
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

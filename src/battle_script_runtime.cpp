@@ -1,6 +1,7 @@
 #include "battle_script_runtime.h"
 #include "battle_action_request.h"
 #include "battle_control.h"
+#include "battle_equipment.h"
 #include "battle_message.h"
 #include "battle_script_formula.h"
 #include "battle_script_revival.h"
@@ -66,6 +67,12 @@ std::int32_t averageLevel(const BattleState& b,unsigned begin,unsigned end) {
 std::int32_t& wallet(FieldMoney* money) {
     if(!money || money->side>=money->wallets.size())throw Unsupported("BSC money requires the active wallet owner");
     return money->wallets[money->side];
+}
+int scriptItemId(const BattleState& b,int selected,std::uint32_t key) {
+    const unsigned id=key>>16;
+    if(id!=0x1000)return int(id);
+    if(unsigned(selected)>=13)throw Unsupported("BSC current item requires its selected actor");
+    return b.actor(unsigned(selected)).i32(0x470);
 }
 ConstBattleImageView stealMonster(const BattlePersistentState& game,int id) {
     const auto monster=game.monsters.find(id);
@@ -434,6 +441,23 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(bank!=6)return {};
             return otherValue(b,partySlots,money,key);
         };
+        if(auto* bag=visuals.inventory){
+            work.state.itemValueRead=[&b,&persistent,bag](int selected,std::uint32_t key)->std::int32_t{
+                const int id=scriptItemId(b,selected,key);
+                const auto item=persistent.items.find(id);
+                if(unsigned(id)>=640||item==persistent.items.end())return 0;
+                if((key&0xffffU)==1)return item->second.view().i16(0x38);
+                return (key&0xffffU)==0?bag->counts.at(bag->activeBag).at(id):0;
+            };
+            work.state.itemValueWrite=[&b,&persistent,bag](int selected,std::uint32_t key,std::int32_t value){
+                if(key&0xffffU)return;
+                const int id=scriptItemId(b,selected,key);
+                if(unsigned(id)>=640||!persistent.items.count(id))throw Unsupported("BSC inventory write requires its retail item record");
+                // BSC_SetValue stores the count, then invokes AddItem(id, 0) to reconcile stock and the slot.
+                bag->counts.at(bag->activeBag).at(id)=value;
+                addEquipmentInventoryItem(*bag,persistent,id,0);
+            };
+        }
         work.state.bottomMessageWait=visuals.bottomMessageWait;
         work.state.bottomMessage=visuals.bottomMessage;
         work.state.closeBottomMessage=visuals.closeBottomMessage;
@@ -578,12 +602,12 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         // Screen fade and fade wait are ordinary BattleScript family operations,
         // not exclusive to escape/shared-action scripts. The live BattleState
         // owns the 0x50/0xa8 fade words in all bank 0/1 script frames.
-        work.state.screenFade=[&b,&visuals](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
-            if(layer==2&&visuals.backgroundFade){visuals.backgroundFade(int(color),to,frames,false);return;}
+        work.state.screenFade=[&b,backgroundFade=visuals.backgroundFade](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+            if(layer==2&&backgroundFade){backgroundFade(int(color),to,frames,false);return;}
             setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);
         };
-        work.state.clearScreenFade=[&b,&visuals](unsigned layer){
-            if(layer==2&&visuals.backgroundFade){visuals.backgroundFade(-1,0,1,true);return;}
+        work.state.clearScreenFade=[&b,backgroundFade=visuals.backgroundFade](unsigned layer){
+            if(layer==2&&backgroundFade){backgroundFade(-1,0,1,true);return;}
             clearBattleScriptScreenFade(b,layer);
         };
         work.state.randomWord=[&persistent]{return persistent.random.word();};

@@ -2,6 +2,7 @@
 #include "battle_scene.h"
 
 namespace seraph {
+struct FieldItemInventory;
 inline constexpr std::uint64_t nativeBattleScriptBufferHandle=1;
 inline constexpr const char* battleScriptOtherValueLegacyReason=": BSC_SetValue type 6: formation ";
 // Archived stops at script opcodes that 0.1.207 owns: 0x50 MOVE everywhere; 0x32 / 0x33 SHAKE
@@ -26,6 +27,11 @@ inline bool battleScriptNormalMagicLegacyBoundary(const std::string& reason) {
 // Archived stops at value bank 1 (actor script words), owned from 0.1.208.
 inline bool battleScriptActorVariableLegacyBoundary(const std::string& reason) {
     return reason.find(": BSC_SetValue type 1: formation ")!=std::string::npos||reason.find(": BSC_GetValue type 1 key ")!=std::string::npos;
+}
+inline bool battleScriptItemValueLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        (reason.find(": BSC_GetValue type 4 key ")!=std::string::npos||
+         reason.find(": BSC_SetValue type 4: formation ")!=std::string::npos);
 }
 // Archived stops at SHOW / HIDE (0xdc / 0xdd) and EVENT_START_ON / _OFF (0xfa / 0xfc), owned from 0.1.211.
 inline bool battleScriptEventStartLegacyBoundary(const std::string& reason) {
@@ -149,14 +155,14 @@ inline bool battleScriptStartFlagsLegacyBoundary(const std::string& reason) {
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
 // 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 90, 97, 101, 110, 114, 121, 127, 134, 148, 165, 175, 177,
 // 184, 188 and 193 in 0.1.208 (reports/player-abilities-milestone-207.md, -208.md).
-inline constexpr std::array<unsigned,162> sharedBattleActionScripts{
+inline constexpr std::array<unsigned,163> sharedBattleActionScripts{
     47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,83,84,85,86,88,89,90,91,
     92,94,95,96,97,98,100,101,107,109,110,111,112,113,114,116,121,127,128,129,134,135,136,137,
     138,139,140,141,142,143,144,145,146,147,148,149,150,151,165,166,169,170,172,173,175,176,177,178,
     180,181,184,185,186,188,192,193,194,195,196,197,198,201,203,280,281,284,285,286,287,289,290,292,
     293,294,295,323,328,363,397,402,408,409,411,412,413,414,415,416,417,418,419,421,437,438,441,442,444,
     445,447,450,451,452,453,454,455,457,458,459,461,462,463,464,466,469,470,471,472,475,476,479,480,488,
-    489,491,495,497,500,501,502,503,504,505,506,507,509,510,846,848};
+    489,491,495,497,500,501,502,503,504,505,506,507,509,510,837,846,848};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 // JOIN_PARTY (0x3D) callees outside the battle image, in the order BattleScriptExec case 0x3d
 // calls them (libjniproxy_c.c 69669; FFOracle bsc_exec._join_party).
@@ -175,6 +181,7 @@ bool joinBattleScriptParty(BattleState&,unsigned partySlots,unsigned character,c
     const std::function<void(unsigned)>& initATBWait);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
+    FieldItemInventory* inventory=nullptr;
     bool steal=false;
     std::function<void(int,int)> addItem;
     bool retainOtherValueBoundary=false;

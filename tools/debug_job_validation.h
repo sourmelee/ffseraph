@@ -67,7 +67,7 @@ Live runDebugLiveCase(FieldStoryRuntime& s,const DebugMenuCase& test,unsigned ac
                 if(owner==std::optional<unsigned>(actor)&&!result.submitted){
                     if(v.u8(0x7c4c)){
                         key=confirmKey;
-                        if(test.item){
+                        if(test.item&&test.command==2){
                             const auto& targets=s.battleControls.rows.at(unsigned(a.i32(0x478)+3));
                             if(const auto ally=toward(targets,1))key=ally;
                         }

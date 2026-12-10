@@ -3,14 +3,16 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.321 implements the BSC item value bank and Throw’s flight and impact
+dispatch. [Full filter, last-stock and archived route](reports/battle-throw-321.md)
+
 Version 0.1.320 applies the battle scene reflection to actor-attached status
 icons. The Map 706 Silence report exposed the missing transform. The retail
 status raster test exercises both actor facings.
 
 The [player menu sweep](reports/player-menu-sweep-319.md) starts focused
-trials from a copied native Debug anchor. The archived live loadouts also
-reproduce the Throw and Call script stops. Begin with the shared selected-item
-script service and use FFOracle’s whole Throw action vectors.
+trials from a copied native Debug anchor. The archived Call loadout exercises
+the remaining learned-magic condition in bank 1 script 827.
 
 Version 0.1.319 runs the five enemy spells left gated in 0.1.315, including
 Eject’s follow-up command. [Live turns and ARM comparisons](reports/enemy-spell-followup-319.md)
