@@ -713,6 +713,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_ && checkpoint_.boundary.rfind("Unimplemented field opcode 90 at event ",0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy appearance boundary has no failed input");legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind(battleEnemyStatusLegacyPrefix,0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy enemy start status boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && checkpoint_.boundary.rfind(battleAppearanceStatusLegacyPrefix,0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy battle start status boundary has no failed tick");

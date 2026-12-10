@@ -1,5 +1,6 @@
 #include "field_story.h"
 #include "story_save.h"
+#include "native_save.h"
 #include "field_magic.h"
 #include "field_collision.h"
 #include "battle_spells.h"
@@ -236,9 +237,12 @@ void writeLive(std::ostream& out,const Live& r){
 }
 #include "debug_job_validation.h"
 #include "debug_battle_lab.h"
+#include "formation_sweep.h"
 }
 int main(int argc,char** argv){try{
     std::cout<<std::unitbuf;
+    if(argc>=6&&std::string(argv[4])=="--enemy-spell-lab")return enemySpellLab(argc,argv);
+    if(argc>=7&&std::string(argv[4])=="--formation-sweep")return formationSweep(argc,argv);
     if(argc==7&&std::string(argv[4])=="--debug-lab")return debugBattleLab(argv);
     if(argc>=7&&std::string(argv[4])=="--debug-jobs")return debugJobs(argc,argv);
     require(argc==4||argc==6,"Expected assets, reports, output directory and optional --cases 1,2,3,25,49,155");

@@ -65,6 +65,17 @@ void guards(const std::filesystem::path& root) {
     const auto load=[](unsigned){auto data=std::make_shared<BattleAnimation>();data->imageReferences={{{0,0}}};return data;};
     bool stopped=false;try {setBattleEnemy(record,templates,object,b,5,48,0,0,0,game,e,r,load);} catch(const Unsupported& error) {stopped=std::string(error.what()).find("SetMagicStatus(2,10)")!=std::string::npos;}
     require(stopped && !record.complete && b.view().i32(0x7e00)==1 && b.actor(5).i32(0x160)==1,"Automatic timed status was skipped or moved before equipment/count");
+    {   // 0.1.315: the caller's timed-status owner receives SetMagicStatus(slot, k, 10) in bit order.
+        auto e2=effects();BattleState b2;b2.actor(5).put32(4,5);BattleEnemyObject record2;BattleEnemyModelWork templates2;BattlePlayerModel object2;
+        auto m2=game.monsters[48].view();m2.put32(0x38,4U|(1U<<13));std::vector<std::array<int,3>> calls;
+        setBattleEnemy(record2,templates2,object2,b2,5,48,0,0,0,game,e2,r,load,[&](unsigned slot,unsigned type,int t){calls.push_back({int(slot),int(type),t});return true;});
+        require(calls==std::vector<std::array<int,3>>{{5,2,10},{5,13,10}},"Enemy auto statuses must reach the timed-status owner in bit order with duration 10");
+        bool refused=false;BattleState b3;b3.actor(5).put32(4,5);BattleEnemyObject record3;
+        try{setBattleEnemy(record3,templates2,object2,b3,5,48,0,0,0,game,e2,r,load,[](unsigned,unsigned,int){return false;});}
+        catch(const Unsupported& error){refused=std::string(error.what())=="SetBtlEnemyParam requires SetMagicStatus(2,10)";}
+        require(refused,"A timed-status owner without that status keeps the named boundary");
+        m2.put32(0x38,4);
+    }
     const auto before=b.words;stopped=false;try {setBattleEnemy(record,templates,object,b,4,48,0,0,0,game,e,r,load);} catch(const Unsupported&) {stopped=true;}
     require(stopped && b.words==before,"Invalid enemy slot mutated state");
     r.initBattleTextureWork(35,511);require(r.battleEnemies()[0] && r.palette.controllers.texture(19).valid,"Unrelated texture release disposed enemy owner");

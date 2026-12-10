@@ -248,6 +248,13 @@ int main(int argc,char** argv){try{
     // 0.1.209: PlayStanEfc is owned, so Aim: Legs (script 147, payload 390) is admitted.
     check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
     check(admitted(323),"Bomb's Self-Destruct runs its retail action script");
+    // 0.1.315: enemy spells whose effect is their own action script (record +0x36 == id), admitted
+    // after the enemy-spell lab completed each cast (CTest enemy_spell_lab; reports/enemy-spell-admission-315.md).
+    for(unsigned id:{280U,281U,284U,285U,286U,287U,289U,290U,292U,293U,294U,295U,397U,411U,447U,450U,451U,453U,454U,455U,457U,458U,461U,462U,463U,
+        464U,466U,471U,472U,475U,476U,479U,480U,488U,491U,495U,497U,500U,501U,504U,505U,506U,507U,509U,510U})
+        check(admitted(id),"0.1.315 enemy action script "+std::to_string(id)+" is admitted");
+    // Kept out: each reaches a further missing owner (payload, opcode 104, actor parameter 5, backdrop fade).
+    for(unsigned id:{328U,445U,489U,502U,503U})check(!admitted(id),"Enemy action script "+std::to_string(id)+" stays gated");
     check(admitted(437),"The Underwater Temple guard's Temptation runs through the shared action runner");
     check(admitted(438),"Hecatoncheir's Curse Breath runs through the shared action runner");
 

@@ -3,6 +3,12 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.315 admits 45 enemy spells that run their own action script and gives enemy
+auto statuses their timed-status owner. New sweep modes (`--formation-sweep`,
+`--enemy-spell-lab`) found the remaining battle stops: of 1,871 retail formations, two still
+stop (Spell 445; PAL_FADE with no selected actor) and 11 do not finish within 60,000 frames
+([report](reports/enemy-spell-admission-315.md)).
+
 Version 0.1.314 adds Job grid previews, routes field menu artwork through F1,
 and adds retail list icons and a selectable Sort option. The new journal input
 marker preserves historical Items shortcut behavior on replay.

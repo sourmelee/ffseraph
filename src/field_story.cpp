@@ -2399,9 +2399,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             };
             for(unsigned i=battleEnemies.next;i<unsigned(count);++i) {
                 battleEnemies.objects[i].emplace();const auto at=0x6cf0+16*i;
+                BattleEnemyTimedStatus timedStatus;
+                // Sessions archived at the old SetBtlEnemyParam status stop replay to that stop.
+                if(legacyBoundaryValidation_.rfind(battleEnemyStatusLegacyPrefix,0)!=0)
+                    timedStatus=[this](unsigned slot,unsigned type,int duration){return applyBattleTimedStatus(slot,type,duration);};
                 setBattleEnemy(*battleEnemies.objects[i],battleEnemies.templates[i],battleModels[5+i],battle,5+i,
                     battle.view().i32(at),battle.view().i32(at+4),battle.view().i32(at+8),battle.view().i32(at+12),
-                    battlePersistent,*scene.effects,resources,animation);
+                    battlePersistent,*scene.effects,resources,animation,timedStatus);
                 record("SetBtlEnemyParam.complete");battleEnemies.next=i+1;
             }
             battleEnemies.completed=true;record("InitBtl.enemiesComplete");

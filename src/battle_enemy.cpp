@@ -86,7 +86,8 @@ void setBattleEnemyModel(BattleEnemyModelWork& work,BattleImageView a,int image,
 }
 void setBattleEnemy(BattleEnemyObject& record,BattleEnemyModelWork& work,BattlePlayerModel& objectModel,
     BattleState& battle,unsigned slot,int id,int x,int y,int flags,
-    BattlePersistentState& game,FieldEffects& effects,FieldResources& resources,const BattleAnimationLoader& load) {
+    BattlePersistentState& game,FieldEffects& effects,FieldResources& resources,const BattleAnimationLoader& load,
+    const BattleEnemyTimedStatus& timedStatus) {
     if(slot<5 || slot>=13) throw Unsupported("Enemy initialization outside original eight actors");
     auto a=battle.actor(slot);initBattleActor(a);a.put8(0,1);
     const auto object=effects.objectPool.allocate();if(object<0) throw Unsupported("SetBtlEnemyParam original object-pool exhaustion");
@@ -115,7 +116,8 @@ void setBattleEnemy(BattleEnemyObject& record,BattleEnemyModelWork& work,BattleP
     objectModel.calls.push_back("SetBtlEquipParam");
     for(unsigned bit=0;bit<18;++bit) if((a.u32(0x9c)>>bit)&1) {
         if(!bit)setBattleMagicFloatStatus(a);
-        else throw Unsupported("SetBtlEnemyParam requires SetMagicStatus("+std::to_string(bit)+",10)");
+        else if(!timedStatus||!timedStatus(slot,bit,10))
+            throw Unsupported(std::string(battleEnemyStatusLegacyPrefix)+std::to_string(bit)+",10)");
     }
     record.complete=true;
 }

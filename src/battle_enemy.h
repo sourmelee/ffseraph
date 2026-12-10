@@ -1,5 +1,6 @@
 #pragma once
 #include "battle_models.h"
+#include <functional>
 
 namespace seraph {
 // Reuse the native embedded-controller payload. Enemy templates live alongside
@@ -24,9 +25,14 @@ bool setBattleMagicFloatStatus(BattleImageView);
 void setBattleEnemyModel(BattleEnemyModelWork&,BattleImageView,int image,int palette,
     bool alternate,FieldEffects&,FieldResources&,const BattleAnimationLoader&,const BattlePlayerModel* currentObject=nullptr);
 void copyBattleEnemyController(BattlePlayerModel&,const BattlePlayerModel&);
-// Auto timed statuses are a later explicit callee boundary when any bit0..17
-// is present. The actual opening enemy has none; no status call is skipped.
+// SetMagicStatus(actor, k, 10) for each auto timed status bit (BTLACT +0x9c), in bit order
+// (FFOracle battle_resolution.md §2.4 SetBtlEnemyParam, ARM). Float (bit 0) is applied here;
+// other bits go to the caller's timed-status owner, which returns false when it has none.
+// Without an owner the enemy setup stops at the named SetMagicStatus boundary.
+inline constexpr char battleEnemyStatusLegacyPrefix[]="SetBtlEnemyParam requires SetMagicStatus(";
+using BattleEnemyTimedStatus=std::function<bool(unsigned slot,unsigned type,int duration)>;
 void setBattleEnemy(BattleEnemyObject&,BattleEnemyModelWork&,BattlePlayerModel& objectModel,
     BattleState&,unsigned actorSlot,int enemyId,int x,int y,int flags,
-    BattlePersistentState&,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
+    BattlePersistentState&,FieldEffects&,FieldResources&,const BattleAnimationLoader&,
+    const BattleEnemyTimedStatus& timedStatus={});
 }

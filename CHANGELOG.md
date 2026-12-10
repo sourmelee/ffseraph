@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.1.315 - 2026-12-10
+
+- 45 enemy spells whose effect is their own action script now run instead of
+  stopping (Spell 451 among them). Each completed a live enemy cast in the new
+  `enemy_spell_lab` contract. Spells 328, 445, 489, 502 and 503 stay gated: each
+  needs a further owner.
+- Enemies with automatic timed statuses (for example Reflect on monster 607,
+  bank 12) start the battle with them instead of stopping at
+  `SetBtlEnemyParam requires SetMagicStatus`. Sessions archived at that stop
+  replay to it.
+- `ffseraph_battle_sweep --formation-sweep` runs every retail formation from the
+  Debug field and records the first stop, and `--enemy-spell-lab` makes enemies
+  cast chosen spells. With these changes the 1,871 formations reach 2 stops
+  instead of 114 ([report](reports/enemy-spell-admission-315.md)).
+
 ## 0.1.314 - 2026-12-10
 
 - Preview the selected member in each outfit on the Job grid. Party menu
