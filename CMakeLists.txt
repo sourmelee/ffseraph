@@ -966,6 +966,8 @@ seraph_test(NAME enemy_spell_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID
 seraph_test(NAME enemy_spell_followup_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/enemy-spell-followup-lab" --enemy-spell-lab "328:1,445:2,489:6,502:1,503:1")
 seraph_test(NAME player_item_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/player-item-lab" --player-item-lab "420,423,426,432")
 seraph_test(NAME player_w_item_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/player-w-item-lab" --player-w-item-lab)
+seraph_test(NAME formation_dialogue_sweep COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/formation-dialogue-sweep" --formation-sweep 11 11 1200 500 227)
+set_tests_properties(formation_dialogue_sweep PROPERTIES PASS_REGULAR_EXPRESSION "FORMATION 11/227 left-battle")
 seraph_test(NAME player_moogle_dance_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/player-moogle-dance-lab" --player-ability-lab 5 195)
 seraph_test(NAME player_throw_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/player-throw-lab" --player-throw-lab "22,100,115,205,212,458" 1)
 seraph_test(NAME player_call_sylph_lab COMMAND ffseraph_battle_sweep "${SERAPH_ANDROID_ASSETS}" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/player-call-sylph-lab" --player-call-lab 49)

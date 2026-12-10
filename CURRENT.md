@@ -2,6 +2,10 @@
 
 ## Repository baseline
 
+- Nine of the eleven historical formation frame caps now leave battle in
+  prepared lab runs. Two passive formations still reach the cap. The
+  sweep now prioritizes dialogue input and records terminal battle state.
+  [Frame-cap triage](reports/battle-formation-frame-caps-322.md)
 - The W-Item lab verifies both selections, precise inventory payments,
   and the last-stack case. Cocytus completes its battle script when the
   formation sweep includes all five members it addresses.

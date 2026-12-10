@@ -3,7 +3,22 @@
 // leaves phase 4, a frame cap, or the first explicit native boundary. The result
 // is an inventory of the stops a player can reach in battle, grouped by reason.
 // Output is ids and FFSeraph messages only (no game text or data).
-struct SweepCase {int bank=0,formation=0,frames=0;std::string outcome,reason,lastScriptStep;std::vector<int> enemies;};
+struct SweepActor {
+    int slot=0,id=0,hp=0,maxHp=0,turns=0;
+    std::uint32_t status=0;
+};
+struct SweepCap {
+    int phase=0,menuOwner=-1;
+    std::uint32_t flags=0,waitFlags=0;
+    bool bottomMessage=false;
+    std::vector<SweepActor> actors;
+};
+struct SweepCase {
+    int bank=0,formation=0,frames=0;
+    std::string outcome,reason,lastScriptStep;
+    std::vector<int> enemies;
+    std::optional<SweepCap> cap;
+};
 std::string sweepGroup(const std::string& reason){
     // Drop the trailing ": formation N from Map M" style context and numbers so stops group by owner.
     std::string out;bool digits=false;
@@ -28,7 +43,9 @@ SweepCase sweepFormation(const NativeSaveState& field,const std::filesystem::pat
     try{for(unsigned i=0;i<cap;++i){
         StoryInput input;unsigned key=0;const auto v=s->battle.view();
         if(s->battleGame.current==4){entered=true;
-            if(i%2==0&&v.u8(0x6e0d)&&v.i32(0x6e30)<=0&&menuActor(*s)){
+            // BattleMain gives the open dialog input priority over the command menu.
+            if(battleBottomMessageArrow(s->battle))key=i%2==0?confirmKey:0;
+            else if(i%2==0&&v.u8(0x6e0d)&&v.i32(0x6e30)<=0&&menuActor(*s)){
                 if(v.u8(0x7c4c))key=confirmKey;                    // target list: first target
                 else if(v.i32(0x6e18)==1)key=commandKey(*s,i<defend?3:1); // command list: Defend first so enemy AI acts, then Attack
                 else key=cancelKey;                                // any sub-list: back out
@@ -42,7 +59,21 @@ SweepCase sweepFormation(const NativeSaveState& field,const std::filesystem::pat
     }}catch(const Unsupported& e){result.outcome="stop";result.reason=e.what();return result;}
     catch(const std::exception& e){result.outcome="error";result.reason=e.what();return result;}
     result.outcome=entered?"frame-cap":"never-entered";
-    if(entered)recordScriptStep();
+    if(entered){
+        recordScriptStep();
+        const auto v=s->battle.view();
+        auto& snapshot=result.cap.emplace();
+        snapshot.phase=v.i32(0x6dfc);
+        if(const auto slot=menuActor(*s);v.u8(0x6e0d)&&slot)snapshot.menuOwner=int(*slot);
+        snapshot.flags=v.u32(0x7dec);
+        snapshot.waitFlags=v.u32(0x7df4);
+        snapshot.bottomMessage=battleBottomMessageArrow(s->battle).has_value();
+        for(int slot=0;slot<13;++slot){
+            const auto actor=s->battle.actor(unsigned(slot));
+            if(actor.u8(0))snapshot.actors.push_back({slot,actor.i32(0x10),actor.i32(0x30),
+                actor.i32(0x2c),actor.i32(0x19c),actor.u32(0xb4)});
+        }
+    }
     return result;
 }
 int formationSweep(int argc,char** argv){
@@ -78,12 +109,29 @@ int formationSweep(int argc,char** argv){
         if(!record.found||record.enemyIds.empty()||(!only.empty()&&!only.count(id)))continue;
         const auto r=sweepFormation(field,root,data,bank,id,record,cap,defend);++cases;
         if(r.outcome=="stop")++groups[sweepGroup(r.reason)];
+        if(!only.empty())std::cout<<"FORMATION "<<bank<<'/'<<id<<' '<<r.outcome<<" at "<<r.frames<<'\n';
         jsonl<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"bank\":"<<r.bank<<",\"formation\":"<<r.formation<<",\"outcome\":"<<quote(r.outcome)<<",\"frames\":"<<r.frames
              <<",\"reason\":"<<quote(r.reason)<<",\"group\":"<<quote(r.outcome=="stop"?sweepGroup(r.reason):"")
              <<",\"last_script_step\":"<<quote(r.lastScriptStep)<<",\"party\":[";
         bool comma=false;for(const int member:party)if(member>=0){jsonl<<(comma?",":"")<<member;comma=true;}
         jsonl<<"],\"enemies\":[";
-        for(std::size_t k=0;k<r.enemies.size();++k)jsonl<<(k?",":"")<<r.enemies[k];jsonl<<"]}\n"<<std::flush;
+        for(std::size_t k=0;k<r.enemies.size();++k)jsonl<<(k?",":"")<<r.enemies[k];
+        jsonl<<']';
+        if(r.cap){
+            const auto& c=*r.cap;
+            jsonl<<",\"frame_cap\":{\"phase\":"<<c.phase<<",\"menu_owner\":"<<c.menuOwner
+                 <<",\"flags\":"<<c.flags<<",\"wait_flags\":"<<c.waitFlags
+                 <<",\"bottom_message_arrow\":"<<(c.bottomMessage?"true":"false")<<",\"actors\":[";
+            bool separate=false;
+            for(const auto& actor:c.actors){
+                if(separate)jsonl<<',';
+                separate=true;
+                jsonl<<"{\"slot\":"<<actor.slot<<",\"id\":"<<actor.id<<",\"hp\":"<<actor.hp
+                     <<",\"max_hp\":"<<actor.maxHp<<",\"turns\":"<<actor.turns<<",\"status\":"<<actor.status<<'}';
+            }
+            jsonl<<"]}";
+        }
+        jsonl<<"}\n"<<std::flush;
     }
     std::cout<<"FORMATIONS "<<cases<<" banks "<<first<<".."<<last<<'\n';
     for(const auto& [g,n]:groups)std::cout<<n<<"\t"<<g<<'\n';

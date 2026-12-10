@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+The historical formation frame-cap follow-up found nine lab exits after
+using suitable rosters and giving dialogue priority over menu navigation.
+Bennu/Conqueror and the separate bank 9 Cocytus still cap with passive AI.
+[Frame-cap evidence and scope](reports/battle-formation-frame-caps-322.md)
+
 The 0.1.322 validation follow-up adds a W-Item regression and lets formation
 sweeps specify the party. Bank 10 Formation 176 reaches its ending with the
 four named members and The Mask. The old palette stop comes from the
