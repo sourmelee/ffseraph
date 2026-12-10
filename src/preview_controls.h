@@ -17,13 +17,13 @@ inline constexpr std::array controlActions{
     ControlAction{L"Up",VK_UP,0,XINPUT_GAMEPAD_DPAD_UP},ControlAction{L"Down",VK_DOWN,0,XINPUT_GAMEPAD_DPAD_DOWN},
     ControlAction{L"Left",VK_LEFT,0,XINPUT_GAMEPAD_DPAD_LEFT},ControlAction{L"Right",VK_RIGHT,0,XINPUT_GAMEPAD_DPAD_RIGHT},
     ControlAction{L"Confirm / interact",VK_RETURN,VK_SPACE,XINPUT_GAMEPAD_A},
-    ControlAction{L"Cancel",VK_BACK,0,XINPUT_GAMEPAD_B},ControlAction{L"Party menu / back",VK_ESCAPE,0,XINPUT_GAMEPAD_START},
+    ControlAction{L"Cancel",VK_BACK,0,XINPUT_GAMEPAD_B},ControlAction{L"Party menu / back",VK_ESCAPE,0,XINPUT_GAMEPAD_Y},
     ControlAction{L"Previous member",'Q',0,XINPUT_GAMEPAD_LEFT_SHOULDER},ControlAction{L"Next member",'E',0,XINPUT_GAMEPAD_RIGHT_SHOULDER},
-    ControlAction{L"Sort",'S',0,XINPUT_GAMEPAD_Y},ControlAction{L"Buy / sell",VK_TAB,0,XINPUT_GAMEPAD_X},
+    ControlAction{L"Sort",'S',0,XINPUT_GAMEPAD_X},ControlAction{L"Buy / sell",VK_TAB,0,XINPUT_GAMEPAD_X},
     ControlAction{L"Optimize equipment",'O',0,XINPUT_GAMEPAD_LEFT_THUMB},
     ControlAction{L"Remove equipment",'R',0,XINPUT_GAMEPAD_RIGHT_THUMB},
     ControlAction{L"Restore default name",VK_F2,0,XINPUT_GAMEPAD_BACK},
-    ControlAction{L"Field dash (hold)",VK_SHIFT,0,XINPUT_GAMEPAD_LEFT_SHOULDER},
+    ControlAction{L"Field dash (hold)",VK_SHIFT,0,XINPUT_GAMEPAD_B},
     ControlAction{L"Switch artwork",VK_F1,0,0},
     ControlAction{L"Audio options",VK_F3,0,0},
     ControlAction{L"Debug tools",VK_F4,0,0},
@@ -38,6 +38,8 @@ inline constexpr std::array controlActions{
 };
 inline constexpr int controlCount=int(controlActions.size());
 inline constexpr int dashControl=14,gameplayControlCount=dashControl+1;
+inline constexpr int cancelControl=5,partyMenuControl=6,sortControl=9,shopModeControl=10;
+inline bool sharesSecondaryMenuButton(int a,int b){return std::min(a,b)==sortControl&&std::max(a,b)==shopModeControl;}
 inline constexpr std::array<const char*,controlCount> controlIds{
     "up","down","left","right","confirm","cancel","party_menu","previous_member","next_member",
     "sort","shop_mode","optimize","remove_equipment","restore_name","field_dash",
@@ -73,7 +75,7 @@ struct DesktopControls {
         // ownership so that dashing cannot also interact, move or open a menu.
         for(int i=0;i<dashControl;++i)if(bindings[i]==bindings[dashControl]) {
             const auto key=controlActions[i].key;
-            return key=='Q'||key=='E'||key=='S'||key=='O'||key=='R';
+            if(key!=VK_BACK&&key!='Q'&&key!='E'&&key!='S'&&key!='O'&&key!='R')return false;
         }
         return true;
     }
@@ -84,7 +86,8 @@ struct DesktopControls {
         for(int i=0;i<controlCount;++i) {
             if(!bindableControlKey(keys[i])||!validPad(pad[i],i)||
                 std::count(keys.begin(),keys.end(),keys[i])!=1)return false;
-            if(pad[i]&&i!=dashControl&&std::find(pad.begin(),pad.begin()+i,pad[i])!=pad.begin()+i)return false;
+            if(pad[i]&&i!=dashControl)for(int other=0;other<i;++other)
+                if(pad[other]==pad[i]&&!sharesSecondaryMenuButton(i,other))return false;
         }
         return validDashPad(pad);
     }
@@ -96,7 +99,7 @@ struct DesktopControls {
             const auto begin=bindings.begin()+(gamepad&&action>=gameplayControlCount?gameplayControlCount:0);
             const auto end=bindings.begin()+(gamepad&&action<dashControl?dashControl:controlCount);
             const auto found=std::find(begin,end,code);
-            if(found!=end)std::swap(*found,bindings.at(action));
+            if(found!=end&&!(gamepad&&sharesSecondaryMenuButton(action,int(found-bindings.begin()))))std::swap(*found,bindings.at(action));
             else bindings.at(action)=code;
         }
         if(!validBindings(gamepad?keys:bindings,gamepad?bindings:pad))return false;
@@ -108,7 +111,7 @@ struct DesktopControls {
         DesktopControls defaults;
         auto nextKeys=defaults.keys,nextPad=defaults.pad;
         if(!(in>>tag>>enabled)||(enabled!=0&&enabled!=1))return false;
-        if(tag=="FFSERAPH_CONTROLS_3"){
+        if(tag=="FFSERAPH_CONTROLS_3"||tag=="FFSERAPH_CONTROLS_4"){
             std::array<bool,controlCount> seen{};
             for(int row=0;row<controlCount;++row){
                 std::string id;if(!(in>>id))return false;
@@ -132,15 +135,23 @@ struct DesktopControls {
                 const auto index=i+unsigned(archive&&i>=dashControl);
                 nextKeys[index]=rows[i].first;nextPad[index]=rows[i].second;
             }
-            if((archive||count==dashControl)&&!validDashPad(nextPad))nextPad[dashControl]=nextPad[7];
+            if(archive||count==dashControl)nextPad[dashControl]=nextPad[7];
         }
+        const bool legacy=tag!="FFSERAPH_CONTROLS_4";
         if((in>>tag)||!validBindings(nextKeys,nextPad))return false;
+        if(legacy&&nextPad[partyMenuControl]==XINPUT_GAMEPAD_START&&
+            nextPad[cancelControl]==XINPUT_GAMEPAD_B&&nextPad[sortControl]==XINPUT_GAMEPAD_Y&&
+            nextPad[shopModeControl]==XINPUT_GAMEPAD_X&&nextPad[dashControl]==XINPUT_GAMEPAD_LEFT_SHOULDER){
+            nextPad[partyMenuControl]=XINPUT_GAMEPAD_Y;
+            nextPad[sortControl]=XINPUT_GAMEPAD_X;
+            nextPad[dashControl]=XINPUT_GAMEPAD_B;
+        }
         keys=nextKeys;pad=nextPad;controller=enabled!=0;return true;
     }
     bool save()const {
         if(file.empty())return true;
         auto temp=file;temp+=L".tmp";
-        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_3 "<<controller<<'\n';
+        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_4 "<<controller<<'\n';
         for(int i=0;i<controlCount;++i)out<<controlIds[i]<<' '<<keys[i]<<' '<<pad[i]<<'\n';
         out.close();
         return out&&MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);

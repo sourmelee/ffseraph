@@ -19,7 +19,7 @@ struct TitleMenu {
         switch(page){case FrontPage::title:return (hasGame?6:5)+int(hasQuickSave)+int(hasRecovery);case FrontPage::pause:return 6+int(hasRecovery);
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
         case FrontPage::options:return 6; // Soundtrack, Volume, Sound, Display, Controls, Back
-        case FrontPage::display:return 16;
+        case FrontPage::display:return 17;
         case FrontPage::debug:return 14+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;
         case FrontPage::storyInspector:return 2;

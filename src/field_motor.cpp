@@ -62,14 +62,18 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
     return cell;
 }
 bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMap& map,
-    const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
+    const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types,bool safeShortWalk) {
     const auto& layer=motorLayer(map,a[A::layer]);
     if(a[A::action]<0 || a[A::action]>9)
         throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
     A next=a;auto animation=controller;++next[A::elapsed];
-    if(next[A::action]==2||next[A::action]==4) {
+    // At one or two ticks per tile, repeating the last interpolation delta can
+    // cross the next tile's boundary. A blocked input may leave the old walk
+    // selected. Advance its clock and animation without moving past the endpoint.
+    const bool finishedShortWalk=safeShortWalk&&a[A::action]==2&&a[A::elapsed]>=a[A::duration]&&a[A::duration]<=2;
+    if((next[A::action]==2&&!finishedShortWalk)||next[A::action]==4) {
         const bool walking=next[A::action]==2;
         const auto step=walking?fieldWalkOffset(unsigned(next[A::moveDirection])):
             std::array<int,2>{next.words[35],next.words[36]};

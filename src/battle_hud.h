@@ -20,7 +20,7 @@ BattleHudAssets prepareBattleHudAssets(const std::filesystem::path&);
 // supply the gauge inset/width. No timing, RNG, widgets or actor mutation.
 std::vector<BattleHudDraw> battlePartyHud(const BattleState&,unsigned partyCount,
     const BattleAnimation&,bool targets,const std::function<std::string(int)>& member,
-    const std::function<std::string(int)>& message,int language=1);
+    const std::function<std::string(int)>& message,int language=1,bool classic=false);
 // Read-only CalcEnemyGroup projection; CheckEnemyPosition's row writes remain
 // exclusively in the runtime. Dead/absent/special groups use original rules.
 std::vector<BattleHudDraw> battleEnemyHud(const BattleState&,

@@ -139,6 +139,14 @@ simulation state after drawing.
 
 ## UI layout and scale
 
+**Classic battle layout** uses the battlefield's integer grid for the
+enemy list, commands, party status, messages, and pointer coordinates.
+It can keep 2× in a 1280×720 viewport by trimming 24 logical rows in
+total. The presenter centres the view when possible and checks drawn
+combatant rectangles before accepting the trim. Battle results use a
+full-frame fit. Choose **Adaptive** under **Display → Battle layout** to
+use independent battlefield and UI scales.
+
 Two UI spaces share the settings:
 
 * **Overlay** families (battle HUD, battle command/target lists, dialogue,

@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.311**.
+Started 2026-09-19. Current version **0.1.312**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -25,11 +25,18 @@ The launcher shows the selected game data and whether its Mobile artwork has
 been verified. **Check save…** compares a native save with the selected folder.
 Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
 open the party menu on the field. F10 opens the desktop pause menu. Config
-exposes keyboard and XInput bindings. Hold **Shift** or the controller's
-**left bumper** while moving to dash. Release it to walk from the next tile.
+exposes keyboard and XInput bindings. On the controller, **A** confirms or
+interacts, **B** cancels in menus or dashes when held while moving, and **Y**
+opens the party menu. Hold **Shift** to dash on the keyboard. Release it to
+walk or return to ordinary riding speed from the next tile.
 The **Field dash (hold)** action has its own keyboard and controller bindings.
 Config → Controls also remaps **F1–F12 actions** and assigns two-button
 controller shortcuts to desktop actions.
+
+**Options → Display → Battle layout** switches between Classic and Adaptive.
+Classic groups enemy names, commands, and party status at the bottom of the
+integer-scaled battle frame. A short viewport can trim the top and bottom
+of the background when the drawn combatants fit.
 
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
 with map names, party sprites, and play time. The chapter-ending prompts

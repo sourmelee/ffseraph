@@ -42,9 +42,9 @@ bool battlePartyHudVisible(const BattleState& b){
     return v.u8(0x7c4c)||!v.u8(0x6e0d)||std::uint32_t(v.u32(0x6e18)-2U)>3;
 }
 std::vector<BattleHudDraw> battlePartyHud(const BattleState& b,unsigned count,const BattleAnimation& animation,
-    bool targets,const std::function<std::string(int)>& member,const std::function<std::string(int)>& message,int language){
+    bool targets,const std::function<std::string(int)>& member,const std::function<std::string(int)>& message,int language,bool classic){
     if(count>5)throw Unsupported("Battle party HUD exceeds original active party slots");
-    Draws out;const auto v=b.view();const int shift=targets?0:168;
+    Draws out;const auto v=b.view();const int shift=classic?308:targets?0:168;
     out.push_back({BattleHudKind::window,{shift,275,640-shift,109}});
     std::optional<int> selected;if(v.u8(0x6e0d)&&v.u64(0x6e20)){const auto slot=battleActorSlot(v.u64(0x6e20));if(!slot)throw Unsupported("Battle party HUD lost its selected actor");selected=b.actor(*slot).i32(4);}
     for(unsigned slot=0;slot<count;++slot){const int row=105/int(count),y=int(slot)*row+280;const auto a=b.actor(slot);const bool active=selected&&*selected==int(slot);
@@ -54,13 +54,14 @@ std::vector<BattleHudDraw> battlePartyHud(const BattleState& b,unsigned count,co
         text(out,name,shift+12,y,9,active?0x000000ff:0xffffffff);
         if(active)text(out,name,shift+11,y-1,9,0xf8f800ff);
         const int numbers=shift+(targets?20:0);
-        text(out,std::to_string(a.i32(0x30)),numbers+152,y,12,a.i8(0xb4)<0?0xff0000ff:a.u8(0xbb)&0x20?0xf26522ff:0xffffffff);
-        text(out,"/",numbers+156,y);text(out,std::to_string(a.i32(0x2c)),numbers+208,y,12);
-        text(out,std::to_string(a.i32(0x38)),numbers+250,y,12);
-        if(!targets){
+        text(out,std::to_string(a.i32(0x30)),classic?410:numbers+152,y,12,a.i8(0xb4)<0?0xff0000ff:a.u8(0xbb)&0x20?0xf26522ff:0xffffffff);
+        text(out,"/",classic?413:numbers+156,y);text(out,std::to_string(a.i32(0x2c)),classic?449:numbers+208,y,12);
+        text(out,std::to_string(a.i32(0x38)),classic?476:numbers+250,y,12);
+        if(!targets||classic){
             const auto& frame=animation.frames.at(0x88);const auto& inside=animation.frames.at(0x89);
-            const int gx=422+int(inside.x)-int(frame.x),gy=y+4+int(inside.y)-int(frame.y),width=int(inside.width);
-            icon(out,0x88,422,y+4);
+            const int gaugeX=classic?481:422;
+            const int gx=gaugeX+int(inside.x)-int(frame.x),gy=y+4+int(inside.y)-int(frame.y),width=int(inside.width);
+            icon(out,0x88,gaugeX,y+4);
             const bool casting=a.u8(0xbe)&0x30;
             const int amount=casting?width:gauge(a.i32(0x408),a.i32(0x40c),width);
             if(amount>0){std::uint32_t dark,light;
@@ -73,10 +74,12 @@ std::vector<BattleHudDraw> battlePartyHud(const BattleState& b,unsigned count,co
                     if(cast>0){fill(out,gx,gy,cast,4,0x00f878ff);fill(out,gx,gy+1,cast,2,0xf8f8f8ff);}}
             }
         }
-        statusIcons(out,v,a,targets?278:478,y,language);
+        if(!classic||!targets)statusIcons(out,v,a,classic?538:targets?278:478,y,language);
         if(targets){constexpr std::array<unsigned,7> masks{64,2,1,4,8,16,32};constexpr std::array<int,7> icons{57,181,52,53,54,55,56};
-            for(unsigned i=0;i<masks.size();++i)if(a.u32(0xb4)&masks[i])icon(out,icons[i],374+14*int(i),y);
-            const int id=errorMessage(a);if(id>=0)text(out,message(id),504,y);
+            const int id=errorMessage(a);
+            if(classic&&id>=0)text(out,message(id),538,y);
+            else for(unsigned i=0;i<masks.size();++i)if(a.u32(0xb4)&masks[i])icon(out,icons[i],(classic?538:374)+14*int(i),y);
+            if(!classic&&id>=0)text(out,message(id),504,y);
         }
     }
     return out;

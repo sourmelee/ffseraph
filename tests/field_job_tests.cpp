@@ -35,6 +35,11 @@ void desktopNavigation(){
     };
     job(down,7);job(down,11);job(down,15);job(down,18);
     job(down,18);job(right,18);job(left,17);job(up,13);
+    int column=-1;
+    check(fieldMenuGridCursor(15,19,4,down,&column)==18,"Short row selects its last available job");
+    check(fieldMenuGridCursor(18,19,4,up,&column)==15,"Up restores the intended column after a short row");
+    check(fieldMenuGridCursor(18,19,4,left,&column)==17&&fieldMenuGridCursor(17,19,4,up,&column)==13,
+        "Horizontal movement changes the intended column");
 }
 int number(const Node& n,const char* key){return int(n.at(key).number());}
 int value(const Node& n,std::size_t i){return int(n.at(i).number());}

@@ -511,14 +511,11 @@ void advance(bool confirm=false) {
             *scene->heldKeys|=(pressed('O')?0x400U:0U)|(pressed('R')?0x800U:0U);
         if(story->fieldShopOpen()&&pressed(VK_TAB))*scene->heldKeys|=fieldShopTabKey;
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
+        if(story->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
         if(pressed(VK_SHIFT)&&(input.keys&0xf0000U)&&story->battleGame.current==3&&
             scene->eventMode->current==0x20000&&scene->eventMode->next==0x20000)
             input.keys|=fieldDashInput;
-        if(story->fieldMenu.active()&&(input.keys&0xf0000U)){
-            const auto menu=story->fieldMenu.state.view();
-            if((menu.i32(0x10)==0&&menu.i32(0x40)==0)||(menu.i32(0x10)==1&&menu.i32(0x40)==1))
-                input.keys|=fieldMenuGridInput;
-        }
+        if(story->fieldMenu.active()&&*scene->heldKeys)input.keys|=fieldMenuConsoleInput;
         const auto result=recordedInput(input);frame=story->frame;
         if(showTitleAfterDefeat())return;
         prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
@@ -1167,6 +1164,7 @@ void displayAdjust(HWND window,int row,int d) {
     case 12:p.uiFractional=!p.uiFractional;break;
     case 13:p.safeMargin=std::clamp(p.safeMargin+d*8,0,presentationMaxSafeMargin);break;
     case 14:p.fieldPerspective=!p.fieldPerspective;break;
+    case 15:p.classicBattleLayout=!p.classicBattleLayout;break;
     default:returnFromMenu();return;
     }
     display.changed(window);
@@ -1186,7 +1184,8 @@ std::vector<std::wstring> displayLabels() {
         L"Field zoom level    "+fieldLevel,L"Expanded field view    "+on(display.expanded),
         L"UI layout    "+std::wstring(p.uiLayout==UiLayoutMode::adaptive?L"Adaptive":L"Original"),
         L"UI scale    "+std::to_wstring(p.uiScalePercent)+L"%",L"Fractional UI    "+on(p.uiFractional),
-        L"Safe margin    "+std::to_wstring(p.safeMargin)+L" px",L"Experimental field perspective    "+on(p.fieldPerspective),L"Back"};
+        L"Safe margin    "+std::to_wstring(p.safeMargin)+L" px",L"Experimental field perspective    "+on(p.fieldPerspective),
+        L"Battle layout    "+std::wstring(p.classicBattleLayout?L"Classic":L"Adaptive"),L"Back"};
 }
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
@@ -1934,11 +1933,14 @@ void menuKey(HWND window,WPARAM key) {
         }
     }
 }
+enum class SharedPadHold {none,dash,cancel};
+SharedPadHold sharedPadHold=SharedPadHold::none;
 void handleController(HWND window,unsigned buttons) {
     const unsigned edge=buttons&~priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
         controllerChords={};
+        sharedPadHold=SharedPadHold::none;
         if(bindController&&bindingRow>=gameplayControlCount) {
             if(waitForPadRelease)waitForPadRelease=buttons!=0;
             else if(buttons){
@@ -1959,15 +1961,29 @@ void handleController(HWND window,unsigned buttons) {
     }
     const bool game=front.playing()&&!audioOptionsOpen;
     const auto sampled=controllerChords.sample(buttons,controls);
+    const bool freeField=game&&story&&story->battleGame.current==3&&scene->eventMode&&
+        scene->eventMode->current==0x20000&&scene->eventMode->next==0x20000&&
+        !story->fieldMenu.active()&&!story->fieldShopOpen()&&!story->worldMap&&!scene->message.active()&&!scene->yesNo.active;
+    const bool shop=game&&story&&story->fieldShopOpen();
+    const unsigned sharedButton=controls.pad[cancelControl]==controls.pad[dashControl]?controls.pad[dashControl]:0;
+    if(!(sampled.held&sharedButton))sharedPadHold=SharedPadHold::none;
+    if(sampled.pressed&sharedButton)sharedPadHold=freeField?SharedPadHold::dash:SharedPadHold::cancel;
+    const auto enabled=[&](int action){
+        if(action==dashControl&&sharedButton)return freeField&&sharedPadHold==SharedPadHold::dash;
+        if(action==cancelControl&&sharedButton)return !freeField&&sharedPadHold==SharedPadHold::cancel;
+        if(action==sortControl&&controls.pad[sortControl]==controls.pad[shopModeControl])return !shop;
+        return true;
+    };
     padKeys.fill(false);
     if(game)for(int i=0;i<gameplayControlCount;++i)
-        padKeys[controlActions[i].key]=bool(sampled.held&controls.pad[i]);
+        if(i!=partyMenuControl)padKeys[controlActions[i].key]=enabled(i)&&bool(sampled.held&controls.pad[i]);
     for(int i=gameplayControlCount;i<controlCount;++i)if(sampled.shortcuts[i]){
         SendMessageW(window,WM_KEYDOWN,controlActions[i].key,logicalControllerInput);
         return;
     }
-    for(int i=0;i<dashControl;++i)if(sampled.pressed&controls.pad[i]) {
-        const auto key=controlActions[i].key;
+    for(int i=0;i<dashControl;++i)if(enabled(i)&&(sampled.pressed&controls.pad[i])) {
+        if(game&&i==partyMenuControl&&(!story||!story->canOpenFieldMenu()))continue;
+        const auto key=!game&&i==cancelControl?VK_ESCAPE:controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
         if(!game||key==VK_ESCAPE||key==VK_RETURN||key==VK_F2)
@@ -1976,7 +1992,7 @@ void handleController(HWND window,unsigned buttons) {
     }
 }
 void pollController(HWND window) {
-    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;controllerChords={};return;}
+    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;controllerChords={};sharedPadHold=SharedPadHold::none;return;}
     handleController(window,controllerButtons());
 }
 // ---- Presentation (docs/PRESENTATION.md) ----------------------------------
@@ -1988,6 +2004,10 @@ PresentationFrame presentationFrame; // reused physical frame (no per-frame real
 bool presentationSceneOnly=false; // presentation matrix: scene layer only
 std::optional<PresentationLayout> lastLayout; // last painted layout: input mapping and status
 bool lastLayoutBattle=false;
+bool classicBattleUi(){return display.presentation.mode==PresentationMode::adaptive&&display.presentation.classicBattleLayout;}
+constexpr PixelRect classicCommandPanel{168,275,140,109};
+constexpr int classicCommandTop=299,classicCommandRowHeight=20,classicCommandRows=4;
+int firstClassicCommand(const BattleMenuRows& rows){return std::clamp(rows.cursor-classicCommandRows+1,0,std::max(0,int(rows.values.size())-classicCommandRows));}
 std::optional<std::array<double,2>> gameUiPoint(int px,int py,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center) {
     if(lastLayout){const auto d=(family==UiFamily::panel?lastLayout->panel:lastLayout->overlay).toDesign(px,py,anchor);return std::array<double,2>{d[0],d[1]};}
     if(!originalUiTransform)return std::nullopt;
@@ -2060,6 +2080,14 @@ std::optional<std::pair<int,int>> battleRowAt(int px,int py) {
     }
     const auto& rows=story->battleControls.rows.at(*index);const auto* list=story->battleScene.subLists.at(*index).get();
     if(!list||list->buttons.empty())return {};
+    if(*index==0&&classicBattleUi()){
+        const auto p=gameUiPoint(px,py,UiFamily::overlay,UiAnchor::bottom);
+        if(!p||(*p)[0]<classicCommandPanel.x||(*p)[0]>=classicCommandPanel.right()||
+            (*p)[1]<classicCommandTop||(*p)[1]>=classicCommandTop+classicCommandRows*classicCommandRowHeight)return {};
+        const int row=firstClassicCommand(rows)+int((*p)[1]-classicCommandTop)/classicCommandRowHeight;
+        if(row<int(list->buttons.size())&&row<int(rows.values.size())&&!list->buttons[row]->text.empty())return std::make_pair(0,row);
+        return {};
+    }
     const auto p=gameUiPoint(px,py,UiFamily::overlay,anchorFor(list->rect));if(!p)return {};
     const double x=(*p)[0],y=(*p)[1];const auto& r=list->rect;
     if(x<r[0]+4||x>=r[0]+r[2]-4||y<r[1]+4||y>=r[1]+r[3]-4)return {};
@@ -2227,10 +2255,31 @@ bool fieldMenuMouse(int px,int py,bool click) {
 }
 // Scene raster (BGRA for GDI+). Battle images include the actor-attached
 // ailment sprites, so they follow the battle transform with their actors.
-ImagePixels renderGameScene(bool showingBattleArt,FieldRenderArea area) {
-    auto image=showingBattleArt?renderBattleStory(*story,*battleArtAssets,
-            story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection).pixels
-        :display.presentation.fieldPerspective?renderFieldPerspective(*story,fieldConstants,area).pixels:renderFieldView(*story,fieldConstants,area).pixels;
+ImagePixels renderGameScene(bool showingBattleArt,FieldRenderArea area,std::vector<SceneBox>* visibleCombatants=nullptr) {
+    ImagePixels image;
+    if(showingBattleArt){
+        auto render=renderBattleStory(*story,*battleArtAssets,
+            story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection);
+        if(visibleCombatants)for(const auto& part:render.commands){
+            if(part.actor<0||std::find(render.actors.begin(),render.actors.end(),unsigned(part.actor))==render.actors.end())continue;
+            const auto [x,y,w,h]=part.destination;
+            if(w<=0||h<=0)continue;
+            SceneBox box{x,y,x+w,y+h};
+            if(part.transform){
+                const auto& m=*part.transform;
+                box.left=box.top=std::numeric_limits<float>::max();box.right=box.bottom=-box.left;
+                for(float px:{x,x+w})for(float py:{y,y+h}){
+                    const float tx=m[0]*px+m[2]*py+m[4],ty=m[1]*px+m[3]*py+m[5];
+                    box.left=std::min(box.left,tx);box.right=std::max(box.right,tx);
+                    box.top=std::min(box.top,ty);box.bottom=std::max(box.bottom,ty);
+                }
+            }
+            box.left=std::max(0.f,box.left);box.top=std::max(0.f,box.top);
+            box.right=std::min(640.f,box.right);box.bottom=std::min(384.f,box.bottom);
+            if(box.right>box.left&&box.bottom>box.top)visibleCombatants->push_back(box);
+        }
+        image=std::move(render.pixels);
+    }else image=display.presentation.fieldPerspective?renderFieldPerspective(*story,fieldConstants,area).pixels:renderFieldView(*story,fieldConstants,area).pixels;
     if(showingBattleArt&&!story->battleEnd.completed){
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
         for(unsigned slot=0;slot<13;++slot){const auto a=story->battle.actor(slot);const auto& model=story->battleModels[slot];const auto handle=a.u64(0x648);
@@ -2253,6 +2302,7 @@ Gdiplus::Color presentationColor(std::uint32_t rgba){return Gdiplus::Color(BYTE(
 // in its original 640x384 design coordinates and anchored by `layers`; screen
 // effects keep their original position between groups.
 void drawGameUi(GameLayers& layers,bool showingBattleArt) {
+    const bool classic=showingBattleArt&&classicBattleUi();
     const auto drawIcon=[&](Gdiplus::Graphics& g,int icon,int x,int y){
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
         BattleHudDraw d;d.kind=BattleHudKind::icon;d.value=icon;d.rect={x,y,0,0};auto cmd=battleHudIcon(*battleHudAssets,d);const auto position=cmd.destination;cmd.destination[0]=cmd.destination[1]=0;
@@ -2273,7 +2323,8 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             if(d.kind==BattleHudKind::fill){g.FillRectangle(&ink,r[0],r[1],r[2],r[3]);continue;}
             Gdiplus::StringFormat align;align.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);align.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
             const bool right=(d.flags&7)==4;align.SetAlignment(right?Gdiplus::StringAlignmentFar:Gdiplus::StringAlignmentNear);
-            const int width=d.text=="/"?12:right?48:(r[0]==6?132:((r[0]==180||r[0]==179||r[0]==12||r[0]==11)?100:136));
+            const int width=d.text=="/"?12:right?48:classic&&r[0]>=319?std::min(80,636-r[0]):
+                (r[0]==6?132:((r[0]==180||r[0]==179||r[0]==12||r[0]==11)?100:136));
             g.DrawString(wide(d.text).c_str(),-1,&hudFont,Gdiplus::RectF(float(r[0]-(right?width:0)),float(r[1]),float(width),20),&align,&ink);
         }
     };
@@ -2284,10 +2335,10 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         const bool targets=story->battle.view().u8(0x7c4c)!=0;
         const auto party=battlePartyHud(story->battle,5,battleHudAssets->animation,targets,
             [&](int id){const auto m=story->battlePersistent.members.at(id).view();std::string name;for(unsigned i=0;i<0x30&&m.u8(i);++i)name+=char(m.u8(i));return name;},
-            [&](int id){return story->battleSystemMessage(id);},story->battleControls.language);
+            [&](int id){return story->battleSystemMessage(id);},story->battleControls.language,classic);
         // Party status at the bottom-right, enemy names at the bottom-left.
         hud(layers.ui(UiFamily::overlay,UiAnchor::bottomRight),party);
-        if(!targets)hud(layers.ui(UiFamily::overlay,UiAnchor::bottomLeft),battleEnemyHud(story->battle,[&](int id){return story->battleControls.enemies.at(id);}));
+        if(classic||!targets)hud(layers.ui(UiFamily::overlay,UiAnchor::bottomLeft),battleEnemyHud(story->battle,[&](int id){return story->battleControls.enemies.at(id);}));
     }
     if(showingBattleArt && story->battle.view().i32(0x6dfc)==2 && story->battle.view().u8(0x6e0d) &&
         !story->battle.view().u8(0x7d78)) {
@@ -2309,6 +2360,21 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
             Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);middle.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);middle.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
             Gdiplus::StringFormat centered;centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+            if(classic&&index==0){
+                auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottom);
+                const auto& r=classicCommandPanel;
+                previewWindow(g,r.x,r.y,r.width,r.height);
+                g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(float(r.x+10),float(r.y+4),120,18),&middle,&accent);
+                const int start=firstClassicCommand(rows);
+                for(int row=0;row<classicCommandRows&&start+row<int(list.buttons.size());++row){
+                    const auto& button=*list.buttons[start+row];
+                    const int y=classicCommandTop+row*classicCommandRowHeight;
+                    if(start+row==rows.cursor)previewSelection(g,r.x+4,y,r.width-12,classicCommandRowHeight);
+                    g.DrawString(wide(button.text).c_str(),-1,&menuFont,Gdiplus::RectF(float(r.x+12),float(y),float(r.width-24),float(classicCommandRowHeight)),&middle,button.active?&ink:&disabled);
+                }
+                previewScroll(g,r.right()-7,classicCommandTop,classicCommandRows*classicCommandRowHeight,int(list.buttons.size())*classicCommandRowHeight,
+                    start*classicCommandRowHeight,classicCommandRows*classicCommandRowHeight);
+            }else{
             {auto& g=layers.ui(UiFamily::overlay,UiAnchor::topRight);previewWindow(g,500,8,136,40);g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(510,8,116,40),&middle,&ink);}
             {auto& g=layers.ui(UiFamily::overlay,anchorFor(list.rect));
             previewWindow(g,list.rect[0],list.rect[1],list.rect[2],list.rect[3]);
@@ -2374,6 +2440,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 const auto selected=rows.values.at(std::size_t(rows.cursor));
                 const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==-2?L"Change equipment.":L"Choose an item. Backspace returns to commands.";
                 g.DrawString(description.c_str(),-1,font.get(),Gdiplus::RectF(14,294,610,68),format.get(),&ink);
+            }
             }
         }
     }
@@ -2759,20 +2826,27 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
 void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
     const auto region=presentationRegion(w,h,display.debug,canvasHeight);
     const bool expandField=!showingBattleArt && display.expanded && fieldExpansionAllowed();
-    std::vector<SceneBox> boxes;std::optional<SceneBox> focus;
-    if(showingBattleArt && !story->battleEnd.completed){boxes=battleCombatantBoxes();focus=presentationUnion(boxes);}
-    lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;originalUiTransform.reset();
-    const auto& layout=*lastLayout;
-    lastCroppedCombatants=showingBattleArt?presentationCroppedBoxes(layout.battle,boxes):0;
     // Unused presentation space (aspect bars, letterbox, pillarbox) is black.
-    presentationFrame.reset(layout.region);
+    presentationFrame.reset(region);
     try {
+        const bool classic=showingBattleArt&&classicBattleUi();
+        std::vector<SceneBox> boxes;
+        std::optional<ImagePixels> battleImage;
+        if(showingBattleArt){
+            battleImage=renderGameScene(true,{},classic?&boxes:nullptr);
+            if(!classic&&!story->battleEnd.completed)boxes=battleCombatantBoxes();
+        }
+        const auto focus=presentationUnion(boxes);
+        lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;originalUiTransform.reset();
+        if(classic)applyClassicBattleLayout(*lastLayout,display.presentation,focus,story->battle.view().i32(0x6dfc)<3);
+        const auto& layout=*lastLayout;
+        lastCroppedCombatants=showingBattleArt?presentationCroppedBoxes(layout.battle,boxes):0;
         if(showingBattleArt) {
             // BattleSceneDraw state0 white and the retained ending colour are
             // whole-screen layers: extend them over the complete viewport.
             if(story->battleEnd.completed){if(const auto c=battleScreenColor(story->battle,0xa8))composeFill(presentationFrame,layout.effects,presentationArgb(presentationColor(*c)));}
             else if(story->battle.view().i32(0x6de8)==0)composeFill(presentationFrame,layout.effects,0xffffffffU);
-            const auto image=renderGameScene(true,{});
+            const auto& image=*battleImage;
             composeScene(presentationFrame,reinterpret_cast<const std::uint32_t*>(image.rgba.data()),image.width,image.height,{0,0,image.width,image.height},layout.battle);
         } else {
             const auto& t=layout.field;
@@ -3330,13 +3404,14 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(controls.logicalKey('K')==VK_DOWN&&controls.logicalKey(VK_DOWN)==0,"Rebound keyboard action");
     DesktopControls persisted;persisted.file=controls.file;
     check(persisted.load()&&persisted.keys==controls.keys,"Controls persisted outside the save");
-    check(persisted.keys[dashControl]==VK_SHIFT&&persisted.pad[dashControl]==XINPUT_GAMEPAD_LEFT_SHOULDER,
-        "Dash defaults must be Shift and left bumper");
+    check(persisted.keys[dashControl]==VK_SHIFT&&persisted.pad[dashControl]==XINPUT_GAMEPAD_B&&
+        persisted.pad[partyMenuControl]==XINPUT_GAMEPAD_Y&&persisted.pad[sortControl]==XINPUT_GAMEPAD_X,
+        "Console defaults must share B between cancel and Dash and put the party menu on Y");
+    check(!persisted.bind(dashControl,XINPUT_GAMEPAD_X,true),"Dash must check every action on the shared secondary button");
     {
         DesktopControls legacy;legacy.file=directory/"legacy-controls.cfg";
         auto old=controls;
-        check(old.bind(4,XINPUT_GAMEPAD_LEFT_SHOULDER,true)==false,
-            "Live confirm cannot share the dash button");
+        old.pad[partyMenuControl]=XINPUT_GAMEPAD_START;old.pad[sortControl]=XINPUT_GAMEPAD_Y;
         std::swap(old.pad[4],old.pad[7]); // Legacy player had assigned LB to Confirm.
         std::ofstream out(legacy.file);out<<"FFSERAPH_CONTROLS_1 1\n";
         for(int i=0;i<dashControl;++i)out<<old.keys[i]<<' '<<old.pad[i]<<'\n';
@@ -3348,7 +3423,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(controls.logicalKey('D')==VK_SHIFT&&controls.logicalKey(VK_SHIFT)==0,"Dash remaps separately on keyboard");
     key(VK_RIGHT);key(VK_RETURN);
     handleController(window,XINPUT_GAMEPAD_A);
-    check(capturingBinding&&!frontNotice.empty()&&controls.pad[dashControl]==XINPUT_GAMEPAD_LEFT_SHOULDER,
+    check(capturingBinding&&!frontNotice.empty()&&controls.pad[dashControl]==XINPUT_GAMEPAD_B,
         "Dash capture accepted a conflicting field button");
     handleController(window,XINPUT_GAMEPAD_RIGHT_SHOULDER);handleController(window,0);
     check(!capturingBinding&&persisted.load()&&persisted.keys[dashControl]=='D'&&
@@ -3370,8 +3445,8 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(heldKeys[VK_SHIFT]&&story->frame==0,"Holding Dash alone advanced gameplay");
     SendMessageW(window,WM_KEYUP,VK_SHIFT,0);
     handleController(window,XINPUT_GAMEPAD_LEFT_SHOULDER);
-    check(!heldKeys[VK_SHIFT]&&padKeys[VK_SHIFT]&&padKeys['Q']&&story->frame==0,
-        "Default left bumper should hold Dash and preserve the menu shortcut");
+    check(!heldKeys[VK_SHIFT]&&!padKeys[VK_SHIFT]&&padKeys['Q']&&story->frame==0,
+        "Default left bumper should select the previous member without dashing");
     handleController(window,0);
     check(!padKeys[VK_SHIFT]&&!padKeys['Q'],"Releasing left bumper left a stale held action");
     for(int i=0;i<533;++i)tick();const auto savedFrame=story->frame;const auto savedState=storyStateFingerprint(*story);
@@ -3629,9 +3704,33 @@ void presentationMatrix(const std::filesystem::path& directory) {
             check(same,c.name+" expanded raster preserves the original frame's pixels");
         }
     }
+    if(battle&&!story->battleEnd.completed&&story->battle.view().i32(0x6dfc)<3) {
+        display.presentation=PresentationSettings{};display.expanded=true;display.debug=false;
+        display.presentation.battleZoom=BattleZoomMode::manual;display.presentation.battleScale=2;
+        std::vector<SceneBox> boxes;renderGameScene(true,{},&boxes);
+        check(!boxes.empty(),"Classic 2x test measures actual combatants");
+        for(const auto [w,h]:{std::pair{1920,1080},std::pair{1280,720},std::pair{1280,960},std::pair{1280,1024}}){
+            const auto name="classic-2x-"+std::to_string(w)+"x"+std::to_string(h);
+            auto image=render(w,h);save(*image,name);++images;
+            const auto& layout=*lastLayout;const auto& t=layout.battle;
+            check(t.integerScale==2&&layout.overlay.scale==t.scale&&stopped==stopBefore,name+" uses one integer grid");
+            check(!presentationCroppedBoxes(t,boxes),name+" keeps every combatant inside the viewport");
+            check(t.crop[0]==0&&t.crop[2]==0&&t.crop[1]+t.crop[3]==(h==720?48:0),name+" crop in physical pixels: "+
+                std::to_string(t.crop[1])+" top, "+std::to_string(t.crop[3])+" bottom");
+            if(drawnBattleList()==0){
+                const auto& rows=story->battleControls.rows.at(0);
+                const auto o=layout.overlay.offset(UiAnchor::bottom);
+                const auto row=rows.cursor-firstClassicCommand(rows);
+                const int x=int(layout.overlay.originX+(classicCommandPanel.x+12)*t.scale);
+                const int y=int(layout.overlay.originY+(o[1]+classicCommandTop+row*classicCommandRowHeight+8)*t.scale);
+                check(battleRowAt(x,y)==std::make_pair(0,rows.cursor),name+" drawn command row and mouse hit agree");
+            }
+        }
+    }
     // UI independence: the same UI pixels under different scene zoom levels.
     if(battle&&!story->battleEnd.completed&&battlePartyHudVisible(story->battle)) {
         display.presentation=PresentationSettings{};display.expanded=true;display.debug=false;
+        display.presentation.classicBattleLayout=false;
         std::vector<std::uint32_t> reference;PixelRect probe;
         for(int z:{1,2,3,4,6}){display.presentation.battleZoom=BattleZoomMode::manual;display.presentation.battleScale=z;
             auto b=render(1920,1080);const auto p=pixels(*b);const auto& u=lastLayout->overlay;const auto o=u.offset(UiAnchor::bottomRight);

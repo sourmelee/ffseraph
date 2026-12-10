@@ -74,6 +74,20 @@ int main(int argc,char** argv) {
         check(a[A::x]==5 && destination.x==5 && destination.y==4,"destination remains saved-origin based after the motor crosses the cell boundary");
         for(int tick=0;tick<3;++tick) fieldActorMotor(a,clock,map,chips,types);
         check(a[A::pixelX]==176 && a[A::elapsed]==6,"six incremental steps finish at the original destination center");
+        for(unsigned direction:{1U,3U}){
+            auto dash=a;auto dashClock=clock;
+            fieldActorKeyboardCommand(dash,dashClock,int(direction),c,types);
+            dash[A::duration]=2;
+            check(fieldActorMotor(dash,dashClock,map,chips,types,true)&&
+                !fieldActorMotor(dash,dashClock,map,chips,types,true),"Two-tick dash completes exactly one tile");
+            const auto x=dash[A::pixelX],y=dash[A::pixelY];
+            auto legacy=dash;auto legacyClock=dashClock;
+            fieldActorMotor(legacy,legacyClock,map,chips,types);
+            check(legacy[A::pixelX]!=x||legacy[A::pixelY]!=y,"Old dash journals reproduce the expired walk increment");
+            for(int i=0;i<4;++i)fieldActorMotor(dash,dashClock,map,chips,types,true);
+            check(dash[A::pixelX]==x&&dash[A::pixelY]==y&&dash[A::elapsed]==6,
+                "A blocked short walk keeps the last accepted tile as its clock advances");
+        }
         const auto before=a.words;map.layers[0].wrapX=true;map.retainLegacyWrapBoundary=true;bool refused=false;
         try {fieldActorMotor(a,clock,map,chips,types);} catch(const Unsupported&) {refused=true;}
         check(refused && a.words==before,"legacy wrap stops without advancing the actor");map.layers[0].wrapX=false;map.retainLegacyWrapBoundary=false;

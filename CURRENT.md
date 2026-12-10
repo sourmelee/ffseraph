@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.311**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.312**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -28,6 +28,12 @@ The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
 compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
+
+**Portable File 11** loads on the Chapter 4 world map, story bank 9, tile
+(80,107), frame 1700807. Android 1.2.0 and converted Mobile both loaded
+and rendered it and reached persistent fingerprint `12111950915435687800`
+after 42 ticks. This is the latest verified portable checkpoint. It was
+used as the starting point for the Chocobo Forest collision investigation.
 
 **Portable File 10** resumes after Styx at Castle Burtgang, Map 1110,
 tile (14,3), frame 1619466 in Chapter 3, story bank 8. The four active

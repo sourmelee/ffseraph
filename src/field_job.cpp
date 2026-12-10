@@ -130,7 +130,7 @@ void commitFieldJob(BattleImageView menu,FieldItemServices& s,const BattleMember
 }
 
 void stepFieldJob(BattleImageView menu,FieldItemServices& s,const BattleMemberTables& tables,
-    unsigned trigger,unsigned repeat,std::string& notice,bool desktopGrid) {
+    unsigned trigger,unsigned repeat,std::string& notice,bool desktopGrid,int* preferredColumn) {
     const int phase=menu.i32(0x40),position=menu.i32(0x38),id=s.party.at(position);
     auto m=s.game.members.at(id).view();
     const auto sound=[&](int effect){if(s.sound)s.sound(effect,false);};
@@ -190,7 +190,7 @@ void stepFieldJob(BattleImageView menu,FieldItemServices& s,const BattleMemberTa
             }else buzz("This cap requires 1 JP and a job with a cap below 20.");
         }else if(count>0){
             const int cursor=menu.i32(0x28);
-            const int next=desktopGrid?fieldMenuGridCursor(cursor,count,4,repeat):nextGridCell(cursor,count,repeat);
+            const int next=desktopGrid?fieldMenuGridCursor(cursor,count,4,repeat,preferredColumn):nextGridCell(cursor,count,repeat);
             if(cursor!=next){menu.put32(0x28,next);notice.clear();sound(1);}
         }
     }else if(phase==2){

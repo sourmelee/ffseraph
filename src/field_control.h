@@ -10,6 +10,8 @@ int fieldControlCommand(unsigned passFlags,unsigned facing,const FieldControlRan
 unsigned fieldKeyboardDirection(std::uint32_t originalKeys);
 // Desktop journal modifier. Keep it out of the original game's key state.
 inline constexpr std::uint32_t fieldDashInput=0x02000000U;
+// Recorded even on release so a completed dash stays at its endpoint.
+inline constexpr std::uint32_t fieldSafeDashMotorInput=0x08000000U;
 
 struct FieldControlActor {
     int elapsed=0,duration=0,action=1,speed=3,normalSpeed=3;

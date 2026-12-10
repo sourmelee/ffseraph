@@ -11,5 +11,5 @@ void changeFieldJob(MemberStatusImage&,FieldItemInventory&,BattlePersistentState
     int job,const std::function<void()>& equipStatus={});
 void commitFieldJob(BattleImageView menu,FieldItemServices&,const BattleMemberTables&);
 void stepFieldJob(BattleImageView menu,FieldItemServices&,const BattleMemberTables&,
-    unsigned trigger,unsigned repeat,std::string& notice,bool desktopGrid=false);
+    unsigned trigger,unsigned repeat,std::string& notice,bool desktopGrid=false,int* preferredColumn=nullptr);
 }

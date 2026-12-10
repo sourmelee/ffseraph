@@ -321,9 +321,9 @@ private:
     void loadBackground(int entry,int palette,int speedX,int speedY);
     std::vector<int> bindFieldResourceImages(const BattleAnimation&,int palette);
     void transition();
-    void moveActors(bool dash);
+    void moveActors(bool dash,bool safeShortWalk);
     void moveAutomatic(unsigned slot);
-    void movePlayer(unsigned slot,bool dash);
+    void movePlayer(unsigned slot,bool dash,bool safeShortWalk);
     void finishPlayerInput(bool selectPressed);
     void moveView();
     bool applyBattleTimedStatus(unsigned,unsigned,int);

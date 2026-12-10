@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.312 corrects the completed-step collision bypass at dash speed,
+adds console-style controls and menu focus, and groups the battle HUD on
+one integer-scaled frame. [Verification](reports/mounted-dash-classic-ui-312.md)
 Version 0.1.310 finishes effects still bound at battle end (the 0.1.307 Shango stop), runs
 Chaos Elgo's LOAD_BG / BG_EFFECT and adds `--battle-capabilities`.
 [Evidence](reports/battle-teardown-background-310.md)

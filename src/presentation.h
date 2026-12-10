@@ -66,6 +66,7 @@ struct PresentationSettings {
     int battleScale=3;                   // manual integer multiplier
     int battleFraction=250;              // fractional multiplier x100
     bool battleVisibilitySafe=false;     // presentation-only pan inside the crop range
+    bool classicBattleLayout=true;
     FieldZoomMode fieldZoom=FieldZoomMode::automatic;
     int fieldScale=2;
     int fieldFraction=200;
@@ -93,7 +94,7 @@ struct PresentationSettings {
     friend bool operator==(const PresentationSettings& a,const PresentationSettings& b) {
         return a.mode==b.mode&&a.aspect==b.aspect&&a.aspectWidth==b.aspectWidth&&a.aspectHeight==b.aspectHeight&&
             a.windowWidth==b.windowWidth&&a.windowHeight==b.windowHeight&&a.battleZoom==b.battleZoom&&a.battleScale==b.battleScale&&
-            a.battleFraction==b.battleFraction&&a.battleVisibilitySafe==b.battleVisibilitySafe&&a.fieldZoom==b.fieldZoom&&
+            a.battleFraction==b.battleFraction&&a.battleVisibilitySafe==b.battleVisibilitySafe&&a.classicBattleLayout==b.classicBattleLayout&&a.fieldZoom==b.fieldZoom&&
             a.fieldScale==b.fieldScale&&a.fieldFraction==b.fieldFraction&&a.fieldPerspective==b.fieldPerspective&&a.uiLayout==b.uiLayout&&a.uiScalePercent==b.uiScalePercent&&
             a.uiFractional==b.uiFractional&&a.safeMargin==b.safeMargin;
     }
@@ -203,6 +204,7 @@ inline bool applyDisplaySetting(DisplayFileState& out,const std::string& key,con
     if(key=="field_scale")return integer(value,p.fieldScale,1,presentationMaxScale);
     if(key=="field_fraction")return fraction(value,p.fieldFraction);
     if(key=="field_perspective")return flag(value,p.fieldPerspective);
+    if(key=="classic_battle_layout")return flag(value,p.classicBattleLayout);
     if(key=="ui_layout"){if(value=="adaptive")p.uiLayout=UiLayoutMode::adaptive;else if(value=="original")p.uiLayout=UiLayoutMode::original;else return false;return true;}
     if(key=="ui_scale")return integer(value,p.uiScalePercent,presentationMinUiPercent,presentationMaxUiPercent);
     if(key=="ui_fractional")return flag(value,p.uiFractional);
@@ -238,7 +240,8 @@ inline std::string serializeDisplayFile(bool expanded,bool debug,bool fullscreen
        <<"\nbattle_zoom "<<battleZoomName(p.battleZoom)<<"\nbattle_scale "<<p.battleScale<<"\nbattle_fraction "<<presentationFractionText(p.battleFraction)
        <<"\nbattle_safe "<<p.battleVisibilitySafe<<"\nfield_zoom "<<fieldZoomName(p.fieldZoom)<<"\nfield_scale "<<p.fieldScale
        <<"\nfield_fraction "<<presentationFractionText(p.fieldFraction)<<"\nfield_perspective "<<p.fieldPerspective<<"\nui_layout "<<uiLayoutName(p.uiLayout)
-       <<"\nui_scale "<<p.uiScalePercent<<"\nui_fractional "<<p.uiFractional<<"\nsafe_margin "<<p.safeMargin<<'\n';
+       <<"\nui_scale "<<p.uiScalePercent<<"\nui_fractional "<<p.uiFractional<<"\nsafe_margin "<<p.safeMargin
+       <<"\nclassic_battle_layout "<<p.classicBattleLayout<<'\n';
     return out.str();
 }
 
@@ -301,7 +304,7 @@ inline void applyVisibilitySafePan(SceneTransform& t,const PixelRect& v,const Sc
         const double size=native*scale;if(size<=vsize)return origin;
         const double minOrigin=vstart+vsize-size,maxOrigin=vstart;
         // Required: origin+lo*scale>=vstart and origin+hi*scale<=vstart+vsize.
-        const double needMin=vstart+vsize-hi*scale,needMax=vstart-lo*scale;
+        const double needMin=vstart-lo*scale,needMax=vstart+vsize-hi*scale;
         double o=origin;
         if((hi-lo)*scale<=vsize){o=std::clamp(o,needMin,needMax);}
         else o=vstart-((lo+hi)/2*scale-vsize/2.0);
@@ -370,9 +373,16 @@ struct UiSpace {
     PixelRect clip;                   // physical
     int marginX=0,marginY=0;          // effective safe margins (UI pixels)
     bool adaptive=true;
+    int clippedTop=0,clippedBottom=0; // classic battle, in whole scene pixels
     // Offset of a 640x384 design block for an anchor, in canvas pixels.
     std::array<int,2> offset(UiAnchor a)const {
-        if(!adaptive)return {0,0};
+        if(!adaptive){
+            switch(a){
+            case UiAnchor::topLeft:case UiAnchor::top:case UiAnchor::topRight:return {0,clippedTop};
+            case UiAnchor::bottomLeft:case UiAnchor::bottom:case UiAnchor::bottomRight:return {0,-clippedBottom};
+            default:return {0,(clippedTop-clippedBottom)/2};
+            }
+        }
         const int spareX=width-presentationNativeWidth,spareY=height-presentationNativeHeight;
         int dx=spareX/2,dy=spareY/2;
         switch(a){case UiAnchor::topLeft:case UiAnchor::left:case UiAnchor::bottomLeft:dx=std::min(marginX,std::max(0,spareX));break;
@@ -443,6 +453,31 @@ inline PresentationLayout computePresentationLayout(const PixelRect& region,cons
     l.overlay=uiSpace(l.viewport,s,UiFamily::overlay);
     l.panel=uiSpace(l.viewport,s,UiFamily::panel);
     return l;
+}
+inline void applyClassicBattleLayout(PresentationLayout& layout,const PresentationSettings& settings,
+    const std::optional<SceneBox>& focus,bool allowTrim) {
+    const auto& viewport=layout.viewport;
+    constexpr int compactHeight=360;
+    const int room=integerFitScale(viewport,presentationNativeWidth,allowTrim?compactHeight:presentationNativeHeight);
+    auto options=settings;
+    options.battleZoom=BattleZoomMode::manual;
+    options.battleScale=std::clamp(int(std::lround(layout.battle.scale)),1,room);
+    options.battleVisibilitySafe=true;
+    auto battle=battleSceneTransform(viewport,options,focus);
+    if(focus&&battle.cropped()&&(battle.physicalX(focus->left)<viewport.x||battle.physicalY(focus->top)<viewport.y||
+        battle.physicalX(focus->right)>viewport.right()||battle.physicalY(focus->bottom)>viewport.bottom())){
+        options.battleZoom=BattleZoomMode::autoFit;
+        battle=battleSceneTransform(viewport,options);
+    }
+    layout.battle=battle;
+    const auto bounds=battle.physicalRect(battle.logical);
+    UiSpace ui;
+    ui.adaptive=false;ui.scale=battle.scale;ui.integerScale=battle.integerScale;
+    ui.originX=battle.originX;ui.originY=battle.originY;
+    ui.clip=intersectRect(viewport,{int(bounds[0]),int(bounds[1]),int(bounds[2]),int(bounds[3])});
+    ui.clippedTop=presentationCeilDiv(battle.crop[1],battle.integerScale);
+    ui.clippedBottom=presentationCeilDiv(battle.crop[3],battle.integerScale);
+    layout.overlay=layout.panel=ui;
 }
 // The game region inside the desktop chrome. Debug panels keep the 960x736
 // desktop layout's (0,48,960,576) game area; hidden panels use the client.

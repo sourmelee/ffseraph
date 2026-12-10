@@ -17,9 +17,19 @@ FieldMenuLayout fieldMenuLayout(const Bytes& b,unsigned id) {
     const auto p=2+14*id;b.require(p,14);
     return {b.u8(p),b.be16(p+1),b.be16(p+3),b.be16(p+5),b.be16(p+9),b.be16(p+11),b.u8(p+13)};
 }
-int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat) {
+int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,int* preferredColumn) {
     if(current<0||current>=count||columns<1)return current;
     const int column=current%columns;
+    if(preferredColumn){
+        const int row=current/columns,lastRow=(count-1)/columns;
+        if(repeat&0xa0104U){
+            const int nextRow=std::clamp(row+((repeat&0x20004U)?-1:1),0,lastRow);
+            if(nextRow==row)return current;
+            if(*preferredColumn<0)*preferredColumn=column;
+            return std::min(nextRow*columns+std::clamp(*preferredColumn,0,columns-1),count-1);
+        }
+        if(repeat&0x50050U)*preferredColumn=-1;
+    }
     if(repeat&0x20004U)return current>=columns?current-columns:current;
     if(repeat&0x80100U)return current/columns<(count-1)/columns?std::min(current+columns,count-1):current;
     if(repeat&0x10010U)return column?current-1:current;
@@ -112,9 +122,10 @@ void FieldMenu::loadJobModel(const std::filesystem::path& root,int position,cons
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
     const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
-    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid) {
+    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid,bool consoleGrid) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
+        preferredColumn=-1;
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
         if(v.i32(0x10)==6){refresh(v.i32(0x38));v.put32(0x3ec,0);}
         else if(v.i32(0x10)==3&&itemServices){v.put64(0x24,0);v.put64(0x2c,0);v.put32(0x2bc,0);v.put8(0x2c4,0);fieldItemListCount(v,itemServices->bag);}
@@ -166,9 +177,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     else if(selected>=6){notice.clear();se(1);v.put32(0x14,selected+1);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(choices.begin(),choices.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
-                    else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(choices,0,1));}
+                    else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(choices,consoleGrid?v.i32(0x38):0,1));}
                 }else if(key&0x400000){se(1);v.put64(4,2);}
-                else if(desktopGrid){
+                else if(desktopGrid||consoleGrid){
                     const int current=v.i32(0x20),next=fieldMenuGridCursor(current,10,2,repeat);
                     if(next!=current){notice.clear();se(1);v.put32(0x20,next);}
                 }
@@ -186,7 +197,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             }
         }else if(v.i32(0x10)==1&&jobEnabled&&magicTables&&itemServices){
             const int prior=v.i32(0x40);
-            stepFieldJob(v,*itemServices,*magicTables,key,repeat,notice,desktopGrid);
+            const int priorMember=v.i32(0x38);
+            stepFieldJob(v,*itemServices,*magicTables,key,repeat,notice,desktopGrid||consoleGrid,consoleGrid?&preferredColumn:nullptr);
+            if(priorMember!=v.i32(0x38)||v.i32(0x40)==0)preferredColumn=-1;
             if(prior!=2&&v.i32(0x40)==2&&itemServices->jobModel)itemServices->jobModel(v.i32(0x38),fieldJobChoice(v));
         }else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices){
             stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice,jobFollow);
@@ -227,8 +240,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     }
                 }else if(key&0x200000){se(1);notice.clear();fieldSortItemScreen(v,itemServices->bag,itemServices->game);v.put32(0x40,12);}
                 else if(key&0x400000){se(1);notice.clear();v.put32(0x14,0);}
-                else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-2:repeat&0x80100?2:0;const int next=cursor+delta;
-                    if(delta&&next>=0&&next<v.i32(0x2c8)){se(1);notice.clear();v.put32(0x28,next);}
+                else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-2:repeat&0x80100?2:0;
+                    const int next=consoleGrid?fieldMenuGridCursor(cursor,v.i32(0x2c8),2,repeat):cursor+delta;
+                    if(next!=cursor&&next>=0&&next<v.i32(0x2c8)){se(1);notice.clear();v.put32(0x28,next);}
                 }
             }else if(phase==12){
                 // Just sorted: Sort again (the original's Sort button), any other key returns to the list.
@@ -244,7 +258,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     if(next!=caster){se(1);notice.clear();v.put32(0x38,next);s.equipment(ids[next]);fieldMagicCommands(magic,s.game,*magicTables,ids[next]);v.put32(0x28,phase?0:std::min(v.i32(0x28),std::max(0,int(magic.commands.size())-1)));build();v.put32(0x40,0);v.put32(0xbe8,magic.commands.size());}
                 }else if(!phase){
                     if(key&0x100020){if(magic.commands.empty()){notice="No magic commands.";se(3);}else{se(1);notice.clear();v.put32(0x40,1);magic.cursor=0;v.put32(0x2b4,0);v.put32(0xbe8,magic.spells.size()/magic.columns);}}
-                    else if(!magic.commands.empty()){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;const int next=std::clamp(v.i32(0x28)+delta,0,int(magic.commands.size())-1);if(next!=v.i32(0x28)){se(1);notice.clear();v.put32(0x28,next);build();}}
+                    else if(!magic.commands.empty()){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;const int next=std::clamp(v.i32(0x28)+delta,0,int(magic.commands.size())-1);if(next!=v.i32(0x28)){preferredColumn=-1;se(1);notice.clear();v.put32(0x28,next);build();}}
                 }else if(key&0x100020){
                     if(magic.spells.empty()){notice="No spells.";se(3);}
                     else{const int spell=magic.spells.at(magic.cursor);const auto definition=s.game.magic.at(spell).view();
@@ -260,8 +274,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                         }
                         else{se(1);se(1);notice.clear();v.put32(0x40,2);v.put32(0x30,fieldMenuNextMember(ids,0,1));if(s.models)s.models();}
                     }
-                }else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-magic.columns:repeat&0x80100?magic.columns:0;const int next=magic.cursor+delta;
-                    if(delta&&next>=0&&next<int(magic.spells.size())){se(1);notice.clear();magic.cursor=next;}
+                }else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-magic.columns:repeat&0x80100?magic.columns:0;
+                    const int next=consoleGrid?fieldMenuGridCursor(magic.cursor,int(magic.spells.size()),magic.columns,repeat,&preferredColumn):magic.cursor+delta;
+                    if(next!=magic.cursor&&next>=0&&next<int(magic.spells.size())){se(1);notice.clear();magic.cursor=next;}
                 }
             }else if(phase==3){const int spell=magic.spells.at(magic.cursor);if(s.game.members.at(id).view().i32(0x11c)<s.game.magic.at(spell).view().u8(0x19)){v.put32(0x40,1);v.put32(0x2b4,0);}else v.put32(0x40,2);
             }else if(phase==2){
@@ -354,11 +369,18 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
-            sprite(slot,38,y+34);text(memberText(slot,0),68,y+5);text(memberText(slot,1),208,y+5);
-            text("Lv "+memberText(slot,2),68,y+25);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),156,y+25);
-            text("MP "+memberText(slot,6)+" / "+memberText(slot,7),156,y+43);
-            const auto status=game.members.at(ids[slot]).view().u32(0x120);if(status&1)text("Poison",68,y+43,0,0,0xf2a3ffff);
-            else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
+            const auto status=game.members.at(ids[slot]).view().u32(0x120);
+            constexpr auto detail=0xb6ccebff;
+            sprite(slot,36,y+34);
+            text(memberText(slot,0),65,y+5,150);p.text.back().fontSize=16;
+            text(memberText(slot,1),65,y+26,150,0,detail);
+            text("Lv "+memberText(slot,2),65,y+44,55,0,detail);
+            text("HP",216,y+10,25,0,detail);
+            text(memberText(slot,4)+" / "+memberText(slot,5),245,y+10,110,4,status&0x80?0xff6868ff:0xffffffff);
+            text("MP",216,y+32,25,0,detail);
+            text(memberText(slot,6)+" / "+memberText(slot,7),245,y+32,110,4);
+            if(status&0x80)text("KO",124,y+44,65,0,0xff6868ff);
+            else if(status&1)text("Poison",124,y+44,65,0,0xf2a3ffff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
         text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":abilityEnabled?"Choose a command.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);

@@ -14,7 +14,8 @@ namespace seraph {
 struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
 FieldMenuLayout fieldMenuLayout(const Bytes&,unsigned);
 inline constexpr std::uint32_t fieldMenuGridInput=0x01000000U;
-int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat);
+inline constexpr std::uint32_t fieldMenuConsoleInput=0x04000000U;
+int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,int* preferredColumn=nullptr);
 int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
 std::vector<std::array<int,3>> fieldMenuEquipmentIcons(std::uint32_t,int x,int y);
 std::string fieldMenuMemberText(ConstBattleImageView,const BattleMemberTables&,int,
@@ -44,6 +45,7 @@ struct FieldMenu {
     FieldFormationWidget formationWidget;
     FieldAbilityList ability;
     int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;
+    int preferredColumn=-1;
     FieldMagicList magic;
     FieldEquipmentList equipment;
     std::array<BattlePlayerModel,8> models;
@@ -64,7 +66,7 @@ struct FieldMenu {
     void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
         const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
         const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr,const BattleMemberTables* magicTables=nullptr,
-        FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false);
+        FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false,bool consoleGrid=false);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
         const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr,
         std::array<int,2> spriteCanvas={640,384})const;

@@ -880,7 +880,7 @@ void FieldStoryRuntime::transition() {
     }
     mode.next=0x20000;mode.nextParameter=0;scene.mapChange->load.reset();record("ModeInit.complete");
 }
-void FieldStoryRuntime::movePlayer(unsigned slot,bool dash) {
+void FieldStoryRuntime::movePlayer(unsigned slot,bool dash,bool safeShortWalk) {
     auto& a=actors->at(slot);auto& animation=characterAnimations[slot].clock;
     const auto read=[&]{return FieldControlActor{a[A::elapsed],a[A::duration],a[A::action],a[A::speed],a[A::normalSpeed],unsigned(a[A::facing])};};
     auto control=read();FieldControlContext context;
@@ -911,7 +911,7 @@ void FieldStoryRuntime::movePlayer(unsigned slot,bool dash) {
         control=read();
     };
     services.activeHit=[&]{if(const auto hit=fieldActiveHit(map,chipAttributes,actors->collision(map,chipAttributes),slot,0,events))trigger(*hit);};
-    services.moveAction=[&]{a[A::speed]=control.speed;a[A::normalSpeed]=control.normalSpeed;fieldActorMotor(a,animation,map,chipAttributes,types_);control=read();};
+    services.moveAction=[&]{a[A::speed]=control.speed;a[A::normalSpeed]=control.normalSpeed;fieldActorMotor(a,animation,map,chipAttributes,types_,safeShortWalk);control=read();};
     services.moveEnd=[&]{trigger({0x13,0});if(scene.mapChange)scene.mapChange->continueSource=true;};
     fieldKeyboardStep(control,playerControl,context,services);
 }
@@ -989,7 +989,7 @@ void FieldStoryRuntime::moveAutomatic(unsigned slot) {
     fieldAutoStep(a,maximumFrequency,services);
     owner=a;characterAnimations[slot].clock=clock;
 }
-void FieldStoryRuntime::moveActors(bool dash) {
+void FieldStoryRuntime::moveActors(bool dash,bool safeShortWalk) {
     playerControl.moveEnded=false;if(scene.mapChange)scene.mapChange->continueSource=false;
     const auto command=[&](A& a,FieldActorAnimationState& clock,int cmd) {
         if(cmd==0x90) fieldActorKeyboardCommand(a,clock,cmd,constants_,types_);
@@ -1006,7 +1006,7 @@ void FieldStoryRuntime::moveActors(bool dash) {
             if(legacyWalkingValidation_ && owner[A::elapsed]>=owner[A::duration] && banks.system5.value_or(0)<=0 &&
                 !loop->synchronousActive() && scene.eventMode->current==scene.eventMode->next && (scene.heldKeys.value_or(0)&0xf0000))
                 throw Unsupported("Live player input movement is not integrated");
-            movePlayer(i,dash);continue;
+            movePlayer(i,dash,safeShortWalk);continue;
         }
         if(owner[A::state]==2 && (owner[A::pattern]&~1)==2) {moveAutomatic(i);continue;}
         auto a=owner;auto clock=characterAnimations[i].clock;
@@ -1581,8 +1581,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
     map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     const bool desktopGrid=fieldMenu.active()&&(keys&fieldMenuGridInput);
+    const bool consoleGrid=fieldMenu.active()&&(keys&fieldMenuConsoleInput);
     const bool dash=(keys&fieldDashInput)!=0;
-    keys&=~(fieldMenuGridInput|fieldDashInput);
+    const bool safeShortWalk=(keys&fieldSafeDashMotorInput)!=0;
+    keys&=~(fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput);
     if(fieldShop&&fieldShop->active) {
         const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
         previousMessageKeys_=keys;
@@ -1668,7 +1670,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             fieldMenu.step(pressed,repeat,scene.partyMembers->ids(),[this](int slot){
                 refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(scene.partyMembers->ids().at(slot)),memberTables);
             },[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};},
-            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid);
+            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid,consoleGrid);
             ++frame;return {FieldOutcome::waiting,{}};
         }
         fieldMenu.close();previousMessageKeys_=keys;record("FieldMenu.end");
@@ -2605,7 +2607,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(mode==0x40004) record("SetWipe.Battle");
         result={FieldOutcome::transition,{}};
     };
-    modes.main=[this,confirm,menuPressed,dash,&result] {
+    modes.main=[this,confirm,menuPressed,dash,safeShortWalk,&result] {
         scene.retainMapNameBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 2 at event ",0)==0;
         scene.retainFlashBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 43 at event ",0)==0;
         scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
@@ -2660,7 +2662,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             record("ScriptEncount");
         }
         if(result.service) {pendingService=result.service;throw Unsupported("Live service requires native owner at event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset)+" opcode "+std::to_string(result.service->opcode));}
-        moveActors(dash&&scene.eventMode->current==0x20000&&scene.eventMode->next==0x20000);
+        moveActors(dash&&scene.eventMode->current==0x20000&&scene.eventMode->next==0x20000,safeShortWalk);
         if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
         if(banks.system7 && *banks.system7>1)fieldScene.fbd0=0;
         if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);

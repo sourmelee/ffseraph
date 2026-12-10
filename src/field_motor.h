@@ -17,7 +17,7 @@ FieldCell fieldActorDestination(const FieldActor&,const FieldTileMap&,
 FieldCell fieldWalkDestination(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,FieldCell,unsigned direction);
 // MoveCharaAction, including terrain layer selection before animation updates.
 bool fieldActorMotor(FieldActor&,FieldActorAnimationState&,const FieldTileMap&,
-    const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes);
+    const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes,bool safeShortWalk=false);
 // Original GameClass::GetParabolaY signed32 arithmetic, not a synthetic table.
 int fieldParabola(int amplitude,int tick,int duration);
 struct FieldJumpDestination {

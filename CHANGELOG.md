@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.1.312 - 2026-12-10
+
+- Stop completed two-tick field moves from repeating their last movement
+  increment after a collision. Chocobos can still dash on passable terrain.
+- Default Xbox controls to A to confirm, B to cancel or dash, and Y for the
+  party menu. X sorts or switches Buy/Sell according to the current screen.
+- Keep the intended column in the Job and Magic grids and restore member
+  focus in the party menu. Improve the party overview's stat alignment.
+- Add the Classic battle layout with a joined HUD, integer scaling, and
+  combatant-aware cropping. Adaptive remains available in Display options.
+
 ## 0.1.311 - 2026-12-09
 
 - Windows executables reserve an 8 MB main-thread stack (`/STACK`, linked through
