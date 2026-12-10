@@ -12,7 +12,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
-from asset_converter import discover
+from artwork_options import artwork_rows, read_options, write_options
+from asset_converter import archive_imported_sources, discover
 from ffseraph_launcher import check_save_data, game_root, launch_profile, select_game_data, start_game
 from profile_store import artwork_path, changed_artwork
 
@@ -161,6 +162,46 @@ class ImportTests(unittest.TestCase):
             select_game_data(self.store, "imported")
             start_game(self.store, "hybrid", executable, self.root)
             self.assertIn("--artwork-overlay", launch.call_args.args[0])
+
+    @patch.object(assets, "extract_obb", extract)
+    @patch.object(assets, "convert", convert)
+    def test_launch_reuses_verification_until_files_change(self):
+        profile = assets.import_profile(self.store, self.oracle, self.obb, {"Chapter3": self.chapter},
+                                        None, log=lambda _: None)
+        overlay = artwork_path(self.store, profile)
+        self.assertEqual(launch_profile(self.store, "hybrid", self.root)[1], overlay)
+        with patch("profile_store.android_signature", side_effect=AssertionError("Asset files were hashed again")):
+            self.assertEqual(launch_profile(self.store, "hybrid", self.root)[1], overlay)
+            with self.assertRaisesRegex(AssertionError, "hashed again"):
+                launch_profile(self.store, "hybrid", self.root, force=True)
+        (overlay / "mon1_0.png").write_bytes(png("blue", (4, 3)))
+        self.assertIn("Artwork changed", launch_profile(self.store, "hybrid", self.root)[2])
+
+    @patch.object(assets, "extract_obb", extract)
+    @patch.object(assets, "convert", convert)
+    def test_archive_moves_only_verified_launch_folder_sources(self):
+        install = self.root / "portable"
+        install.mkdir()
+        local = install / "main.obb"
+        local.write_bytes(self.obb.read_bytes())
+        profile = assets.import_profile(self.store, self.oracle, local, {"Chapter3": self.chapter},
+                                        None, log=lambda _: None)
+        self.assertEqual(archive_imported_sources(install, self.store, profile), (["main.obb"], []))
+        moved = install / "assets" / "main.obb"
+        self.assertEqual(moved.read_bytes(), self.obb.read_bytes())
+        self.assertFalse(local.exists())
+        self.assertTrue(self.chapter.is_file())
+        self.assertTrue(Path(discover([install, install / "assets"], ["Chapter3"], profile)["obb"]).samefile(moved))
+
+    def test_artwork_preferences_and_catalog_labels(self):
+        asset = {"file": "mon1_0.png", "recipe": "approved", "size": [3, 3]}
+        catalog = {"approved": {"kind": "monster", "label": "Goblin", "source": {"slot": "Chapter3"}},
+                   "review": {"kind": "monster", "label": "Draft", "optional": True}}
+        rows = artwork_rows({"assets": [asset]}, catalog)
+        self.assertEqual([(r.label, r.category) for r in rows], [("Draft", "Monsters"), ("Goblin", "Monsters")])
+        self.assertEqual(read_options(self.store), (set(), None))
+        write_options(self.store, {"mon1_0.png", "../unaudited.png"}, {"review"})
+        self.assertEqual(read_options(self.store), ({"mon1_0.png"}, {"review"}))
 
     @patch.object(assets, "extract_obb", extract)
     @patch.object(assets, "convert", convert)

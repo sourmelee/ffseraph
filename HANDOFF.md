@@ -3,6 +3,9 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.316 completes the [portable launcher artwork picker](launcher/README.md)
+and uses its texture exclusions both at startup and when F1 loads artwork.
+
 Version 0.1.315 admits 45 enemy spells that run their own action script and gives enemy
 auto statuses their timed-status owner. New sweep modes (`--formation-sweep`,
 `--enemy-spell-lab`) found the remaining battle stops: of 1,871 retail formations, two still

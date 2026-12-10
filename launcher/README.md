@@ -29,7 +29,21 @@ The November 28 catalog adds 197 effect textures verified against two Android
 OBBs. The converter checks those pixels again for the files you supply.
 An OBB-only import can use 191 exact textures from its retained Mobile picture
 packs. The other six use the Chapter 1 scratchpad.
-**Optional artwork** also offers 90 monster palettes and 24 effect textures
+The first launch after import verifies the data and records file metadata.
+Later starts reuse that verification when the profile and files still match.
+Choose **Verify assets** to repeat the content checks. Successful imports
+move the verified `.obb` and `.sp` files found beside the launcher into its
+`assets/` folder. **Organize archives** does the same for an existing import.
+Archives selected from other folders stay where they are.
+
+**Mobile artwork** lets you search by name, texture or recipe, filter by
+category, and compare the Android and Mobile textures. Enable or disable
+selected rows or the full filtered list, then choose **Apply**. The next game
+launch uses these choices when Mobile artwork is enabled or selected with
+F1. Optional conversions marked **On import** are prepared by the next
+**Import found files** action.
+
+The catalog also offers 90 monster palettes and 24 effect textures
 labelled **review draft**. The December update adds seven optional native
 monster palettes for models 13, 43, 60 and 64. Their recipe IDs begin with
 `dec02-mon`. Select an individual draft and import again to try

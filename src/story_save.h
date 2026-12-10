@@ -6,11 +6,11 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.315";
+inline constexpr const char* checkpointRuntime="0.1.316";
 // Archived runtimes a checkpoint may carry besides the current one: 0.1.97 through this
 // patch, without 0.1.176 (absent from the per-version lists this range replaces). Raise the
 // last patch to the outgoing version whenever checkpointRuntime changes.
-inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=314,checkpointAbsentPatch=176;
+inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=315,checkpointAbsentPatch=176;
 inline constexpr std::uint64_t storyFixedWidth10Layout=10;
 void configureStoryFixedWidth10(FieldStoryRuntime&);
 bool storyCheckpointRuntimeSupported(const std::string& runtime);

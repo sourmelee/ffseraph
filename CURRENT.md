@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.315**. [Enemy spells and the formation sweep](reports/enemy-spell-admission-315.md):
+- FFSeraph main is **0.1.316**. The [portable launcher](launcher/README.md)
+  remembers verified imports and lets players choose individual Mobile textures.
+- In 0.1.315, [enemy spells and the formation sweep](reports/enemy-spell-admission-315.md):
   1,871 retail formations swept; stops fall from 114 to 2.
 - 0.1.314: The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.

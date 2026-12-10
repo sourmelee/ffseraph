@@ -15,12 +15,13 @@ MUSIC_LOOPS = "ffseraph-music-loops.txt"
 def write_json(path, data):
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as out:
         temporary = Path(out.name)
-        json.dump(data, out, ensure_ascii=False)
-        out.write("\n")
-    try:
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
+        try:
+            json.dump(data, out, ensure_ascii=False)
+            out.write("\n")
+            out.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def installation():

@@ -84,6 +84,7 @@ bool startBattleArt=true,battleArt=true;
 std::optional<BattleRenderAssets> battleArtAssets;
 std::optional<ArtworkOverlay> mobileArtwork;
 std::optional<std::filesystem::path> artworkDirectory;
+std::set<std::filesystem::path> disabledArtwork;
 std::future<ArtworkOverlay> pendingArtwork;
 bool useMobileArtwork=false;
 std::string artworkError;
@@ -2937,7 +2938,7 @@ void toggleArtwork() {
     }else if(artworkDirectory&&artworkError.empty()){
         try {
             if(!pendingArtwork.valid())pendingArtwork=std::async(std::launch::async,
-                [directory=*artworkDirectory]{return ArtworkOverlay(directory);});
+                [directory=*artworkDirectory,excluded=disabledArtwork]{return ArtworkOverlay(directory,excluded);});
             showArtworkNotice(L"Preparing Mobile artwork…");
         }catch(const std::exception& error){rejectArtwork(error);}
     }else showArtworkNotice(artworkError.empty()?L"Import Mobile artwork in the launcher first.":wide(artworkError));
@@ -3876,6 +3877,7 @@ int wmain(int argc,wchar_t** argv) {
             if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             if(option==L"--artwork-overlay"){artworkDirectory=argv[i+1];continue;}
+            if(option==L"--artwork-options"){disabledArtwork=excludedArtwork(argv[i+1]);continue;}
             if(option==L"--state-report") {stateReport=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
             if(option==L"--alternate-test-assets") {alternateTestAssets=argv[i+1];continue;}
@@ -3913,7 +3915,7 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
-        if(artworkDirectory&&useMobileArtwork)try {acceptArtwork(ArtworkOverlay(*artworkDirectory));}
+        if(artworkDirectory&&useMobileArtwork)try {acceptArtwork(ArtworkOverlay(*artworkDirectory,disabledArtwork));}
         catch(const std::exception& error){rejectArtwork(error);}
         if(artworkCycle&&(!output||!artworkDirectory))throw std::runtime_error("Artwork cycle test requires a snapshot and overlay");
         layoutFont=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);

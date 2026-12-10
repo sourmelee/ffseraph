@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.316 - 2026-12-10
+
+- Reuse verified portable imports while files and profile metadata match.
+  Verify assets remains available for a full content check.
+- Organize verified source archives into `assets/` after import or on request.
+- Browse and preview Mobile conversions by category. Save individual or bulk
+  choices and use them immediately on the next launch, including F1 switching.
+
 ## 0.1.315 - 2026-12-10
 
 - 45 enemy spells whose effect is their own action script now run instead of

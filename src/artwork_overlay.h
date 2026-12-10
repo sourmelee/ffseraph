@@ -1,13 +1,14 @@
 #pragma once
 #include "image_assets.h"
 #include <map>
+#include <set>
 
 namespace seraph {
 // A display-only frame scope. The runtime continues to own Android texture
 // keys, palette controllers, rectangles and decoded source images.
 class ArtworkOverlay {
 public:
-    explicit ArtworkOverlay(const std::filesystem::path& directory);
+    explicit ArtworkOverlay(const std::filesystem::path& directory,const std::set<std::filesystem::path>& excluded={});
     const ImagePixels& pixels(const FieldImage&) const;
     bool empty() const {return images_.empty();}
 private:
@@ -24,4 +25,5 @@ private:
 };
 const ImagePixels& artworkPixels(const FieldImage&);
 bool artworkActive();
+std::set<std::filesystem::path> excludedArtwork(const std::filesystem::path& options);
 }

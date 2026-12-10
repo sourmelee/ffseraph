@@ -1,16 +1,25 @@
 #include "artwork_overlay.h"
+#include <fstream>
 #include <regex>
 
 namespace seraph {
 namespace {
 thread_local const ArtworkOverlay* current=nullptr;
+const std::regex eligibleArtwork("(fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9]+(_[0-9]+)+\\.png");
 }
-ArtworkOverlay::ArtworkOverlay(const std::filesystem::path& directory) {
-    static const std::regex eligible("(fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9]+(_[0-9]+)+");
+std::set<std::filesystem::path> excludedArtwork(const std::filesystem::path& options) {
+    std::ifstream input(options);
+    std::string line;
+    if(!std::getline(input,line)||line!="FFSERAPH_ARTWORK_OPTIONS 1")throw std::runtime_error("Invalid artwork preferences");
+    std::set<std::filesystem::path> out;
+    while(std::getline(input,line))if(line.rfind("skip ",0)==0&&std::regex_match(line.substr(5),eligibleArtwork))out.emplace(line.substr(5));
+    return out;
+}
+ArtworkOverlay::ArtworkOverlay(const std::filesystem::path& directory,const std::set<std::filesystem::path>& excluded) {
     for(const auto& file:std::filesystem::directory_iterator(directory)) {
         const auto path=file.path();
-        if(!std::filesystem::is_regular_file(file.symlink_status())||path.extension()!=".png"||
-            !std::regex_match(path.stem().string(),eligible))continue;
+        if(!std::filesystem::is_regular_file(file.symlink_status())||excluded.count(path.filename())||
+            !std::regex_match(path.filename().string(),eligibleArtwork))continue;
         images_.emplace(path.stem(),decodePng(Bytes::load(path)));
     }
 }
