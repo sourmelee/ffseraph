@@ -59,6 +59,14 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 13** continues File 12 on story bank 10. The active
+party is at full HP in Aulë, Map 300, tile (35,39), at frame 1856722.
+The native save reloaded and rendered with the portable Android
+extract. The next mandatory trigger from this file remains open.
+Separately, Formation 71 and its post-battle field event passed on a
+copied campaign checkpoint.
+[Recovery and campaign verification](reports/field-recovery-and-campaign-323.md)
+
 The recorded Map 1211 automatic stop #896 reaches the next battle at frame
 1741080, and #897 resumes and renders the field after the failing instruction.
 [Continuation evidence](reports/nested-field-effects-317.md)
@@ -66,7 +74,7 @@ The recorded Map 1211 automatic stop #896 reaches the next battle at frame
 **Portable File 11** loads on the Chapter 4 world map, story bank 9, tile
 (80,107), frame 1700807. Android 1.2.0 and converted Mobile both loaded
 and rendered it and reached persistent fingerprint `12111950915435687800`
-after 42 ticks. This is the latest verified portable checkpoint. It was
+after 42 ticks. It was
 used as the starting point for the Chocobo Forest collision investigation.
 
 **Portable File 10** resumes after Styx at Castle Burtgang, Map 1110,
@@ -499,8 +507,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue the Gardenia Slums errands on the route from File 2. The
-   latest verified casino checkpoint has the Pickaxe and X-Potion.
+1. Continue from portable File 13 and identify the next mandatory trigger
+   on the story-bank-10 route. File 2's Gardenia route remains independent.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

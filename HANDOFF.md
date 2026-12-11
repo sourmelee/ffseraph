@@ -6,7 +6,9 @@ the historical entries below for versions, checkpoints and immediate tasks.
 Version 0.1.323 adds idle native recovery to the automatic recovery
 rotation. The two recovery slots accept map-entry and idle saves, and
 exact stops still use the existing bounded replay.
-[Recovery rules](docs/AUTOMATIC_CAPTURE.md)
+[Recovery rules](docs/AUTOMATIC_CAPTURE.md).
+The restored Dundoth field checkpoint and new portable File 13 are
+recorded in the [campaign verification](reports/field-recovery-and-campaign-323.md).
 
 The historical formation frame-cap follow-up found nine lab exits after
 using suitable rosters and giving dialogue priority over menu navigation.
