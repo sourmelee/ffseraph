@@ -270,7 +270,7 @@ gate can write native saves.
 | Party menu **Quick Save** | `quick-save.ffsave` (numbered slots untouched; returns to title) |
 | Title **Load Game** | native slots, metadata from `META` only |
 | Title **Continue Quick Save** | `quick-save.ffsave`, else a legacy `quick-save.ffs` replay |
-| **Resume Field Recovery** in the title or pause menu | latest compatible automatic map-entry checkpoint |
+| **Resume Field Recovery** in the title or pause menu | latest compatible automatic map-entry or idle field checkpoint |
 | **F5**, pause **Save State** | save state (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
 | **F6**, pause **Load State**, title **Load State** | load state (the same `.ffs` files) |
 

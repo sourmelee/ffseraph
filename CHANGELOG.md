@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.323 - 2026-12-11
+
+- Resume Field Recovery also uses automatic native saves captured while the
+  party is idle on a saveable field, including after the exact input journal
+  has expired.
+
 ## 0.1.322 - 2026-12-10
 
 - Enable Call through the original battle-script learned-magic and learned-ability

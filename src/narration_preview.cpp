@@ -1028,7 +1028,7 @@ void activateMenu(HWND window) {
         }else if(page==FrontPage::stopHistory){
             if(row==4){returnFromMenu();return;}
             if(row==3){
-                if(story&&!confirmStopLoad){confirmStopLoad=true;frontNotice="Confirm again to replace the current session with the latest map-entry recovery.";return;}
+                if(story&&!confirmStopLoad){confirmStopLoad=true;frontNotice="Confirm again to replace the current session with the latest field recovery.";return;}
                 confirmStopLoad=false;beginRecovery(page,row);return;
             }
             if(stopHistory.empty()){frontNotice="There are no completed stop bundles.";return;}

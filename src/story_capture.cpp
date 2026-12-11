@@ -194,6 +194,7 @@ struct StoryCapture::Impl {
     std::optional<StoryInput> attempted;
     std::uint32_t seed=0x53455241;
     unsigned rolledAt=0;
+    std::optional<unsigned> recoveredAt;
     std::string lastStop;
     mutable std::mutex mutex;
     std::condition_variable wake,idle;
@@ -244,6 +245,7 @@ void StoryCapture::startSession(const FieldStoryRuntime& s,const StoryJournal& j
 }
 void StoryCapture::startNativeSession(){
     impl_->replayable=false;impl_->nativeAnchor.reset();impl_->safe.reset();impl_->attempted.reset();impl_->lastStop.clear();
+    impl_->recoveredAt.reset();
 }
 void StoryCapture::startNativeSession(const FieldStoryRuntime& s,const StorySuspend& recording){
     startNativeSession();
@@ -256,9 +258,19 @@ void StoryCapture::startNativeSession(const FieldStoryRuntime& s,const StorySusp
 void StoryCapture::attempting(const StoryInput& a){try{impl_->attempted=a;}catch(const std::exception& e){impl_->warning(e);}}
 void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
     try{if(s.retainedBoundary||s.pendingService)return;impl_->attempted.reset();
-        if(impl_->config.nativeRecovery&&nativeMapEntryReady(s)){
-            const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-            Job job;job.recovery=true;job.native=captureNativeMapEntry(s,std::uint64_t(now));impl_->push(std::move(job));
+        if(impl_->config.nativeRecovery&&!s.debugProfile){
+            if(!impl_->recoveredAt||s.frame<*impl_->recoveredAt)impl_->recoveredAt=s.frame;
+            const bool mapEntry=nativeMapEntryReady(s);
+            const bool idleDue=s.frame-*impl_->recoveredAt>=impl_->config.interval&&
+                s.canOpenFieldMenu()&&nativeSaveBlocker(s).empty();
+            if(mapEntry||idleDue){
+                const auto now=std::chrono::duration_cast<std::chrono::seconds>(
+                    std::chrono::system_clock::now().time_since_epoch()).count();
+                Job job;job.recovery=true;
+                job.native=mapEntry?captureNativeMapEntry(s,std::uint64_t(now)):
+                    captureNativeSave(s,NativeSaveKind::normal,0,0,std::uint64_t(now));
+                impl_->push(std::move(job));impl_->recoveredAt=s.frame;
+            }
         }
         if(!impl_->replayable&&!impl_->nativeAnchor)return;
         impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);
@@ -292,7 +304,8 @@ std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem:
         if(!(metadata>>tag>>kind>>id>>complete)||tag!=magic||kind!="recovery"||complete!=1||id<=newest)continue;
         try {
             const auto s=readNativeSave(path);
-            if(s.mapEntry&&nativeSaveGameDataCompatible(s.gameData,data)){latest=path;newest=id;}
+            if(s.kind==NativeSaveKind::normal&&!s.suspend&&!s.debugProfile&&
+               nativeSaveGameDataCompatible(s.gameData,data)){latest=path;newest=id;}
         }catch(const std::exception&){}
     }
     return latest;

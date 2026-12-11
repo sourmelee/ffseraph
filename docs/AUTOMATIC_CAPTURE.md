@@ -26,8 +26,10 @@ failures.
 When a session has a native anchor and a bounded continuation, the before file
 is `stop-NN-before.ffsave`. Its endpoint is the last completed input. The
 `native-before` marker and attempted input are in the bundle metadata. The
-12,000-input limit still applies. Longer sessions keep diagnostics and may
-have a map-entry recovery. A bounded continuation requires its original
+12,000-input limit still applies. Longer sessions keep diagnostics and can
+resume from the latest map-entry or idle field recovery without replaying
+the input journal. The idle checkpoints use the ordinary native save path
+and preserve persistent game state. A bounded continuation requires its original
 game-data fingerprint and text layout.
 
 Use the before file to resume development at the completed prefix, then apply
@@ -38,8 +40,8 @@ path. Existing user-save compatibility validators remain in place.
 In the Windows game, **F4 → Stop History** lists completed bundles. Left and
 Right select a bundle. Opening an exact prefix uses the existing gameplay data,
 layout and fingerprint checks, then opens the result paused. The attempted
-input stays in the report. The separate map-entry recovery action uses the
-latest compatible field recovery. Pinning copies the bundle to
+input stays in the report. The separate recovery action uses the latest
+compatible field recovery. Pinning copies the bundle to
 `saves/debug-tools/pinned-stops` outside the rotating capture directory.
 
 The writer never receives live runtime pointers. Input-thread work records a
@@ -50,7 +52,9 @@ worker; text layout and the actual session RNG seed accompany every checkpoint.
 
 Retention uses fixed slots. The before member of a stop holds a legacy replay
 or a bounded native continuation. Each of the five stop diagnostics can use
-up to 64 KiB. Map-entry recoveries have two separate slots.
+up to 64 KiB. Map-entry and idle recoveries share two separate slots.
+An idle recovery is sampled after the capture interval when the party can
+open the field menu and a native save is allowed.
 Atomic replacements use bounded in-flight temporary files; owned stale
 checkpoint temporaries are removed on restart. Queue bounds are one pending
 rolling write and five pending stops, plus the one job being written. This is

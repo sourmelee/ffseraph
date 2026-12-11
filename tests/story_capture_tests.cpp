@@ -123,6 +123,27 @@ int main(int argc,char** argv){try{
         auto live=restore(source);
         for(int i=0;i<180&&!nativeSaveBlocker(*live).empty();++i)live->tick();
         const auto data=storyReplayDataFingerprint(root);
+        auto cfg=config("native-idle");cfg.nativeRecovery=true;cfg.interval=1;
+        StoryCapture capture(cfg);capture.startNativeSession();
+        check(live->canOpenFieldMenu(),"Idle recovery needs a controllable field");
+        capture.succeeded(*live,{});
+        check(!latestNativeRecovery(cfg.directory,data),"First tick alone should not write an idle recovery");
+        live->tick();capture.succeeded(*live,{});capture.flush();
+        const auto recovery=latestNativeRecovery(cfg.directory,data);
+        check(recovery.has_value(),"Idle recovery is available with no input journal");
+        const auto saved=readNativeSave(*recovery);
+        check(!saved.mapEntry&&!saved.suspend&&saved.frames==live->frame&&
+            nativePersistentFingerprint(saved)==nativeRuntimeFingerprint(*live),"Idle recovery captures the live persistent state");
+        auto first=loadNativeSave(saved,root,configure,data);
+        auto second=loadNativeSave(saved,root,configure,data);
+        for(int tick=0;tick<30;++tick){first->tick();second->tick();}
+        check(storyStateFingerprint(*first)==storyStateFingerprint(*second),"Idle recovery resumes deterministically");
+    }
+    {
+        const auto source=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_108_field.ffs");
+        auto live=restore(source);
+        for(int i=0;i<180&&!nativeSaveBlocker(*live).empty();++i)live->tick();
+        const auto data=storyReplayDataFingerprint(root);
         StorySuspend recording;recording.layout=10;
         recording.anchor=captureNativeSave(*live,NativeSaveKind::normal,data,assets,0);
         live=loadStorySuspendAnchor(recording,root,configure,data);

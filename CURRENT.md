@@ -2,6 +2,9 @@
 
 ## Repository baseline
 
+- FFSeraph main is **0.1.323**. Automatic field recovery can now resume
+  from a recent idle native save even after the bounded exact recording
+  expires. [Recovery rules](docs/AUTOMATIC_CAPTURE.md)
 - Nine of the eleven historical formation frame caps now leave battle in
   prepared lab runs. Two passive formations still reach the cap. The
   sweep now prioritizes dialogue input and records terminal battle state.
@@ -10,7 +13,7 @@
   and the last-stack case. Cocytus completes its battle script when the
   formation sweep includes all five members it addresses.
   [W-Item and Cocytus evidence](reports/battle-w-item-cocytus-322.md)
-- FFSeraph main is **0.1.322**. Call completes through the learned-action
+- In 0.1.322, Call completes through the learned-action
   condition and the existing child action scheduler. [Call evidence](reports/battle-call-322.md)
 - In 0.1.321, Throw completes for all 103 retail choices in
   the controlled battle sweep. [Throw evidence](reports/battle-throw-321.md)
