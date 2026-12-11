@@ -61,6 +61,13 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 15** resumes story bank 10 at Map 500, tile (29,14),
+frame 1932380. The copied route passed the Shango encounter, escaped the
+Heliogabalus and continued with Nacht's party into the World of Light.
+The save reloaded and rendered with the portable Android extract. A direct
+checkpoint on the Heliogabalus escape deck can hang after reload. The
+exact session continued through that scene. [Route and reload evidence](reports/campaign-heliogabalus-324.md)
+
 **Portable File 13** continues File 12 on story bank 10. The active
 party is at full HP in Aulë, Map 300, tile (35,39), at frame 1856722.
 The native save reloaded and rendered with the portable Android
