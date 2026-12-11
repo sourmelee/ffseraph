@@ -2538,18 +2538,28 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
         g.DrawString(wide(name->text).c_str(),-1,font.get(),Gdiplus::RectF(0,8,640,36),&centered,&ink);
     }
+    const auto& activeEffects=story->effectPlayer.runtime->active;
+    const bool screenCounter=layers.adaptive()&&std::any_of(activeEffects.begin(),activeEffects.end(),
+        [&](int id){return story->effectPlayer.isScreenCounter(id);});
+    if(screenCounter) {
+        auto& g=layers.ui(UiFamily::overlay,UiAnchor::topLeft);
+        previewWindow(g,8,8,240,56);
+    }
     for(int i=0;i<16;++i) {
         const auto& slot=scene->sentences.slots()[std::size_t(i)];if(slot.state==0) continue;
-        // Story sentences are composed against the original frame: centred.
-        auto& g=layers.ui(UiFamily::overlay,UiAnchor::center);
-        const auto clip=g.Save();const auto& c=slot.command;g.SetClip(Gdiplus::Rect(c.x,c.y,c.width,c.height));
+        const auto& c=slot.command;
+        // The script's upper-left balance text shares the counter's UI anchor.
+        const bool counterText=screenCounter&&c.x==4&&c.y==4&&c.width==128&&c.height==52;
+        const int offsetX=counterText?12:0,offsetY=counterText?14:0;
+        auto& g=layers.ui(UiFamily::overlay,counterText?UiAnchor::topLeft:UiAnchor::center);
+        const auto clip=g.Save();g.SetClip(Gdiplus::Rect(c.x+offsetX,c.y+offsetY,c.width,c.height));
         for(const auto& line:scene->sentences.drawLines(i)) {
-            int x=line.anchorX;const auto width=int(line.text.size())*6;
+            int x=line.anchorX+offsetX;const auto width=int(line.text.size())*6;
             if(line.alignment==0) x-=width/2;else if(line.alignment==2) x-=width;
             Gdiplus::SolidBrush brush(Gdiplus::Color(255,(line.rgb>>16)&255,(line.rgb>>8)&255,line.rgb&255));
             for(char letter:line.text) if(letter!='\n') {
                 wchar_t wc=wchar_t(static_cast<unsigned char>(letter));
-                g.DrawString(&wc,1,font.get(),Gdiplus::PointF(float(x),float(line.y)),format.get(),&brush);
+                g.DrawString(&wc,1,font.get(),Gdiplus::PointF(float(x),float(line.y+offsetY)),format.get(),&brush);
                 x+=6;
             }
         }
@@ -2868,7 +2878,7 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
             composeScene(presentationFrame,reinterpret_cast<const std::uint32_t*>(image.rgba.data()),image.width,image.height,{0,0,image.width,image.height},layout.battle);
         } else {
             const auto& t=layout.field;
-            const auto image=renderGameScene(false,{t.logical.x,t.logical.y,t.logical.width,t.logical.height});
+            const auto image=renderGameScene(false,{t.logical.x,t.logical.y,t.logical.width,t.logical.height,!presentationSceneOnly});
             // Released and battle-opening frames are fixed 640x384 images.
             const PixelRect drawn=image.width==t.logical.width&&image.height==t.logical.height?t.logical:PixelRect{0,0,image.width,image.height};
             composeScene(presentationFrame,reinterpret_cast<const std::uint32_t*>(image.rgba.data()),image.width,image.height,drawn,t);

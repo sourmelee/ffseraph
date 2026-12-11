@@ -5,6 +5,14 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.324 - 2026-12-11
+
+- Fall back to the base field effect when the script requests a variant
+  outside the effect's table. This fixes automatic stop #1050 in Map 441
+  and covers three other retail calls with the same variant request.
+- Put the field currency window and scripted balance on one adaptive UI
+  layer, with a complete border at the top left.
+
 ## 0.1.323 - 2026-12-11
 
 - Resume Field Recovery also uses automatic native saves captured while the

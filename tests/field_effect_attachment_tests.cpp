@@ -207,6 +207,34 @@ void verifyAttachedAnimation(const std::filesystem::path& assets) {
     player.releaseSceneResources();
     check(player.runtime->active.empty()&&player.runtime->animationPool.used.empty()&&player.runtime->objectPool.used.empty(),
         "Unbound layers must not leave allocations");
+
+    actor(actors.at(3),7,0,0,0,0,320,192);
+    auto packet=Bytes{{0x25,4,98,1,4,1,0,0,7,0,0,0,0,7,0,0,0x0f}};
+    const auto sample=[&](int requested) {
+        packet.data[5]=std::uint8_t(requested);
+        auto& fx=*player.runtime;
+        const auto record=fx.start(fieldEffectCommand(packet));
+        check(record.has_value(),"Map 441 effect has a record");
+        const auto& c=fx.controllers.at(fx.records.at(*record).controller);
+        check(c.duration==60&&c.data->variants.empty()&&c.variant==-1&&fx.animationPool.used.size()==6,
+            "An absent indexed variant uses the base effect and its six animations");
+        std::vector<std::uint8_t> sample;
+        for(int frame=0;frame<60;++frame) {
+            fx.advance([](int,int){});
+            ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+            player.draw(canvas);
+            if(sample.empty()&&std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto n){return n!=0;}))
+                sample=std::move(canvas.rgba);
+        }
+        player.releaseSceneResources();
+        check(fx.active.empty()&&fx.objectPool.used.empty()&&fx.animationPool.used.empty(),
+            "Variant fallback releases effect owners");
+        check(!sample.empty(),"Variant fallback has a rendered frame");
+        return sample;
+    };
+    check(sample(1)==sample(0),"Map 441 variant request must draw the same base effect as variant zero");
+    check(effectVariantIndex(0,2)==-1&&effectVariantIndex(1,2)==0&&effectVariantIndex(2,2)==1&&effectVariantIndex(3,2)==-1,
+        "EffectPlay variant range and one-based selection");
 }
 void verifyAttachedRectangles(const std::filesystem::path& assets) {
     Bytes constants{std::vector<std::uint8_t>(256)};
@@ -527,7 +555,9 @@ void verifyHeldScreenAnimation(const std::filesystem::path& assets) {
     effects.legacyBindingBoundary.clear();
     check(effects.start(command)==0&&effects.objectPool.used.size()==2&&effects.animationPool.used.size()==4,
         "Held screen animation must own both endpoints and four animation layers");
-    const auto& controller=effects.controllers.at(effects.records.at(0).controller);
+    const auto id=effects.records.at(0).controller;
+    check(player.isScreenCounter(id),"The held origin backdrop belongs to the adaptive counter");
+    const auto& controller=effects.controllers.at(id);
     EffectDrawControl draw;
     for(int handle:controller.animations)draw.bound.push_back(handle>=0);
     const auto render=[&] {
@@ -552,6 +582,13 @@ void verifyHeldScreenAnimation(const std::filesystem::path& assets) {
     effects.releaseFieldManagers();
     check(effects.active.empty()&&effects.objectPool.used.empty()&&effects.animationPool.used.empty()&&effects.textureReferences.empty(),
         "Field teardown did not release the held screen animation");
+    check(!player.isScreenCounter(id),"A released backdrop must not leave the adaptive counter visible");
+
+    // The same retail animation also occurs away from the zero origin.
+    auto positioned=command;positioned.sourceY=5;positioned.drawOrder=0;
+    check(effects.start(positioned)==0&&!player.isScreenCounter(effects.records.at(0).controller),
+        "A separately positioned backdrop belongs to the scene");
+    player.releaseSceneResources();
 }
 void verifyCoordinateAnimations(const std::filesystem::path& assets) {
     // Map 808 event 11 blocks 52, 55, 60 and 62. Expected key hashes and

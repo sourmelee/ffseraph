@@ -2,9 +2,11 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.323**. Automatic field recovery can now resume
-  from a recent idle native save even after the bounded exact recording
-  expires. [Recovery rules](docs/AUTOMATIC_CAPTURE.md)
+- FFSeraph main is **0.1.324**. Field effects fall back to their base data
+  for out-of-range variants, and the Mysidia Fang Point window uses the
+  adaptive UI. [Field effect and currency evidence](reports/field-effect-and-counter-324.md)
+- Automatic field recovery can resume from a recent idle native save even
+  after the bounded exact recording expires. [Recovery rules](docs/AUTOMATIC_CAPTURE.md)
 - Nine of the eleven historical formation frame caps now leave battle in
   prepared lab runs. Two passive formations still reach the cap. The
   sweep now prioritizes dialogue input and records terminal battle state.

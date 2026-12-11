@@ -242,16 +242,20 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
+        const bool coordinateEndpoints=command.sourceMode>=1&&command.sourceMode<=2&&command.targetMode>=1&&command.targetMode<=2;
+        if(!attached&&!opening&&!coordinateEndpoints)
+            throw Unsupported(fieldEffectBindingBoundary(command));
+        const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
+        // A real environment-color selection still requires a field renderer.
+        if(effectVariantIndex(command.variant,asset->data.variants.size())>=0)
+            throw Unsupported(fieldEffectBindingBoundary(command));
         bool coordinate=false;
-        if(!attached&&!opening&&command.variant==0&&command.sourceMode>=1&&command.sourceMode<=2&&
-            command.targetMode>=1&&command.targetMode<=2) {
-            const auto asset=prepare(command);
+        if(!attached&&!opening) {
             coordinate=coordinateAnimation(*asset,command.flags,*p)||
                 (command.sourceMode==2&&command.targetMode==2&&fieldScreenRectEffect(asset->data));
         }
-        if(command.variant!=0 || (!attached&&!opening&&!coordinate))
+        if(!attached&&!opening&&!coordinate)
             throw Unsupported(fieldEffectBindingBoundary(command));
-        const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         const auto boundObject=[](const EffectLayer& l){return l.category==0&&(l.type==2||l.type==3)&&l.bank>=0&&l.bank<2&&l.entry>=0;};
         if(rt->retainLegacyBoundObjectBoundary&&std::any_of(asset->data.layers.begin(),asset->data.layers.end(),boundObject))
             throw Unsupported(fieldBoundObjectImageLegacyBoundary);
@@ -334,6 +338,18 @@ void FieldEffectPlayer::draw(ImagePixels& out,int originX,int originY) const {
     auto list=runtime->active;
     std::stable_sort(list.begin(),list.end(),[&](int a,int b){return runtime->controllers[a].drawOrder<runtime->controllers[b].drawOrder;});
     for(int id:list) drawEffect(id,out,originX,originY);
+}
+bool FieldEffectPlayer::isScreenCounter(int controller) const {
+    // Bank 7 entry 45 supplies the edge backdrop for the field currency counter.
+    // Keep placements away from the screen origin in the scene renderer.
+    const auto record=std::find_if(runtime->records.begin(),runtime->records.end(),[&](const auto& r){
+        return r.state&&r.controller==controller&&r.flags==0x3004U&&r.position==std::array<int,4>{};
+    });
+    if(record==runtime->records.end())return false;
+    const auto& c=runtime->controllers.at(controller);
+    return std::any_of(prepared_->begin(),prepared_->end(),[&](const auto& p){
+        return p->command.bank==7&&p->resolvedEntry==45 && &p->data==c.data.get();
+    });
 }
 void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int originY) const {
     if(out.width<1 || out.height<1 || out.rgba.size()!=std::size_t(out.width)*out.height*4) throw Unsupported("Invalid opening effect canvas");

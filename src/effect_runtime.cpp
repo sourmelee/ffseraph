@@ -198,7 +198,7 @@ int FieldEffects::play(int bank,int entry,int base,int target,int variant,int dr
     c.baseStart=base<0 ? std::array<float,2>{} : std::array<float,2>{objects[base].x,objects[base].y};
     c.targetStart=target<0 ? std::array<float,2>{} : std::array<float,2>{objects[target].x,objects[target].y};
     const auto n=data->layers.size();c.boundObjects.assign(n,-1);c.animations.assign(n,-1);c.nested.assign(n,-1);c.keys.resize(n);
-    if(variant>0 && std::size_t(variant)<=data->variants.size()) c.variant=variant-1;
+    c.variant=effectVariantIndex(variant,data->variants.size());
     active.push_back(i);bool seen[2]={false,false};
     for(std::size_t li=0;li<n;++li) {
         const auto& l=data->layers[li];if(l.category!=0 || l.bank<0 || l.entry<0) continue;

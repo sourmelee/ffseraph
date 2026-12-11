@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.324 fixes stop #1050 through the original field effect variant
+fallback and joins the Fang Point counter backdrop and text on the
+adaptive UI layer. [Retail sites and verification](reports/field-effect-and-counter-324.md).
+
 Version 0.1.323 adds idle native recovery to the automatic recovery
 rotation. The two recovery slots accept map-entry and idle saves, and
 exact stops still use the existing bounded replay.

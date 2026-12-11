@@ -345,7 +345,9 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     struct Entry {int key;unsigned index;Kind kind;unsigned terrain=0;};std::vector<Entry> entries;
     for(int id:s.effectPlayer.runtime->active) {
         const auto& controller=s.effectPlayer.runtime->controllers.at(id);
-        if(!controller.externallyDriven) entries.push_back({controller.drawOrder*65536+65535,unsigned(id),Kind::effect});
+        // The adaptive UI draws this backdrop together with its scripted text.
+        if(!controller.externallyDriven&&!(area.screenCounterOnUi&&s.effectPlayer.isScreenCounter(id)))
+            entries.push_back({controller.drawOrder*65536+65535,unsigned(id),Kind::effect});
     }
     const int count=int(s.map.layers.size());
     for(unsigned l=0;l<s.map.layers.size();++l) if(s.map.layers[l].enabled)

@@ -42,6 +42,10 @@ bool fieldScreenLogoAnimation(int bank,int entry) {
 std::string fieldEffectBindingBoundary(const FieldEffectCommand& c) {
     return "Opening effect binding unavailable for "+std::to_string(c.bank)+"/"+std::to_string(c.entry)+" variant "+std::to_string(c.variant);
 }
+int effectVariantIndex(int requested,std::size_t count) {
+    // EffectPlay selects a one-based entry only when it exists in the table.
+    return requested>0&&std::size_t(requested)<=count?requested-1:-1;
+}
 namespace {
 constexpr int titleCardRows[13][6]={
     {5,8,9,6,7,145},{10,13,14,11,12,146},{15,18,19,16,17,147},

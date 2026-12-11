@@ -1,7 +1,10 @@
 #pragma once
 #include "field_story.h"
 namespace seraph {
-struct FieldRenderArea {int x=0,y=0,width=640,height=384;};
+struct FieldRenderArea {
+    int x=0,y=0,width=640,height=384;
+    bool screenCounterOnUi=false;
+};
 struct FieldFilterDraw {int x=0,endX=0;std::uint32_t startColor=0,endColor=0;};
 std::vector<FieldFilterDraw> fieldScreenFilterDraws(const FieldScreenFilter&);
 void drawFieldScreenFilter(ImagePixels&,const FieldScreenFilter&,FieldRenderArea);
