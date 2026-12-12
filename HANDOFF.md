@@ -7,6 +7,9 @@ Version 0.1.325 preserves field actors and their command queues in
 Quick Save and idle field recovery. Older numbered saves still load
 through the original init_load path.
 [Escape-deck reproduction and fix](reports/escape-deck-field-resume-325.md).
+Portable File 16 continues File 15 through Rosetta Tower, Holy and the
+second Lufenian jewel. It cold-loads on Android and Mobile assets.
+[Campaign route and remaining temple steps](reports/campaign-lufenian-temple-325.md).
 
 Version 0.1.324 fixes stop #1050 through the original field effect variant
 fallback and joins the Fang Point counter backdrop and text on the

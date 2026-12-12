@@ -64,12 +64,20 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 16** continues File 15 at Map 1010, tile (11,26),
+frame 2047378 in story bank 10. Nacht retrieved the Rosetta Stone and
+learned Lufenian, Sol learned Holy, and the two parties' story returned
+to Nacht for the Lufenian temple. The second jewel is collected and
+awaits registration at the Map 1001 panel. Android and Mobile cold loads
+matched and rendered. [Campaign route](reports/campaign-lufenian-temple-325.md)
+
 **Portable File 15** resumes story bank 10 at Map 500, tile (29,14),
 frame 1932380. The copied route passed the Shango encounter, escaped the
 Heliogabalus and continued with Nacht's party into the World of Light.
-The save reloaded and rendered with the portable Android extract. A direct
-checkpoint on the Heliogabalus escape deck can hang after reload. The
-exact session continued through that scene. [Route and reload evidence](reports/campaign-heliogabalus-324.md)
+The save reloaded and rendered with the portable Android extract. The
+older direct escape-deck checkpoint omitted the staged actors. Version
+0.1.325 verified the scene from a new native quick save with that state.
+[Route and reload evidence](reports/campaign-heliogabalus-324.md)
 
 **Portable File 13** continues File 12 on story bank 10. The active
 party is at full HP in Aulë, Map 300, tile (35,39), at frame 1856722.
