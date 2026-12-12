@@ -6,6 +6,10 @@ the historical entries below for versions, checkpoints and immediate tasks.
 Version 0.1.326 owns the field script press and repeat queries used
 by Lufenia's entrance and other retail events.
 [Stop 1211 and original input evidence](reports/field-script-keys-326.md).
+Portable File 21 resumes the reunited party at the Castle Falgabard
+rift save point with five pieces of Dark Matter and full HP and MP.
+The next destination is Gardenia after returning to the airship.
+[Route and Android/Mobile checkpoint verification](reports/campaign-dark-matter-326.md).
 
 Version 0.1.325 preserves field actors and their command queues in
 Quick Save and idle field recovery. Older numbered saves still load

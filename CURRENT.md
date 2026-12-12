@@ -66,6 +66,13 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 21** resumes at the Castle Falgabard rift save point,
+Map 1201, tile (13,20), frame 2264860 in story bank 11. The reunited
+party has the airship and five pieces of Dark Matter. All eight
+members have full HP and MP. Android and Mobile cold loads matched
+and rendered. Return to the airship and continue to Gardenia.
+[Campaign route and checkpoint](reports/campaign-dark-matter-326.md)
+
 **Portable File 16** continues File 15 at Map 1010, tile (11,26),
 frame 2047378 in story bank 10. Nacht retrieved the Rosetta Stone and
 learned Lufenian, Sol learned Holy, and the two parties' story returned
