@@ -283,6 +283,7 @@ private:
     PortableMt19937 random_; // Same sequence as std::mt19937, with a persistable state.
     int drawGameRandom(int bound);
     std::uint32_t previousMessageKeys_=0;
+    FieldScriptKeys scriptKeys_;
     std::uint32_t previousBattleKeys_=0;
     std::optional<BattlePointer> battlePointer_;
     std::optional<PendingScriptButton> pendingScriptButton_;

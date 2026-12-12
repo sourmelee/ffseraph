@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.326 - 2026-12-12
+
+- Supply original pressed and repeated key masks to field scripts. This
+  clears the Lufenia entrance stop for Sol's party and supports the same
+  input queries in other retail events.
+
 ## 0.1.325 - 2026-12-12
 
 - Preserve field actors and their active movement queues in Quick Save and

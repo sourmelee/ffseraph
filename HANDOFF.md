@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.326 owns the field script press and repeat queries used
+by Lufenia's entrance and other retail events.
+[Stop 1211 and original input evidence](reports/field-script-keys-326.md).
+
 Version 0.1.325 preserves field actors and their command queues in
 Quick Save and idle field recovery. Older numbered saves still load
 through the original init_load path.

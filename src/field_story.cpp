@@ -399,6 +399,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             throw Unsupported(fieldHeldKeyReferenceBoundary);
         return scene.heldKeys.value();
     };
+    banks.scriptKeyReference=[this](int index) {
+        if(legacyBoundaryValidation_.rfind(fieldEtcReferenceLegacyPrefix,0)==0)
+            throw Unsupported(fieldHeldKeyReferenceBoundary);
+        return index==1?scriptKeys_.trigger:scriptKeys_.repeat;
+    };
     scene.scriptButtons.emplace();scene.bgmFade.emplace();
     scene.observeMusic=[this](int bank,int id,bool restart){musicClock.reserve(bank,id,frame,restart);};
     scene.observeMusicFade=[this](const FieldBgmFade& fade){musicClock.fade(fade,frame);};
@@ -1610,6 +1615,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const bool dash=(keys&fieldDashInput)!=0;
     const bool safeShortWalk=(keys&fieldSafeDashMotorInput)!=0;
     keys&=~(fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput);
+    scriptKeys_.advance(keys,(keys&~scriptKeys_.held)|(confirm?0x100000U:0U));
     if(fieldShop&&fieldShop->active) {
         const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
         previousMessageKeys_=keys;

@@ -96,6 +96,7 @@ public:
     std::function<std::uint32_t(std::size_t,int,int,int)> passFlagsReference;
     std::function<std::int32_t()> saveSceneResultReference; // GetReferenceEtc(4,3): GameClass+0x4e100.
     std::function<std::uint32_t()> heldKeyReference;
+    std::function<std::uint32_t(int)> scriptKeyReference;
     std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.
     std::function<std::int32_t(const FieldBanks&,int,int,int)> eventReference;
 private:
@@ -126,6 +127,13 @@ std::int32_t fieldEventActiveState(const FieldBanks&,int eventId,int controlEven
 // Keyboard-only SetTriggerKeyPush. Input/output is GameClass's held-state word;
 // original script aliases are ORed back into that same word while polling.
 std::uint32_t fieldKeyPush(std::uint32_t& held);
+struct FieldScriptKeys {
+    std::uint32_t held=0,trigger=0,repeat=0;
+    void advance(std::uint32_t next,std::uint32_t pressed);
+private:
+    std::uint32_t repeatSource_=0;
+    int framesToRepeat_=0;
+};
 struct FieldEventMode {int current,next,currentParameter=0,nextParameter=0;};
 // FieldClass +0xfbb0 / +0xfbb4 / +0xfbb8 / +0xfbbc: connect mode, next connect mode, scenario, type.
 // Opcode 0x61 SetConnect starts the chapter-end pause (mode family 0x5xxxx); result 0xb is success.

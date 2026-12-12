@@ -71,6 +71,17 @@ std::uint32_t fieldKeyPush(std::uint32_t& held) {
     for(unsigned i=0;i<8;++i) if(held&observed[i]) {result|=1U<<i;held|=1U<<i;}
     return result;
 }
+void FieldScriptKeys::advance(std::uint32_t next,std::uint32_t pressed) {
+    // GameClass::SetKeyData starts a four-tick delay when a new key is
+    // pressed. It repeats each tick after that while the full mask matches.
+    held=next;trigger=pressed;repeat=pressed;
+    if(pressed) {
+        repeatSource_=pressed;framesToRepeat_=4;
+    } else if(held&&held==repeatSource_) {
+        if(framesToRepeat_>0)--framesToRepeat_;
+        if(!framesToRepeat_) {repeat=held;framesToRepeat_=1;}
+    }
+}
 void FieldFade::set(int newMode,int newType,std::uint32_t rgba,std::int32_t ticks) {
     state=nextState=1;mode=newMode;type=newType;color=type==0 ? rgba : 0;
     duration=ticks;progress=mode==1 ? duration : 0;
@@ -261,6 +272,10 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         if(type==4 && index==0 && state.heldKeyReference) {
             auto held=state.heldKeyReference();
             return int(fieldKeyPush(held));
+        }
+        if(type==4 && (index==1 || index==2) && state.scriptKeyReference) {
+            auto keys=state.scriptKeyReference(index);
+            return int(fieldKeyPush(keys));
         }
         if(type==4 && index==4) {
             if(!state.sceneEffectReference) throw Unsupported("Scene-effect reference requires live scene owners");

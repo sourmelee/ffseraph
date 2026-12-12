@@ -79,6 +79,25 @@ void heldKeyReference() {
     pushed=7;require(fieldReference(transaction,11,0,4,5)==7,"A pushed script button reads its id");
     for(int index:{1,2,3}){stopped=false;try{fieldReference(transaction,11,0,4,index);}catch(const Unsupported&){stopped=true;}
         require(stopped,"Other key and save-scene leaves stay explicit");}
+    // SetKeyData + GetReferenceEtc on original ARM, including a held
+    // Confirm, a release, and a change to a multi-button combination.
+    FieldScriptKeys input;
+    transaction.heldKeyReference=[&]{return input.held;};
+    transaction.scriptKeyReference=[&](int index){return index==1?input.trigger:input.repeat;};
+    const std::array<std::array<std::uint32_t,5>,11> sequence{{
+        {0x100000,0x100000,16,16,16},
+        {0x100000,0,16,0,0},{0x100000,0,16,0,0},{0x100000,0,16,0,0},
+        {0x100000,0,16,0,16},{0x100000,0,16,0,16},{0,0,0,0,0},
+        {0x20000,0x20000,1,1,1},{0x60000,0x40000,9,8,8},
+        {0x60000,0,9,0,0},{0x20000,0,1,0,0},
+    }};
+    for(const auto& step:sequence){
+        input.advance(step[0],step[1]);
+        for(int i=0;i<3;++i){
+            require(fieldReference(transaction,11,-321,4,i)==int(step[i+2]),"Field input differs from original ARM");
+            require(fieldReference(transaction,11,0,4,i)==int(step[i+2]),"Field key query consumed the input");
+        }
+    }
     require(std::string("Field reference target 11 requires an unimplemented service at event 267 block 262 offset 10692").rfind(fieldEtcReferenceLegacyPrefix,0)==0&&
         std::string(fieldHeldKeyReferenceLegacyBoundary).rfind(fieldEtcReferenceLegacyPrefix,0)==0,"Archived target-11 stops share the prefix");
 }
