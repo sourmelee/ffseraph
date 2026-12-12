@@ -6,6 +6,9 @@ the historical entries below for versions, checkpoints and immediate tasks.
 Version 0.1.328 fixes the held ice tint in Castle Avalon and six other
 retail sites. The copied File 1 route opened the inner gate and entered
 the west wing. [ARM and route evidence](reports/avalon-ice-tint-328.md).
+The route continued through Avalon into story bank 12 and cleared Despair,
+Suffering and Anguish. Portable File 22 is at the Dark Gate save point
+before the Misery portal. [File 1 continuation](reports/campaign-void-328.md).
 
 Version 0.1.327 adds reserve navigation to party member selection and Row.
 Portable File 21 is the reproduction. The journal marks the new controls

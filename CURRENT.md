@@ -70,6 +70,12 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 22** continues the player's File 1 at the Dark Gate save
+point, Map 300, tile (18,41), frame 2545154 in story bank 12. Castle
+Avalon, Despair, Suffering, and Anguish are clear. The party is fully
+restored. The northwest portal leads to Misery.
+[Campaign route and evidence](reports/campaign-void-328.md)
+
 **Portable File 21** now contains the player’s newer save. The
 previously published checkpoint was at the Castle Falgabard rift save point,
 Map 1201, tile (13,20), frame 2264860 in story bank 11. The reunited
