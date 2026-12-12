@@ -68,7 +68,8 @@ bool fieldTitleCardLegacyBoundary(const std::string& reason) {
 bool fieldScreenRectEffect(const EffectData& d) {
     bool drawn=false;
     for(const auto& l:d.layers) {
-        if(l.category!=0) continue;
+        // Draw emits no geometry for an unbound type-0 layer.
+        if(l.category!=0 || (l.type==0 && l.bank<0 && l.entry<0)) continue;
         if(l.type!=5 || l.bank>=0 || l.entry>=0) return false;
         drawn=true;
     }

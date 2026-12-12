@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.328 fixes the held ice tint in Castle Avalon and six other
+retail sites. The copied File 1 route opened the inner gate and entered
+the west wing. [ARM and route evidence](reports/avalon-ice-tint-328.md).
+
 Version 0.1.327 adds reserve navigation to party member selection and Row.
 Portable File 21 is the reproduction. The journal marks the new controls
 so archived Row inputs retain their original five-position behavior. The

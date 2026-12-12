@@ -445,6 +445,29 @@ void verifyScreenTint(const std::filesystem::path& assets) {
     bool stopped=false;
     try{effects.start(encounter);}catch(const Unsupported& e){stopped=std::string(e.what())==fieldEffectBindingBoundary(encounter);}
     check(stopped,"Non-rectangle screen effect keeps its binding stop");
+
+    // Map 2500 event 0. ARM draws one additive blue rectangle. Its type-0
+    // parent owns a transform but emits no geometry or texture references.
+    FieldEffectPlayer ice(assets,1);
+    const auto iceCommand=fieldEffectCommand(Bytes{{0x25,6,54,1,7,0,2,0,0,0,0,2,0,0,0,0,0x0c}});
+    auto& iceEffects=*ice.runtime;
+    check(iceEffects.start(iceCommand)==0&&iceEffects.objectPool.used.size()==2&&
+        iceEffects.animationPool.used.empty()&&iceEffects.textureReferences.empty(),"Ice tint resource ownership");
+    for(int frame=0;frame<=60;++frame)iceEffects.advance([](int,int){});
+    const auto& iceController=iceEffects.controllers.at(iceEffects.records[0].controller);
+    const auto draws=effectDrawOps(*iceController.data,iceController.keys,{});
+    const auto matches=std::count_if(draws.begin(),draws.end(),[](const auto& op){
+        return op.name=="rect_fill"&&op.args==std::vector<double>{-800,-400,1600,800,0x00576bff};
+    });
+    check(matches==1,"Ice tint geometry and color match ARM after the first loop");
+    ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+    ice.draw(canvas);
+    for(const auto pixel:{std::size_t(0),std::size_t((640*384-1)*4)})
+        check(canvas.rgba.at(pixel)==32&&canvas.rgba.at(pixel+1)==119&&canvas.rgba.at(pixel+2)==139,
+            "Ice tint uses additive blend across the viewport");
+    ice.releaseSceneResources();
+    iceEffects.releaseFieldManagers();
+    check(iceEffects.objectPool.used.empty()&&iceEffects.controllerPool.used.empty(),"Ice tint released with scene");
 }
 
 void verifyScreenAnimation(const std::filesystem::path& assets,const std::filesystem::path& armFixture) {

@@ -304,7 +304,8 @@ void FieldEffectPlayer::releaseSceneResources() {
         } else if(std::find(runtime->active.begin(),runtime->active.end(),controller)!=runtime->active.end()) {
             const auto* data=runtime->controllers.at(controller).data.get();
             const auto asset=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& a){return &a->data==data;});
-            if(asset!=prepared_->end()&&coordinateAnimation(**asset,record.flags,*prepared_)){
+            if(asset!=prepared_->end()&&(coordinateAnimation(**asset,record.flags,*prepared_)||
+                ((record.flags&0x3300U)==0x3000U&&fieldScreenRectEffect((*asset)->data)))){
                 retain(retain,controller);++roots;
             }
         }

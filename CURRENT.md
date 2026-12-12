@@ -2,7 +2,10 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.327**. Party member selection and Row scroll to reserves while the overview shows the five active positions.
+- FFSeraph main is **0.1.328**. Field effects bind and release the held
+  fullscreen tint used in Castle Avalon's ice wing.
+  [Original draw and campaign replay](reports/avalon-ice-tint-328.md)
+- In 0.1.327, party member selection and Row gained reserve navigation.
 - In 0.1.326, field script press and repeat queries
   use the original input masks. [Lufenia stop and input evidence](reports/field-script-keys-326.md)
 - In 0.1.325, Quick Save and idle recovery preserve field

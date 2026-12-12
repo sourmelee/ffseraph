@@ -5,6 +5,10 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.328 - 2026-12-12
+
+- Bind fullscreen rectangle effects that include an unbound control layer. This fixes entry into Castle Avalon’s ice wing.
+
 ## 0.1.327 - 2026-12-12
 
 - Keep reserve members off the party overview and reveal them when choosing a member. Row scrolls past the five active positions and swaps reserves into the active lineup.
