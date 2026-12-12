@@ -518,6 +518,7 @@ void advance(bool confirm=false,bool sortItems=false) {
             input.keys|=fieldDashInput;
         if(story->fieldMenu.active()&&*scene->heldKeys)input.keys|=fieldMenuConsoleInput;
         if(itemSortScreen()&&*scene->heldKeys)input.keys|=fieldItemsSortInput;
+        if(story->fieldMenu.active())input.keys|=fieldReserveInput;
         const auto result=recordedInput(input);frame=story->frame;
         if(showTitleAfterDefeat())return;
         prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
@@ -2237,6 +2238,10 @@ bool fieldMenuMouse(int px,int py,bool click) {
     }
     {   // The equipment list still has its own sort shortcut.
         const auto m=fieldMenuView();
+        for(const auto& arrow:m.scrollArrows)if(inside(arrow.rect)){
+            if(click)pulseKey(arrow.down?VK_DOWN:VK_UP);
+            return true;
+        }
         if(click)for(const auto& t:m.text)if(t.text.find("S: sort")!=std::string::npos){
             const int left=(t.flags&7)==4?t.x-(t.width?t.width:300):t.x,width=t.width?t.width:300;
             if(x>=left&&x<left+width&&y>=t.y&&y<t.y+t.height){pulseKey('S');return true;}
@@ -2720,6 +2725,15 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
         for(const auto& r:menu.windows){const auto box=placement.rect(r[0],r[1],r[2],r[3]);previewWindow(g,box.x,box.y,box.width,box.height);}
         for(const auto& r:menu.selections){const auto box=placement.rect(r[0],r[1],r[2],r[3]);previewSelection(g,box.x,box.y,box.width,box.height);}
+        for(const auto& arrow:menu.scrollArrows){
+            const auto& r=arrow.rect;
+            const auto box=placement.rect(r[0]+3,r[1]+3,r[2]-6,r[3]-6);
+            const int tip=arrow.down?box.y+box.height:box.y;
+            const int base=arrow.down?box.y:box.y+box.height;
+            Gdiplus::Point triangle[]{{box.x,base},{box.x+box.width,base},{box.x+box.width/2,tip}};
+            Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,223,136));
+            g.FillPolygon(&ink,triangle,3);
+        }
         for(const auto& icon:menu.icons)drawIcon(g,icon[0],int(std::lround(placement.x(icon[1]))),int(std::lround(placement.y(icon[2]))));
         if(!menu.sprites.rgba.empty()){
             auto pixels=menu.sprites.rgba;for(std::size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);

@@ -46,7 +46,7 @@ void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
     const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::clearSaveResult),"Unknown checkpoint input");
-    require((a.keys&~(0x7f0e80U|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput))==0,"Unknown checkpoint key");
+    require((a.keys&~(0x7f0e80U|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput|fieldReserveInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
     else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
@@ -274,6 +274,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     if(s.worldMap){const auto& m=*s.worldMap;h.text("WorldMap309");h.number(m.tab);h.number(m.selection);h.number(m.places.size());h.number(m.list.size());
         for(const auto v:{m.view[0],m.view[1],m.zoom[0],m.zoom[1],m.target[0],m.target[1]})h.number(std::uint64_t(std::int64_t(std::lround(v*256.0f))));}
     if(s.fieldMenu.active()){h.text("FieldMenu109");h.words(s.fieldMenu.state.words);h.number(s.fieldMenu.previousKeys);h.text(s.fieldMenu.notice);}
+    if(s.fieldMenu.active()&&s.fieldMenu.reserveNavigation)h.text("FieldMenuReserveNavigation");
     if(s.fieldMenu.active()&&s.fieldMenu.preferredColumn>=0){h.text("FieldMenuPreferredColumn");h.number(s.fieldMenu.preferredColumn);}
     if(s.fieldShop) {
         const auto& shop=*s.fieldShop;

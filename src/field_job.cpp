@@ -147,7 +147,7 @@ void stepFieldJob(BattleImageView menu,FieldItemServices& s,const BattleMemberTa
     }
     if(phase<=1 && !confirm && !back && (repeat&(prevKey|nextKey))){
         auto party=s.party;
-        std::fill(party.begin()+fieldFormationPartySize,party.end(),-1);
+        if(!s.reserveNavigation)std::fill(party.begin()+fieldFormationPartySize,party.end(),-1);
         const int direction=repeat&prevKey?-1:1;
         const int next=fieldMenuNextMember(party,position+direction,direction);
         if(next!=position){

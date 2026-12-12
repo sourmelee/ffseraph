@@ -2,6 +2,7 @@
 #include "battle_commands.h"
 #include "field_equipment_auto.h"
 #include "field_formation.h"
+#include "field_menu.h"
 #include <algorithm>
 
 namespace seraph {
@@ -153,7 +154,8 @@ void stepFieldAbility(BattleImageView menu,FieldAbilityList& list,FieldItemServi
         const int direction=afterJob?0:repeat&prevKey?-1:repeat&nextKey?1:0;
         int next=position;
         if(!back && direction) {
-            do{next=(next+direction+int(fieldFormationPartySize))%int(fieldFormationPartySize);}while(s.party.at(next)==-1);
+            if(s.reserveNavigation)next=fieldMenuNextMember(s.party,position+direction,direction);
+            else do{next=(next+direction+int(fieldFormationPartySize))%int(fieldFormationPartySize);}while(s.party.at(next)==-1);
         }
         if(back || next!=position) {
             sound(s,1);

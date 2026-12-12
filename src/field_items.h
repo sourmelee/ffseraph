@@ -15,6 +15,7 @@ struct FieldItemServices {
     std::function<void(int,int)> jobModel; // Party position, preview job or -1 for the committed member.
     bool teleportEnabled=false;
     std::function<void(int)> callItemEvent;
+    bool reserveNavigation=false;
 };
 bool fieldItemSelectable(ConstBattleImageView,bool noUse,bool saveFlag,bool saveEnabled);
 std::string fieldItemUnavailable(const BattlePersistentState&,int);

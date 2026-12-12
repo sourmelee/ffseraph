@@ -1611,10 +1611,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     const bool desktopGrid=fieldMenu.active()&&(keys&fieldMenuGridInput);
     const bool consoleGrid=fieldMenu.active()&&(keys&fieldMenuConsoleInput);
+    const bool reserves=fieldMenu.active()&&(keys&fieldReserveInput);
     const bool itemsSort=fieldMenu.active()&&(keys&fieldItemsSortInput);
     const bool dash=(keys&fieldDashInput)!=0;
     const bool safeShortWalk=(keys&fieldSafeDashMotorInput)!=0;
-    keys&=~(fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput);
+    keys&=~(fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput|fieldReserveInput);
     scriptKeys_.advance(keys,(keys&~scriptKeys_.held)|(confirm?0x100000U:0U));
     if(fieldShop&&fieldShop->active) {
         const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
@@ -1701,7 +1702,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             fieldMenu.step(pressed,repeat,scene.partyMembers->ids(),[this](int slot){
                 refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(scene.partyMembers->ids().at(slot)),memberTables);
             },[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};},
-            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid,consoleGrid,itemsSort);
+            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid,consoleGrid,itemsSort,reserves);
             ++frame;return {FieldOutcome::waiting,{}};
         }
         fieldMenu.close();previousMessageKeys_=keys;record("FieldMenu.end");

@@ -2,7 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.326**. Field script press and repeat queries
+- FFSeraph main is **0.1.327**. Party member selection and Row scroll to reserves while the overview shows the five active positions.
+- In 0.1.326, field script press and repeat queries
   use the original input masks. [Lufenia stop and input evidence](reports/field-script-keys-326.md)
 - In 0.1.325, Quick Save and idle recovery preserve field
   actors and their command queues. This fixes the Heliogabalus escape-deck
@@ -66,7 +67,8 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
-**Portable File 21** resumes at the Castle Falgabard rift save point,
+**Portable File 21** now contains the player’s newer save. The
+previously published checkpoint was at the Castle Falgabard rift save point,
 Map 1201, tile (13,20), frame 2264860 in story bank 11. The reunited
 party has the airship and five pieces of Dark Matter. All eight
 members have full HP and MP. Android and Mobile cold loads matched

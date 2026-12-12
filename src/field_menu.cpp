@@ -38,6 +38,16 @@ int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,i
     if(repeat&0x40040U)return column+1<columns&&current+1<count?current+1:current;
     return current;
 }
+namespace {
+constexpr int visiblePartyRows=int(fieldFormationPartySize);
+
+int rosterPositions(const std::array<int,8>& ids) {
+    for(int slot=int(ids.size())-1;slot>=visiblePartyRows;--slot)
+        if(ids[slot]>=0)return slot+1;
+    return visiblePartyRows;
+}
+}
+
 int fieldMenuNextMember(const std::array<int,8>& ids,int start,int direction) {
     if(start < -8 || start>15 || (direction!=1 && direction!=-1))throw Unsupported("Menu member selection requires original party alias ownership");
     int slot=(start+8)%8;
@@ -124,7 +134,10 @@ void FieldMenu::loadJobModel(const std::filesystem::path& root,int position,cons
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
     const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
-    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid,bool consoleGrid,bool itemsSort) {
+    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid,bool consoleGrid,bool itemsSort,bool reserves) {
+    reserveNavigation=reserves;
+    if(itemServices)itemServices->reserveNavigation=reserves;
+    const auto positions=reserves?rosterPositions(ids):visiblePartyRows;
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
         preferredColumn=-1;itemSortFocus=false;
@@ -156,7 +169,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             }
             openFieldAbility(v,ability,*itemServices,*magicTables);
         }
-        else if(v.i32(0x10)==7&&formationEnabled&&formation){if(!itemServices||!itemServices->models)throw Unsupported("Formation requires its menu model reload owner");itemServices->models();openFieldFormation(v,*formation,false,false,fieldFormationPartySize);formationWidget={};}
+        else if(v.i32(0x10)==7&&formationEnabled&&formation){if(!itemServices||!itemServices->models)throw Unsupported("Formation requires its menu model reload owner");itemServices->models();openFieldFormation(v,*formation,false,false,positions);formationWidget={};}
         else if(v.i32(0x10)==8&&systemEnabled&&system){v.put32(0x24,0);v.put32(0x28,0);configRow=0;}
         else if(v.i32(0x10)==9&&systemEnabled&&system){v.put32(0x34,1);confirmSelection=1;}
         else if(v.i32(0x10)==10&&systemEnabled&&system){v.put32(0x14,0);system->request(FieldMenuHostAction::save);}
@@ -169,7 +182,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
     else if(v.i32(4)==1){
         if(v.i32(0x10)==0){
             auto choices=ids;
-            if((jobEnabled&&v.u32(0x20)==0)||(abilityEnabled&&v.u32(0x20)==1))
+            if(!reserves&&((jobEnabled&&v.u32(0x20)==0)||(abilityEnabled&&v.u32(0x20)==1)))
                 std::fill(choices.begin()+fieldFormationPartySize,choices.end(),-1);
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
@@ -179,7 +192,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     else if(selected>=6){notice.clear();se(1);v.put32(0x14,selected+1);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(choices.begin(),choices.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
-                    else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(choices,consoleGrid?v.i32(0x38):0,1));}
+                    else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(choices,consoleGrid&&!reserves?v.i32(0x38):0,1));}
                 }else if(key&0x400000){se(1);v.put64(4,2);}
                 else if(desktopGrid||consoleGrid){
                     const int current=v.i32(0x20),next=fieldMenuGridCursor(current,10,2,repeat);
@@ -207,7 +220,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice,jobFollow);
         }else if(v.i32(0x10)==7&&formationEnabled&&formation){
             formationWidget.active=(key&0x100020U)?1:0;formationWidget.selected=v.i32(0x24);
-            stepFieldFormation(v,*formation,key,repeat,&formationWidget,fieldFormationPartySize);formationWidget.active=0;
+            stepFieldFormation(v,*formation,key,repeat,&formationWidget,positions);formationWidget.active=0;
+            if(reserves&&v.i32(0x40)==0)
+                v.put32(0x24,std::min(v.i32(0x24),rosterPositions(ids)-1));
         }else if(v.i32(0x10)==3&&itemServices){
             const auto& slots=itemServices->bag.slots.at(itemServices->bag.activeBag);const int cursor=v.i32(0x28);const int id=slots.at(cursor);
             const int phase=v.i32(0x40);
@@ -372,14 +387,26 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         if(r.type==1)value=message(r.value);else if(r.type==5)value=memberText(slot,r.value);else return;
         text(value,r.x,r.y,r.width,r.flags);
     };
+    const auto scrollHints=[&](int first,int count,int x,int top,int bottom){
+        if(first>0)p.scrollArrows.push_back({{x,top,16,12},false});
+        if(first+visiblePartyRows<count)p.scrollArrows.push_back({{x,bottom,16,12},true});
+    };
     if(v.i32(0x10)==0){
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
             text(message(23+i),r.x+14,r.y,r.width-14,0x10,((i==0&&jobEnabled)||i==5||(i==1&&abilityEnabled)||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
-        for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
-            if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
+        const bool choosing=v.i32(0x40)==1;
+        const int selected=v.i32(0x38);
+        const int first=choosing?std::max(0,selected-visiblePartyRows+1):0;
+        if(choosing){
+            const bool legacyLimited=!reserveNavigation&&((jobEnabled&&v.u32(0x20)==0)||(abilityEnabled&&v.u32(0x20)==1));
+            scrollHints(first,legacyLimited?visiblePartyRows:rosterPositions(ids),351,5,320);
+        }
+        for(int slot=first;slot<first+visiblePartyRows;++slot)if(ids[slot]!=-1){
+            const int y=(slot-first)*64;
+            if(choosing&&selected==slot)p.selections.push_back({4,y+3,367,62});
             const auto status=game.members.at(ids[slot]).view().u32(0x120);
             constexpr auto detail=0xb6ccebff;
             sprite(slot,36,y+34);
@@ -520,14 +547,19 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             "Enter  Edit cell     Q / E  Member     S  Sort     Esc  Back"):notice,14,347);
     }else if(v.i32(0x10)==7&&formationEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(29),14,5);
-        for(int slot=0;slot<int(fieldFormationPartySize);++slot){const int y=42+slot*52;const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;
-            if(v.i32(0x24)==slot)p.selections.push_back({4,y,632,50});
+        const int count=reserveNavigation?rosterPositions(ids):visiblePartyRows;
+        const int first=std::max(0,v.i32(0x24)-visiblePartyRows+1);
+        scrollHints(first,count,604,36,294);
+        for(int slot=first;slot<first+visiblePartyRows;++slot){
+            const int y=46+(slot-first)*49;
+            const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;
+            if(v.i32(0x24)==slot)p.selections.push_back({4,y,632,48});
             text(std::to_string(slot+1)+(picked?" >":""),12,y+15,0,0,picked?0xffdf88ff:0xffffffff);
             if(ids[slot]==-1){text("Empty",105,y+15,0,0,0x8295b2ff);continue;}
             const auto m=game.members.at(ids[slot]).view();const int row=m.i32(0x134);
             sprite(slot,48+(row?16:0),y+25);text(memberText(slot,0),105,y+15);text(memberText(slot,1),245,y+15);
             text("HP "+memberText(slot,4)+" / "+memberText(slot,5),390,y+15);
-            text(row?"Back":"Front",620,y+15,0,4);
+            text(slot>=visiblePartyRows?"Reserve":row?"Back":"Front",620,y+15,0,4);
         }
         text(v.i32(0x40)==1?"Enter: swap here; same slot: change row. Esc: cancel pick.":"Enter: pick a slot. Left/Right: front/back. Esc: return.",14,321,612);
         text("Up/Down: choose slot. Rows stay with members when swapping.",14,347,612,0,0xa9bcd4ff);

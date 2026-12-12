@@ -11,7 +11,7 @@ MemberStatusImage* member(FieldFormationServices& s,int slot){
     const int id=s.party.slots().at(unsigned(slot));return id==-1?nullptr:s.party.member(id);
 }
 void owners(const FieldFormationServices& s){if(!s.party.slots||!s.party.member||!s.party.setControlMember)throw Unsupported("Formation requires original party/member/control owners");}
-void span(unsigned positions){if(positions!=8&&positions!=fieldFormationPartySize)throw Unsupported("Unsupported formation cursor span");}
+void span(unsigned positions){if(positions<fieldFormationPartySize||positions>8)throw Unsupported("Unsupported formation cursor span");}
 }
 int openFieldFormation(BattleImageView v,FieldFormationServices& s,bool first,bool reset,unsigned positions){
     span(positions);owners(s);for(unsigned off:{0xbe4U,0xbe8U,0xc04U,0xc08U})v.put32(off,0);

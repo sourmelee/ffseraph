@@ -38,5 +38,27 @@ void fiveSlots(const Node& d){
  FieldFormationWidget hidden{1,5,-1,-1,{}};bool refused=false;try{stepFieldFormation(v,s,0,0,&hidden,fieldFormationPartySize);}catch(const Unsupported&){refused=true;}
  check(refused&&w.groups==ids&&v.i32(0x40)==0,"Hidden storage slot cannot be picked or change party data");
 }
+void reserves(const Node& d){
+ World w;w.load(d.at("sweep_before"));w.side=0;
+ w.groups[0]={0,1,2,3,4,5,6,7};
+ auto party=w.party();FieldFormationServices services{party,{}};
+ auto menu=w.menu.view();menu.put32(0xc,0);
+ for(unsigned positions:{6U,7U,8U}){
+  openFieldFormation(menu,services,false,false,positions);
+  stepFieldFormation(menu,services,0,0x20000,nullptr,positions);
+  check(menu.i32(0x24)==int(positions)-1,"Row wraps to last available reserve");
+  stepFieldFormation(menu,services,0,0x80000,nullptr,positions);
+  check(menu.i32(0x24)==0,"Row wraps back to first active member");
+ }
+ auto before=w.groups[0];auto expected=before;std::swap(expected[0],expected[7]);
+ const auto members=w.game.members;
+ FieldFormationWidget widget{1,0,-1,-1,{}};
+ stepFieldFormation(menu,services,0,0,&widget,8);
+ widget.selected=7;
+ stepFieldFormation(menu,services,0,0,&widget,8);
+ check(w.groups[0]==expected&&menu.i32(0x40)==0,"Reserve swap changes active lineup");
+ for(const auto& [id,image]:members)
+  check(image.words==w.game.members.at(id).words,"Reserve swap changed member data");
 }
-int main(int argc,char** argv){try{check(argc==2,"Expected formation fixture");const auto d=oracle::load(argv[1]);originals(d);sweep(d);fiveSlots(d);std::cout<<"34 original FormationFunc cases,10 openings,1024 formation contexts and five-slot boundaries passed\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+}
+int main(int argc,char** argv){try{check(argc==2,"Expected formation fixture");const auto d=oracle::load(argv[1]);originals(d);sweep(d);fiveSlots(d);reserves(d);std::cout<<"34 original FormationFunc cases,10 openings,1024 formation contexts and active/reserve boundaries passed\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

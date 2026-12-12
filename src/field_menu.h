@@ -17,6 +17,7 @@ FieldMenuLayout fieldMenuLayout(const Bytes&,unsigned);
 inline constexpr std::uint32_t fieldMenuGridInput=0x01000000U;
 inline constexpr std::uint32_t fieldMenuConsoleInput=0x04000000U;
 inline constexpr std::uint32_t fieldItemsSortInput=0x10000000U;
+inline constexpr std::uint32_t fieldReserveInput=0x20000000U;
 inline constexpr std::array<int,4> fieldItemsSortRect{195,3,242,25};
 int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,int* preferredColumn=nullptr);
 int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
@@ -27,6 +28,8 @@ struct FieldMenuText {std::string text;int x=0,y=0,width=0,height=20,flags=0;std
 struct FieldMenuPresentation {
     std::vector<std::array<int,4>> windows,selections;
     std::vector<std::array<int,3>> icons;
+    struct ScrollArrow {std::array<int,4> rect; bool down;};
+    std::vector<ScrollArrow> scrollArrows;
     std::vector<FieldMenuText> text;
     ImagePixels sprites;
 };
@@ -51,6 +54,7 @@ struct FieldMenu {
     int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;
     int preferredColumn=-1;
     bool itemSortFocus=false;
+    bool reserveNavigation=false;
     FieldMagicList magic;
     FieldEquipmentList equipment;
     std::array<BattlePlayerModel,8> models;
@@ -72,7 +76,7 @@ struct FieldMenu {
     void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
         const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
         const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr,const BattleMemberTables* magicTables=nullptr,
-        FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false,bool consoleGrid=false,bool itemsSort=false);
+        FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false,bool consoleGrid=false,bool itemsSort=false,bool reserves=false);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
         const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr,
         std::array<int,2> spriteCanvas={640,384})const;

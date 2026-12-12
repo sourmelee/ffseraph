@@ -3,10 +3,18 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.327 adds reserve navigation to party member selection and Row.
+Portable File 21 is the reproduction. The journal marks the new controls
+so archived Row inputs retain their original five-position behavior. The
+player has since updated File 21. The menu probe loads that newer save
+in Map 1, selects Alba in Job, then swaps Glaive from position 8 into
+position 1 and checks the new leader, unchanged member data and exact
+replay. Local evidence is under `build/reserve-menu-327`.
+
 Version 0.1.326 owns the field script press and repeat queries used
 by Lufenia's entrance and other retail events.
 [Stop 1211 and original input evidence](reports/field-script-keys-326.md).
-Portable File 21 resumes the reunited party at the Castle Falgabard
+The published 0.1.326 File 21 checkpoint was at the Castle Falgabard
 rift save point with five pieces of Dark Matter and full HP and MP.
 The next destination is Gardenia after returning to the airship.
 [Route and Android/Mobile checkpoint verification](reports/campaign-dark-matter-326.md).
