@@ -780,6 +780,17 @@ void FieldStoryRuntime::setControlMember(int position) {
     actors->setControlImage(appearance.i16(0xb6),appearance.u8(0xb8),appearance.u8(0xb9));
     battleAllocationTags.set(1);bindCharacter(0);battleAllocationTags.restore();
 }
+void FieldStoryRuntime::initScroll() {
+    if(lookActorSlot<0 || lookActorSlot>=64) throw Unsupported("InitScroll requires retained look actor");
+    const auto& look=actors->at(unsigned(lookActorSlot));
+    scroll.assign(map.layers.size(),{});
+    for(std::size_t i=0;i<scroll.size();++i) {
+        const auto& l=map.layers[i];
+        const std::array<int,2> base{fieldCameraPosition(map.start.width,640,look[A::pixelX],look[A::offsetX],l.scrollX,map.clampCamera,map.optionDc34),
+            fieldCameraPosition(map.start.height,384,look[A::pixelY],look[A::offsetY],l.scrollY,map.clampCamera,map.optionDc34)};
+        fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},false,{});scroll[i].previousPresented=scroll[i].presented;
+    }
+}
 void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     const bool reload=request[5]==1;
     if(request[5]!=0 && !reload) throw Unsupported("Invalid original map reload flag");
@@ -816,15 +827,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     scene.controlEventId=player[A::id];scene.controlVisible=(player[A::flags]&0x400)!=0;record("InitPlayer");
     lookActorSlot=player[A::slot];record("InitLookActor");
     }
-    if(lookActorSlot<0 || lookActorSlot>=64) throw Unsupported("InitScroll requires retained look actor");
-    const auto& look=actors->at(unsigned(lookActorSlot));
-    scroll.assign(map.layers.size(),{});
-    for(std::size_t i=0;i<scroll.size();++i) {
-        const auto& l=map.layers[i];
-        std::array<int,2> base{fieldCameraPosition(map.start.width,640,look[A::pixelX],look[A::offsetX],l.scrollX,map.clampCamera,map.optionDc34),
-            fieldCameraPosition(map.start.height,384,look[A::pixelY],look[A::offsetY],l.scrollY,map.clampCamera,map.optionDc34)};
-        fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},false,{});scroll[i].previousPresented=scroll[i].presented;
-    }
+    initScroll();
     record("InitScroll");const auto attributes=Bytes::load(root_/"capk.dat");
     for(unsigned i=0;i<2;++i) if(map.images.ids[i]>=0) chipAttributes[i]=fieldChipAttributes(attributes,unsigned(map.images.ids[i]));
     local=fieldEvents(mapBytes_);
@@ -845,14 +848,14 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     if(reload) {battleOpeningStage.reset();fieldSceneReleased=false;}
     banks.system5=0;banks.system6=1;banks.system7=0;mapId=request[0];lastLoad=request;++mapGeneration;record("LoadMap.complete");
 }
-void FieldStoryRuntime::enterLoadedGame(const std::array<int,6>& request) {
+void FieldStoryRuntime::enterLoadedGame(const std::array<int,6>& request,bool resumeActors) {
     if(request[5]!=0) throw Unsupported("A saved game loads its map without the reload flag");
     if(!scene.eventMode || !scene.mapChange || !scene.scriptButtons || fieldMenu.active() || fieldShop || pendingService || retainedBoundary)
         throw Unsupported("Saved-game load requires an idle field runtime");
     // UpdateMode's family change runs InitInit; ModeInit 0x10001 then clears the
     // scratch banks, loads the saved map and sets variable 0:[0x27] to 1.
     scene.mapChange->load=request;
-    auto& mode=*scene.eventMode;mode.next=0x10001;mode.nextParameter=0;
+    auto& mode=*scene.eventMode;mode.next=resumeActors?0x10002:0x10001;mode.nextParameter=0;
     const auto old=mode.current;fieldUpdateMode(mode,modeWork,banks,constants_);
     if((std::uint32_t(old)^std::uint32_t(mode.current))>65535) {record("UpdateMode.InitInit");initInit();}
     loadingSavedGame_=true;
@@ -860,15 +863,17 @@ void FieldStoryRuntime::enterLoadedGame(const std::array<int,6>& request) {
     loadingSavedGame_=false;resources.palette.controllers.sync();
 }
 void FieldStoryRuntime::transition() {
-    if(!scene.eventMode || (scene.eventMode->next!=0x10000 && scene.eventMode->next!=0x10003 && !(loadingSavedGame_ && scene.eventMode->next==0x10001)) || !scene.mapChange || !scene.mapChange->load)
+    if(!scene.eventMode || (scene.eventMode->next!=0x10000 && scene.eventMode->next!=0x10003 &&
+        !(loadingSavedGame_ && (scene.eventMode->next==0x10001||scene.eventMode->next==0x10002))) || !scene.mapChange || !scene.mapChange->load)
         throw Unsupported("Unowned field scene transition");
     const auto request=*scene.mapChange->load;
     auto& mode=*scene.eventMode;
     scene.scriptButtons->fill({});record("ModeInit.ReleaseScriptButton");
     if(mode.current==0x10003) {banks.resetForReload();record("MapReloadReset");}
-    else if(mode.current==0x10001) {banks.resetForLoad();record("MapLoadReset");}
+    else if(mode.current==0x10001||mode.current==0x10002) {banks.resetForLoad();record("MapLoadReset");}
     else {banks.resetForMapSelect();record("MapSelectReset");}
     battleAllocationTags.set(4);loadMap(request);battleAllocationTags.restore();
+    if(mode.current==0x10002)scene.nextFrameTriggers.push_back({0x1f,0}); // Original ModeInit continue.
     scene.mapChange->continuePending=false;work.noEventStart=false;banks.setVariable(0,constants_.u8(0x27),mode.current&65535);
     scene.fade={};scene.bgmFade=FieldBgmFade{};work.previousMap=-1;
     if(fieldScene.mainWidget) {

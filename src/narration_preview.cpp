@@ -684,6 +684,8 @@ NativeSaveState captureCurrentGame(NativeSaveKind kind) {
     if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
     if(!stopped.empty())throw std::runtime_error("Saving is unavailable while a display error is active.");
     const auto savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    if(kind==NativeSaveKind::quick)
+        return captureNativeFieldResume(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
     return captureNativeSave(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
 }
 void saveNativeSlot(int slot) {

@@ -71,6 +71,7 @@ public:
     void setControlImage(int image,int palette,int animation);
     void setAppearanceImage(unsigned slot,int image,int palette);
     void reloadImage(const FieldEvent&);
+    void restoreResumeActor(const FieldActor&,const std::array<std::int32_t,32>&,int image,int palette);
     void update(const std::vector<FieldEvent>&,const FieldBanks&);
     void update(const FieldEvent&,bool appears);
     // Snapshot keeps original slot indices; stationary destinations come from

@@ -132,10 +132,25 @@ int main(int argc,char** argv){try{
         const auto recovery=latestNativeRecovery(cfg.directory,data);
         check(recovery.has_value(),"Idle recovery is available with no input journal");
         const auto saved=readNativeSave(*recovery);
-        check(!saved.mapEntry&&!saved.suspend&&saved.frames==live->frame&&
+        check(saved.fieldResume&&!saved.mapEntry&&!saved.suspend&&saved.frames==live->frame&&
             nativePersistentFingerprint(saved)==nativeRuntimeFingerprint(*live),"Idle recovery captures the live persistent state");
         auto first=loadNativeSave(saved,root,configure,data);
         auto second=loadNativeSave(saved,root,configure,data);
+        for(const auto& entry:saved.fieldResume->actors) {
+            const auto slot=entry.actor[FieldActor::slot];
+            auto restored=first->actors->at(slot);
+            restored[FieldActor::image]=-1; // The texture registry can assign a different slot.
+            check(restored.words==entry.actor.words&&first->actors->commands(slot)==entry.commands,
+                "Idle recovery preserves actor state and queues");
+        }
+        check(first->scene.eventMode->current==0x10002&&first->scene.nextFrameTriggers.size()==1&&
+            first->scene.nextFrameTriggers.front().type==0x1f,"Idle recovery enters the retail resume mode");
+        auto mismatched=saved;
+        mismatched.fieldResume->actors.front().actor[FieldActor::id]=65535;
+        bool mismatchRejected=false;
+        try{loadNativeSave(decodeNativeSave(encodeNativeSave(mismatched)),root,configure,data);}
+        catch(const Unsupported&){mismatchRejected=true;}
+        check(mismatchRejected,"A field resume actor from another map must be rejected");
         for(int tick=0;tick<30;++tick){first->tick();second->tick();}
         check(storyStateFingerprint(*first)==storyStateFingerprint(*second),"Idle recovery resumes deterministically");
     }

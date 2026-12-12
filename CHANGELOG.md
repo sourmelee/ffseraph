@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.325 - 2026-12-12
+
+- Preserve field actors and their active movement queues in Quick Save and
+  idle field recovery. Resuming on the Heliogabalus escape deck keeps the
+  staged party members in place so the escape event can finish.
+
 ## 0.1.324 - 2026-12-11
 
 - Fall back to the base field effect when the script requests a variant

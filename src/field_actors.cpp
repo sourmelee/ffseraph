@@ -228,6 +228,16 @@ void FieldActors::reloadImage(const FieldEvent& e) {
     resources_.setCharacterImage(int(*slot),image,e.header[45]);
     slots_[*slot][A::image]=resources_.palette.targets.actors[*slot].imageInfo;
 }
+void FieldActors::restoreResumeActor(const FieldActor& actor,const std::array<std::int32_t,32>& commands,int image,int palette) {
+    const auto slot=std::size_t(actor[A::slot]);
+    auto& target=slots_.at(slot);
+    if(target[A::id]!=actor[A::id]||target[A::eventIndex]!=actor[A::eventIndex])
+        throw Unsupported("Field resume actor does not match the loaded map");
+    if(image<0)resources_.releaseCharacterImage(int(slot));
+    else resources_.setCharacterImage(int(slot),image,palette);
+    target=actor;target[A::image]=resources_.palette.targets.actors[slot].imageInfo;
+    commands_[slot]=commands;sync(slot);
+}
 std::optional<std::size_t> FieldActors::initialize(const FieldEvent& e,int index) {
     if(e.header[7]!=0) throw Unsupported("Actor initialization requires character event");
     if(e.id()==-1) throw Unsupported("Character event uses free-slot sentinel");

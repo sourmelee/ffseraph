@@ -268,7 +268,7 @@ void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
                     std::chrono::system_clock::now().time_since_epoch()).count();
                 Job job;job.recovery=true;
                 job.native=mapEntry?captureNativeMapEntry(s,std::uint64_t(now)):
-                    captureNativeSave(s,NativeSaveKind::normal,0,0,std::uint64_t(now));
+                    captureNativeFieldResume(s,NativeSaveKind::normal,0,0,std::uint64_t(now));
                 impl_->push(std::move(job));impl_->recoveredAt=s.frame;
             }
         }

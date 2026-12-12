@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.324**.
+Started 2026-09-19. Current version **0.1.325**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -41,7 +41,8 @@ of the background when the drawn combatants fit.
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
 with map names, party sprites, and play time. The chapter-ending prompts
 after Asmodai and the pirate battle can also write these files. The party
-menu offers Quick Save. The portable installation keeps saves in its own
+menu offers Quick Save, which preserves staged field actors along with the
+party and story state. The portable installation keeps saves in its own
 `saves` folder. The audited Android 1.1.9 and 1.2.0 extracts can use each
 other's native saves. Debug has a separate file.
 [Retail save list](reports/retail-save-list-233.md)

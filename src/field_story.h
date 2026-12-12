@@ -189,7 +189,7 @@ public:
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     // Original init_load (ModeInit 0x10001) for a saved game: InitInit, clear the
     // scratch banks, LoadMap(map, layer, x, y, direction, 0). Native saves only.
-    void enterLoadedGame(const std::array<int,6>& request);
+    void enterLoadedGame(const std::array<int,6>& request,bool resumeActors=false);
     void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
     void startDebugEncounter(int formationId,int backgroundId);
@@ -313,6 +313,7 @@ private:
     void enterBattleScene();
     void initInit();
     void loadMap(const std::array<int,6>&);
+    void initScroll();
     void bindCharacter(unsigned);
     void setControlMember(int position);
     void loadShadow();

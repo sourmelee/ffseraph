@@ -7,6 +7,7 @@
 #include "field_actors.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <set>
@@ -15,6 +16,7 @@ namespace seraph {
 // The only code outside the runtime that reads or replaces its private
 // persistent owners. Everything else in a save is reached through public state.
 struct NativeSaveAccess {
+    static void applyFieldResume(FieldStoryRuntime&,const NativeFieldResume&);
     static void captureBanks(const FieldBanks& b,NativeSaveState& s) {
         s.basePage=b.basePage_;s.page=b.page_;s.flags1=b.flags1_;s.flags2=b.flags2_;s.flags3=b.flags3_;s.flags4=b.flags4_;s.flags5=b.flags5_;
         for(unsigned p=0;p<6;++p)std::copy_n(b.workAndPages_.begin()+32+80*p,80,s.vars1[p].begin());
@@ -85,6 +87,7 @@ constexpr char mapNameChunk[]="MPNM";
 constexpr char mapEntryChunk[]="MOVE";
 constexpr char suspendChunk[]="SUSP";
 constexpr char entryChunk[]="ENTR"; // Required when present: op 0x14 entry bits, GameClass+0x2172c.
+constexpr char fieldResumeChunk[]="ACTR"; // Required when present: idle field actor resume.
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
     std::uint64_t value=14695981039346656037ULL;
@@ -96,6 +99,7 @@ struct Out {
     void u16(unsigned v){u8(v&255U);u8((v>>8)&255U);}
     void u32(std::uint32_t v){for(unsigned i=0;i<4;++i)u8((v>>(8*i))&255U);}
     void i32(std::int32_t v){u32(std::uint32_t(v));}
+    void real(float v){std::uint32_t bits;std::memcpy(&bits,&v,sizeof(bits));u32(bits);}
     void u64(std::uint64_t v){for(unsigned i=0;i<8;++i)u8(unsigned((v>>(8*i))&255U));}
     void text(const std::string& s){require(s.size()<=0xffff,"Save text is too long");u16(unsigned(s.size()));b.insert(b.end(),s.begin(),s.end());}
     template<class T>void words(const T& a){for(auto v:a)u32(std::uint32_t(v));}
@@ -109,6 +113,7 @@ struct In {
     unsigned u16(){unsigned v=u8();return v|(u8()<<8);}
     std::uint32_t u32(){need(4);std::uint32_t v=0;for(unsigned i=0;i<4;++i)v|=std::uint32_t(p[at++])<<(8*i);return v;}
     std::int32_t i32(){const auto v=u32();return v<=0x7fffffffU?std::int32_t(v):std::int32_t(std::int64_t(v)-0x100000000LL);}
+    float real(){const auto bits=u32();float v;std::memcpy(&v,&bits,sizeof(v));return v;}
     std::uint64_t u64(){std::uint64_t lo=u32();return lo|(std::uint64_t(u32())<<32);}
     std::string text(std::size_t limit){const auto size=u16();require(size<=limit,"Save text is too long");need(size);std::string s(reinterpret_cast<const char*>(p+at),size);at+=size;return s;}
     template<class T>void words(T& a){for(auto& v:a){const auto w=u32();std::memcpy(&v,&w,sizeof(w));}}
@@ -210,6 +215,35 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
             "Recovery map entry is invalid");
         require(!(entry.battleResultFlags&~0x600U)&&hasStop<=1&&entry.musicBank>=0&&entry.musicBank<=1&&entry.musicId>=0&&entry.musicId<=32767&&
             entry.musicStarted<=s.frames,"Recovery music clock is invalid");
+    } else if(id==fieldResumeChunk) {
+        auto& resume=s.fieldResume.emplace();
+        resume.lookActorSlot=in.i32();resume.controlMember=in.i32();
+        const auto count=in.u32();require(count>0&&count<=64,"Invalid field resume actor count");
+        std::set<int> slots;
+        for(unsigned i=0;i<count;++i) {
+            NativeFieldActorResume entry;
+            in.words(entry.actor.words);in.words(entry.commands);
+            entry.image=in.i32();entry.palette=in.i32();
+            entry.clock.sequence=in.i32();entry.clock.phase=in.real();entry.clock.rate=in.real();
+            const auto enabled=in.u8();entry.clock.enabled=enabled!=0;
+            const auto& a=entry.actor;
+            require(a[A::slot]>=0&&a[A::slot]<64&&slots.insert(a[A::slot]).second&&a[A::id]>=0&&a[A::id]<=65535&&a[A::image]==-1,
+                "Invalid field resume actor identity");
+            require(a[A::layer]>=0&&a[A::layer]<16&&a[A::x]>=0&&a[A::x]<256&&a[A::y]>=0&&a[A::y]<256&&
+                a[A::moveDirection]>=0&&a[A::moveDirection]<8&&a[A::facing]>=0&&a[A::facing]<4,
+                "Invalid field resume actor location");
+            require(a[A::action]>=0&&a[A::action]<=9&&a[A::elapsed]>=0&&a[A::duration]>=0&&
+                a[A::commandIndex]>=0&&a[A::commandIndex]<=a[A::commandCount]&&a[A::commandCount]<=32,
+                "Invalid field resume action");
+            require(entry.image>=-1&&entry.image<=32767&&entry.palette>=0&&entry.palette<=255&&a[A::header40]>=0&&
+                a[A::animationSpeed]>=0&&a[A::animationSpeed]<=255&&a[A::drawBias]>=0&&a[A::drawBias]<=255&&
+                entry.clock.sequence>=0&&std::isfinite(entry.clock.phase)&&entry.clock.phase>=0&&double(entry.clock.phase)<=INT32_MAX&&
+                std::isfinite(entry.clock.rate)&&entry.clock.rate>=0&&entry.clock.rate<=16&&flagValue(enabled),
+                "Invalid field resume appearance");
+            resume.actors.push_back(entry);
+        }
+        require(slots.count(0)&&slots.count(resume.lookActorSlot)&&resume.controlMember>=-1&&resume.controlMember<24,
+            "Invalid field resume control actors");
     } else if(id==entryChunk) {
         s.entryMembers=in.u32();require(s.entryMembers!=0&&s.entryMembers<(1U<<24),"Save party entry list is invalid");
     } else if(id==suspendChunk) {
@@ -240,9 +274,10 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         if(id==thirdBagChunk){
             require(flags==requiredChunk,"Third bag must be required data");
             out.thirdBag=data;
-        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk){
+        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk||id==fieldResumeChunk){
             if(id==suspendChunk)require(flags==requiredChunk,"Session continuation must be required data");
             if(id==entryChunk)require(flags==requiredChunk,"Party entry list must be required data");
+            if(id==fieldResumeChunk)require(flags==requiredChunk,"Field resume must be required data");
             out.known.emplace_back(id,data);
         }
         else {
@@ -332,6 +367,25 @@ NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind
     s.mapNameId=r.work.mapNameId;
     return s;
 }
+NativeSaveState captureNativeFieldResume(const FieldStoryRuntime& r,NativeSaveKind kind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt) {
+    auto saved=captureNativeSave(r,kind,gameData,artwork,savedAt);
+    require(fieldIdle(r),"Field resume requires an idle player and completed field event.");
+    auto& resume=saved.fieldResume.emplace();
+    resume.lookActorSlot=r.lookActorSlot;resume.controlMember=r.controlMember;
+    for(const auto& a:r.actors->slots()) {
+        if(a[A::id]<0)continue;
+        const auto slot=std::size_t(a[A::slot]);
+        NativeFieldActorResume entry;
+        entry.actor=a;entry.actor[A::image]=-1;
+        entry.commands=r.actors->commands(slot);entry.clock=r.characterAnimations.at(slot).clock;
+        if(a[A::image]>=0) {
+            const auto& image=r.resources.characters().at(a[A::image]);
+            entry.image=image.image;entry.palette=image.palette;
+        }
+        resume.actors.push_back(entry);
+    }
+    return saved;
+}
 bool nativeMapEntryReady(const FieldStoryRuntime& r) {
     if(r.retainedBoundary||r.pendingService||!r.scene.eventMode||!r.scene.mapChange||!r.scene.mapChange->load||
         r.battleGame.current!=3||r.battleGame.requestFlag||r.fieldSceneReleased||r.fieldMenu.active()||r.fieldShop||
@@ -360,13 +414,23 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
         move.u8(entry.musicStoppedAt.has_value());move.u32(entry.musicStoppedAt.value_or(0));
         chunk(body,mapEntryChunk,move);++count;
     }
+    if(s.fieldResume) {
+        require(!s.mapEntry,"Field resume cannot also request a map entry");
+        Out resume;resume.i32(s.fieldResume->lookActorSlot);resume.i32(s.fieldResume->controlMember);
+        resume.u32(std::uint32_t(s.fieldResume->actors.size()));
+        for(const auto& entry:s.fieldResume->actors) {
+            resume.words(entry.actor.words);resume.words(entry.commands);resume.i32(entry.image);resume.i32(entry.palette);
+            resume.i32(entry.clock.sequence);resume.real(entry.clock.phase);resume.real(entry.clock.rate);resume.u8(entry.clock.enabled);
+        }
+        chunk(body,fieldResumeChunk,resume);++count;
+    }
     if(s.suspend){
         require(!s.suspend->empty(),"Session continuation is empty");
         Out session;session.b.assign(s.suspend->begin(),s.suspend->end());chunk(body,suspendChunk,session);++count;
     }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk&&id!=fieldResumeChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -383,6 +447,7 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
     else require(s.walletSide!=2&&s.bagSide!=2,"Save is missing third-bag data");
     s.extensions=std::move(parsed.unknown);
     require(s.names.size()>=s.members.size(),"Save names do not cover its members");
+    require(!s.fieldResume||!s.mapEntry,"Field resume cannot also request a map entry");
     return s;
 }
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
@@ -437,6 +502,28 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     return f.value;
 }
 std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime& r){return nativePersistentFingerprint(capture(r));}
+void NativeSaveAccess::applyFieldResume(FieldStoryRuntime& r,const NativeFieldResume& resume) {
+    const auto& slots=r.actors->slots();
+    const auto occupied=std::count_if(slots.begin(),slots.end(),[](const auto& a){return a[A::id]>=0;});
+    require(std::size_t(occupied)==resume.actors.size(),"Field resume actor count does not match the map");
+    for(const auto& entry:resume.actors) {
+        const auto slot=unsigned(entry.actor[A::slot]);
+        require(std::size_t(entry.actor[A::layer])<r.map.layers.size(),"Field resume actor layer does not match the map");
+        r.actors->restoreResumeActor(entry.actor,entry.commands,entry.image,entry.palette);
+        r.bindCharacter(slot);
+        // A retained animation ID outside the parent table is drawable as
+        // nothing, just like SetAnimeID before a later scripted pose change.
+        r.characterAnimations[slot].clock=entry.clock;
+    }
+    require(slots.at(resume.lookActorSlot)[A::id]>=0,"Field resume camera actor is absent");
+    require(resume.controlMember==-1||r.battlePersistent.members.count(resume.controlMember),
+        "Field resume control member is absent");
+    r.lookActorSlot=resume.lookActorSlot;r.controlMember=resume.controlMember;
+    const auto& player=slots[0];
+    r.banks.controlMotion=FieldControlMotion{player[A::id],player[A::elapsed],player[A::duration],false};
+    r.scene.controlVisible=(player[A::flags]&0x400)!=0;
+    r.initScroll();
+}
 NativeSaveState inspectNativeRuntime(const FieldStoryRuntime& r,std::uint64_t gameData){
     if(!r.actors||!r.banks.inventory||!r.scene.money)throw std::runtime_error("Checkpoint has incomplete persistent state.");
     auto s=capture(r);s.gameData=gameData;s.mapNameId=r.work.mapNameId;return s;
@@ -492,7 +579,8 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
             r->mapGeneration==entry.generation+1,"Recovery failed to complete its map transition.");
         return r;
     }
-    r->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0});
+    r->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0},s.fieldResume.has_value());
+    if(s.fieldResume)NativeSaveAccess::applyFieldResume(*r,*s.fieldResume);
     // init_load: the saved map at the saved spot, with every persistent owner intact.
     const auto& player=r->actors->at(0);
     require(r->mapId==s.map&&player[A::layer]==s.layer&&player[A::x]==s.x&&player[A::y]==s.y&&player[A::facing]==s.facing,"Save could not restore its location.");

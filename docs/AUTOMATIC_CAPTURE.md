@@ -28,8 +28,8 @@ is `stop-NN-before.ffsave`. Its endpoint is the last completed input. The
 `native-before` marker and attempted input are in the bundle metadata. The
 12,000-input limit still applies. Longer sessions keep diagnostics and can
 resume from the latest map-entry or idle field recovery without replaying
-the input journal. The idle checkpoints use the ordinary native save path
-and preserve persistent game state. A bounded continuation requires its original
+the input journal. Idle checkpoints include persistent game state, field
+actors and their command queues. A bounded continuation requires its original
 game-data fingerprint and text layout.
 
 Use the before file to resume development at the completed prefix, then apply

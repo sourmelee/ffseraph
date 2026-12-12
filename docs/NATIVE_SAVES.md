@@ -2,7 +2,8 @@
 
 Audit snapshot: 2026-11-19.
 
-Current extension: 0.1.253 adds required `SUSP` continuations below. The
+Current extensions include required `SUSP` continuations and `ACTR` idle
+field resumes. The
 historical persistent-save evidence remains intact. See `CURRENT.md` for
 current implementation and test scope.
 
@@ -81,6 +82,7 @@ Saving is refused in battle, in a shop, with a pending field service or retained
 boundary, and during other mid-event or mid-message states. The retail Save
 command keeps its original eligibility common;
 Quick Save accepts any idle field frame, like the original Suspend command.
+Since 0.1.325 it also saves the field actor state described below.
 
 **HIGH:** FFSeraph's Map 1401 chapter-ending save can be written and loaded;
 its replayed entry script advances the restored game into story bank 4, Map 0.
@@ -282,9 +284,32 @@ a complete input journal.
 
 ### Field recovery
 
+#### Idle field resume (`ACTR`, 0.1.325)
+
+Quick Save and idle automatic recovery write a required `ACTR` chunk.
+It records the camera actor slot, control member and up to 64 occupied
+actor records. Each record contains the 50 logical actor words with the
+runtime texture index cleared, 32 command words, image and palette keys,
+and the animation sequence, phase, rate and enabled bit. Floats are
+serialized as binary32 bits in the save's little-endian order.
+
+The original Android suspend stores an actor table and command queues
+and enters ModeInit continue. FFSeraph likewise rebuilds map and image
+owners from game data, verifies each actor against the map's event slot,
+restores the logical state and queues the `resume` trigger. Active event
+VM stacks, battle state and presentation effects are outside this block.
+It loads without an input journal. Files without `ACTR` retain their
+previous load behavior. Older readers reject the required chunk.
+
+The Heliogabalus escape deck (bank 10, Map 450) is a reproduced case
+where the story flag alone cannot restore the actors needed by the
+next event. For an older save made after that staging, use a preceding
+map-entry recovery or an exact suspend that retained the scene.
+
 The automatic-stop directory rotates two recovery saves independently of the
-existing replay bundles and numbered saves. A recovery saves the last complete
-tick before a fresh field map load. The required `MOVE` chunk carries the
+existing replay bundles and numbered saves. It can save an idle field or the
+last complete tick before a fresh field map load. For map-entry recovery the
+required `MOVE` chunk carries the
 destination, map generation, surviving scratch banks, field observer counter,
 battle result bits read by field events, and logical BGM clock. Loading rebuilds
 the map and runs its pending transition once, including the original map-local

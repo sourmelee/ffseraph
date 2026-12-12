@@ -34,6 +34,16 @@ struct NativeMapEntry {
     std::uint32_t musicStarted=0;
     std::optional<std::uint32_t> musicStoppedAt;
 };
+struct NativeFieldActorResume {
+    FieldActor actor;
+    std::array<std::int32_t,32> commands{};
+    int image=-1,palette=0;
+    FieldActorAnimationState clock;
+};
+struct NativeFieldResume {
+    int lookActorSlot=0,controlMember=-1;
+    std::vector<NativeFieldActorResume> actors;
+};
 struct NativeSaveState {
     // META
     NativeSaveKind kind=NativeSaveKind::normal;
@@ -47,6 +57,7 @@ struct NativeSaveState {
     std::string leader;                      // Display only.
     std::optional<int> mapNameId;             // Optional MPNM chunk, display only.
     std::optional<NativeMapEntry> mapEntry;   // Recovery before a fresh field transition.
+    std::optional<NativeFieldResume> fieldResume; // Idle suspend, with logical actor ownership.
     // Required SUSP chunk: a versioned bounded session continuation owned by
     // story_save. Persistent chunks are its native anchor, not its endpoint.
     // Ordinary init_load must refuse this file rather than discard the session.
@@ -105,6 +116,7 @@ struct NativeSaveSummary {
 // a native save can represent; otherwise the reason it cannot be saved now.
 std::string nativeSaveBlocker(const FieldStoryRuntime&);
 NativeSaveState captureNativeSave(const FieldStoryRuntime&,NativeSaveKind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt);
+NativeSaveState captureNativeFieldResume(const FieldStoryRuntime&,NativeSaveKind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt);
 bool nativeMapEntryReady(const FieldStoryRuntime&);
 NativeSaveState captureNativeMapEntry(const FieldStoryRuntime&,std::uint64_t savedAt);
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState&);

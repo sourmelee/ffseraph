@@ -78,7 +78,7 @@ int main(int argc,char** argv){try{
         idle=r->canOpenFieldMenu()&&nativeSaveBlocker(*r).empty()?idle+1:0;
         // Automatic boot events can follow a one-frame return to the field.
         if(idle>=30){
-            const auto saved=captureNativeSave(*r,NativeSaveKind::normal,data,storyAssetFingerprint(root),0);
+            const auto saved=captureNativeFieldResume(*r,NativeSaveKind::normal,data,storyAssetFingerprint(root),0);
             writeNativeSave(directory/"continued.ffsave",saved);
             saveSession();
             std::cout<<"FIELD frame="<<r->frame<<" map="<<r->mapId<<" persistent="<<nativeRuntimeFingerprint(*r)<<std::endl;

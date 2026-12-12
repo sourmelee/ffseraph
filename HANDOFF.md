@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.325 preserves field actors and their command queues in
+Quick Save and idle field recovery. Older numbered saves still load
+through the original init_load path.
+[Escape-deck reproduction and fix](reports/escape-deck-field-resume-325.md).
+
 Version 0.1.324 fixes stop #1050 through the original field effect variant
 fallback and joins the Fang Point counter backdrop and text on the
 adaptive UI layer. [Retail sites and verification](reports/field-effect-and-counter-324.md).

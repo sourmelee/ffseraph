@@ -2,7 +2,10 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.324**. Field effects fall back to their base data
+- FFSeraph main is **0.1.325**. Quick Save and idle recovery preserve field
+  actors and their command queues. This fixes the Heliogabalus escape-deck
+  reload hang. [Resume format](docs/NATIVE_SAVES.md#idle-field-resume-actr-01325)
+- In 0.1.324, field effects fall back to their base data
   for out-of-range variants, and the Mysidia Fang Point window uses the
   adaptive UI. [Field effect and currency evidence](reports/field-effect-and-counter-324.md)
 - Automatic field recovery can resume from a recent idle native save even
