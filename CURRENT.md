@@ -2,9 +2,11 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.5** with one five-slot party partition across the
-  battle runtime and field encounter setup.
-- In 0.2.4, Auto and Run now use the five active battle
+- FFSeraph main is **0.2.6**. Party Config has a Desktop tab, Confirm operates
+  vehicles, and field and battle menu prompts use the active input bindings.
+- 0.2.5 set one five-slot party partition across the battle runtime and field
+  encounter setup.
+- In 0.2.4, Auto and Run began using the five active battle
   slots when the roster includes reserves, fixing stop #1506 on Map 1001.
 - 0.2.3 added window color presets and a four-corner RGB
   picker accessible from Options and party Config.

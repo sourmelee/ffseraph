@@ -83,6 +83,10 @@ bool paused=false,gameplayPaused=false,minimapShown=true;
 int battleQuickRow=-1;
 bool battleRunRequested=false,battleAutoRequested=false;
 std::optional<FieldWorldMap> desktopWorldMap;
+struct FieldConfirmChoice {int button;int row=0;};
+std::optional<FieldConfirmChoice> fieldConfirmChoice;
+constexpr int fieldChoiceX=206,fieldChoiceY=130,fieldChoiceWidth=228,fieldChoiceRowHeight=25;
+constexpr int configTabX=352,configTabWidth=140,configTabY=4,configTabHeight=24;
 bool startBattleArt=true,battleArt=true;
 std::optional<BattleRenderAssets> battleArtAssets;
 std::optional<ArtworkOverlay> mobileArtwork;
@@ -105,7 +109,11 @@ ControllerChords controllerChords;
 bool waitForPadRelease=false;
 unsigned capturedChord=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
-FrontPage controlsBack=FrontPage::options,windowColorsBack=FrontPage::options;
+FrontPage controlsBack=FrontPage::options,windowColorsBack=FrontPage::options,displayBack=FrontPage::options;
+int controlsBackRow=4,windowColorsBackRow=5,displayBackRow=3,partyConfigRow=0;
+bool controllerPrompts=false;
+std::wstring actionPrompt(int action);
+std::wstring menuPrompts();
 unsigned windowColorCorner=0;
 FrontPage debugBack=FrontPage::game;
 int debugBackRow=0;
@@ -368,6 +376,7 @@ void setHostSoundtrack(Soundtrack value){
     if(audio)audio->setSoundtrack(value);saveAudioOptions();
 }
 void reset() {
+    fieldConfirmChoice.reset();partyConfigRow=0;
     battleRecent.clear();
     issueInputs.clear();presentedGameFrame.reset();
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
@@ -510,15 +519,15 @@ bool itemSortScreen() {
     const auto m=story->fieldMenu.state.view();return m.i32(0x10)==3&&m.i32(0x40)==0;
 }
 bool fieldDashAvailable() {
-    return front.playing()&&stopped.empty()&&!gameplayPaused&&!desktopWorldMap&&!audioOptionsOpen&&story&&scene&&
+    return front.playing()&&stopped.empty()&&!gameplayPaused&&!desktopWorldMap&&!audioOptionsOpen&&!fieldConfirmChoice&&story&&scene&&
         story->battleGame.current==3&&scene->eventMode&&scene->eventMode->current==0x20000&&
         scene->eventMode->next==0x20000&&story->loop&&!story->loop->synchronousActive()&&
         !story->fieldMenu.active()&&!story->fieldShopOpen()&&!story->worldMap&&!story->chapterGateVisible()&&
         !story->clearSave&&!scene->message.active()&&!scene->sentences.awaitingInput()&&
         !scene->yesNo.active&&!scene->helpInput.active&&!scene->nameInput.active&&!scene->fade.state;
 }
-void advance(bool confirm=false,bool sortItems=false) {
-    if(!story || gameplayPaused || desktopWorldMap || !stopped.empty()) return;
+void advance(bool confirm=false,bool sortItems=false,bool scriptButtonOnly=false) {
+    if(!story || gameplayPaused || desktopWorldMap || fieldConfirmChoice || !stopped.empty()) return;
     try {
         if(!battleQuickAvailable())resetBattleQuickMenu();
         const auto pressed=[](unsigned key){return battleQuickRow<0&&(heldKeys[key]||padKeys[key]);};
@@ -530,7 +539,7 @@ void advance(bool confirm=false,bool sortItems=false) {
             *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=pressed('S')?0x200000U:0U;
         if(story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==6)
-            *scene->heldKeys|=(pressed('Q')?0x10000U:0U)|(pressed('E')?0x40000U:0U); // Status pages.
+            *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U); // Status member.
         if(story->worldMap) *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U); // World map zoom out / in.
         if(sortItems&&itemSortScreen()) *scene->heldKeys|=0x200000U;
         if(story->fieldMenu.active()&&story->fieldMenu.abilityEnabled&&story->fieldMenu.state.view().i32(0x10)==2){
@@ -544,6 +553,7 @@ void advance(bool confirm=false,bool sortItems=false) {
             *scene->heldKeys|=(pressed('O')?0x400U:0U)|(pressed('R')?0x800U:0U);
         if(story->fieldShopOpen()&&pressed('M'))*scene->heldKeys|=fieldShopTabKey;
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
+        if(scriptButtonOnly)input.keys|=fieldScriptButtonOnlyInput;
         if(battleRunRequested)input.keys|=battleRunHeldInput;
         if(battleAutoRequested)input.keys|=battleAutoToggleInput;
         battleAutoRequested=false;
@@ -665,6 +675,7 @@ void refreshRecovery() {
     if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedReplayData()).has_value();
 }
 void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
+    fieldConfirmChoice.reset();
     if(page==FrontPage::options){front.optionsParent=front.back;front.optionsRow=front.row;}
     front.back=back?*back:front.playing()?FrontPage::pause:front.page;
     front.open(page);frontNotice.clear();heldKeys.fill(false);audioOptionsOpen=false;
@@ -675,13 +686,23 @@ void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
 bool fieldConfigActive() {
     return story&&story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==8;
 }
+void switchPartyConfig(bool desktop) {
+    if(!desktop&&front.page==FrontPage::partyConfig)partyConfigRow=front.row;
+    front.open(desktop?FrontPage::partyConfig:FrontPage::game);
+    if(desktop)front.row=partyConfigRow;
+    frontNotice.clear();heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
+void openDisplay() {
+    displayBack=front.page;displayBackRow=front.row;
+    front.open(FrontPage::display);frontNotice.clear();heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
 void openWindowColors(FrontPage back) {
-    windowColorsBack=back;windowColorCorner=0;
+    windowColorsBack=back;windowColorsBackRow=front.row;windowColorCorner=0;
     front.open(FrontPage::windowColors);frontNotice.clear();
     heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
 void openControls(FrontPage back) {
-    controlsBack=back;bindingRow=0;capturingBinding=false;
+    controlsBack=back;controlsBackRow=front.row;bindingRow=0;capturingBinding=false;
     front.open(FrontPage::controls);frontNotice.clear();
     heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
@@ -692,6 +713,7 @@ std::filesystem::path debugSuspendPath(){
     return saveDirectory/"debug-tools"/"suspend.ffsave";
 }
 void openDebugTools() {
+    fieldConfirmChoice.reset();
     debugBack=front.page;debugBackRow=front.row;front.hasDebugReturn=debugReturn.has_value();
     front.hasParkedScenario=parkedScenario.has_value();
     front.open(FrontPage::debug);frontNotice.clear();
@@ -705,9 +727,9 @@ void reportClearSave() {
     if(story&&story->clearSaveAwaitingResult()){StoryInput r;r.kind=StoryInput::Kind::clearSaveResult;r.amount=clearSaveWritten?1:0;recordedInput(r);}
 }
 void returnFromMenu() {
-    if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
+    if(front.page==FrontPage::controls){front.open(controlsBack);front.row=controlsBackRow;frontNotice.clear();capturingBinding=false;}
     else if(front.page==FrontPage::windowColors){
-        front.open(windowColorsBack);if(windowColorsBack==FrontPage::options)front.row=5;
+        front.open(windowColorsBack);front.row=windowColorsBackRow;
         frontNotice.clear();
     }
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
@@ -726,7 +748,8 @@ void returnFromMenu() {
         front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
         front.row=front.slot;confirmingGameLoad=false;
     }
-    else if(front.page==FrontPage::display){front.page=FrontPage::options;front.row=3;}
+    else if(front.page==FrontPage::display){front.open(displayBack);front.row=displayBackRow;}
+    else if(front.page==FrontPage::partyConfig)switchPartyConfig(false);
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
     else if(front.page==FrontPage::pause){front.open(FrontPage::game);}
     else if(front.page!=FrontPage::title){
@@ -1126,8 +1149,13 @@ void activateMenu(HWND window) {
             frontNotice=copyDebugText(window,wide(text.str()))?"Comparison copied.":"Clipboard is unavailable.";
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
+        }else if(page==FrontPage::partyConfig) {
+            if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
+            else if(row==1)openDisplay();
+            else if(row==2)openControls(FrontPage::partyConfig);
+            else if(row==3)openWindowColors(FrontPage::partyConfig);
         }else if(page==FrontPage::options) {
-            if(row==3){front.page=FrontPage::display;front.row=0;frontNotice.clear();}
+            if(row==3)openDisplay();
             else if(row==4)openControls(FrontPage::options);
             else if(row==5)openWindowColors(FrontPage::options);
             else if(row==6)returnFromMenu();
@@ -1254,6 +1282,7 @@ std::vector<std::wstring> menuLabels() {
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Back"};
     case FrontPage::display:return displayLabels();
+    case FrontPage::partyConfig:return {effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original",L"Display",L"Controls",L"Window Colors"};
     case FrontPage::debug:{
         std::vector<std::wstring> rows{debugScenarioActive()?L"Capture Scenario Checkpoint":L"Capture Field Checkpoint",
             L"Load Field Checkpoint",L"Resume Field Recovery",L"Set Up Scenario",L"Load Scenario Checkpoint"};
@@ -1581,6 +1610,24 @@ std::wstring controlKeyName(unsigned key) {
     const long extended=(key>=VK_LEFT&&key<=VK_DOWN)||key==VK_INSERT||key==VK_DELETE?1L<<24:0;
     return GetKeyNameTextW((code<<16)|extended,name,64)?std::wstring(name):std::to_wstring(key);
 }
+std::wstring controlPadName(unsigned buttons) {
+    static constexpr const wchar_t* names[]{
+        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"Start",L"Select",L"L3",L"R3",
+        L"LB",L"RB",L"LT",L"RT",L"A",L"B",L"X",L"Y"};
+    std::wstring label;
+    for(unsigned i=0;i<16;++i)if(buttons&(1U<<i)){
+        if(!label.empty())label+=L" + ";
+        label+=names[i];
+    }
+    return label;
+}
+std::wstring actionPrompt(int action) {
+    if(controllerPrompts&&controls.pad[action])return controlPadName(controls.pad[action]);
+    return controlKeyName(controls.keys[action]);
+}
+std::wstring menuPrompts(){
+    return actionPrompt(confirmControl)+L" Select    "+actionPrompt(cancelControl)+L" Back";
+}
 void saveControls(){
     frontNotice=controls.save()?"":"Controls could not be saved.";
 }
@@ -1607,9 +1654,6 @@ void drawControls(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     const auto content=expandedFrontMenu()?MenuCanvas{{170,86,620,600},frontContentBounds(placement)}:placement;
     const MenuPaint paint{g,content};
     using namespace Gdiplus;
-    static constexpr const wchar_t* padNames[]{
-        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"Start",L"Back",L"L3",L"R3",
-        L"LB",L"RB",L"LT",L"RT",L"A",L"B",L"X",L"Y"};
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
     const auto draw=[&](const std::wstring& text,int x,int y,Font* face){paint.text(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
@@ -1623,11 +1667,7 @@ void drawControls(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         if(row==bindingRow)paint.selection(185,y,588,25);
         if(row<controlCount){
             draw(controlActions[row].label,209,y+5,font.get());
-            std::wstring pad;
-            for(unsigned i=0;i<16;++i)if(controls.pad[row]&(1U<<i)){
-                if(!pad.empty())pad+=L" + ";
-                pad+=padNames[i];
-            }
+            const auto pad=controlPadName(controls.pad[row]);
             draw(bindController?(pad.empty()?L"Unassigned":pad):controlKeyName(controls.keys[row]),575,y+5,font.get());
         }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,font.get());
         else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,font.get());
@@ -1721,12 +1761,55 @@ void drawWindowColors(Gdiplus::Graphics& g,const MenuCanvas& placement) {
             text(std::to_wstring(value).c_str(),821,y+16,label,ink);
         }
     }
-    text(L"Left / Right adjust   Q / E or LB / RB fine tune RGB   Shift / B back",76,560,caption,dim);
+    text((L"Left / Right adjust    "+actionPrompt(previousMemberControl)+L" / "+actionPrompt(nextMemberControl)+L" Fine tune    "+actionPrompt(cancelControl)+L" Back").c_str(),76,560,caption,dim);
     if(!frontNotice.empty())text(wide(frontNotice).c_str(),76,592,caption,accent);
+}
+std::wstring gameplayPromptText(const std::string& original){
+    auto label=wide(original);
+    const auto replace=[&](const wchar_t* from,const std::wstring& to){
+        const auto pos=label.find(from);
+        if(pos!=std::wstring::npos)label.replace(pos,std::wstring_view(from).size(),to);
+    };
+    const auto cancel=actionPrompt(cancelControl);
+    replace(L"Esc/Backspace",cancel);
+    replace(L"Esc ",cancel+L" ");
+    replace(L"Esc:",cancel+L":");
+    replace(L"Enter",actionPrompt(confirmControl));
+    replace(L"Q / E",actionPrompt(previousMemberControl)+L" / "+actionPrompt(nextMemberControl));
+    replace(L"M/X",actionPrompt(shopModeControl));
+    replace(L"O: Optimize",actionPrompt(11)+L": Optimize");
+    replace(L"R: Remove All",actionPrompt(12)+L": Remove All");
+    replace(L"S  Sort",actionPrompt(sortControl)+L"  Sort");
+    return label;
+}
+std::wstring configPagePrompt(){
+    return actionPrompt(previousMemberControl)+L" / "+actionPrompt(nextMemberControl)+L" Switch tab";
+}
+void drawPartyConfig(Gdiplus::Graphics& g,const MenuCanvas& placement){
+    using namespace Gdiplus;
+    const MenuPaint paint{g,placement};
+    SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226));
+    Font label(pixelFamily.get(),20,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
+    paint.window(0,0,960,86);
+    paint.window(0,86,960,530);
+    paint.window(0,616,960,120);
+    paint.text(L"Config",-1,&label,PointF(24,28),&ink);
+    paint.window(528,14,210,56);paint.window(738,14,210,56);paint.selection(740,16,206,52);
+    paint.text(L"Game",-1,&detail,PointF(553,32),&muted);
+    paint.text(L"Desktop",-1,&detail,PointF(766,32),&ink);
+    const auto rows=menuLabels();
+    for(int i=0;i<int(rows.size());++i){
+        const int y=110+i*92;
+        if(front.row==i)paint.selection(10,y,940,70);
+        paint.text(rows[i].c_str(),-1,&label,PointF(40,float(y+22)),&ink);
+    }
+    paint.text((configPagePrompt()+L"    "+menuPrompts()).c_str(),-1,&detail,PointF(24,643),&muted);
+    if(!frontNotice.empty())paint.text(wide(frontNotice).c_str(),-1,&detail,PointF(24,683),&ink);
 }
 void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
+    if(front.page==FrontPage::partyConfig){drawPartyConfig(g,placement);return;}
     if(front.page==FrontPage::controls){drawControls(g,placement);return;}
     if(front.page==FrontPage::windowColors){drawWindowColors(g,placement);return;}
     if(front.page==FrontPage::loading&&(pendingRetryCapture||compareReading)){
@@ -1978,9 +2061,16 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     }
     if(!frontNotice.empty())paint.text(wide(frontNotice).c_str(),-1,&subtitle,RectF(84,579,800,70),nullptr,&accent);
     else if(story)paint.text((L"Current game: Map "+std::to_wstring(story->mapId)).c_str(),-1,&subtitle,PointF(84,579),&muted);
-    paint.text(L"Arrows to choose    Enter to select    Esc to go back    Click to enable mouse",-1,&captionFont,PointF(84,682),&muted);
+    paint.text((menuPrompts()+L"    Click to enable mouse").c_str(),-1,&captionFont,PointF(84,682),&muted);
 }
 void menuKey(HWND window,WPARAM key) {
+    if(front.page==FrontPage::partyConfig){
+        if(key=='Q'||key=='E'||key==VK_ESCAPE||key==VK_BACK)switchPartyConfig(false);
+        else if(key==VK_UP)front.move(-1);
+        else if(key==VK_DOWN)front.move(1);
+        else if(key==VK_RETURN||key==VK_SPACE||((key==VK_LEFT||key==VK_RIGHT)&&front.row==0))activateMenu(window);
+        return;
+    }
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
     if(front.page==FrontPage::windowColors){windowColorsKey(unsigned(key));return;}
     if(front.page==FrontPage::checkpointCompare){
@@ -2085,9 +2175,9 @@ void menuKey(HWND window,WPARAM key) {
 }
 enum class SharedPadHold {none,dash,cancel};
 SharedPadHold sharedPadHold=SharedPadHold::none;
-void useKeyboardOrController();
+void useKeyboardOrController(bool controller);
 void handleController(HWND window,unsigned buttons) {
-    if(buttons)useKeyboardOrController();
+    if(buttons)useKeyboardOrController(true);
     const unsigned edge=buttons&~priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
@@ -2136,7 +2226,7 @@ void handleController(HWND window,unsigned buttons) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
-        if(!game||desktopWorldMap||battleQuickRow>=0||key==VK_ESCAPE||key==VK_RETURN||key==VK_BACK||key=='M'||key=='P'||key==VK_TAB||key==VK_F2||(key=='Q'&&fieldConfigActive()))
+        if(!game||desktopWorldMap||battleQuickRow>=0||fieldConfirmChoice||key==VK_ESCAPE||key==VK_RETURN||key==VK_BACK||key=='M'||key=='P'||key==VK_TAB||key==VK_F2||((key=='Q'||key=='E')&&fieldConfigActive()))
             SendMessageW(window,WM_KEYDOWN,key,logicalControllerInput);
         if(!game||!front.playing())break;
     }
@@ -2309,6 +2399,26 @@ std::optional<int> scriptButtonAt(int px,int py) {
     return {};
 }
 void pressScriptButton(int id){StoryInput a;a.kind=StoryInput::Kind::scriptButton;a.amount=id;recordedInput(a);}
+void selectScriptButton(int id){
+    pressScriptButton(id);
+    heldKeys.fill(false);padKeys.fill(false);
+    advance(false,false,true);
+}
+void chooseFieldConfirm(){
+    const auto choice=*fieldConfirmChoice;
+    fieldConfirmChoice.reset();
+    heldKeys.fill(false);padKeys.fill(false);
+    if(story->confirmScriptButton()!=choice.button)return;
+    if(choice.row)selectScriptButton(choice.button);
+    else advance(true);
+}
+void vehicleConfirm(){
+    const auto button=story->confirmScriptButton();
+    if(!button)return;
+    heldKeys.fill(false);padKeys.fill(false);
+    if(story->fieldInteractionAvailable())fieldConfirmChoice=FieldConfirmChoice{*button};
+    else selectScriptButton(*button);
+}
 // A key pressed for one frame (right-click Back, wheel in the field menu).
 void pulseKey(unsigned key){heldKeys[key]=true;advance();heldKeys[key]=false;}
 FieldMenuPresentation fieldMenuView(std::array<int,2> sprites={}) {
@@ -2367,6 +2477,10 @@ bool fieldMenuMouse(int px,int py,bool click) {
     if(story->fieldShopOpen())return fieldShopMouse((*p)[0],(*p)[1],click);
     const auto point=MenuCanvas{{0,0,640,384},menuPanelBounds(lastLayout?&lastLayout->panel:nullptr)}.toSource((*p)[0],(*p)[1]);
     const double x=point[0],y=point[1];
+    if(fieldConfigActive()&&x>=configTabX&&x<configTabX+2*configTabWidth&&y>=configTabY&&y<configTabY+configTabHeight){
+        if(click&&x>=configTabX+configTabWidth)switchPartyConfig(true);
+        return true;
+    }
     const auto inside=[&](const std::array<int,4>& r){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];};
     const auto nearest=[&](const FieldMenuPresentation& m) {
         std::array<int,4> best=m.selections.front();double bestDistance=1e18;
@@ -2524,7 +2638,11 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottom);
                 const auto& r=classicCommandPanel;
                 previewWindow(g,r.x,r.y,r.width,r.height);
-                g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(float(r.x+10),float(r.y+4),120,18),&middle,&accent);
+                const auto quick=actionPrompt(shopModeControl)+L" Menu";
+                Gdiplus::Font hint(pixelFamily.get(),9,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+                Gdiplus::StringFormat right;right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+                g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(float(r.x+10),float(r.y+4),75,18),&middle,&accent);
+                g.DrawString(quick.c_str(),-1,&hint,Gdiplus::RectF(float(r.x+83),float(r.y+4),50,18),&right,&disabled);
                 const int start=firstClassicCommand(rows);
                 for(int row=0;row<classicCommandRows&&start+row<int(list.buttons.size());++row){
                     const auto& button=*list.buttons[start+row];
@@ -2596,14 +2714,14 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                     g.DrawString(wide(story->battleControls.spells.at(selected)[1]).c_str(),-1,&menuFont,Gdiplus::RectF(14,290,600,48),format.get(),&ink);
                     const auto label=L"MP "+std::to_wstring(cost)+L"   /   "+std::to_wstring(a.i32(0x38))+L" available";
                     g.DrawString(label.c_str(),-1,&menuFont,Gdiplus::RectF(14,346,600,28),&middle,&accent);
-                }else g.DrawString(L"Choose a spell. Backspace returns to commands.",-1,&menuFont,Gdiplus::RectF(14,290,600,70),format.get(),&ink);
+                }else g.DrawString((L"Choose a spell.    "+actionPrompt(cancelControl)+L" Back").c_str(),-1,&menuFont,Gdiplus::RectF(14,290,600,70),format.get(),&ink);
             }
             if(!v.u8(0x7c4c) && v.i32(0x6e18)==3) {
                 {auto& g=layers.ui(UiFamily::overlay,UiAnchor::topLeft);
                 previewWindow(g,0,8,492,40);g.DrawString(L"Items",-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);}
                 auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);bandWindow(g,280,104);
                 const auto selected=rows.values.at(std::size_t(rows.cursor));
-                const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==-2?L"Change equipment.":L"Choose an item. Backspace returns to commands.";
+                const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==-2?L"Change equipment.":L"Choose an item.    "+actionPrompt(cancelControl)+L" Back";
                 g.DrawString(description.c_str(),-1,font.get(),Gdiplus::RectF(14,294,610,68),format.get(),&ink);
             }
             }
@@ -2840,14 +2958,30 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         // Field HUD script buttons (op 0xa0, e.g. Embark / Disembark) at their scripted rects.
         Gdiplus::Font buttonFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);centered.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
-        Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),hint(Gdiplus::Color(255,169,188,212));bool first=true;
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),hint(Gdiplus::Color(255,169,188,212));
         for(const auto& b:*story->scene.scriptButtons) {
             if(!b)continue;const std::array<int,4> r{b->x,b->y,b->width,b->height};auto& g=layers.ui(UiFamily::overlay,anchorFor(r));
             previewWindow(g,r[0],r[1],r[2],r[3]);
             g.DrawString(wide(story->scriptButtonLabel(*b)).c_str(),-1,&buttonFont,Gdiplus::RectF(float(r[0]),float(r[1]),float(r[2]),float(r[3])),&centered,&ink);
-            if(first)g.DrawString(L"Tab",-1,&buttonFont,Gdiplus::RectF(float(r[0]),float(r[1]+r[3]),float(r[2]),14.0f),&centered,&hint);
-            first=false;
+            g.DrawString(actionPrompt(b->select?confirmControl:shopModeControl).c_str(),-1,&buttonFont,
+                Gdiplus::RectF(float(r[0]),float(r[1]+r[3]),float(r[2]),14.0f),&centered,&hint);
         }
+    }
+    if(fieldConfirmChoice){
+        using namespace Gdiplus;
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        SolidBrush ink(Color(255,245,248,255)),hint(Color(255,169,188,212));
+        Font label(pixelFamily.get(),14,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),11,FontStyleRegular,UnitPixel);
+        previewWindow(g,fieldChoiceX,fieldChoiceY,fieldChoiceWidth,82);
+        std::wstring vehicle;
+        for(const auto& button:*story->scene.scriptButtons)
+            if(button&&button->id==fieldConfirmChoice->button)vehicle=wide(story->scriptButtonLabel(*button));
+        for(int row=0;row<2;++row){
+            const int y=fieldChoiceY+4+row*fieldChoiceRowHeight;
+            if(row==fieldConfirmChoice->row)previewSelection(g,fieldChoiceX+4,y,fieldChoiceWidth-8,fieldChoiceRowHeight);
+            g.DrawString(row?vehicle.c_str():L"Interact",-1,&label,PointF(fieldChoiceX+18,float(y+4)),&ink);
+        }
+        g.DrawString(menuPrompts().c_str(),-1,&detail,PointF(fieldChoiceX+12,fieldChoiceY+60),&hint);
     }
     if(story->fieldMenu.active()||story->fieldShopOpen()) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
@@ -2926,8 +3060,19 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             else if((t.flags&7)==2)alignment.SetAlignment(Gdiplus::StringAlignmentCenter);
             if((t.flags&0x38)==0x10)alignment.SetLineAlignment(Gdiplus::StringAlignmentCenter);
             const auto box=placement.rect(x,y,width?width:placement.source.right()-x,t.height);
-            g.DrawString(wide(t.text).c_str(),-1,t.fontSize==12?&compactFont:&menuFont,
+            const bool controlCaption=t.y>=319||t.text=="Esc/Backspace: back"||t.text=="O: Optimize   R: Remove All";
+            const auto text=controlCaption?gameplayPromptText(t.text):wide(t.text);
+            g.DrawString(text.c_str(),-1,t.fontSize==12?&compactFont:&menuFont,
                 Gdiplus::RectF(float(box.x),float(box.y),float(box.width),float(box.height)),&alignment,&ink);
+        }
+        if(fieldConfigActive()){
+            const MenuPaint paint{g,placement};
+            Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255));
+            paint.selection(configTabX,configTabY,configTabWidth,configTabHeight);
+            paint.window(configTabX+configTabWidth,configTabY,configTabWidth,configTabHeight);
+            paint.text(L"Game",-1,&compactFont,Gdiplus::PointF(configTabX+14,configTabY+4),&ink);
+            paint.text(L"Desktop",-1,&compactFont,Gdiplus::PointF(configTabX+configTabWidth+14,configTabY+4),&ink);
+            paint.text(configPagePrompt().c_str(),-1,&compactFont,Gdiplus::PointF(14,350),&ink);
         }
     }
     if(story->worldMap||desktopWorldMap) {
@@ -3023,7 +3168,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             row(1,battleRunRequested?L"Stop running":L"Run");
         }else if(!battleTopMessageText(story->battle)){
             previewWindow(g,battleQuickX,battleQuickY,battleQuickWidth,battleQuickRowHeight+8);
-            row(0,battleRunRequested?L"Running   B: Stop":L"Auto Mode");
+            row(0,battleRunRequested?(L"Run   "+actionPrompt(cancelControl)+L" Stop").c_str():L"Auto Mode");
         }
     }
     if(gameplayPaused&&!audioOptionsOpen) {
@@ -3091,7 +3236,8 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
 }
 std::optional<std::array<int,2>> pointer;
 bool mouseInputEnabled=false;
-void useKeyboardOrController() {
+void useKeyboardOrController(bool controller) {
+    controllerPrompts=controller;
     if(!mouseInputEnabled)return;
     mouseInputEnabled=false;
     pointer.reset();
@@ -3190,14 +3336,14 @@ void draw(HDC dc,int w,int h) {
     }
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    if(display.debug) {
+    if(display.debug&&front.page!=FrontPage::partyConfig) {
     g.DrawString(previewWindowTitle.c_str(),-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
     g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
     }
-    if(std::chrono::steady_clock::now()<artworkNoticeUntil)
+    if(front.page!=FrontPage::partyConfig&&std::chrono::steady_clock::now()<artworkNoticeUntil)
         g.DrawString(artworkNotice.c_str(),-1,&body,Gdiplus::RectF(20,39,910,23),nullptr,&white);
     if(frontMenu){if(!expandedFrontMenu())drawFront(g,MenuCanvas{});return;}
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
@@ -3239,7 +3385,7 @@ void draw(HDC dc,int w,int h) {
     if(scene->nameInput.active) status=L"Choose a character name";
     if(scene->helpInput.active) status=L"Help";
     const bool fieldInput=story->scene.eventMode->current==0x20000 && !story->loop->synchronousActive() && !scene->message.active() && !scene->nameInput.active && !scene->helpInput.active;
-    if(fieldInput && story->battleGame.current==3)status=L"Explore with the arrow keys. Enter or Space interacts";
+    if(fieldInput&&story->battleGame.current==3)status=fieldConfirmChoice?L"Choose a field action":L"Explore";
     if(paused) status=L"Paused";
     const bool atBattleStop=battleStop();
     if(!stopped.empty()) status=atBattleStop?L"Opening preview reached the first battle":L"Opening paused at the next unfinished gameplay step";
@@ -3263,16 +3409,20 @@ void draw(HDC dc,int w,int h) {
             :wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
-    auto controls=story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==7?L"Up/Down select   Enter/Space pick/swap   Left/Right front/back   Esc/Backspace back":story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==8?L"Up/Down select   Left/Right change   Esc/Backspace back   F5 save":story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==9?L"Up/Down choose   Enter/Space confirm   Esc/Backspace back":story->fieldMenu.active()?(story->fieldMenu.state.view().i32(0x10)==4?(story->fieldMenu.state.view().i32(0x40)>=2?L"Up/Down target   Enter/Space cast   Esc/Backspace back   F5 save":L"Arrows select   Enter/Space confirm   Q/E member   Esc/Backspace back   F5 save"):story->fieldMenu.state.view().i32(0x10)==5?L"Up/Down select   Enter/Space confirm   Q/E member (slots)   S sort   Esc/Backspace back   F5 save":story->fieldMenu.state.view().i32(0x10)==3?L"Arrows select   Enter/Space use   Esc/Backspace back   F5 save   F10 pause":L"Up/Down select   Enter/Space confirm   Left/Right Status page   Esc/Backspace back   F5 save   F10 pause")
-        :story->battleGame.current==4&&story->battle.view().i32(0x6de8)==3?L"Enter/Space continue   F5 save   P/Start pause   F3 audio"
-        :story->battleGame.current==4?L"Arrows select   Enter/A confirm   Shift/B cancel   M/X Auto / Run   P/Start pause"
-        :fieldInput?L"Arrows move   Enter/A interact   Shift/B dash   Esc/Y menu   P/Start pause"
-        :L"Enter/A continue   Shift/B dismiss   P/Start pause   N step   F5 save";
-    if(story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==0&&story->fieldMenu.state.view().i32(0x40)==0)
-        controls=L"Arrows select   Enter/Space confirm   Esc/Backspace back   F5 save   F10 pause";
-    if(story->fieldShopOpen())controls=L"Arrows select   Enter/A confirm   M/X Buy / Sell   Shift/B back";
-    if(story->worldMap||desktopWorldMap)controls=L"Left/Right Town / Dungeon   Up/Down place   Enter/A centre   Q/E zoom   Shift/B back";
-    g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
+    const auto confirm=actionPrompt(confirmControl),cancel=actionPrompt(cancelControl),context=actionPrompt(shopModeControl);
+    const auto pause=actionPrompt(pauseControl),members=actionPrompt(previousMemberControl)+L" / "+actionPrompt(nextMemberControl);
+    std::wstring controls;
+    if(fieldConfirmChoice)controls=menuPrompts();
+    else if(story->fieldShopOpen())controls=menuPrompts()+L"    "+context+L" Buy / Sell";
+    else if(story->worldMap||desktopWorldMap)controls=confirm+L" Centre    "+members+L" Zoom    "+cancel+L" Back";
+    else if(fieldConfigActive())controls=configPagePrompt()+L"    "+cancel+L" Back";
+    else if(story->fieldMenu.active())controls=menuPrompts();
+    else if(story->battleGame.current==4)
+        controls=story->battle.view().i32(0x6de8)==3?confirm+L" Continue    "+pause+L" Pause":
+            menuPrompts()+L"    "+context+L" Auto / Run    "+pause+L" Pause";
+    else if(fieldInput)controls=confirm+L" Interact    "+actionPrompt(dashControl)+L" Dash    "+actionPrompt(partyMenuControl)+L" Menu    "+pause+L" Pause";
+    else controls=confirm+L" Continue    "+cancel+L" Dismiss    "+pause+L" Pause";
+    g.DrawString(controls.c_str(),-1,&body,Gdiplus::PointF(20,710),&muted);
     g.DrawString(L"F4 Debug Tools   F8 expanded map   F9 panels   F11 full screen   F7 aspect   [ ] zoom   \\ auto fit   Shift+[ ] UI scale",-1,&body,Gdiplus::PointF(20,689),&muted);
     }
     if(audioOptionsOpen) {
@@ -3360,13 +3510,24 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {const auto key=controls.logicalKey(unsigned(wp));if(key<heldKeys.size())heldKeys[key]=false;return 0;}
         if(message==WM_KILLFOCUS) {heldKeys.fill(false);padKeys.fill(false);return 0;}
-        if(message==WM_KEYDOWN||message==WM_SYSKEYDOWN)useKeyboardOrController();
+        if(message==WM_KEYDOWN||message==WM_SYSKEYDOWN)useKeyboardOrController((lp&logicalControllerInput)!=0);
         if(!mouseInputEnabled) {
             if(message==WM_LBUTTONUP||message==WM_RBUTTONUP||message==WM_MBUTTONUP||message==WM_XBUTTONUP) {
                 mouseInputEnabled=true;
                 return message==WM_XBUTTONUP?TRUE:0;
             }
             if(message==WM_MOUSEMOVE||message==WM_MOUSEWHEEL)return 0;
+        }
+        if(fieldConfirmChoice&&front.playing()&&(message==WM_LBUTTONUP||message==WM_RBUTTONUP||message==WM_MOUSEMOVE)){
+            if(message==WM_RBUTTONUP)fieldConfirmChoice.reset();
+            else if(const auto p=gameUiPoint(short(LOWORD(lp)),short(HIWORD(lp)))){
+                const double x=(*p)[0],y=(*p)[1];
+                if(x>=fieldChoiceX&&x<fieldChoiceX+fieldChoiceWidth&&y>=fieldChoiceY+4&&y<fieldChoiceY+4+2*fieldChoiceRowHeight){
+                    fieldConfirmChoice->row=int((y-fieldChoiceY-4)/fieldChoiceRowHeight);
+                    if(message==WM_LBUTTONUP)chooseFieldConfirm();
+                }
+            }
+            InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if((message==WM_LBUTTONUP||message==WM_MOUSEMOVE)&&battleQuickRow>=0&&gameMouseReady()){
             const auto pt=gameUiPoint(short(LOWORD(lp)),short(HIWORD(lp)),UiFamily::panel,UiAnchor::topLeft);
@@ -3385,7 +3546,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_LBUTTONUP && front.playing()) {
             if(gameplayPaused&&inBattle()&&!audioOptionsOpen){setGameplayPaused(false);InvalidateRect(window,nullptr,FALSE);return 0;}
             const int x=short(LOWORD(lp)),y=short(HIWORD(lp));
-            if(const auto button=scriptButtonAt(x,y))pressScriptButton(*button);
+            if(const auto button=scriptButtonAt(x,y))selectScriptButton(*button);
             else if(!pointBattle(x,y,true)&&!fieldMenuMouse(x,y,true)&&gameMouseReady()) {
                 // Elsewhere a click is the confirm key: waiting field text, or a battle with no command menu open.
                 if(fieldTextWaiting()||(story->battleGame.current==4&&!story->battleMenuPointable()))advance(true);
@@ -3419,6 +3580,17 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 const auto localX=(px-menu.left())/menu.scale,localY=(py-menu.top())/menu.scale;
                 const auto point=menu.placement.toSource(localX,localY);
                 const auto x=point[0],y=point[1];
+                if(front.page==FrontPage::partyConfig){
+                    if(message==WM_LBUTTONUP&&x>=528&&x<738&&y>=14&&y<70)switchPartyConfig(false);
+                    else if(x>=10&&x<950&&y>=110&&y<478){
+                        const int offset=int(y-110);
+                        if(offset%92<70){
+                            front.row=offset/92;
+                            if(message==WM_LBUTTONUP)activateMenu(window);
+                        }
+                    }
+                    InvalidateRect(window,nullptr,FALSE);return 0;
+                }
                 if(front.page==FrontPage::windowColors){
                     if(windowColorsPointer(x,y,message==WM_LBUTTONUP))InvalidateRect(window,nullptr,FALSE);
                     return 0;
@@ -3549,13 +3721,15 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
-            if(!front.playing()){if(wp)menuKey(window,wp==VK_BACK?VK_ESCAPE:wp);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(!front.playing()){
+                if(fromController&&wp==VK_RETURN)suppressPadConfirm=true;
+                const bool repeatTab=front.page==FrontPage::partyConfig&&(wp=='Q'||wp=='E')&&(lp&(1L<<30));
+                if(wp&&!repeatTab)menuKey(window,wp==VK_BACK?VK_ESCAPE:wp);
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(!gameplayPaused&&!desktopWorldMap&&!audioOptionsOpen&&fieldConfigActive()){
-                if(wp=='Q'){
-                    openWindowColors(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
-                }
-                if(wp=='M'||(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000))){
-                    openControls(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
+                if(wp=='Q'||wp=='E'){
+                    if(!(lp&(1L<<30)))switchPartyConfig(true);InvalidateRect(window,nullptr,FALSE);return 0;
                 }
             }
             if(!wp)return 0;
@@ -3583,6 +3757,15 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(fieldConfirmChoice){
+                if(wp==VK_UP||wp==VK_DOWN)fieldConfirmChoice->row=1-fieldConfirmChoice->row;
+                else if(wp==VK_BACK||wp==VK_ESCAPE)fieldConfirmChoice.reset();
+                else if((wp==VK_RETURN||wp==VK_SPACE)&&!(lp&(1L<<30))){
+                    if(fromController)suppressPadConfirm=true;
+                    chooseFieldConfirm();
+                }
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(battleQuickRow>=0&&(wp=='M'||wp==VK_UP||wp==VK_DOWN||wp==VK_BACK||wp==VK_ESCAPE||wp==VK_RETURN||wp==VK_SPACE)){
                 if(wp==VK_UP||wp==VK_DOWN)battleQuickRow=1-battleQuickRow;
                 else if(wp==VK_RETURN||wp==VK_SPACE){
@@ -3600,8 +3783,9 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp=='M'){
                 if(battleQuickAvailable()){battleQuickRow=0;heldKeys.fill(false);padKeys.fill(false);}
                 else if(story->fieldShopOpen())pulseKey('M');
-                else if(story->scriptButtonsShown()){
-                    for(const auto& b:*story->scene.scriptButtons)if(b){pressScriptButton(b->id);break;}
+                else if(story->scriptButtonsShown()&&std::any_of(story->scene.scriptButtons->begin(),story->scene.scriptButtons->end(),
+                    [](const auto& b){return b&&!b->select;})){
+                    for(const auto& b:*story->scene.scriptButtons)if(b&&!b->select){selectScriptButton(b->id);break;}
                 }else if(stopped.empty()&&story->canOpenFieldMenu()&&story->map.optionDc33&&story->resources.miniMap()){
                     try{desktopWorldMap=story->makeWorldMap();heldKeys.fill(false);padKeys.fill(false);}
                     catch(const std::exception& e){showArtworkNotice(L"World map unavailable. "+wide(e.what()));}
@@ -3622,6 +3806,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             // Replay States: deterministic *.ffs checkpoints for debugging and regression.
             if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if((wp==VK_RETURN||wp==VK_SPACE)&&fieldDashAvailable()&&story->confirmScriptButton()){
+                if(!(lp&(1L<<30)))vehicleConfirm();
+                if(fromController)suppressPadConfirm=true;
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(!fromController&&wp<heldKeys.size()) heldKeys[wp]=true;
             const auto fm=story->fieldMenu.state.view();const bool equip=story->fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
             const bool casterKey=((story->fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))&&(wp=='Q'||wp=='E');
@@ -3952,14 +4141,85 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         check(fieldConfigActive(),"Could not open the party's Config screen");
         const auto configState=storyStateFingerprint(*story);
         const auto configTicks=journal.ticks;
-        handleController(window,XINPUT_GAMEPAD_LEFT_SHOULDER);handleController(window,0);
-        check(front.page==FrontPage::windowColors,"Config did not open Window Colors on LB");
+        key('E');check(front.page==FrontPage::partyConfig&&front.row==0,"E did not open the desktop Config tab");
+        snapshot(directory/"field-config-desktop-16x9.png",1920,1080);
+        snapshot(directory/"field-config-desktop-5x4.png",1280,1024);
+        key(VK_DOWN);key(VK_RETURN);
+        check(front.page==FrontPage::display,"Config Display did not open");
+        key(VK_SHIFT);check(front.page==FrontPage::partyConfig&&front.row==1,"Display lost its Config focus");
+        key(VK_DOWN);key(VK_RETURN);
+        check(front.page==FrontPage::controls,"Config Controls did not open");
+        handleController(window,XINPUT_GAMEPAD_B);handleController(window,0);
+        check(front.page==FrontPage::partyConfig&&front.row==2&&actionPrompt(confirmControl)==L"A","Controller Back lost Config focus or prompts");
+        key(VK_DOWN);key(VK_RETURN);
+        check(front.page==FrontPage::windowColors,"Config did not open Window Colors");
         key(VK_RIGHT);tick();key(VK_SHIFT);
+        check(front.page==FrontPage::partyConfig&&front.row==3,"Colors lost its Config focus");
+        handleController(window,XINPUT_GAMEPAD_RIGHT_SHOULDER);handleController(window,0);
         check(front.playing()&&fieldConfigActive()&&storyStateFingerprint(*story)==configState&&journal.ticks==configTicks,
             "Window color settings changed gameplay or lost the Config page");
         snapshot(directory/"field-config-android-colors.png",960,736);
+        handleController(window,XINPUT_GAMEPAD_LEFT_SHOULDER);handleController(window,0);
+        check(front.page==FrontPage::partyConfig&&front.row==3,"LB lost the desktop Config selection");
+        key(VK_DOWN);
+        const auto soundtrack=effectiveSoundtrack();
+        key(VK_RETURN);
+        check(effectiveSoundtrack()!=soundtrack&&story->battlePersistent.configSoundtrack==int(effectiveSoundtrack()),
+            "Desktop Config did not apply the soundtrack to the active game");
+        key(VK_RETURN);
+        check(effectiveSoundtrack()==soundtrack,"Desktop Config did not restore the soundtrack");
+        RECT configClient{};GetClientRect(window,&configClient);
+        const auto configSpace=frontMenuSpace(configClient.right,configClient.bottom);
+        mouseAction(MAKELPARAM(int(configSpace.left()+configSpace.placement.x(600)*configSpace.scale),
+            int(configSpace.top()+configSpace.placement.y(40)*configSpace.scale)));
+        check(front.playing()&&fieldConfigActive(),"Config Game tab did not respond to a click");
+        UpdateWindow(window);
+        if(lastLayout){
+            const auto menu=MenuCanvas{{0,0,640,384},menuPanelBounds(&lastLayout->panel)};
+            const auto& panel=lastLayout->panel;
+            const auto anchor=panel.offset(UiAnchor::center);
+            mouseAction(MAKELPARAM(int(panel.originX+(anchor[0]+menu.x(configTabX+configTabWidth+40))*panel.scale),
+                int(panel.originY+(anchor[1]+menu.y(configTabY+10))*panel.scale)));
+            check(front.page==FrontPage::partyConfig,"Config Desktop tab did not respond to a click");
+            key(VK_SHIFT);
+        }
         key(VK_SHIFT);for(int i=0;i<15;++i)tick();key(VK_SHIFT);for(int i=0;i<15;++i)tick();
         check(fieldDashAvailable(),"Could not return from Config to the live field");
+        const auto confirmKey=controls.keys[confirmControl];
+        controls.keys[confirmControl]='J';key('J');
+        check(actionPrompt(confirmControl)==L"J","Keyboard prompts ignored a custom binding");
+        controls.keys[confirmControl]=confirmKey;
+        // Retail Disembark widget on the disposable debug field. An added range
+        // event makes the conflict deterministic without requiring a player save.
+        auto& scriptButtons=*story->scene.scriptButtons;
+        const auto savedButtons=scriptButtons;
+        check(story->scene.apply({{267,119,0},0xa0,{0,1,0x1e4,436,6,96,40,1,1}}),"Could not install the retail vehicle widget");
+        check(story->confirmScriptButton()==0,"Confirm did not detect the select widget");
+        const auto player=story->actors->at(0);
+        FieldEvent nearby{};
+        nearby.header[0]=0x70;nearby.header[7]=1;nearby.header[8]=8;
+        nearby.header[2]=std::uint8_t(player[FieldActor::x]);nearby.header[3]=std::uint8_t(player[FieldActor::y]);
+        nearby.header[4]=1;nearby.header[5]=1;nearby.header[46]=std::uint8_t(player[FieldActor::layer]);
+        story->local.push_back(nearby);
+        check(story->fieldInteractionAvailable(),"Confirm did not see the available range event");
+        const auto choiceFrame=story->frame;
+        key(VK_RETURN);tick();
+        check(fieldConfirmChoice&&story->frame==choiceFrame,"Opening the vehicle choice dispatched or ticked gameplay");
+        snapshot(directory/"field-vehicle-choice.png",960,736);
+        handleController(window,XINPUT_GAMEPAD_B);handleController(window,0);
+        check(!fieldConfirmChoice&&story->frame==choiceFrame,"Controller Back did not dismiss the vehicle choice cleanly");
+        handleController(window,XINPUT_GAMEPAD_A);handleController(window,0);
+        handleController(window,XINPUT_GAMEPAD_DPAD_DOWN);handleController(window,0);
+        check(fieldConfirmChoice&&fieldConfirmChoice->row==1,"Controller did not focus the vehicle choice");
+        handleController(window,XINPUT_GAMEPAD_A);handleController(window,0);
+        check(!fieldConfirmChoice&&story->frame==choiceFrame+1&&!scene->pushedScriptButton&&stopped.empty(),
+            "Vehicle choice did not dispatch exactly one guarded tick");
+        check(journal.inputs.back().keys&fieldScriptButtonOnlyInput,"Vehicle choice did not record its input route for replay");
+        story->local.pop_back();
+        const auto directFrame=story->frame;
+        key(VK_RETURN);
+        check(!fieldConfirmChoice&&story->frame==directFrame+1&&stopped.empty(),"Confirm did not directly use the sole vehicle action");
+        scriptButtons=savedButtons;
         // The disposable merged roster covers all five active slots and three reserves.
         story->scene.partyTable->slots()={0,4,1,2,3,5,6,7};
         const auto roster=story->scene.partyMembers->ids();

@@ -925,6 +925,28 @@ void FieldStoryRuntime::movePlayer(unsigned slot,bool dash,bool safeShortWalk) {
     services.moveEnd=[&]{trigger({0x13,0});if(scene.mapChange)scene.mapChange->continueSource=true;};
     fieldKeyboardStep(control,playerControl,context,services);
 }
+FieldEventSelection FieldStoryRuntime::playerSelection()const {
+    const auto& player=actors->at(0);
+    const auto collision=actors->collision(map,chipAttributes);
+    return fieldSelectEvent(map,chipAttributes,collision,0,unsigned(player[A::moveDirection]),
+        [&](FieldCell cell){return fieldAppearingEventAt(local,collision,cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});});
+}
+bool FieldStoryRuntime::fieldInteractionAvailable()const {
+    if(!canOpenFieldMenu())return false;
+    const auto& player=actors->at(0);
+    auto triggers=fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],false,true);
+    triggers.erase(std::remove_if(triggers.begin(),triggers.end(),[](const auto& t){return t.type!=0x1d;}),triggers.end());
+    if(player[A::action]==1){
+        const auto hit=playerSelection();
+        if(hit.trigger)triggers.push_back(*hit.trigger);
+    }
+    for(std::size_t i=0;i<local.size();++i){
+        const auto& event=local[i];
+        if((event.header[8]==1||event.header[8]==8)&&fieldEventStarts(local,i,banks,triggers,loop->eventActive(event.id())))
+            return true;
+    }
+    return false;
+}
 void FieldStoryRuntime::finishPlayerInput(bool selectPressed) {
     auto& player=actors->at(0);
     const auto moving=player[A::action]>=0 && player[A::action]<9 && ((1U<<player[A::action])&0x196)!=0;
@@ -954,8 +976,7 @@ void FieldStoryRuntime::finishPlayerInput(bool selectPressed) {
         }
     }
     if(player[A::action]==1 && selectPressed) {
-        const auto hit=fieldSelectEvent(map,chipAttributes,actors->collision(map,chipAttributes),0,unsigned(player[A::moveDirection]),
-            [this](FieldCell cell){return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});});
+        const auto hit=playerSelection();
         if(hit.trigger && scene.nextFrameTriggers.size()<32)scene.nextFrameTriggers.push_back(*hit.trigger);
         if(hit.look){auto& actor=actors->at(hit.look->actor);actor[A::previousLook]=int(hit.look->previous);actor[A::look]=int(hit.look->direction);}
     }
@@ -1602,6 +1623,11 @@ bool FieldStoryRuntime::scriptButtonsShown()const {
     // SyncScriptButton: shown while no event waits, no mode change is pending and the player can move.
     return scene.scriptButtons&&std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);})&&canOpenFieldMenu();
 }
+std::optional<int> FieldStoryRuntime::confirmScriptButton()const {
+    if(!scriptButtonsShown())return {};
+    for(const auto& button:*scene.scriptButtons)if(button&&button->select)return button->id;
+    return {};
+}
 void FieldStoryRuntime::pressScriptButton(int id) {
     if(!scriptButtonsShown())throw Unsupported("Script button press without a shown button");
     const auto& slots=*scene.scriptButtons;
@@ -1618,6 +1644,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     // A released script button is read by GetPushScriptButtonID for this frame only; a *select*
     // button also triggers the confirm key (MoveMainProcess's quiet touch block).
     const auto pushed=std::exchange(pendingScriptButton_,std::nullopt);
+    const bool scriptButtonOnly=pushed&&pushed->select&&(keys&fieldScriptButtonOnlyInput);
+    keys&=~fieldScriptButtonOnlyInput;
     if(pushed){scene.pushedScriptButton=pushed->id;if(pushed->select)confirm=true;}
     struct ClearPush{FieldSceneServices& s;~ClearPush(){s.pushedScriptButton.reset();}} clearPush{scene};
     if(battleGame.current==1)return {FieldOutcome::transition,{}};
@@ -1656,7 +1684,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const bool jobMember=fieldMenu.active()&&fieldMenu.jobEnabled&&fm.i32(0x10)==1&&fm.i32(0x40)<=1;
     const bool itemSort=fieldMenu.active()&&fieldMenu.itemsEnabled&&fm.i32(0x10)==3&&(fm.i32(0x40)==0||fm.i32(0x40)==12);
     if((keys&0x200000U)&&!abilitySort&&!itemSort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the Item, Ability or Equipment screen");
-    if((keys&0x280U)&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
+    const bool statusMember=fieldMenu.active()&&fm.i32(0x10)==6;
+    if((keys&0x280U)&&!statusMember&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
     actorCommands_->retainLegacyPassiveHitBoundary=fieldPassiveHitLegacyBoundary(legacyBoundaryValidation_);
@@ -2661,7 +2690,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(mode==0x40004) record("SetWipe.Battle");
         result={FieldOutcome::transition,{}};
     };
-    modes.main=[this,confirm,menuPressed,dash,safeShortWalk,&result] {
+    modes.main=[this,confirm,menuPressed,dash,safeShortWalk,scriptButtonOnly,&result] {
         scene.retainMapNameBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 2 at event ",0)==0;
         scene.retainFlashBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 43 at event ",0)==0;
         scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
@@ -2712,7 +2741,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
-        const bool selectPressed=confirm || (menuPressed&0x100020U)!=0;
+        const bool selectPressed=!scriptButtonOnly&&(confirm||(menuPressed&0x100020U)!=0);
         result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,selectPressed),scene);
         if(scene.eventMode->next==0x40000) {
             encounterLocation=loop->trace().back();encounterMembers.clear();

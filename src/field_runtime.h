@@ -164,6 +164,7 @@ struct FieldFade {
     void advance(std::vector<FieldTrigger>&,unsigned* overflowDiagnostics=nullptr);
 };
 // Caller supplies observed player tile/layer and movement/key edges. Only local events.
+inline constexpr std::uint32_t fieldScriptButtonOnlyInput=0x1000U;
 std::vector<FieldTrigger> fieldRangeTriggers(const std::vector<FieldEvent>&,const FieldBanks&,
     int layer,int x,int y,bool moveEnded,bool selectPressed);
 bool fieldEventStarts(const std::vector<FieldEvent>& localAndCommon,std::size_t event,

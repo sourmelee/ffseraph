@@ -573,7 +573,6 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             if(configRow==row)p.selections.push_back({8,y-3,624,32});text(message(r.value),24,y);text("<  "+values[row]+"  >",614,y,0,4);
         }
         text("Up/Down: select    Left/Right: change    Esc/Backspace: back",14,326);
-        text("M/X: Controls    Q/LB: Window Colors",14,350);
     }else if(v.i32(0x10)==9&&systemEnabled){
         p.windows={{{0,0,640,384}},{{64,92,512,200}}};text(message(31),20,16);
         text("Create a Quick Save and return to the title?",84,118);
@@ -697,7 +696,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
                 y+=count*20+4;
             }
         }
-        text("Up/Down: member    Left/Right: page    Esc/Backspace: back",14,348);
+        text("Up/Down or Q / E: member    Left/Right: page    Esc/Backspace: back",14,348);
     }
     return p;
 }

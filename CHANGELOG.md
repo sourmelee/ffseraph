@@ -5,6 +5,15 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.6 - 2026-12-13
+
+- Add a Desktop tab to the party Config with Display, Controls, Window Colors
+  and soundtrack selection. Q/E, LB/RB and clicks switch tabs.
+- Route vehicle actions through Confirm. When a field interaction is also
+  available, let the player choose and record exactly the selected action.
+- Show active-device bindings in menus and restore the originating focus after
+  leaving a Config setting. Previous/Next Member also works in Status.
+
 ## 0.2.5 - 2026-12-13
 
 - Use the fixed five-slot battle party across field encounter setup, formation

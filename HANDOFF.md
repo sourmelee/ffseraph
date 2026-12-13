@@ -3,7 +3,23 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
-Version 0.2.5 removes the recruited-roster count from field encounter
+Version 0.2.6 exposes Display, Controls, Window Colors and soundtrack from
+the desktop Config tab. Config pages switch with the Previous/Next Member
+bindings and clickable tabs. The desktop vehicle prompt uses the stock
+select-enabled field widget and the existing field interaction resolver.
+A recorded tick flag isolates a selected widget from ordinary field
+interaction. Legacy ticks retain their original behavior. Active bindings
+drive the affected prompts, and nested Config screens preserve focus.
+The Windows frontend test exercises tab clicks, focus, soundtrack changes,
+keyboard and simulated controller input, and a synthetic overlapping field
+interaction. On the archived Fabrica airship save, the original widget
+input and guarded Confirm route both landed on Map 1 at frame 2212034
+(state 10690169548441652352) and boarded into Map 500 at frame 2212125
+(state 2914784691335325155). The read-only local probe is
+`build/config-vehicle-probe.cpp`, using
+`build/lufenia-stop-1211/fabrica-land-button/start.ffsave`.
+
+Version 0.2.5 (b9a6fc0) removes the recruited-roster count from field encounter
 setup. Android `LoadFormation` allocates the optional party override with
 `g_ActivePartyCount`, five slots in Dimensions even when slots are empty.
 Battle initialization, scheduling, targeting, scripts, results and field

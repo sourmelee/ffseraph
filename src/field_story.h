@@ -201,6 +201,8 @@ public:
     void useLegacyChapterGate(bool old){legacyChapterGate_=old;}
     // Field HUD script buttons (op 0xa0): shown like SyncScriptButton; a press is read next frame.
     bool scriptButtonsShown()const;
+    std::optional<int> confirmScriptButton()const;
+    bool fieldInteractionAvailable()const;
     void pressScriptButton(int id);
     std::string scriptButtonLabel(const FieldScriptButton&);
     struct PendingScriptButton {int id=-1;bool select=false;};
@@ -327,6 +329,7 @@ private:
     void moveActors(bool dash,bool safeShortWalk);
     void moveAutomatic(unsigned slot);
     void movePlayer(unsigned slot,bool dash,bool safeShortWalk);
+    FieldEventSelection playerSelection()const;
     void finishPlayerInput(bool selectPressed);
     void moveView();
     bool applyBattleTimedStatus(unsigned,unsigned,int);

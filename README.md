@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.2.5**.
+Started 2026-09-19. Current version **0.2.6**.
 
 The mandatory campaign has been verified through Chaos Elgo, the ending,
 the credits and a cold reload of the completion save from the late-game
@@ -43,8 +43,9 @@ Use the arrows, D-pad or left stick to move and select.
 
 In battle, Enter/A or a click also resumes from the pause window. Battle music keeps playing.
 F10 opens the desktop pause menu. Release Dash to return to ordinary
-walking or riding speed from the next tile. M/X also operates field vehicle
-buttons, switches Buy/Sell in shops, and opens Controls from in-game Config.
+walking or riding speed from the next tile. Enter/A boards or disembarks when
+the field offers a vehicle action. If the same input can also interact with
+something nearby, choose which action to take. M/X switches Buy/Sell in shops.
 
 In battle, M/X opens **Auto** and **Run**. Auto repeats a usable remembered
 command or falls back to Attack or Defend. Run holds the original escape
@@ -52,12 +53,17 @@ button until the party flees, the player presses Shift/B, or dialogue
 interrupts the attempt. A forbidden escape displays the retail message.
 
 Version 0.2.1 applies the new bindings once to older control settings and keeps
-the controller enabled/disabled preference. Use Config → Controls to remap
+the controller enabled/disabled preference. Use Config → Desktop → Controls to remap
 gameplay, independent Dash and Cancel bindings, F-key actions, and two-button
 controller shortcuts.
 
-Open **Options → Window Colors** at the title screen, or press **Q/LB** in
-the party **Config** screen. Choose FFSeraph, Android, Mobile, Charcoal or
+In the party **Config** screen, press **Q/E** or **LB/RB**, or click a tab,
+to switch between **Game** and **Desktop**. Desktop opens Display, Controls,
+and Window Colors, and switches between the Original and Chiptune soundtracks.
+Back from a setting returns focus to the item that opened it.
+
+Open **Options → Window Colors** at the title screen, or **Config → Desktop →
+Window Colors** in the party menu. Choose FFSeraph, Android, Mobile, Charcoal or
 Forest, then edit any corner RGB value in the live preview. Left/Right
 changes a channel by eight, Q/E or LB/RB adjusts it by one, and clicking a
 slider sets the value directly. Colors apply to shared windows throughout
