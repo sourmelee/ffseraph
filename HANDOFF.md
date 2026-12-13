@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.331 clears the Map 1101 epilogue stop on event-only screen
+effects. Portable File 25 holds the pre-Chaos Elgo checkpoint at Map 1699
+(12,14), layer 1. [Epilogue evidence](reports/epilogue-effect-331.md).
+
 Version 0.1.330 draws the direct background controllers and clears the
 Chaos Elgo rendering stop. The copied File 24 route won formations 11, 12,
 and 13. [Background drawing and battle evidence](reports/chaos-elgo-background-330.md).

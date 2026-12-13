@@ -5,6 +5,10 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.331 - 2026-12-13
+
+- Keep event-only screen effects bound through their original lifetime. This clears the Map 1101 epilogue stop.
+
 ## 0.1.330 - 2026-12-13
 
 - Draw battle background effects in their original layer order. This clears a rendering stop during Chaos Elgo.

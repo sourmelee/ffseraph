@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.330**. Chaos Elgo's background effect renders.
+- FFSeraph main is **0.1.331**. Event-only screen effects run through the
+  original field controller lifetime. [Epilogue evidence](reports/epilogue-effect-331.md)
+- In 0.1.330, Chaos Elgo's background effect renders.
   [Final battle drawing and File 24 route](reports/chaos-elgo-background-330.md)
 - In 0.1.329, rotated field animation parts render in
   both camera modes. [World of Nil stop and File 24](reports/nil-rotated-parts-329.md)

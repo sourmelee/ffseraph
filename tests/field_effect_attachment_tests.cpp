@@ -565,6 +565,32 @@ void verifyScreenAnimation(const std::filesystem::path& assets,const std::filesy
         "Field teardown releases a held screen controller through the original managers");
 }
 
+void verifyEventOnlyScreenEffect(const std::filesystem::path& assets) {
+    // Epilogue Map 1101 event 16 holds a controller with a single event layer.
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    const auto command=fieldEffectCommand(Bytes{{0x25,6,32,2,4,0,2,0,0,0,0,2,0,0,0,0,0x0c}});
+    effects.legacyBindingBoundary=fieldEffectBindingBoundary(command);
+    bool retained=false;
+    try{effects.start(command);}catch(const Unsupported& e){retained=effects.legacyBindingBoundary==e.what();}
+    check(retained&&effects.objectPool.used.empty(),"Old event-only effect stops before allocation");
+    effects.legacyBindingBoundary.clear();
+    check(effects.start(command)==0&&effects.objectPool.used.size()==2&&
+        effects.animationPool.used.empty()&&effects.textureReferences.empty(),"Event-only effect owns endpoints and no textures");
+    const auto& c=effects.controllers.at(effects.records[0].controller);
+    const ImagePixels underlay{16,16,std::vector<std::uint8_t>(16*16*4,73)};
+    for(int frame=0;frame<90;++frame) {
+        effects.advance([](int,int){});
+        auto canvas=underlay;
+        player.draw(canvas);
+        check(canvas.rgba==underlay.rgba,"Event-only controller emits no geometry or field blend");
+    }
+    check(c.duration==80&&c.elapsed==90.f&&effects.active.size()==1,"Event-only clock keeps advancing while held");
+    player.releaseSceneResources();
+    effects.releaseFieldManagers();
+    check(effects.objectPool.used.empty()&&effects.controllerPool.used.empty(),"Held event-only effect releases with field scene");
+}
+
 void verifyHeldScreenAnimation(const std::filesystem::path& assets) {
     FieldEffectPlayer player(assets,1);
     auto& effects=*player.runtime;
@@ -782,6 +808,7 @@ int main(int argc,char** argv) {
             verifyScreenLogoReveal(argv[2]);
             verifyScreenLogoFade(argv[2]);
             verifyScreenTint(argv[2]);
+            verifyEventOnlyScreenEffect(argv[2]);
             verifyHeldScreenAnimation(argv[2]);
             verifyCoordinateAnimations(argv[2]);
             verifyMazewoodEffects(argv[2]);

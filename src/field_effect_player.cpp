@@ -167,6 +167,13 @@ bool filledRectangleLayer(const EffectData& effect,const EffectLayer& layer) {
         return key.value>=0&&effect.sections[10].le32(std::size_t(key.value)*20+4)!=0;
     });
 }
+bool screenEffectWithoutSprites(const EffectData& effect) {
+    // FieldClass::MoveEffect passes a null event controller to EfcCtrlWorkExec.
+    // Event-only effects still own a clock and endpoints. Draw emits no layers.
+    const bool eventOnly=!effect.layers.empty()&&std::all_of(effect.layers.begin(),effect.layers.end(),
+        [](const auto& layer){return layer.category==1;});
+    return eventOnly||fieldScreenRectEffect(effect);
+}
 bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags,
     const std::vector<std::shared_ptr<PreparedFieldEffect>>& definitions,unsigned depth=0) {
     // Modes 1 and 2 bind map tiles and absolute screen points respectively.
@@ -252,7 +259,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         bool coordinate=false;
         if(!attached&&!opening) {
             coordinate=coordinateAnimation(*asset,command.flags,*p)||
-                (command.sourceMode==2&&command.targetMode==2&&fieldScreenRectEffect(asset->data));
+                (command.sourceMode==2&&command.targetMode==2&&screenEffectWithoutSprites(asset->data));
         }
         if(!attached&&!opening&&!coordinate)
             throw Unsupported(fieldEffectBindingBoundary(command));
@@ -305,7 +312,7 @@ void FieldEffectPlayer::releaseSceneResources() {
             const auto* data=runtime->controllers.at(controller).data.get();
             const auto asset=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& a){return &a->data==data;});
             if(asset!=prepared_->end()&&(coordinateAnimation(**asset,record.flags,*prepared_)||
-                ((record.flags&0x3300U)==0x3000U&&fieldScreenRectEffect((*asset)->data)))){
+                ((record.flags&0x3300U)==0x3000U&&screenEffectWithoutSprites((*asset)->data)))){
                 retain(retain,controller);++roots;
             }
         }
