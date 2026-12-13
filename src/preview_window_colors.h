@@ -1,5 +1,5 @@
 #pragma once
-#include <windows.h>
+#include "desktop_preferences.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -61,12 +61,12 @@ struct WindowColors {
     }
     bool save()const {
         if(file.empty())return true;
-        auto temp=file;temp+=L".tmp";
+        const auto temp=desktopPreferenceTemporary(file);
         std::ofstream out(temp,std::ios::trunc);
         out<<"FFSERAPH_WINDOW_COLORS_1 "<<unsigned(preset);
         for(auto color:custom)out<<' '<<color;
         out<<'\n';out.close();
-        return out&&MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+        return finishDesktopPreference(out,temp,file);
     }
 };
 inline WindowColors windowColors;

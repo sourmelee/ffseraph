@@ -1,12 +1,17 @@
+#include "desktop_controls.h"
+#include "preview_window_colors.h"
+#ifdef _WIN32
 #include "preview_controls.h"
+#endif
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
 
 using namespace seraph;
+using namespace seraph::desktop;
 namespace {
 void check(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
-constexpr unsigned left=XINPUT_GAMEPAD_LEFT_SHOULDER,right=XINPUT_GAMEPAD_RIGHT_SHOULDER;
+constexpr unsigned left=padLeftShoulder,right=padRightShoulder;
 void testChords(DesktopControls controls) {
     constexpr int art=gameplayControlCount;
     check(controls.bind(art,left|right,true),"Cannot bind a two-button shortcut");
@@ -32,18 +37,19 @@ void testChords(DesktopControls controls) {
 void testConsoleDefaults() {
     DesktopControls controls;
     check(DesktopControls::validBindings(controls.keys,controls.pad),"Invalid console defaults");
-    check(controls.sharedCancelKey(VK_SHIFT)&&controls.logicalKey(VK_BACK)==VK_BACK&&
-          controls.logicalKey(VK_SPACE)==VK_RETURN,"Shared keyboard control or fallback missing");
-    check(controls.pad[cancelControl]==XINPUT_GAMEPAD_B&&controls.pad[dashControl]==XINPUT_GAMEPAD_B&&
-          controls.pad[partyMenuControl]==XINPUT_GAMEPAD_Y&&controls.pad[shopModeControl]==XINPUT_GAMEPAD_X&&
-          controls.pad[pauseControl]==XINPUT_GAMEPAD_START&&controls.pad[minimapControl]==XINPUT_GAMEPAD_BACK,
+    check(controls.sharedCancelKey(keyShift)&&controls.logicalKey(keyBack)==keyBack&&
+          controls.logicalKey(keySpace)==keyReturn,"Shared keyboard control or fallback missing");
+    check(controls.pad[cancelControl]==padB&&controls.pad[dashControl]==padB&&
+          controls.pad[partyMenuControl]==padY&&controls.pad[shopModeControl]==padX&&
+          controls.pad[pauseControl]==padStart&&controls.pad[minimapControl]==padBack,
           "Incorrect console buttons");
-    check(controls.bind(dashControl,'D',false)&&controls.logicalKey(VK_SHIFT)==VK_BACK&&
-          controls.bind(dashControl,VK_SHIFT,false)&&controls.sharedCancelKey(VK_SHIFT),
+    check(controls.bind(dashControl,'D',false)&&controls.logicalKey(keyShift)==keyBack&&
+          controls.bind(dashControl,keyShift,false)&&controls.sharedCancelKey(keyShift),
           "Cancel and Dash cannot be split and combined");
-    check(!controls.bind(dashControl,XINPUT_GAMEPAD_START,true)&&!controls.bind(dashControl,XINPUT_GAMEPAD_BACK,true),
+    check(!controls.bind(dashControl,padStart,true)&&!controls.bind(dashControl,padBack,true),
           "Dash can conflict with a display or pause shortcut");
 
+#ifdef _WIN32
     XINPUT_GAMEPAD pad{};
     pad.bLeftTrigger=XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
     check(controllerButtonMask(pad)==0,"Trigger dead zone admitted an input");
@@ -60,6 +66,7 @@ void testConsoleDefaults() {
     check(!chords.sample(controllerButtonMask(pad),controls).shortcuts[gameplayControlCount],"Partly released chord repeated");
     chords.sample(0,controls);
     check(chords.sample(controllerButtonMask(pad),controls).shortcuts[gameplayControlCount],"Released chord failed to rearm");
+#endif
 }
 void testFiles(const std::filesystem::path& directory) {
     DesktopControls defaults,controls;
@@ -79,6 +86,18 @@ void testFiles(const std::filesystem::path& directory) {
           loaded.controller==controls.controller,"Named controls did not round trip");
     std::filesystem::remove(controls.file);
 }
+void testColorFile(const std::filesystem::path& directory){
+    WindowColors color;
+    color.file=directory/("desktop-colors-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".cfg");
+    color.preset=WindowPreset::mobile;
+    check(color.save(),"Could not save a window preset");
+    color.setChannel(3,0,0x31);
+    check(color.save(),"Could not replace a window preset");
+    WindowColors loaded;loaded.file=color.file;
+    check(loaded.load()&&loaded.preset==WindowPreset::custom&&loaded.corners()==color.corners(),"Window color file changed its corners");
+    check(windowGradientColor(loaded.corners(),32,32,32)==0x311058,"Gradient lost the bottom-right corner");
+    std::filesystem::remove(color.file);
+}
 }
 int main(int argc,char** argv){
     try{
@@ -86,6 +105,7 @@ int main(int argc,char** argv){
         testChords(DesktopControls{});
         testConsoleDefaults();
         testFiles(argv[1]);
+        testColorFile(argv[1]);
         std::cout<<"Desktop shortcut, chord and migration contracts passed\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

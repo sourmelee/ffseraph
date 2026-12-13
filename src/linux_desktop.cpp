@@ -1,6 +1,8 @@
 #include "artwork_overlay.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
+#include "desktop_controls.h"
+#include "preview_window_colors.h"
 #include "battle_ailment_draw.h"
 #include "battle_hud.h"
 #include "battle_item_result.h"
@@ -49,6 +51,8 @@ class Canvas {
     std::map<int,Font> fonts_;
     std::map<std::tuple<std::string,int,std::uint32_t>,Label> labels_;
     Texture scene_{nullptr,SDL_DestroyTexture};
+    Texture gradient_{nullptr,SDL_DestroyTexture};
+    WindowCorners gradientColors_{};
     int sceneWidth_=0,sceneHeight_=0;
 public:
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
@@ -61,8 +65,25 @@ public:
     void panel(Rect r,bool selected=false){
         fill(r,selected?0x7fa3c9ff:0xb2c7daff);
         fill({r[0]+1,r[1]+1,r[2]-2,r[3]-2},0x0d1830ff);
-        const auto top=selected?0x395f98ff:0x213963ff;
-        const auto bottom=selected?0x274571ff:0x101b39ff;
+        if(r[2]<=4||r[3]<=4)return;
+        if(!selected){
+            const auto& colors=windowColors.corners();
+            if(!gradient_||gradientColors_!=colors){
+                constexpr int size=32;
+                std::array<SDL_Color,size*size> pixels{};
+                for(int y=0;y<size;++y)for(int x=0;x<size;++x)
+                    pixels[y*size+x]=color((windowGradientColor(colors,x,y,size-1)<<8)|255);
+                gradient_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,size,size)));
+                check(SDL_SetTextureScaleMode(gradient_.get(),SDL_ScaleModeLinear));
+                check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
+                gradientColors_=colors;
+            }
+            const auto interior=rect({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
+            check(SDL_RenderCopy(renderer_,gradient_.get(),nullptr,&interior));
+            return;
+        }
+        constexpr auto top=0x395f98ff;
+        constexpr auto bottom=0x274571ff;
         for(int y=2;y<r[3]-2;y+=3){
             std::uint32_t c=255;
             for(int shift:{24,16,8}){
@@ -127,33 +148,68 @@ public:
     }
 };
 
-enum class Action {up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,save,options,fullscreen,optimize,remove,sort,restore};
-std::optional<Action> keyboard(SDL_Keycode key){
+enum class Action {
+    up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
+    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,unavailable
+};
+constexpr std::array<Action,controlCount> desktopActions{
+    Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
+    Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::restore,
+    Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::unavailable,
+    Action::save,Action::load,Action::unavailable,Action::unavailable,Action::unavailable,
+    Action::pauseMenu,Action::fullscreen,Action::screenshot
+};
+constexpr int bindingFor(Action action){
+    for(int i=0;i<controlCount;++i)if(desktopActions[i]==action)return i;
+    return -1;
+}
+unsigned portableKey(SDL_Keycode key){
+    using namespace desktop;
+    if(key>=SDLK_a&&key<=SDLK_z)return 'A'+unsigned(key-SDLK_a);
+    if(key>=SDLK_0&&key<=SDLK_9)return unsigned(key);
+    if(key>=SDLK_F1&&key<=SDLK_F12)return keyF1+unsigned(key-SDLK_F1);
     switch(key){
-    case SDLK_UP:return Action::up;case SDLK_DOWN:return Action::down;
-    case SDLK_LEFT:return Action::left;case SDLK_RIGHT:return Action::right;
-    case SDLK_RETURN:case SDLK_SPACE:return Action::confirm;
-    case SDLK_LSHIFT:case SDLK_RSHIFT:case SDLK_BACKSPACE:return Action::cancel;
-    case SDLK_ESCAPE:return Action::menu;case SDLK_m:return Action::map;
-    case SDLK_q:return Action::previous;case SDLK_e:return Action::next;
-    case SDLK_p:return Action::pause;case SDLK_TAB:return Action::minimap;
-    case SDLK_F1:return Action::artwork;case SDLK_F5:return Action::save;
-    case SDLK_F6:return Action::load;case SDLK_F3:return Action::options;case SDLK_F11:return Action::fullscreen;
-    case SDLK_o:return Action::optimize;case SDLK_r:return Action::remove;case SDLK_s:return Action::sort;
-    case SDLK_DELETE:return Action::restore;
-    default:return {};
+    case SDLK_UP:return keyUp;case SDLK_DOWN:return keyDown;
+    case SDLK_LEFT:return keyLeft;case SDLK_RIGHT:return keyRight;
+    case SDLK_RETURN:case SDLK_KP_ENTER:return keyReturn;
+    case SDLK_SPACE:return keySpace;
+    case SDLK_LSHIFT:case SDLK_RSHIFT:return keyShift;
+    case SDLK_BACKSPACE:return keyBack;case SDLK_ESCAPE:return keyEscape;case SDLK_TAB:return keyTab;
+    case SDLK_INSERT:return keyInsert;case SDLK_DELETE:return keyDelete;
+    default:return 0;
     }
 }
-std::optional<Action> controller(Uint8 key){
+unsigned portableButton(Uint8 key){
+    using namespace desktop;
     switch(key){
-    case SDL_CONTROLLER_BUTTON_DPAD_UP:return Action::up;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return Action::down;
-    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return Action::left;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return Action::right;
-    case SDL_CONTROLLER_BUTTON_A:return Action::confirm;case SDL_CONTROLLER_BUTTON_B:return Action::cancel;
-    case SDL_CONTROLLER_BUTTON_Y:return Action::menu;case SDL_CONTROLLER_BUTTON_X:return Action::map;
-    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:return Action::previous;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:return Action::next;
-    case SDL_CONTROLLER_BUTTON_START:return Action::pause;case SDL_CONTROLLER_BUTTON_BACK:return Action::minimap;
-    default:return {};
+    case SDL_CONTROLLER_BUTTON_DPAD_UP:return padDpadUp;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return padDpadDown;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return padDpadLeft;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return padDpadRight;
+    case SDL_CONTROLLER_BUTTON_A:return padA;case SDL_CONTROLLER_BUTTON_B:return padB;
+    case SDL_CONTROLLER_BUTTON_Y:return padY;case SDL_CONTROLLER_BUTTON_X:return padX;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:return padLeftShoulder;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:return padRightShoulder;
+    case SDL_CONTROLLER_BUTTON_LEFTSTICK:return padLeftThumb;case SDL_CONTROLLER_BUTTON_RIGHTSTICK:return padRightThumb;
+    case SDL_CONTROLLER_BUTTON_START:return padStart;case SDL_CONTROLLER_BUTTON_BACK:return padBack;
+    default:return 0;
     }
+}
+std::string keyName(unsigned key){
+    using namespace desktop;
+    if(key>=keyF1&&key<=keyF12)return "F"+std::to_string(key-keyF1+1);
+    switch(key){
+    case keyUp:return "Up";case keyDown:return "Down";case keyLeft:return "Left";case keyRight:return "Right";
+    case keyReturn:return "Enter";case keyShift:return "Shift";case keyBack:return "Backspace";case keyEscape:return "Esc";
+    case keyTab:return "Tab";case keySpace:return "Space";case keyInsert:return "Insert";case keyDelete:return "Delete";
+    default:return key?std::string(1,char(key)):"Unassigned";
+    }
+}
+std::string padName(unsigned buttons){
+    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","Start","Select","L3","R3","LB","RB","LT","RT","A","B","X","Y"};
+    std::string name;
+    for(unsigned i=0;i<16;++i)if(buttons&(1U<<i)){
+        if(!name.empty())name+=" + ";
+        name+=names[i];
+    }
+    return name.empty()?"Unassigned":name;
 }
 constexpr std::uint32_t actionMask(Action action){
     switch(action){
@@ -208,11 +264,24 @@ class Desktop {
     std::optional<BattleBackRequest> battleBack_;
     std::map<SDL_JoystickID,Owned<SDL_GameController,SDL_GameControllerClose>> controllers_;
     std::map<int,Action> keys_;
-    std::map<std::pair<SDL_JoystickID,int>,Action> pad_;
-    std::map<SDL_JoystickID,unsigned> triggers_;
+    struct ControllerState {
+        ControllerChords chords;
+        unsigned buttons=0,held=0;
+        std::array<unsigned,3> axes{};
+        unsigned raw()const{return buttons|axes[0]|axes[1]|axes[2];}
+    };
+    std::map<SDL_JoystickID,ControllerState> pad_;
+    DesktopControls controls_;
+    std::vector<int> bindingRows_;
+    bool bindController_=false,capturingBinding_=false,waitForPadRelease_=false;
+    unsigned capturedChord_=0,windowCorner_=0;
+    std::optional<SDL_JoystickID> capturePad_;
+    FrontPage settingsParent_=FrontPage::options;
+    int settingsParentRow_=0;
     std::set<Action> pending_;
     std::array<std::pair<std::string,std::string>,totalSaveSlots> summaries_;
     FrontPage page_=FrontPage::title,returnPage_=FrontPage::title;
+    FrontPage fileParent_=FrontPage::title;
     int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
     bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
     bool stopped_=false,optionsFromConfig_=false;
@@ -239,8 +308,11 @@ class Desktop {
         return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
     }
     fs::path quickPath()const{return settings_.saveDir/"quick-save.ffsave";}
-    std::string confirmHint()const{return padPrompt_?"A":"Enter";}
-    std::string backHint()const{return padPrompt_?"B":"Shift";}
+    std::string prompt(int binding)const{
+        return padPrompt_&&controls_.pad[binding]?padName(controls_.pad[binding]):keyName(controls_.keys[binding]);
+    }
+    std::string confirmHint()const{return prompt(confirmControl);}
+    std::string backHint()const{return prompt(cancelControl);}
     void open(FrontPage page){
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
         if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
@@ -283,7 +355,7 @@ class Desktop {
     }
     void saveSelected(){
         save(slotPath(slot_),NativeSaveKind::normal);
-        open(returnPage_);clearSaveResult(true);notice_="Game saved.";
+        open(fileParent_);clearSaveResult(true);notice_="Game saved.";
     }
     void files(FrontPage page){
         for(int i=0;i<totalSaveSlots;++i){
@@ -297,7 +369,7 @@ class Desktop {
                 else if(info.suspended)detail+="   Suspended";
             }catch(const std::exception&){status="Save could not be read";}
         }
-        returnPage_=page_;notice_.clear();open(page);
+        fileParent_=page_;notice_.clear();open(page);
     }
     void hostRequest(){
         if(!story_->menuHostReady())return;
@@ -314,7 +386,18 @@ class Desktop {
         if(page_==FrontPage::options)return {
             "Soundtrack   "+std::string(soundtrack_==Soundtrack::original?"Original":"Chiptune"),
             "Volume   "+std::to_string(volume_)+"%",
-            std::string("Sound   ")+(muted_?"Off":"On"),"Fullscreen","Back"};
+            std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Back"};
+        if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
+        if(page_==FrontPage::display)return {
+            std::string("Fullscreen   ")+(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP?"On":"Off"),"Back"};
+        if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Return to Title"};
+        if(page_==FrontPage::windowColors){
+            const auto value=windowColors.corners()[windowCorner_];
+            constexpr const char* corners[]{"Top left","Top right","Bottom left","Bottom right"};
+            return {asText(windowPresetNames[unsigned(windowColors.preset)]),corners[windowCorner_],
+                "Red   "+std::to_string(windowChannel(value,0)),"Green   "+std::to_string(windowChannel(value,1)),
+                "Blue   "+std::to_string(windowChannel(value,2)),"Back"};
+        }
         if(page_==FrontPage::overwrite)return {"Cancel","Overwrite"};
         if(stopped_)return {"Load Game","Return to Title","Quit"};
         return {"New Game","Load Game","Quick Save Resume","Options","Quit"};
@@ -322,6 +405,53 @@ class Desktop {
     void fullscreen(){
         const bool active=SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP;
         check(SDL_SetWindowFullscreen(window_,active?0:SDL_WINDOW_FULLSCREEN_DESKTOP));
+    }
+    static std::string asText(std::wstring_view value){return {value.begin(),value.end()};}
+    void openSettings(FrontPage page){
+        settingsParent_=page_;settingsParentRow_=cursor_;notice_.clear();open(page);
+    }
+    void closeSettings(){
+        open(settingsParent_);cursor_=settingsParentRow_;notice_.clear();
+    }
+    void saveBindings(){
+        keys_.clear();pending_.clear();
+        notice_=controls_.save()?"":"Controls could not be saved.";
+    }
+    void changeBinding(unsigned button,bool controller){
+        const auto accepted=controls_.bind(bindingRows_.at(cursor_),button,controller);
+        capturingBinding_=false;capturePad_.reset();capturedChord_=0;
+        if(accepted){padPrompt_=controller;saveBindings();}
+        else notice_="That binding conflicts with another action.";
+    }
+    void controlsAction(Action action){
+        if(action==Action::cancel||action==Action::menu){closeSettings();return;}
+        if(action==Action::left||action==Action::right){bindController_=!bindController_;return;}
+        const int count=int(bindingRows_.size());
+        if(action==Action::up||action==Action::down)
+            cursor_=(cursor_+(action==Action::up?count+2:1))%(count+3);
+        if(action!=Action::confirm)return;
+        if(cursor_<count){
+            if(!bindController_||controls_.controller){
+                capturingBinding_=true;capturedChord_=0;capturePad_.reset();
+                waitForPadRelease_=std::any_of(pad_.begin(),pad_.end(),[](const auto& entry){return entry.second.raw()!=0;});
+            }
+        }else if(cursor_==count){controls_.controller=!controls_.controller;saveBindings();}
+        else if(cursor_==count+1){controls_.reset();saveBindings();}
+        else closeSettings();
+    }
+    void colorAction(Action action){
+        if(action==Action::cancel||action==Action::menu||(action==Action::confirm&&cursor_==5)){closeSettings();return;}
+        if(action==Action::up||action==Action::down){cursor_=(cursor_+(action==Action::up?5:1))%6;return;}
+        const bool fine=action==Action::previous||action==Action::next;
+        if(!fine&&action!=Action::left&&action!=Action::right&&action!=Action::confirm)return;
+        const int delta=action==Action::left||action==Action::previous?-1:1;
+        if(cursor_==0)windowColors.select(delta);
+        else if(cursor_==1){windowCorner_=unsigned((int(windowCorner_)+delta+4)%4);return;}
+        else if(cursor_<5){
+            const auto channel=unsigned(cursor_-2);
+            windowColors.setChannel(windowCorner_,channel,windowChannel(windowColors.corners()[windowCorner_],channel)+delta*(fine?1:16));
+        }else return;
+        notice_=windowColors.save()?"":"Window color preferences could not be saved.";
     }
     void option(int delta){
         if(cursor_==0){
@@ -338,8 +468,13 @@ class Desktop {
     }
     void frontAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+        if(page_==FrontPage::controls){controlsAction(action);return;}
+        if(page_==FrontPage::windowColors){colorAction(action);return;}
+        if(page_==FrontPage::partyConfig&&(action==Action::previous||action==Action::next)){
+            open(FrontPage::game);return;
+        }
         if(page_==FrontPage::load||page_==FrontPage::save){
-            if(action==Action::cancel||action==Action::menu){open(returnPage_);clearSaveResult(false);return;}
+            if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
             if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots-1:1))%totalSaveSlots;
             if(action==Action::previous||action==Action::left)cursor_=std::max(0,cursor_-5);
             if(action==Action::next||action==Action::right)cursor_=std::min(totalSaveSlots-1,cursor_+5);
@@ -357,14 +492,34 @@ class Desktop {
         }
         if(action==Action::cancel||action==Action::menu){
             if(page_==FrontPage::overwrite){open(FrontPage::save);cursor_=slot_;}
-            else if(page_==FrontPage::options)open(returnPage_);
+            else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
+            else if(page_==FrontPage::display)closeSettings();
             return;
         }
         const int rows=int(frontRows().size());
         if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
-        if(page_==FrontPage::options){
+        if(page_==FrontPage::display){
+            if(cursor_==0&&(action==Action::left||action==Action::right||action==Action::confirm))fullscreen();
+            else if(cursor_==1&&action==Action::confirm)closeSettings();
+        }else if(page_==FrontPage::partyConfig){
+            if(action==Action::confirm){
+                if(cursor_==3){const int row=cursor_;cursor_=0;option(1);cursor_=row;}
+                else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_));
+            }
+        }else if(page_==FrontPage::pause){
+            if(action==Action::confirm){
+                if(cursor_==0)open(FrontPage::game);
+                else if(cursor_==1)files(FrontPage::load);
+                else if(cursor_==2){optionsFromConfig_=false;returnPage_=FrontPage::pause;open(FrontPage::options);}
+                else{story_.reset();audio_.reset();open(FrontPage::title);}
+            }
+        }else if(page_==FrontPage::options){
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
-            if(action==Action::confirm){if(cursor_<3)option(1);else if(cursor_==3)fullscreen();else open(returnPage_);}
+            if(action==Action::confirm){
+                if(cursor_<3)option(1);
+                else if(cursor_==6)open(returnPage_);
+                else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
+            }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
             if(cursor_==1)saveSelected();else{open(FrontPage::save);cursor_=slot_;}
         }else if(action==Action::confirm){
@@ -385,6 +540,7 @@ class Desktop {
     }
     void gameplayAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+        if(action==Action::pauseMenu){returnPage_=FrontPage::game;open(FrontPage::pause);return;}
         if(action==Action::pause){
             paused_=!paused_;pending_.clear();battleBack_.reset();
             if(audio_){audio_->pause(paused_&&!battle());if(battle()&&quickAvailable())audio_->battlePauseCue();}
@@ -442,7 +598,7 @@ class Desktop {
         }
         const auto menu=story_->fieldMenu.state.view();
         if((action==Action::previous||action==Action::next)&&story_->fieldMenu.active()&&menu.i32(0x10)==8){
-            returnPage_=page_;optionsFromConfig_=true;open(FrontPage::options);return;
+            returnPage_=page_;optionsFromConfig_=true;open(FrontPage::partyConfig);return;
         }
         if(action==Action::map){
             if(quickAvailable()){quick_=0;battleBack_.reset();return;}
@@ -463,7 +619,17 @@ class Desktop {
         pending_.insert(action);
     }
     void input(Action action){
-        try{if(page_==FrontPage::game)gameplayAction(action);else frontAction(action);}
+        try{
+            if(action==Action::screenshot){
+                const auto directory=settings_.saveDir.parent_path()/"screenshots";
+                fs::create_directories(directory);
+                draw();
+                const auto stamp=std::chrono::system_clock::now().time_since_epoch().count();
+                canvas_.capture(directory/("ffseraph-"+std::to_string(stamp)+".bmp"));
+                notice_="Screenshot saved.";
+            }else if(page_==FrontPage::game)gameplayAction(action);
+            else frontAction(action);
+        }
         catch(const std::exception& e){notice_=e.what();std::cerr<<notice_<<'\n';}
     }
     void connect(int index){
@@ -471,26 +637,94 @@ class Desktop {
         Owned<SDL_GameController,SDL_GameControllerClose> pad(SDL_GameControllerOpen(index),SDL_GameControllerClose);
         if(pad)controllers_.insert_or_assign(SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get())),std::move(pad));
     }
+    std::optional<Action> keyboard(unsigned physical)const{
+        if(!physical)return {};
+        if(controls_.sharedCancelKey(physical))return dashAvailable()&&page_==FrontPage::game?Action::dash:Action::cancel;
+        const auto logical=controls_.logicalKey(physical);
+        for(int i=0;i<controlCount;++i)
+            if(controlActions[i].key==logical&&desktopActions[i]!=Action::unavailable)return desktopActions[i];
+        return {};
+    }
+    bool padHeld(int binding)const{
+        if(binding<0)return false;
+        const unsigned mask=controls_.pad[binding];
+        return controls_.controller&&mask&&std::any_of(pad_.begin(),pad_.end(),
+            [&](const auto& entry){return (entry.second.held&mask)==mask;});
+    }
+    void samplePad(SDL_JoystickID id,ControllerState& state){
+        const auto raw=state.raw();
+        if(!controls_.controller){state.held=0;return;}
+        if(capturingBinding_){
+            state.held=0;
+            state.chords={};
+            if(!bindController_)return;
+            if(waitForPadRelease_){
+                waitForPadRelease_=std::any_of(pad_.begin(),pad_.end(),[](const auto& entry){return entry.second.raw()!=0;});
+                return;
+            }
+            if(cursor_>=int(bindingRows_.size()))return;
+            if(bindingRows_[cursor_]<gameplayControlCount){
+                if(onePadButton(raw))changeBinding(raw,true);
+            }else{
+                if(raw&&!capturePad_)capturePad_=id;
+                if(capturePad_!=id)return;
+                if(twoPadButtons(raw))capturedChord_=raw;
+                if(!raw){
+                    if(capturedChord_)changeBinding(capturedChord_,true);
+                    else capturePad_.reset();
+                }
+            }
+            return;
+        }
+        const auto sample=state.chords.sample(raw,controls_);
+        state.held=sample.held;
+        if(sample.pressed||std::any_of(sample.shortcuts.begin(),sample.shortcuts.end(),[](bool active){return active;}))
+            padPrompt_=true;
+        const auto page=page_;
+        for(int i=0;i<controlCount;++i){
+            const auto action=desktopActions[i];
+            if(action==Action::unavailable||action==Action::dash)continue;
+            const auto mask=controls_.pad[i];
+            const bool pressed=i<gameplayControlCount?(sample.pressed&mask)!=0:sample.shortcuts[i];
+            if(!pressed)continue;
+            if(i==cancelControl&&mask==controls_.pad[dashControl]&&page_==FrontPage::game&&dashAvailable())continue;
+            input(action);
+            if(page_!=page||capturingBinding_)break;
+        }
+    }
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT){live_=false;return;}
-        if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){keys_.clear();pad_.clear();pending_.clear();triggers_.clear();}
+        if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){keys_.clear();pad_.clear();pending_.clear();}
         if(e.type==SDL_CONTROLLERDEVICEADDED)connect(e.cdevice.which);
         if(e.type==SDL_CONTROLLERDEVICEREMOVED){
             controllers_.erase(e.cdevice.which);
-            triggers_.erase(e.cdevice.which);
-            for(auto it=pad_.begin();it!=pad_.end();)if(it->first.first==e.cdevice.which)it=pad_.erase(it);else ++it;
+            pad_.erase(e.cdevice.which);
+            if(capturePad_==e.cdevice.which){capturePad_.reset();capturedChord_=0;}
         }
         if(e.type==SDL_KEYDOWN||e.type==SDL_KEYUP){
             const auto code=e.key.keysym.scancode;
             if(e.type==SDL_KEYUP){keys_.erase(code);return;}
-            if(nameEditing_&&story_&&e.key.keysym.sym==SDLK_BACKSPACE&&!story_->scene.nameInput.text.empty()){
+            const auto physical=portableKey(e.key.keysym.sym);
+            padPrompt_=false;
+            if(capturingBinding_){
+                if(e.key.repeat)return;
+                if(physical==desktop::keyEscape){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
+                else if(!bindController_&&physical)changeBinding(physical,false);
+                return;
+            }
+            if(page_==FrontPage::controls&&bindController_&&physical==desktop::keyDelete&&cursor_<int(bindingRows_.size())){
+                if(DesktopControls::validPad(0,bindingRows_[cursor_]))changeBinding(0,true);
+                return;
+            }
+            if(nameEditing_&&story_&&physical==desktop::keyBack&&!story_->scene.nameInput.text.empty()){
                 auto value=story_->scene.nameInput.text;value.pop_back();editName(value);return;
             }
-            if(const auto a=keyboard(e.key.keysym.sym)){
-                padPrompt_=false;
-                if(!e.key.repeat){keys_[code]=*a;input(*a);}
-                else if(page_!=FrontPage::game&&*a<=Action::right)input(*a);
-            }
+            const auto action=keyboard(physical);
+            if(!action)return;
+            if(nameEditing_&&*action!=Action::confirm&&*action!=Action::restore&&physical!=desktop::keyEscape&&
+                ((physical>='A'&&physical<='Z')||(physical>='0'&&physical<='9')||physical==desktop::keySpace))return;
+            if(!e.key.repeat){keys_[code]=*action;input(*action);}
+            else if(page_!=FrontPage::game&&*action<=Action::right)input(*action);
         }
         if(e.type==SDL_TEXTINPUT&&nameEditing_&&story_){
             auto value=story_->scene.nameInput.text;
@@ -498,29 +732,30 @@ class Desktop {
             editName(value);
         }
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
-            const auto id=std::make_pair(e.cbutton.which,int(e.cbutton.button));
-            if(e.type==SDL_CONTROLLERBUTTONUP){pad_.erase(id);return;}
-            if(const auto a=controller(e.cbutton.button)){padPrompt_=true;pad_[id]=*a;input(*a);}
+            const auto bit=portableButton(e.cbutton.button);
+            if(!bit)return;
+            auto& state=pad_[e.cbutton.which];
+            if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
+            else state.buttons&=~bit;
+            samplePad(e.cbutton.which,state);
         }
         if(e.type==SDL_CONTROLLERAXISMOTION){
+            using namespace desktop;
+            auto& state=pad_[e.caxis.which];
             const auto axis=e.caxis.axis;
+            const int value=e.caxis.value;
+            const auto before=state.raw();
             if(axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT||axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT){
-                auto& held=triggers_[e.caxis.which];
-                const auto before=held;
-                const unsigned bit=axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?1:2;
-                if(e.caxis.value>16000)held|=bit;
-                else if(e.caxis.value<10000)held&=~bit;
-                if(before!=3&&held==3){padPrompt_=true;input(Action::artwork);}
+                const unsigned bit=axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?leftTrigger:rightTrigger;
+                if(value>16000)state.axes[2]|=bit;
+                else if(value<10000)state.axes[2]&=~bit;
+            }else if(axis==SDL_CONTROLLER_AXIS_LEFTX||axis==SDL_CONTROLLER_AXIS_LEFTY){
+                const auto index=axis==SDL_CONTROLLER_AXIS_LEFTX?0:1;
+                if(std::abs(value)<10000)state.axes[index]=0;
+                else if(std::abs(value)>=16000)
+                    state.axes[index]=index==0?(value>0?padDpadRight:padDpadLeft):(value>0?padDpadDown:padDpadUp);
             }
-            if(axis==SDL_CONTROLLER_AXIS_LEFTX||axis==SDL_CONTROLLER_AXIS_LEFTY){
-                const auto id=std::make_pair(e.caxis.which,32+axis);
-                if(std::abs(int(e.caxis.value))<10000){pad_.erase(id);return;}
-                if(std::abs(int(e.caxis.value))<16000)return;
-                const bool positive=e.caxis.value>0;
-                const auto a=axis==SDL_CONTROLLER_AXIS_LEFTX?(positive?Action::right:Action::left):(positive?Action::down:Action::up);
-                const auto old=pad_.find(id);
-                if(old==pad_.end()||old->second!=a){padPrompt_=true;pad_[id]=a;input(a);}
-            }
+            if(state.raw()!=before)samplePad(e.caxis.which,state);
         }
     }
     void editName(const std::string& value){
@@ -551,13 +786,14 @@ class Desktop {
         open(FrontPage::title);
     }
     void tick(){
+        for(auto& [id,state]:pad_)samplePad(id,state);
         if(!story_||page_!=FrontPage::game||paused_||map_||vehicleRow_>=0)return;
         if(quick_>=0&&!quickAvailable())quick_=-1;
         StoryInput input;
         const auto pressed=[&](Action a){
             if(pending_.count(a))return true;
             const auto match=[&](const auto& key){return key.second==a;};
-            return std::any_of(keys_.begin(),keys_.end(),match)||std::any_of(pad_.begin(),pad_.end(),match);
+            return std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a));
         };
         if(quick_<0){
             for(auto a:{Action::up,Action::down,Action::left,Action::right})
@@ -587,9 +823,7 @@ class Desktop {
             }
             if(dashAvailable()){
                 input.keys|=fieldSafeDashMotorInput;
-                const bool dash=keys_.count(SDL_SCANCODE_LSHIFT)||keys_.count(SDL_SCANCODE_RSHIFT)||
-                    std::any_of(pad_.begin(),pad_.end(),[](const auto& key){return key.second==Action::cancel;});
-                if((input.keys&0xf0000U)&&dash)input.keys|=fieldDashInput;
+                if((input.keys&0xf0000U)&&pressed(Action::dash))input.keys|=fieldDashInput;
             }else if(pending_.count(Action::cancel)||pending_.count(Action::menu)){
                 if(!battle()&&(story_->scene.message.active()||story_->scene.sentences.awaitingInput())&&
                     !story_->scene.yesNo.active&&!story_->fieldMenu.active())input.confirm=true;
@@ -655,7 +889,7 @@ class Desktop {
         const Rect box=index==0?Rect{168,275,140,109}:Rect{140,98,360,174};
         canvas_.panel(box);
         canvas_.text(rows.heading,{box[0]+10,box[1]+3,box[2]-20,18},12,accent);
-        if(!index)canvas_.text(padPrompt_?"X Menu":"M Menu",{box[0]+74,box[1]+3,58,18},10,muted,4);
+        if(!index)canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+74,box[1]+3,58,18},10,muted,4);
         const int count=index==0?4:7;
         const int first=std::clamp(rows.cursor-count+1,0,std::max(0,int(list->buttons.size())-count));
         for(int i=first;i<std::min(first+count,int(list->buttons.size()));++i){
@@ -748,14 +982,15 @@ class Desktop {
         for(const auto& t:menu.text)canvas_.text(prompts(t.text),{t.x,t.y,t.width,t.height},std::max(10,int(t.fontSize)),t.color,t.flags);
     }
     std::string prompts(std::string text)const{
+        const auto pair=[&](int a,int b){return prompt(a)+" / "+prompt(b);};
         const std::pair<const char*,std::string> replacements[]={
-            {"{confirm}",confirmHint()},{"{cancel}",backHint()},{"{menu}",padPrompt_?"Y":"Esc"},
-            {"{vertical}","Up / Down"},{"{horizontal}","Left / Right"},{"{arrows}","Arrows"},
-            {"{previous}",padPrompt_?"LB":"Q"},{"{next}",padPrompt_?"RB":"E"},
-            {"{previousMember}",padPrompt_?"LB":"Q"},{"{nextMember}",padPrompt_?"RB":"E"},
-            {"{members}",padPrompt_?"LB / RB":"Q / E"},{"{map}",padPrompt_?"X":"M"},
-            {"{shop}",padPrompt_?"X":"M"},{"{move}","Arrows"},
-            {"{optimize}","O"},{"{remove}","R"},{"{sort}","S"}
+            {"{confirm}",confirmHint()},{"{cancel}",backHint()},{"{menu}",prompt(partyMenuControl)},
+            {"{vertical}",pair(upControl,downControl)},{"{horizontal}",pair(leftControl,rightControl)},
+            {"{up}",prompt(upControl)},{"{down}",prompt(downControl)},{"{pause}",prompt(pauseControl)},
+            {"{members}",pair(previousMemberControl,nextMemberControl)},{"{context}",prompt(shopModeControl)},
+            {"{move}",pair(upControl,downControl)+" / "+pair(leftControl,rightControl)},
+            {"{restore}",prompt(restoreNameControl)},{"{optimize}",prompt(optimizeControl)},
+            {"{remove}",prompt(removeEquipmentControl)},{"{sort}",prompt(sortControl)}
         };
         for(const auto& entry:replacements)for(auto at=text.find(entry.first);at!=std::string::npos;at=text.find(entry.first,at+entry.second.size()))
             text.replace(at,std::strlen(entry.first),entry.second);
@@ -863,6 +1098,47 @@ class Desktop {
     }
     void drawFront(){
         canvas_.fill({0,0,width,height},0x101b39ff);
+        if(page_==FrontPage::controls){
+            canvas_.panel({0,0,width,height});
+            canvas_.text("Controls",{20,8,400,29},19,ink,16);
+            canvas_.text(bindController_?"Controller":"Keyboard",{450,8,170,29},14,accent,20);
+            constexpr int visible=11;
+            const int count=int(bindingRows_.size()),first=std::clamp(cursor_-visible+1,0,count+3-visible);
+            for(int row=first;row<std::min(first+visible,count+3);++row){
+                const int y=44+25*(row-first);
+                if(row==cursor_)canvas_.panel({12,y,616,25},true);
+                if(row<count){
+                    const int binding=bindingRows_[row];
+                    const auto label=binding==bindingFor(Action::save)?"Save Game":binding==bindingFor(Action::load)?
+                        "Load Game":asText(controlActions[binding].label);
+                    canvas_.text(label,{22,y,350,25},14,ink,16);
+                    canvas_.text(bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]),{378,y,232,25},14,accent,20);
+                }else canvas_.text(row==count?(controls_.controller?"Controller enabled":"Controller disabled"):
+                    row==count+1?"Restore defaults":"Back",{22,y,580,25},14,ink,16);
+            }
+            const auto hint=capturingBinding_?(bindController_?(bindingRows_[cursor_]>=gameplayControlCount?
+                "Hold two buttons together, then release. Esc cancels.":"Press a controller button. Esc cancels."):
+                "Press a keyboard key. Esc cancels."):prompts("{horizontal} Device    {confirm} Set binding    {cancel} Back");
+            canvas_.text(hint,{18,326,604,24},12,accent,16);
+            canvas_.text(notice_,{18,350,604,24},12,muted,16);
+            return;
+        }
+        if(page_==FrontPage::windowColors){
+            canvas_.panel({12,12,616,360});
+            canvas_.text("Window Colors",{28,22,580,36},20,ink,16);
+            canvas_.panel({30,81,276,186});
+            canvas_.text("Preview",{40,89,256,31},16,ink,18);
+            canvas_.text("The new colors apply immediately.",{42,147,252,35},12,ink,18);
+            for(int i=0;i<4;++i){
+                const Rect swatch{39+61*i,211,43,30};
+                if(unsigned(i)==windowCorner_)canvas_.panel({swatch[0]-3,208,49,36},true);
+                canvas_.fill(swatch,(windowColors.corners()[i]<<8)|255);
+            }
+            listPanel({326,80,282,192},frontRows(),cursor_,30);
+            canvas_.text(prompts("{horizontal} Adjust    {members} Fine tune    {cancel} Back"),{30,287,578,28},12,ink,16);
+            canvas_.text(notice_,{30,316,578,28},12,accent,16);
+            return;
+        }
         if(page_==FrontPage::load||page_==FrontPage::save){
             canvas_.panel({0,0,width,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,width-16,46},19,ink,18);
             const int first=cursor_/5*5;
@@ -874,14 +1150,18 @@ class Desktop {
                 canvas_.text(status,{155,r[1]+4,300,22});
                 canvas_.text(detail,{155,r[1]+25,455,22},12,muted);
             }
-            canvas_.text(confirmHint()+" Select    "+backHint()+" Back    "+(padPrompt_?"LB / RB":"Q / E")+" Page",{16,338,610,21},12);
+            canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,338,610,21},12);
         }else{
-            canvas_.text(stopped_?"Gameplay stopped":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":"FFSeraph",
+            const char* title=page_==FrontPage::display?"Display":page_==FrontPage::partyConfig?"Config  /  Desktop":
+                page_==FrontPage::pause?"Pause":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":
+                stopped_&&page_==FrontPage::title?"Gameplay stopped":"FFSeraph";
+            canvas_.text(title,
                 {30,35,580,55},28,ink,18);
             if(page_==FrontPage::title&&!stopped_)canvas_.text(checkpointRuntime,{30,90,580,24},14,muted,18);
             const auto rows=frontRows();
             listPanel({190,124,260,int(rows.size())*33+12},rows,cursor_,33);
-            canvas_.text(confirmHint()+" Select    "+backHint()+" Back",{30,309,580,24},12,ink,18);
+            const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":"{confirm} Select    {cancel} Back";
+            canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
         }
         canvas_.paragraph(notice_,{16,stopped_?279:359,608,stopped_?105:25},12,accent);
     }
@@ -903,6 +1183,16 @@ public:
         }
         const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
+        controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
+        windowColors.file=settings_.saveDir.parent_path()/"window-colors.cfg";
+        if(settings_.smoke.empty()){
+            const auto controlsRead=controls_.load(),colorsRead=windowColors.load();
+            if(!controlsRead||!colorsRead)notice_="A desktop preference file could not be read.";
+        }else{
+            controls_.file=settings_.smoke/"controls.cfg";
+            windowColors.file=settings_.smoke/"window-colors.cfg";
+        }
+        for(int i=0;i<controlCount;++i)if(desktopActions[i]!=Action::unavailable)bindingRows_.push_back(i);
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
     }
     int run(){
@@ -949,6 +1239,35 @@ int Desktop::smoke(){
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
     };
     frame("title");
+    for(int i=0;i<3;++i)key(SDLK_DOWN);
+    key(SDLK_RETURN);
+    require(page_==FrontPage::options,"Title options did not open");
+    for(int i=0;i<4;++i)key(SDLK_DOWN);
+    key(SDLK_RETURN);
+    require(page_==FrontPage::controls,"Controls did not open");
+    for(int i=0;i<confirmControl;++i)key(SDLK_DOWN);
+    key(SDLK_RETURN);key(SDLK_j);
+    require(controls_.keys[confirmControl]=='J'&&confirmHint()=="J","Remapped keyboard prompt did not update");
+    key(SDLK_RIGHT);key(SDLK_j);button(SDL_CONTROLLER_BUTTON_X);
+    require(controls_.pad[confirmControl]==desktop::padX&&confirmHint()=="X","Remapped controller prompt did not update");
+    DesktopControls persisted;persisted.file=controls_.file;
+    require(persisted.load()&&persisted.keys==controls_.keys&&persisted.pad==controls_.pad,"Portable controls did not round trip");
+    frame("controls");
+    key(SDLK_ESCAPE);key(SDLK_DOWN);key(SDLK_j);
+    require(page_==FrontPage::windowColors,"Remapped Confirm could not open Window Colors");
+    key(SDLK_RIGHT);
+    require(windowColors.preset==WindowPreset::android,"Android preset did not apply");
+    key(SDLK_DOWN);key(SDLK_RIGHT);key(SDLK_DOWN);key(SDLK_e);
+    WindowColors persistedColors;persistedColors.file=windowColors.file;
+    require(persistedColors.load()&&persistedColors.preset==WindowPreset::custom&&
+        persistedColors.corners()[1]==0x404586&&persistedColors.corners()[0]==0x3f4586,
+        "Four-corner RGB edit did not persist correctly");
+    frame("window-colors");
+    key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+    require(page_==FrontPage::title,"Back did not restore the title options parent");
+    controls_.reset();saveBindings();pad_.clear();
+    windowColors.preset=WindowPreset::seraph;
+    require(windowColors.save(),"Could not restore the scratch color preferences");
     key(SDLK_RETURN);
     require(story_&&page_==FrontPage::game,"Keyboard could not start New Game");
     frame("opening");

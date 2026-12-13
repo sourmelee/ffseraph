@@ -3,6 +3,12 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.10 shares control validation, two-button arbitration and color
+preferences across the desktop frontends. SDL translates keyboard and pad
+events into the existing binding format. The Linux smoke exercises remapped
+Confirm, device prompts, color persistence and the original opening battle.
+Windows and Linux still have separate presentation, file and debug screens.
+
 Version 0.2.9 adds an SDL2 Linux desktop. Use the Linux build script to package
 the game and the existing Tk launcher with its pinned FFOracle converter.
 The frontend runs the original native save reader and writes the shared native

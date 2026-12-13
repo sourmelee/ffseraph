@@ -5,6 +5,15 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.10 - 2026-12-13
+
+- Add Linux keyboard and controller remapping, two-button shortcuts, and
+  prompts that follow the current bindings. Both frontends use the same
+  binding validation and preference format.
+- Add the Linux Desktop Config tab, shared window color presets, a four-corner
+  RGB editor with live preview, the desktop pause menu, and screenshot capture.
+- Retain support for checkpoints written by 0.2.9.
+
 ## 0.2.9 - 2026-12-13
 
 - Add a native Linux x86-64 desktop frontend using SDL2 for rendering, audio

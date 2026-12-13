@@ -33,7 +33,7 @@ those folders before changing installations. The tested Android 1.1.9 and
 
 ### Linux x86-64
 
-The native desktop package was built for Ubuntu 24.04 x86-64. It uses SDL2
+The native desktop package targets Ubuntu 24.04 x86-64. It uses SDL2
 for the game window, controller input, and audio. On Ubuntu, install the
 runtime libraries and extract the complete Linux archive.
 
@@ -53,12 +53,12 @@ launcher. For a direct launch with already extracted data, run
 ~~~
 
 The Linux frontend supports the normal field and battle controls below.
-**F3** opens sound options, **F5/F6** open the normal save and load lists,
-and **F11** switches fullscreen. It uses integer scaling, fixed default
-keyboard and controller bindings, and its own SDL menu presentation.
-Windows desktop debug tools, remapping, the window color editor, and Windows
-text-layout suspends remain Windows features. Ordinary field saves use the
-shared native format and still require compatible game data.
+**F3** opens options, **F5/F6** open the normal save and load lists, **F10**
+opens the desktop pause menu, **F11** switches fullscreen, and **F12** saves
+a screenshot. Linux uses integer scaling and SDL menu presentation.
+Windows text-layout suspends and the advanced desktop debug tools remain
+Windows features. Ordinary field saves use the shared native format and
+require compatible game data.
 
 ## Controls
 
@@ -77,11 +77,14 @@ mouse click enables mouse input. Keyboard or controller input takes focus back.
 | Toggle the minimap | Tab | View / Back |
 | Switch between available artwork | F1 | LT + RT |
 
-On Windows, **Party menu → Config → Desktop** opens Display, Controls, Window Colors,
-and soundtrack selection. Menu prompts follow the active device and remapped
-buttons. **F10** opens the desktop pause menu. **F4** opens Debug Tools with
+**Party menu → Config → Desktop** opens Display, Controls, Window Colors,
+and soundtrack selection. Switch tabs with Q/E or LB/RB. Configure remappable
+buttons and two-button controller shortcuts under **Controls**. Menu prompts
+follow the active device and bindings. **Window Colors** applies presets or
+an RGB color for each corner across the frontend, with a live preview.
+On Windows, **F4** opens Debug Tools with
 story inspection, recovery, bookmarks, and issue capture. **F5/F6** open
-the separate Replay State screens.
+the separate Replay State screens on Windows.
 
 [Presentation options](docs/PRESENTATION.md) · [Issue capture and recovery](docs/AUTOMATIC_CAPTURE.md)
 
