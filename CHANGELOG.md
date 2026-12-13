@@ -5,6 +5,11 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.17 - 2026-12-14
+
+- Fix the Linux battle-entry stop before the native background is installed.
+  Draw the original white frame first, then use the encounter's live background.
+
 ## 0.2.16 - 2026-12-13
 
 - Use X for the party menu and Y for the World Map, shop tabs, and battle

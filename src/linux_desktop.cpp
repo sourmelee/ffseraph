@@ -301,7 +301,6 @@ class Desktop {
     Bytes constants_;
     std::optional<ArtworkOverlay> overlay_;
     std::optional<BattleHudAssets> hud_;
-    std::optional<BattleRenderAssets> battleArt_;
     std::unique_ptr<FieldStoryRuntime> story_;
     std::unique_ptr<AudioRuntime> audio_;
     std::unique_ptr<StoryCapture> capture_;
@@ -401,7 +400,7 @@ class Desktop {
         if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
     }
     void game(std::unique_ptr<FieldStoryRuntime> next){
-        audio_.reset();story_=std::move(next);battleArt_.reset();map_.reset();
+        audio_.reset();story_=std::move(next);map_.reset();
         recording_.reset();
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
         if(capture_)capture_->startNativeSession();
@@ -1400,7 +1399,6 @@ class Desktop {
         if(story_->battleGame.current==1){
             story_.reset();audio_.reset();open(FrontPage::title);return;
         }
-        if(!battle())battleArt_.reset();
         if(audio_){
             const auto& config=story_->battlePersistent;
             audio_->setCategoryVolumes(config.configBgmVolume,config.configSeVolume);
@@ -1644,11 +1642,10 @@ class Desktop {
         }
     }
     void drawBattle(){
-        if(!battleArt_)battleArt_=prepareBattleRenderAssets(*story_);
         const auto& s=*story_;
         const auto mode=s.battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection;
-        auto scene=renderBattleStory(s,*battleArt_,mode);
-        if(!s.battleEnd.completed){
+        auto scene=renderBattleStory(s,mode);
+        if(!s.battleEnd.completed&&mode!=BattleRenderMode::sceneVisibility){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool mirrored=(s.battle.view().u32(0x7de8)&4U)!=0;
             for(unsigned i=0;i<13;++i){
@@ -1673,7 +1670,7 @@ class Desktop {
             if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         }else if(mode==BattleRenderMode::sceneVisibility)canvas_.screen(layout_.effects,0xffffffffU);
         canvas_.scene(scene.pixels,layout_.battle,{0,0,width,height});
-        if(s.battleEnd.completed||sceneOnly_)return;
+        if(s.battleEnd.completed||mode==BattleRenderMode::sceneVisibility||sceneOnly_)return;
         if(battlePartyHudVisible(s.battle)){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool targets=s.battle.view().u8(0x7c4c)!=0;
@@ -2377,10 +2374,18 @@ int Desktop::smoke(){
         return 0;
     }else{
         const std::set<unsigned> confirm{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
+        bool drewBattleEntry=false;
         for(unsigned i=0;i<4498;++i){
             if(confirm.count(i))key(SDLK_RETURN);
             tick();
+            if(battle()&&!drewBattleEntry){
+                require(story_->battle.view().i32(0x6de8)==0&&!story_->resources.battleBackground(),
+                    "Opening specimen missed the frame before InitBtl installs its background");
+                frame("battle-entry");
+                drewBattleEntry=true;
+            }
         }
+        require(drewBattleEntry,"Opening specimen never drew the battle entry frame");
     }
     for(int i=0;i<600&&(!battle()||!story_->battleMenuPointable());++i)tick();
     require(battle()&&story_->battleMenuPointable(),"Retail battle never opened its command menu");
@@ -2456,6 +2461,14 @@ int Desktop::smoke(){
     require(story_->battle.autoOn()!=autoBefore,"Keyboard Auto did not reach the battle scheduler");
     key(SDLK_m);key(SDLK_RETURN);
     require(story_->battle.autoOn()==autoBefore,"Auto could not be turned off again");
+    if(!story_->battle.autoOn()){key(SDLK_m);key(SDLK_RETURN);}
+    for(int i=0;i<1500&&battle();++i){
+        if(i%12==0&&!story_->battleMenuPointable())key(SDLK_RETURN);
+        tick();
+        draw();
+    }
+    require(!battle()&&page_==FrontPage::game&&!stopped_,"Opening battle did not complete and return to the field");
+    frame("battle-field-return");
     std::cout<<"desktop_smoke frame="<<story_->frame<<" map="<<story_->mapId<<" state="<<storyStateFingerprint(*story_)<<'\n';
     return 0;
 }

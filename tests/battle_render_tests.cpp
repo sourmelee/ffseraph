@@ -74,10 +74,21 @@ void live(const std::filesystem::path& root) {
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(text.records.at(std::size_t(id)).text,s.names),width,[](const auto& t){return int(t.size())*10;});};
     s.scene.messageLayout=[&](int bank,int id,int width){require(bank==0,"Real opening message bank");const auto& t=text.records.at(std::size_t(id));return FieldMessageContent{sentenceLines(fieldNameText(t.text,s.names),width,[](const auto& p){return int(p.size())*10;}),fieldNameText(t.speaker,s.names)};};
     const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;unsigned fadeDraws=0;
+    bool drewEntry=false;
     for(unsigned tick=0;tick<5000 && s.frame<4369 && boundary.empty();++tick) {
         const auto previousFade=s.battleFade.frames;
         try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
         catch(const Unsupported& e) {boundary=e.what();}
+        if(!drewEntry&&boundary.empty()&&s.battleGame.current==4) {
+            require(s.battle.view().i32(0x6de8)==0&&!s.resources.battleBackground(),
+                "Battle entry must be tested before texture 12 is installed");
+            const auto entry=renderBattleStory(s,BattleRenderMode::sceneVisibility);
+            require(entry.commands.empty()&&entry.actors.empty()&&
+                std::all_of(entry.pixels.rgba.begin(),entry.pixels.rgba.end(),[](auto x){return x==255;}),
+                "Native battle entry must draw only white without its background");
+            unsupported([&]{renderBattleStory(s,BattleRenderMode::setupInspection);});
+            drewEntry=true;
+        }
         if(s.battleFade.frames!=previousFade) {
             require(s.battleFade.frames==previousFade+1 && s.battleFade.groupPreparations==s.battleFade.frames && s.frame==4275+s.battleFade.frames && s.battle.view().i32(0x6de8)==1,"Rendering must observe ten completed original fade frames");
             const auto words=s.battle.words;const auto phases=s.lifecycle.size();const auto groups=s.battleFade.groupPreparations;
@@ -97,6 +108,7 @@ void live(const std::filesystem::path& root) {
         }
     }
     require(boundary.empty() && s.frame==4369 && s.mapId==300 && fadeDraws==10 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==84 && !s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==94 && !s.battle.view().u64(0x6df0) && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real completed battle fade/caller boundary");
+    require(drewEntry,"Opening route did not exercise the native entry frame");
     const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(s);
     require(assets.background==0 && assets.palette==0 && assets.image.source.filename()=="btlbg0_0.png" && assets.image.pixels.width==650 && assets.image.pixels.height==398,"Real requested background key/asset");
     const auto sceneState=s.battle.view().u32(0x6de8);s.battle.view().put32(0x6de8,0);
@@ -105,6 +117,8 @@ void live(const std::filesystem::path& root) {
     const auto bc=s.battle.words;const auto members=s.battlePersistent.members;const auto models=s.battleModels;const auto used=s.scene.effects->objectPool.used,free=s.scene.effects->objectPool.free;
     const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
     const auto image=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+    require(renderBattleStory(s,BattleRenderMode::setupInspection).pixels.rgba==image.pixels.rgba,
+        "Rendering directly from the native background changed live pixels");
     require(image.actors==std::vector<unsigned>{5,0} && image.commands.size()==3,"Original enemy/player object priority order");
     const auto originalModel=s.battleModels[0];
     auto scaledModel=originalModel;

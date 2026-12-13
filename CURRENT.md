@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.16**. X opens the party menu and Y opens context actions
+- FFSeraph is **0.2.17**. Linux draws the white battle transition frame before
+  the native background is installed and uses the live texture once present.
+- In 0.2.16, X began opening the party menu and Y began opening context actions
   on both desktops. Existing control files swap those two physical buttons
   once, including in shortcut chords. Shops show the current context binding.
 - In 0.2.15, Linux in-game mouse hit testing began following the adaptive

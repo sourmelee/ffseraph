@@ -3,6 +3,13 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.17 fixes the Linux battle-entry display stop. Drawing state 0
+uses the original white fill before InitBtl installs texture 12. The Linux
+opening smoke now renders that exact frame as well as live battle controls.
+It plays the retail opening fight through to field return. Battle raster
+contracts cover the entry before texture 12 exists and the live texture
+after initialization.
+
 Version 0.2.16 uses X for the party menu and Y for context actions on both
 desktops. Controls v5 files migrate both buttons in place, including chords.
 SDL uses Windows stick and trigger thresholds and keeps a captured button

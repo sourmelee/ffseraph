@@ -39,4 +39,6 @@ struct BattleRenderImage {
 // projects a stationary layout without executing appearance or changing actors.
 BattleRenderImage renderBattleStory(const FieldStoryRuntime&,const BattleRenderAssets&,
     BattleRenderMode mode=BattleRenderMode::sceneVisibility);
+// Live scenes borrow the current native texture only after the white entry frame.
+BattleRenderImage renderBattleStory(const FieldStoryRuntime&,BattleRenderMode);
 }
