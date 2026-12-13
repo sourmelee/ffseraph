@@ -5,6 +5,13 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.15 - 2026-12-13
+
+- Support mouse hover, selection, Back, and wheel input in Linux field and
+  battle menus. Use the drawn layout for hit testing across aspect ratios.
+- Route pointer actions through the existing replayable inputs. Retain
+  first-click activation and return focus to keyboard or controller input.
+
 ## 0.2.14 - 2026-12-13
 
 - Share adaptive viewport and classic battle crop geometry with Linux.

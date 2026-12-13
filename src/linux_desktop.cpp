@@ -303,6 +303,7 @@ class Desktop {
     PresentationLayout layout_;
     PixelRect region_;
     bool sceneOnly_=false;
+    std::vector<std::pair<unsigned,SceneBox>> drawnBattleActors_;
     Bytes constants_;
     std::optional<ArtworkOverlay> overlay_;
     std::optional<BattleHudAssets> hud_;
@@ -352,6 +353,9 @@ class Desktop {
     bool revealEnemies_=false;
     bool pointerEnabled_=false,ignoreClick_=false;
     std::optional<int> pressedRow_;
+    bool pressedGame_=false;
+    std::optional<std::pair<int,int>> battleHover_;
+    std::optional<std::tuple<Rect,int,int>> fieldHoverMiss_;
     std::string notice_;
     Soundtrack soundtrack_=Soundtrack::original;
 
@@ -398,6 +402,7 @@ class Desktop {
     std::string backHint()const{return prompt(cancelControl);}
     void open(FrontPage page){
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
+        pressedGame_=false;fieldHoverMiss_.reset();battleHover_.reset();
         if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
     }
     void game(std::unique_ptr<FieldStoryRuntime> next){
@@ -909,7 +914,7 @@ class Desktop {
         const auto sample=state.chords.sample(raw,controls_);
         state.held=sample.held;
         if(sample.pressed||std::any_of(sample.shortcuts.begin(),sample.shortcuts.end(),[](bool active){return active;})){
-            padPrompt_=true;pointerEnabled_=false;pressedRow_.reset();
+            padPrompt_=true;disarmPointer();
         }
         const auto page=page_;
         for(int i=0;i<controlCount;++i){
@@ -937,27 +942,343 @@ class Desktop {
         if(x<list[0]||x>=list[0]+list[2]||y<list[1]+5||y>=list[1]+list[3]-7)return {};
         return (y-list[1]-5)/33;
     }
-    void pointer(const SDL_Event& e){
-        const bool motion=e.type==SDL_MOUSEMOTION;
-        const auto [x,y]=pointerPixels(motion?e.motion.x:e.button.x,motion?e.motion.y:e.button.y);
-        if(!layout_.panel.clip.contains(int(x),int(y)))return;
-        const auto point=layout_.panel.toDesign(x,y,UiAnchor::center);
-        if(e.type==SDL_MOUSEMOTION){
-            if(pointerEnabled_)if(const auto row=rowAt(int(point[0]),int(point[1])))cursor_=*row;
+    using Point=std::array<double,2>;
+    static bool inside(Point p,Rect r){return p[0]>=r[0]&&p[0]<r[0]+r[2]&&p[1]>=r[1]&&p[1]<r[1]+r[3];}
+    static bool inside(Point p,PixelRect r){return inside(p,rect(r));}
+    std::optional<Point> pointerIn(Point physical,UiFamily family,UiAnchor anchor)const{
+        const auto& space=family==UiFamily::panel?layout_.panel:layout_.overlay;
+        if(!inside(physical,space.clip))return {};
+        return space.toDesign(physical[0],physical[1],anchor);
+    }
+    bool pointerHit(Point physical,UiFamily family,UiAnchor anchor,Rect box)const{
+        const auto at=pointerIn(physical,family,anchor);
+        return at&&inside(*at,box);
+    }
+    void battlePointer(int list,int row,bool pick){
+        StoryInput input;
+        input.kind=StoryInput::Kind::battlePointer;
+        input.amount=(list<<16)|(row<<1)|int(pick);
+        recordInput(input);
+    }
+    std::optional<std::pair<int,int>> battleHit(Point physical,unsigned index)const{
+        if(index==5&&inventoryPage()){
+            for(int hand=0;hand<2;++hand)
+                if(pointerHit(physical,UiFamily::overlay,UiAnchor::top,{hand*294+2,56,294,39}))return std::pair{6,hand};
+        }
+        const bool targets=story_->battle.view().u8(0x7c4c)!=0;
+        if(targets){
+            for(const auto& b:story_->battleControls.targetButtons.at(index))
+                if(b&&pointerHit(physical,UiFamily::overlay,corner(b->rect),b->rect))return std::pair{8,b->id+8};
+        }
+        const auto point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
+        const auto box=battleListBox(index);
+        if(point&&inside(*point,Rect{box[0]+4,box[1]+4,box[2]-8,box[3]-8})){
+            const auto& list=*story_->battleScene.subLists.at(index);
+            const auto& rows=story_->battleControls.rows.at(index);
+            const bool compact=!index&&classicBattleUi();
+            const int first=compact?firstClassicCommand(rows):0;
+            int end=std::min(int(list.buttons.size()),int(rows.values.size()));
+            if(compact)end=std::min(end,first+classicCommandRows);
+            for(int row=first;row<end;++row){
+                const auto& button=*list.buttons[row];
+                if((compact||button.visible)&&!button.text.empty()&&inside(*point,battleRow(index,row)))
+                    return std::pair{int(index),row};
+            }
+        }
+        if(targets&&inside(physical,layout_.battle.clip)){
+            const auto p=layout_.battle.toScene(physical[0],physical[1]);
+            std::optional<std::pair<int,int>> best;
+            double distance=0;
+            for(const auto& [slot,box]:drawnBattleActors_){
+                if(p[0]<box.left||p[0]>=box.right||p[1]<box.top||p[1]>=box.bottom)continue;
+                const double dx=p[0]-(box.left+box.right)/2,dy=p[1]-(box.top+box.bottom)/2;
+                const double d=dx*dx+dy*dy;
+                if(!best||d<distance){best=std::pair{7,int(slot)};distance=d;}
+            }
+            return best;
+        }
+        return {};
+    }
+    bool pointBattle(Point physical,bool pick){
+        const auto index=battleList();
+        if(!index)return false;
+        const auto& heading=story_->battleControls.headings.at(*index);
+        if(*index&&heading&&heading->id==2&&pointerHit(physical,UiFamily::overlay,
+            inventoryPage()?UiAnchor::top:UiAnchor::topRight,heading->rect)){
+            battleHover_.reset();
+            if(pick)input(Action::cancel);
+            return true;
+        }
+        const auto hit=battleHit(physical,*index);
+        if(!hit){battleHover_.reset();return false;}
+        if(!pick){
+            if(battleHover_==hit)return true;
+            battleHover_=hit;
+            if(hit->first==6||hit->first==8)return true;
+            if(hit->first<6&&story_->battleControls.rows.at(hit->first).cursor==hit->second)return true;
+        }
+        battlePointer(hit->first,hit->second,pick);
+        return true;
+    }
+    void pointerTick(std::uint32_t keys=0,bool confirm=false){
+        if(page_!=FrontPage::game||!story_||paused_||stopped_)return;
+        StoryInput edge;
+        edge.keys=keys;edge.confirm=confirm;
+        if(story_->battleGame.current==3)edge.keys|=fieldSafeDashMotorInput;
+        if(story_->fieldMenu.active())edge.keys|=fieldMenuConsoleInput|fieldItemsSortInput|fieldReserveInput;
+        step(edge);
+    }
+    void pointerPulse(std::uint32_t keys){
+        pointerTick(keys);pointerTick();
+    }
+    bool fieldPage()const{return page_==FrontPage::game&&story_&&story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;}
+    FieldMenuPresentation partyView(std::array<int,2> spriteCanvas={}){
+        auto& s=*story_;auto& scene=s.scene;
+        return s.fieldMenu.presentation(scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
+            scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},
+            s.banks.inventory.get(),spriteCanvas);
+    }
+    FieldShopLayout stockLayout()const{
+        return fieldShopLayout(menuPanelBounds(&layout_.panel).width,story_->fieldShop->hasEquipmentOffers(story_->battlePersistent));
+    }
+    MenuCanvas fieldPanel(std::optional<FieldShopLayout> stock={})const{
+        return {stock?PixelRect{stock->x,0,stock->width,height}:PixelRect{0,0,width,height},menuPanelBounds(&layout_.panel)};
+    }
+    bool pointShop(Point p,bool pick){
+        const auto stock=stockLayout();
+        const auto point=fieldPanel(stock).toSource(p[0],p[1]);
+        const auto& shop=*story_->fieldShop;
+        const bool list=shop.phase==FieldShop::Phase::buy||shop.phase==FieldShop::Phase::sell;
+        for(bool sell:{false,true})if(inside(point,stock.tab(sell))){
+            if(pick&&list&&sell!=shop.selling())pointerPulse(fieldShopTabKey);
+            return true;
+        }
+        const int target=shop.rowAt(stock,point[0],point[1]);
+        if(target<0)return false;
+        if(!list){
+            const bool quantity=shop.phase==FieldShop::Phase::buyItem||shop.phase==FieldShop::Phase::buyMagic||
+                shop.phase==FieldShop::Phase::sellItem;
+            if(pick&&quantity&&target==shop.cursor)pointerTick(0,true);
+            return true;
+        }
+        const int columns=shop.selling()?2:1;
+        for(int i=0;i<32&&shop.cursor!=target;++i){
+            const int current=shop.cursor,delta=target/columns-current/columns;
+            const auto action=delta>0&&current+columns>=int(shop.rows.size())?Action::left:
+                delta<0?Action::up:delta>0?Action::down:target<current?Action::left:Action::right;
+            pointerPulse(actionMask(action));
+            if(!story_||!story_->fieldShopOpen()||story_->fieldShop.operator->()!=&shop||shop.cursor==current)return true;
+        }
+        if(pick&&shop.cursor==target)pointerTick(0,true);
+        return true;
+    }
+    bool pointParty(Point p,bool pick){
+        if(!fieldPage())return false;
+        const auto point=fieldPanel().toSource(p[0],p[1]);
+        const auto menu=story_->fieldMenu.state.view();
+        const int mode=menu.i32(0x10),phase=menu.i32(0x40);
+        const auto hit=[&](Rect r){return inside(point,r);};
+        if(mode==8&&hit({492,4,140,24})){
+            if(pick)input(Action::next);
+            return true;
+        }
+        if((mode==3&&phase==5)||(mode==4&&phase==2)){
+            const bool magic=mode==4,all=magic?menu.i32(0x2b4)!=0:menu.u8(0x2c4)!=0;
+            const auto ids=story_->scene.partyMembers->ids();
+            for(int slot=0;slot<int(ids.size());++slot)if(ids[slot]>=0&&hit(fieldTargetCard(magic,slot))){
+                for(int i=0;!all&&menu.i32(0x30)!=slot&&i<int(ids.size());++i){
+                    pointerPulse(actionMask(slot>menu.i32(0x30)?Action::down:Action::up));
+                    if(!fieldPage()||menu.i32(0x10)!=mode||menu.i32(0x40)!=phase)return true;
+                }
+                if(pick&&(all||menu.i32(0x30)==slot))pointerTick(0,true);
+                return true;
+            }
+            return false;
+        }
+        const bool itemList=mode==3&&(phase==0||phase==12);
+        if(itemList&&hit(fieldItemsSortRect)){
+            if(pick)pointerPulse(0x200000U);
+            return true;
+        }
+        const auto nearest=[&](const FieldMenuPresentation& view){
+            return *std::min_element(view.selections.begin(),view.selections.end(),[&](Rect a,Rect b){
+                const auto distance=[&](Rect r){
+                    const double dx=point[0]-std::clamp(point[0],double(r[0]),double(r[0]+r[2]));
+                    const double dy=point[1]-std::clamp(point[1],double(r[1]),double(r[1]+r[3]));
+                    return dx*dx+dy*dy;
+                };
+                return distance(a)<distance(b);
+            });
+        };
+        std::optional<Action> last;
+        for(int i=0;i<32&&fieldPage();++i){
+            const auto view=partyView();
+            for(const auto& arrow:view.scrollArrows)if(hit(arrow.rect)){
+                if(pick)pointerPulse(actionMask(arrow.down?Action::down:Action::up));
+                return true;
+            }
+            if(pick)for(const auto& entry:view.text)if(entry.text.find("{sort}: sort (")!=std::string::npos){
+                const int w=entry.width?entry.width:300,left=(entry.flags&7)==4?entry.x-w:entry.x;
+                if(hit({left,entry.y,w,entry.height})){pointerPulse(0x200000U);return true;}
+            }
+            if(view.selections.empty())return false;
+            if(std::any_of(view.selections.begin(),view.selections.end(),hit)){
+                fieldHoverMiss_.reset();if(pick)pointerTick(0,true);return true;
+            }
+            const auto focus=nearest(view);
+            const Point center{focus[0]+focus[2]/2.0,focus[1]+focus[3]/2.0};
+            std::optional<Rect> window;
+            for(const auto& candidate:view.windows)if(inside(center,candidate)&&
+                (!window||candidate[2]*candidate[3]<(*window)[2]*(*window)[3]))window=candidate;
+            const bool fromSort=itemList&&story_->fieldMenu.itemSortFocus&&inside(point,Rect{0,32,width,280});
+            if(!window||(!hit(*window)&&!fromSort))return false;
+            const auto miss=std::make_tuple(focus,int(point[0])/16,int(point[1])/16);
+            if(!pick&&i==0&&fieldHoverMiss_==miss)return true;
+            const auto next=point[1]<focus[1]?Action::up:point[1]>=focus[1]+focus[3]?Action::down:
+                point[0]<focus[0]?Action::left:Action::right;
+            const auto opposite=[](Action a){return a==Action::up?Action::down:a==Action::down?Action::up:
+                a==Action::left?Action::right:Action::left;};
+            if(last&&next==opposite(*last)){fieldHoverMiss_=miss;return true;}
+            pointerPulse(actionMask(next));
+            if(!fieldPage()||menu.i32(0x10)!=mode||menu.i32(0x40)!=phase)return true;
+            const auto after=partyView();
+            if(after.selections.empty()||nearest(after)==focus){fieldHoverMiss_=miss;return true;}
+            last=next;
+        }
+        return true;
+    }
+    bool fieldBackAvailable()const{
+        const auto& scene=story_->scene;
+        return story_->fieldMenu.active()||story_->fieldShopOpen()||scene.helpInput.active||scene.yesNo.active||
+            story_->chapterGateVisible()||story_->clearSave||story_->worldMap;
+    }
+    bool fieldTextWaiting()const{
+        const auto& scene=story_->scene;
+        return !fieldBackAvailable()&&!scene.nameInput.active&&
+            (scene.message.active()||scene.sentences.awaitingInput()||(story_->loop&&story_->loop->awaitingKey()));
+    }
+    void gamePointer(Point physical,bool pick){
+        if(!story_||stopped_||!inside(physical,layout_.viewport))return;
+        if(paused_){if(pick&&battle())input(Action::confirm);return;}
+        if(quick_>=0||vehicleRow_>=0){
+            const bool quick=quick_>=0;
+            const auto box=quick?battleQuickBox:fieldChoiceBox;
+            const int pitch=quick?battleQuickPitch:fieldChoicePitch;
+            const auto at=pointerIn(physical,UiFamily::panel,quick?UiAnchor::topLeft:UiAnchor::center);
+            if(at&&inside(*at,Rect{box[0]+5,box[1]+5,box[2]-10,pitch*2})){
+                (quick?quick_:vehicleRow_)=int((*at)[1]-box[1]-5)/pitch;
+                if(pick)input(Action::confirm);
+            }
             return;
         }
+        if(battle()){
+            if(!pointBattle(physical,pick)&&pick&&!story_->battleMenuPointable())input(Action::confirm);
+            return;
+        }
+        const auto& scene=story_->scene;
+        if(map_||story_->worldMap){
+            if(pick&&pointerHit(physical,UiFamily::panel,UiAnchor::center,{512,344,120,34}))input(Action::cancel);
+            return;
+        }
+        if(story_->fieldMenu.active()||story_->fieldShopOpen()){
+            if(const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center)){
+                if(story_->fieldShopOpen())pointShop(*at,pick);
+                else pointParty(*at,pick);
+            }
+            return;
+        }
+        if(scene.yesNo.active){
+            const auto& choice=scene.yesNo;
+            if(const auto at=pointerIn(physical,UiFamily::overlay,corner(choice.rect))){
+                const auto& r=choice.rect;
+                if(inside(*at,Rect{r[0]+5,r[1]+5,r[2]-10,48*choice.visibleRows()})){
+                    const int target=choice.first+int((*at)[1]-r[1]-5)/48;
+                    for(int i=0;i<choice.visibleRows()&&scene.yesNo.active&&choice.cursor!=target;++i)
+                        pointerPulse(actionMask(choice.cursor<target?Action::down:Action::up));
+                    if(pick&&scene.yesNo.active&&choice.cursor==target)pointerTick(0,true);
+                }
+            }
+            return;
+        }
+        const auto pointChoice=[&](Rect box,int pitch,int selected){
+            const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center);
+            if(!at||!inside(*at,Rect{box[0]+5,box[1]+5,box[2]-10,pitch*2}))return;
+            const int target=int((*at)[1]-box[1]-5)/pitch;
+            if(target!=selected)pointerPulse(actionMask(target<selected?Action::up:Action::down));
+            if(pick)pointerTick(0,true);
+        };
+        if(story_->chapterGateVisible()){
+            pointChoice({350,190,278,84},35,scene.connect->selection);
+            return;
+        }
+        if(story_->clearSave&&!story_->clearSaveAwaitingResult()&&story_->clearSave->state!=1){
+            pointChoice({245,235,150,79},34,story_->clearSave->selection);
+            return;
+        }
+        if(pick&&story_->scriptButtonsShown()){
+            for(const auto& b:*scene.scriptButtons)if(b){
+                const Rect r{b->x,b->y,b->width,b->height};
+                if(pointerHit(physical,UiFamily::overlay,corner(r),r)){scriptButton(b->id);return;}
+            }
+        }
+        if(pick&&fieldTextWaiting())input(Action::confirm);
+    }
+    void pointerWheel(const SDL_MouseWheelEvent& wheel){
+        if(!pointerEnabled_||page_!=FrontPage::game||!story_||paused_||stopped_||map_||quick_>=0||vehicleRow_>=0)return;
+        const int steps=std::clamp(wheel.y,-8,8);
+        const int count=wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-steps:steps;
+        if(!count)return;
+        if(battle()){
+            const auto index=battleList();if(!index)return;
+            const auto& rows=story_->battleControls.rows.at(*index);
+            if(rows.cursor<0||rows.values.empty())return;
+            const int row=std::clamp(rows.cursor-count*std::max(1,rows.columns),0,int(rows.values.size())-1);
+            if(row!=rows.cursor){battleHover_.reset();battlePointer(int(*index),row,false);}
+        }else if(fieldPage()||story_->fieldShopOpen()){
+            for(int i=0;i<std::abs(count)&&(fieldPage()||story_->fieldShopOpen());++i)
+                pointerPulse(actionMask(count>0?Action::up:Action::down));
+        }
+    }
+    void disarmPointer(){
+        pointerEnabled_=false;ignoreClick_=false;pressedRow_.reset();pressedGame_=false;
+        fieldHoverMiss_.reset();battleHover_.reset();
+    }
+    void pointer(const SDL_Event& e){
+        if(e.type==SDL_MOUSEWHEEL){pointerWheel(e.wheel);return;}
+        const bool motion=e.type==SDL_MOUSEMOTION;
+        const auto physical=pointerPixels(motion?e.motion.x:e.button.x,motion?e.motion.y:e.button.y);
+        const auto point=pointerIn(physical,UiFamily::panel,UiAnchor::center);
+        if(motion){
+            if(!pointerEnabled_)return;
+            if(page_==FrontPage::game)gamePointer(physical,false);
+            else if(point)if(const auto row=rowAt(int((*point)[0]),int((*point)[1])))cursor_=*row;
+            return;
+        }
+        const bool left=e.button.button==SDL_BUTTON_LEFT,right=e.button.button==SDL_BUTTON_RIGHT;
+        if(!left&&!right)return;
         if(e.type==SDL_MOUSEBUTTONDOWN){
             if(!pointerEnabled_){pointerEnabled_=true;ignoreClick_=true;return;}
-            pressedRow_=rowAt(int(point[0]),int(point[1]));
-            if(pressedRow_)cursor_=*pressedRow_;
+            if(ignoreClick_)return;
+            pressedGame_=page_==FrontPage::game;
+            pressedRow_=!pressedGame_&&point?rowAt(int((*point)[0]),int((*point)[1])):std::nullopt;
+            if(pressedRow_&&left)cursor_=*pressedRow_;
             return;
         }
         if(ignoreClick_){ignoreClick_=false;return;}
+        if(!pointerEnabled_)return;
         const auto origin=pressedRow_;pressedRow_.reset();
-        if(!pointerEnabled_||page_==FrontPage::game)return;
-        if(e.button.button==SDL_BUTTON_RIGHT){input(Action::cancel);return;}
-        const auto target=rowAt(int(point[0]),int(point[1]));
-        if(e.button.button==SDL_BUTTON_LEFT&&origin&&origin==target){cursor_=*origin;input(Action::confirm);}
+        const bool inGame=pressedGame_&&page_==FrontPage::game;
+        pressedGame_=false;
+        if(inGame){
+            if(left)gamePointer(physical,true);
+            else if(story_&&!paused_&&(map_||quick_>=0||vehicleRow_>=0||run_||story_->battleMenuPointable()||fieldBackAvailable()))
+                input(Action::cancel);
+            return;
+        }
+        if(!point||page_==FrontPage::game)return;
+        if(right){input(Action::cancel);return;}
+        const auto target=rowAt(int((*point)[0]),int((*point)[1]));
+        if(origin&&origin==target){cursor_=*origin;input(Action::confirm);}
     }
     std::array<double,2> pointerPixels(int x,int y)const{
         int w=0,h=0;SDL_GetWindowSize(window_,&w,&h);
@@ -966,9 +1287,16 @@ class Desktop {
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT){live_=false;return;}
         if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
-            keys_.clear();pad_.clear();pending_.clear();pointerEnabled_=false;ignoreClick_=false;pressedRow_.reset();
+            keys_.clear();pad_.clear();pending_.clear();disarmPointer();
         }
-        if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){pointer(e);return;}
+        if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL){
+            try{pointer(e);}
+            catch(const std::exception& error){
+                if(page_==FrontPage::game&&story_)stop(error);
+                else notice_=error.what();
+            }
+            return;
+        }
         if(e.type==SDL_CONTROLLERDEVICEADDED)connect(e.cdevice.which);
         if(e.type==SDL_CONTROLLERDEVICEREMOVED){
             controllers_.erase(e.cdevice.which);
@@ -979,7 +1307,7 @@ class Desktop {
             const auto code=e.key.keysym.scancode;
             if(e.type==SDL_KEYUP){keys_.erase(code);return;}
             const auto physical=portableKey(e.key.keysym.sym);
-            padPrompt_=false;pointerEnabled_=false;ignoreClick_=false;pressedRow_.reset();
+            padPrompt_=false;disarmPointer();
             if(capturingBinding_){
                 if(e.key.repeat)return;
                 if(physical==desktop::keyEscape){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
@@ -1008,6 +1336,7 @@ class Desktop {
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
             const auto bit=portableButton(e.cbutton.button);
             if(!bit)return;
+            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller)disarmPointer();
             auto& state=pad_[e.cbutton.which];
             if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
             else state.buttons&=~bit;
@@ -1029,7 +1358,10 @@ class Desktop {
                 else if(std::abs(value)>=16000)
                     state.axes[index]=index==0?(value>0?padDpadRight:padDpadLeft):(value>0?padDpadDown:padDpadUp);
             }
-            if(state.raw()!=before)samplePad(e.caxis.which,state);
+            if(state.raw()!=before){
+                if(controls_.controller&&(state.raw()&~before))disarmPointer();
+                samplePad(e.caxis.which,state);
+            }
         }
     }
     void editName(const std::string& value){
@@ -1322,7 +1654,10 @@ class Desktop {
                     drawBattleBasicAilmentSprite(scene.pixels,artworkPixels(hud_->images.at(unsigned(cmd.texture-1))),cmd);
             }
         }
-        const auto focus=presentationUnion(visibleBattleCombatants(scene));
+        drawnBattleActors_=visibleBattleActorParts(scene);
+        std::vector<SceneBox> actors;
+        for(const auto& part:drawnBattleActors_)actors.push_back(part.second);
+        const auto focus=presentationUnion(actors);
         layout_=computePresentationLayout(region_,display_.presentation,false,focus);
         if(classicBattleUi())applyClassicBattleLayout(layout_,display_.presentation,focus);
         if(s.battleEnd.completed){
@@ -1387,18 +1722,14 @@ class Desktop {
         auto& s=*story_;auto& scene=s.scene;
         ui();
         const auto bounds=menuPanelBounds(&layout_.panel);
-        MenuCanvas placement{{0,0,width,height},bounds};
-        FieldShopLayout stock;
+        const auto stock=s.fieldShopOpen()?std::optional<FieldShopLayout>(stockLayout()):std::nullopt;
+        const auto placement=fieldPanel(stock);
         std::optional<FieldShopComparison> comparison;
         const auto menu=[&]{
-            if(!s.fieldShopOpen())return s.fieldMenu.presentation(scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
-                scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},
-                s.banks.inventory.get(),{bounds.width,bounds.height});
+            if(!stock)return partyView({bounds.width,bounds.height});
             const auto& shop=*s.fieldShop;
-            stock=fieldShopLayout(bounds.width,shop.hasEquipmentOffers(s.battlePersistent));
-            placement.source={stock.x,0,stock.width,height};
             if(const int id=shop.comparisonItem(s.battlePersistent))comparison=fieldShopCompareEquipment(id,scene.partyMembers->ids(),s.battlePersistent,s.memberTables);
-            return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,stock,comparison?&*comparison:nullptr);
+            return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,*stock,comparison?&*comparison:nullptr);
         }();
         const auto box=[&](Rect r){return rect(placement.rect(r[0],r[1],r[2],r[3]));};
         canvas_.fill(rect(layout_.panel.canvas(UiAnchor::center)),0x0c183aff);
@@ -1411,7 +1742,7 @@ class Desktop {
             if(!fileArt_)fileArt_.emplace(settings_.root);
             for(int i=0;i<int(comparison->party.size());++i){
                 const auto& entry=comparison->party[i];
-                const auto p=stock.portrait(i);
+                const auto p=stock->portrait(i);
                 const int x=int(std::lround(placement.x(p[0]))),y=int(std::lround(placement.y(p[1])));
                 const auto& sprite=fileArt_->portrait(s.battlePersistent.members.at(entry.member));
                 canvas_.image(sprite,{x-21,y-18,42,36});
@@ -1421,8 +1752,18 @@ class Desktop {
                     entry.mark==FieldShopMark::worse?0xffadacff:muted,20);
             }
         }
-        for(const auto& t:menu.text)canvas_.text(prompts(t.text),box({t.x,t.y,t.width,t.height}),
-            std::max(10,int(t.fontSize)),t.color,t.flags);
+        for(const auto& t:menu.text){
+            const bool right=(t.flags&7)==4;
+            const int x=right&&!t.width?t.x-300:t.x;
+            const int w=t.width?t.width:right?300:placement.source.right()-t.x;
+            canvas_.text(prompts(t.text),box({x,t.y,w,t.height}),std::max(10,int(t.fontSize)),t.color,t.flags);
+        }
+        if(!stock&&s.fieldMenu.state.view().i32(0x10)==8){
+            canvas_.panel(box({352,4,140,24}),true);
+            canvas_.panel(box({492,4,140,24}));
+            canvas_.text("Game",box({365,4,120,24}),12,ink,16);
+            canvas_.text("Desktop",box({505,4,120,24}),12,ink,16);
+        }
     }
     std::string prompts(std::string text)const{
         const auto pair=[&](int a,int b){return prompt(a)+" / "+prompt(b);};
@@ -1509,6 +1850,8 @@ class Desktop {
             if(i==map.selection)canvas_.panel({391,y,243,25},true);
             canvas_.text(story_->worldMapText(map.places.at(map.list[i]).message),{399,y,230,25},12,ink,16);
         }
+        canvas_.panel({512,344,120,34});
+        canvas_.text("Back",{512,344,120,34},14,ink,18);
     }
     void drawField(){
         auto& s=*story_;const auto& scene=s.scene;
@@ -1713,6 +2056,7 @@ class Desktop {
         canvas_.clear();
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
         if(region_.empty())return;
+        drawnBattleActors_.clear();
         const bool expand=story_&&display_.expanded&&story_->battleGame.current==3&&
             !story_->battleOpeningStage&&!story_->fieldSceneReleased&&!story_->fieldShopOpen();
         layout_=computePresentationLayout(region_,display_.presentation,expand);
@@ -1834,16 +2178,21 @@ int Desktop::smoke(){
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
     };
     frame("title");
-    const auto point=[&](Uint32 type,int x,int y){
-        const auto& panel=layout_.panel;
-        const auto offset=panel.offset(UiAnchor::center);
+    const auto point=[&](Uint32 type,int x,int y,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center,
+        Uint8 mouse=SDL_BUTTON_LEFT){
+        const auto& panel=family==UiFamily::panel?layout_.panel:layout_.overlay;
+        const auto offset=panel.offset(anchor);
         int ww=0,wh=0;SDL_GetWindowSize(window_,&ww,&wh);
         x=int(std::lround((panel.originX+(offset[0]+x)*panel.scale)*ww/region_.width));
         y=int(std::lround((panel.originY+(offset[1]+y)*panel.scale)*wh/region_.height));
         SDL_Event e{};e.type=type;
         if(type==SDL_MOUSEMOTION){e.motion.x=x;e.motion.y=y;}
-        else{e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;}
+        else{e.button.button=mouse;e.button.x=x;e.button.y=y;}
         event(e);
+    };
+    const auto click=[&](int x,int y,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center,Uint8 mouse=SDL_BUTTON_LEFT){
+        point(SDL_MOUSEBUTTONDOWN,x,y,family,anchor,mouse);
+        point(SDL_MOUSEBUTTONUP,x,y,family,anchor,mouse);
     };
     point(SDL_MOUSEMOTION,210,240);
     require(cursor_==0,"Mouse drift moved keyboard focus before activation");
@@ -1921,6 +2270,33 @@ int Desktop::smoke(){
         require(page_==FrontPage::game&&paused_&&story_->fieldMenu.active()&&storyStateFingerprint(*story_)==exactMenu,
             "Exact session did not restore the open party menu");
         key(SDLK_p);
+        const auto listRect=fieldMenuLayout(Bytes::load(settings_.root/"layout.dat"),0x35);
+        for(const auto region:desktopParityRegions){
+            SDL_SetWindowSize(window_,region.width,region.height);draw();
+            const auto placement=fieldPanel();
+            const int x=int(std::lround(placement.x(listRect.x+listRect.width/2)));
+            const int y=int(std::lround(placement.y(listRect.y+listRect.height/2)));
+            const auto menu=story_->fieldMenu.state.view();
+            const int initial=menu.i32(0x20);
+            click(x,y);
+            require(menu.i32(0x10)==0&&menu.i32(0x20)==initial,"First field-menu click activated an entry");
+            point(SDL_MOUSEMOTION,x,y);
+            require(menu.i32(0x20)==2,"Mouse did not focus Items in the adaptive party menu");
+            key(SDLK_UP);tick();
+            require(menu.i32(0x20)!=2,"Keyboard could not retake the party menu");
+            point(SDL_MOUSEMOTION,x,y);
+            require(menu.i32(0x20)!=2,"Mouse drift moved the party menu after keyboard input");
+        }
+        const auto placement=fieldPanel();
+        const int itemX=int(std::lround(placement.x(listRect.x+listRect.width/2)));
+        const int itemY=int(std::lround(placement.y(listRect.y+listRect.height/2)));
+        click(itemX,itemY);click(itemX,itemY);
+        for(int i=0;i<12&&story_->fieldMenu.state.view().i32(0x10)!=3;++i)tick();
+        require(story_->fieldMenu.state.view().i32(0x10)==3,"Clicking Items did not open the inventory");
+        frame("mouse-items");
+        click(itemX,itemY,UiFamily::panel,UiAnchor::center,SDL_BUTTON_RIGHT);tick();
+        for(int i=0;i<12&&story_->fieldMenu.state.view().i32(0x10)!=0;++i)tick();
+        require(story_->fieldMenu.state.view().i32(0x10)==0,"Right-click did not return from Items");
         button(SDL_CONTROLLER_BUTTON_B);tick();
         for(int i=0;i<35&&story_->fieldMenu.active();++i)tick();
         require(!story_->fieldMenu.active(),"Controller did not close the party menu");
@@ -1994,14 +2370,51 @@ int Desktop::smoke(){
     require(quickAvailable(),"Battle commands unavailable for the quick menu");
     button(SDL_CONTROLLER_BUTTON_X);require(quick_==0,"Controller did not open Auto / Run");
     frame("battle-quick");
-    button(SDL_CONTROLLER_BUTTON_B);require(quick_==-1,"Controller did not close Auto / Run");
-    key(SDLK_RETURN);tick();
+    click(battleQuickBox[0]+15,battleQuickBox[1]+15,UiFamily::panel,UiAnchor::topLeft,SDL_BUTTON_RIGHT);
+    require(quick_==0,"First click activated Auto / Run");
+    click(battleQuickBox[0]+15,battleQuickBox[1]+15,UiFamily::panel,UiAnchor::topLeft,SDL_BUTTON_RIGHT);
+    require(quick_==-1,"Right-click did not close Auto / Run");
+    for(const auto region:desktopParityRegions){
+        SDL_SetWindowSize(window_,region.width,region.height);draw();
+        const auto item=battleRow(0,1),attack=battleRow(0,0);
+        const int x=item[0]+item[2]/2,y=item[1]+item[3]/2;
+        if(!pointerEnabled_)click(x,y,UiFamily::overlay,UiAnchor::bottom);
+        point(SDL_MOUSEMOTION,x,y,UiFamily::overlay,UiAnchor::bottom);tick();
+        require(story_->battleControls.rows[0].cursor==1,"Battle mouse hover missed the drawn Item row");
+        SDL_Event wheel{};wheel.type=SDL_MOUSEWHEEL;wheel.wheel.y=1;event(wheel);tick();
+        require(story_->battleControls.rows[0].cursor==0,"Battle wheel did not move the command highlight");
+        key(SDLK_DOWN);tick();
+        point(SDL_MOUSEMOTION,attack[0]+attack[2]/2,attack[1]+attack[3]/2,UiFamily::overlay,UiAnchor::bottom);tick();
+        require(story_->battleControls.rows[0].cursor==1,"Mouse drift stole the active battle highlight");
+        key(SDLK_UP);tick();
+    }
+    const auto attack=battleRow(0,0);
+    const int attackX=attack[0]+attack[2]/2,attackY=attack[1]+attack[3]/2;
+    click(attackX,attackY,UiFamily::overlay,UiAnchor::bottom);
+    require(!story_->pendingBattlePointer(),"Activation click queued a battle action");
+    click(attackX,attackY,UiFamily::overlay,UiAnchor::bottom);tick();
     for(int i=0;i<30&&!story_->battle.view().u8(0x7c4c);++i)tick();
     require(story_->battle.view().u8(0x7c4c),"Attack did not open targeting");
     frame("battle-target");
-    button(SDL_CONTROLLER_BUTTON_B);tick();
+    bool foundEnemy=false;
+    for(const auto& [slot,box]:drawnBattleActors_)if(slot>=5){
+        const Point physical{layout_.battle.physicalX((box.left+box.right)/2),
+            layout_.battle.physicalY((box.top+box.bottom)/2)};
+        const auto index=battleList();require(index.has_value(),"Target list is missing");
+        if(battleHit(physical,*index)!=std::pair{7,int(slot)})continue;
+        const auto design=layout_.overlay.toDesign(physical[0],physical[1],UiAnchor::center);
+        const int x=int(std::lround(design[0])),y=int(std::lround(design[1]));
+        point(SDL_MOUSEMOTION,x,y,UiFamily::overlay);
+        const auto& pending=story_->pendingBattlePointer();
+        require(pending&&pending->list==7&&pending->row==int(slot)&&!pending->pick,"Mouse hover did not resolve the rendered enemy");
+        tick();
+        require(story_->battle.view().u8(0x7c4c),"Hover on the enemy submitted the action");
+        click(x,y,UiFamily::overlay,UiAnchor::center,SDL_BUTTON_RIGHT);tick();
+        foundEnemy=true;break;
+    }
+    require(foundEnemy,"No visible enemy was available for the mouse test");
     for(int i=0;i<60&&story_->battle.view().u8(0x7c4c);++i)tick();
-    require(!story_->battle.view().u8(0x7c4c),"Controller Back did not cancel targeting");
+    require(!story_->battle.view().u8(0x7c4c),"Right-click did not cancel targeting");
     key(SDLK_p);const auto paused=story_->frame;tick();
     require(story_->frame==paused,"Pause did not hold the story clock");
     button(SDL_CONTROLLER_BUTTON_START);tick();

@@ -41,7 +41,7 @@ install `libsdl2-2.0-0` and `libsdl2-ttf-2.0-0` on Ubuntu first.
 
 ~~~sh
 mkdir FFSeraph
-tar -xzf FFSeraph-v0.2.13-Linux-x86_64.tar.gz -C FFSeraph
+tar -xzf FFSeraph-v0.2.15-Linux-x86_64.tar.gz -C FFSeraph
 cd FFSeraph
 ./FFSeraphLauncher
 ~~~
@@ -70,8 +70,10 @@ and require compatible game data.
 ## Controls
 
 Use the arrows, D-pad, or left stick to move and select. The first click enables
-mouse input. Keyboard or controller input takes focus back. Linux currently
-supports mouse input in the title and file screens.
+mouse input. Keyboard or controller input takes focus back. In gameplay,
+hover to highlight menu rows, click to select or advance dialogue, scroll
+through lists, and right-click to return. In battle you can also click a
+combatant while choosing a target.
 
 | Action | Keyboard | Xbox controller |
 | --- | --- | --- |

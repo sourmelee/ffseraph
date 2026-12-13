@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.14**. Linux shares the adaptive field and battle geometry.
+- FFSeraph is **0.2.15**. Linux in-game mouse hit testing follows the adaptive
+  field and battle viewport, with first-click activation and keyboard/controller focus.
+- In 0.2.14, Linux gained the shared adaptive field and battle geometry.
   Windows and Linux match scene pixels and geometry at 16:9, 4:3 and 5:4
   in the archived field and classic battle comparison.
 - In 0.2.13, Linux gained bounded exact sessions

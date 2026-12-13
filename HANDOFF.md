@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.15 routes SDL mouse input through the battle pointer and native
+field menu input owners. The Linux smoke checks click-to-enable, focus
+handoff, battle command hover, wheel and selection at 16:9, 4:3 and 5:4.
+The archived ordinary save smoke also checks party menu hover, Items and Back.
+
 Version 0.2.14 uses the Windows presentation geometry for Linux scene and UI
 placement, including expanded fields and classic battle crop protection.
 Run the Windows `presentation_matrix_*` and Linux `linux_presentation_matrix_*`
