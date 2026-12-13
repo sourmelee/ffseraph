@@ -328,6 +328,14 @@ bool fieldIdle(const FieldStoryRuntime& r) {
     return player[A::state]!=4&&(!moving||player[A::elapsed]>=player[A::duration])&&!r.loop->synchronousActive()&&
         !r.scene.message.active()&&!r.scene.nameInput.active&&!r.scene.helpInput.active&&!r.scene.fade.state&&r.banks.system5.value_or(0)<=0;
 }
+bool epilogueCompletionSave(const FieldStoryRuntime& r) {
+    // Map 1401 event 1 sets the completion flag and writes GameClass's
+    // story register (bank 5 variable 0) before opening the numbered list.
+    // The epilogue's FieldClass scenario remains 14 until it returns to title.
+    const auto& mode=*r.scene.eventMode;
+    return mode.current==0x30005&&mode.next==0x31000&&r.mapId==1401&&
+        r.banks.story==14&&r.banks.messageBank==12&&r.banks.flag(5,12);
+}
 }
 std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(r.retainedBoundary)return "Saving is unavailable at an unfinished story step.";
@@ -343,11 +351,12 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     // The host acknowledges StartSaveScene before displaying its save page.
     // Only chapter transitions with a verified init_load continuation are safe.
     if(r.scene.eventMode->current==0x30005&&r.scene.eventMode->next==0x31000) {
+        if(epilogueCompletionSave(r))return {};
         if(r.mapId==1401&&r.banks.story==3)return {};
         // The seven chapter-end events (event 0 on these maps) set flag 2:1 before
         // StartSaveScene; on init_load their first branch sees it and jumps past the prompt.
         // Retail also opens the save scene from 2760/11 and 9999/12 (triggered events with the
-        // same flag skip) and 1401/14 and 1490/14 (no skip); those stay refused until replayed.
+        // same flag skip) and 1490/14 (no skip); those stay refused until replayed.
         const bool resumedByFlag=(r.mapId==1201&&r.banks.story==2)||(r.mapId==1201&&r.banks.story==4)||(r.mapId==1301&&r.banks.story==6)||
             (r.mapId==805&&r.banks.story==7)||(r.mapId==1501&&r.banks.story==8)||(r.mapId==1050&&r.banks.story==10);
         if(resumedByFlag&&r.banks.flag(2,1))return {};
@@ -364,6 +373,7 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
 NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt) {
     const auto why=nativeSaveBlocker(r);if(!why.empty())throw std::runtime_error(why);
     auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData;s.artwork=artwork;s.savedAt=savedAt;
+    if(epilogueCompletionSave(r))s.story=*r.banks.messageBank; // Original SetGameData byte 0x13.
     s.mapNameId=r.work.mapNameId;
     return s;
 }

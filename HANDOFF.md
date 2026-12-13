@@ -3,10 +3,12 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.333 writes the original post-credits completion save from
+the epilogue's numbered save page. [Verification](reports/completion-save-333.md).
+
 Version 0.1.332 clears the attached-image stop on Map 1405 and verifies
 the ending, credits, final card and return to title from a copy of
-File 24. The optional completion save on bank 14 Map 1401 still hits
-the native save gate. [Credits validation](reports/ending-credits-332.md).
+File 24. [Credits validation](reports/ending-credits-332.md).
 
 Version 0.1.331 clears the Map 1101 epilogue stop on event-only screen
 effects. Portable File 25 holds the pre-Chaos Elgo checkpoint at Map 1699

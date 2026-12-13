@@ -347,6 +347,25 @@ int main(int argc,char** argv) {
             writeStorySuspend(path,upgraded);check(readStorySuspend(path).runtime==checkpointRuntime,"Upgraded suspend keeps its explicit epoch");
         }
         const auto scenarioStart=scenarioStarts(Bytes::load(root/"boot_data.dat"));
+        {
+            auto epilogueFile=saved;
+            epilogueFile.story=epilogueFile.messageBank=14;
+            epilogueFile.basePage=epilogueFile.page=scenarioStart.at(14).metadata[7];
+            epilogueFile.map=1401;epilogueFile.layer=epilogueFile.direction=epilogueFile.facing=0;
+            epilogueFile.x=epilogueFile.y=1;
+            auto epilogue=loadNativeSave(epilogueFile,root,configure,data);
+            epilogue->scene.eventMode->current=0x30005;epilogue->scene.eventMode->next=0x31000;
+            epilogue->banks.setVariable(5,0,12);
+            epilogue->banks.setFlag(5,12,false);
+            check(!nativeSaveBlocker(*epilogue).empty(),"An uncompleted epilogue cannot write completion data");
+            epilogue->banks.setFlag(5,12,true);
+            const auto completed=decodeNativeSave(encodeNativeSave(saveOf(*epilogue,data,art)));
+            check(completed.story==12&&epilogue->banks.story==14,
+                "Completion data uses the saved game bank without replacing the live epilogue");
+            auto reloaded=loadNativeSave(completed,root,configure,data);
+            check(reloaded->mapId==1401&&reloaded->banks.story==12&&reloaded->banks.flag(5,12),
+                "Completion data cold-loads into the campaign map and retains its clear flag");
+        }
         for(const auto& [map,bank]:{std::pair{1201,2},std::pair{1401,3},std::pair{1201,4},std::pair{1301,6},std::pair{805,7},std::pair{1501,8},std::pair{1050,10}}) {
             auto chapterFile=saved;
             chapterFile.story=chapterFile.messageBank=bank;

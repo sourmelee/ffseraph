@@ -5,6 +5,10 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.333 - 2026-12-13
+
+- Write the post-credits completion file using the original campaign bank so it reloads into the cleared campaign.
+
 ## 0.1.332 - 2026-12-13
 
 - Render actor-attached image layers in the closing credits and end cards.
