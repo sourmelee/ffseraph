@@ -12,10 +12,13 @@ std::array<double,4> battleBoostEffectOrientation(int flip){
     return effectGraphicsFlip(flip);
 }
 std::array<unsigned,2> battleEffectBlendFactors(int mode){
-    if(mode==0)return {1,0}; // GL blending disabled, equivalent source replacement.
-    if(mode==1)return {0x302,0x303};
-    if(mode==2)return {0x302,1};
-    throw Unsupported("Battle effect raster blend "+std::to_string(mode));
+    // Android MtxGraphics3D::SetBlendMode, source and destination factors.
+    static constexpr std::array<std::array<unsigned,2>,8> factors{{
+        {1,0},{0x302,0x303},{0x302,1},{0x302,0x303},
+        {0,0x300},{0x307,0},{0x307,1},{0x307,0x301}
+    }};
+    if(unsigned(mode)>=factors.size())throw Unsupported("Battle effect raster blend "+std::to_string(mode));
+    return factors[mode];
 }
 BattleEffectTextureColor battleEffectTextureColor(const PaletteColor& p,std::uint32_t rgba,const BattleEffectEnvironment& e) {
     BattleEffectTextureColor out;out.blend=(e.mode==1 || e.mode==2)?0xbe2:p.blend;
@@ -367,6 +370,7 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
     }
     const auto colors=battleEffectTextureColor(palette,rgba,environment);
     if(colors.blend!=0x2100 && colors.blend!=0xbe2) throw Unsupported("Effect palette requires original blend mode");
+    const auto factors=battleEffectBlendFactors(blend);
     const double det=m.a*m.d-m.b*m.c;if(det==0) return;
     std::array<double,4> px{m.x,m.x+m.a*width,m.x+m.c*height,m.x+m.a*width+m.c*height},py{m.y,m.y+m.b*width,m.y+m.d*height,m.y+m.b*width+m.d*height};
     for(double n:px) if(!std::isfinite(n) || std::abs(n)>1000000) throw Unsupported("Effect transform is not finite/bounded");
@@ -379,10 +383,25 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
         const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(v):int(v))),sx=std::min(src.width-1,x+((flip&1)?width-1-int(u):int(u)));
         const auto si=(std::size_t(sy)*src.width+sx)*4,di=(std::size_t(row)*dst.width+col)*4;
         const auto opacity=std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f);
-        if(blend==0&&opacity<=2.55f)continue;
+        if((blend==0||blend>=3)&&opacity<=2.55f)continue;
         const auto alpha=unsigned(opacity);
         for(unsigned k=0;k<3;++k) {const float tex=float(src.rgba[si+k]),primary=std::clamp(colors.primary[k],0.f,1.f),env=std::clamp(colors.environment[k],0.f,1.f);const auto ink=unsigned(std::clamp(colors.blend==0xbe2?(255-tex)*primary+tex*env:tex*primary,0.f,255.f));
-            dst.rgba[di+k]=std::uint8_t(blend==0?ink:std::min(255U,(ink*alpha+dst.rgba[di+k]*(blend==2?255:255-alpha)+127)/255));}
+            const unsigned base=dst.rgba[di+k];
+            const auto factor=[&](unsigned gl) {
+                switch(gl) {
+                case 0:return 0U;
+                case 1:return 255U;
+                case 0x300:return ink;
+                case 0x301:return 255-ink;
+                case 0x302:return alpha;
+                case 0x303:return 255-alpha;
+                default:return 255-base; // GL_ONE_MINUS_DST_COLOR
+                }
+            };
+            dst.rgba[di+k]=std::uint8_t(std::min(255U,(ink*factor(factors[0])+base*factor(factors[1])+127)/255));
+        }
+        // Presentation alpha tracks coverage when the software canvas is
+        // composited into the window. The original blend factors govern RGB.
         dst.rgba[di+3]=std::uint8_t(blend==0?alpha:std::min(255U,alpha+(dst.rgba[di+3]*(blend==2?255:255-alpha)+127)/255));
     }
 }

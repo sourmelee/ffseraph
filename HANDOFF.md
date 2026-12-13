@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.0 marks the campaign completion milestone and clears stop
+#1492 at Chaos Elgo. Portable File 25 is the pre-final save. File 26 is
+the completion save. [Release verification](reports/campaign-milestone-020.md).
+
 Version 0.1.333 writes the original post-credits completion save from
 the epilogue's numbered save page. [Verification](reports/completion-save-333.md).
 

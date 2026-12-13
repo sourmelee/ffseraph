@@ -26,6 +26,7 @@
 #include <cstring>
 #include <fstream>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <string_view>
 
@@ -33,6 +34,10 @@ namespace seraph {
 namespace {
 constexpr unsigned maxTicks=1000000,maxRecords=100000;
 constexpr int mapFlagsAdoptedPatch=300;
+// The replay feature cutoffs below are patch numbers from the 0.1 series.
+int checkpointCompatibilityPatch(const std::string& runtime) {
+    return runtime.compare(0,4,"0.1.")==0?std::stoi(runtime.substr(4)):std::numeric_limits<int>::max();
+}
 constexpr std::uintmax_t maxFile=8*1024*1024;
 // A portable corruption/compatibility checksum, not an authentication primitive.
 struct Fingerprint {
@@ -516,9 +521,10 @@ void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) 
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
     auto candidate=loadNativeSave(s.anchor,root,configure,gameData);
-    candidate->battlePersistent.legacyWeaponPriceFlags=std::stoi(s.runtime.substr(4))<251;
-    candidate->useLegacyActorLongWaits(std::stoi(s.runtime.substr(4))<293);
-    candidate->scene.view.useLegacyMapFlags(std::stoi(s.runtime.substr(4))<mapFlagsAdoptedPatch);
+    const int patch=checkpointCompatibilityPatch(s.runtime);
+    candidate->battlePersistent.legacyWeaponPriceFlags=patch<251;
+    candidate->useLegacyActorLongWaits(patch<293);
+    candidate->scene.view.useLegacyMapFlags(patch<mapFlagsAdoptedPatch);
     if(s.formation>=0){
         for(int tick=0;tick<180&&!candidate->canOpenFieldMenu();++tick)
             require(!candidate->tick().service,"The scenario map has a pending field request.");
@@ -555,7 +561,7 @@ std::unique_ptr<FieldStoryRuntime> StorySuspendReplay::take(bool verify) {
         }
         candidate_->battlePersistent.legacyWeaponPriceFlags=false;
     }
-    if(std::stoi(save_.runtime.substr(4))<293) {
+    if(checkpointCompatibilityPatch(save_.runtime)<293) {
         if(candidate_->legacyActorLongWaitsEncountered()) {
             StoryInput old;old.kind=StoryInput::Kind::actorLongWaitProfile;old.amount=1;
             save_.journal.inputs.insert(save_.journal.inputs.begin(),old);
@@ -564,7 +570,7 @@ std::unique_ptr<FieldStoryRuntime> StorySuspendReplay::take(bool verify) {
         }
         candidate_->useLegacyActorLongWaits(false);
     }
-    if(std::stoi(save_.runtime.substr(4))<mapFlagsAdoptedPatch) {
+    if(checkpointCompatibilityPatch(save_.runtime)<mapFlagsAdoptedPatch) {
         if(candidate_->scene.view.legacyMapFlagsEncountered) {
             StoryInput old;old.kind=StoryInput::Kind::mapFlagsProfile;old.amount=1;
             save_.journal.inputs.insert(save_.journal.inputs.begin(),old);
@@ -1005,7 +1011,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     systemMessageCompatibility_=checkpoint_.runtime=="0.1.161"&&checkpoint_.boundary==fieldSystemMessageLegacyBoundary;
     if(systemMessageCompatibility_)
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy message stop has no failed tick");
-    const int version=std::stoi(checkpoint_.runtime.substr(4));
+    const int version=checkpointCompatibilityPatch(checkpoint_.runtime);
     legacyFrequencyJournal_=version<155;
     legacyRelativeJournal_=version<161;
     legacyTeleportJournal_=version<190;

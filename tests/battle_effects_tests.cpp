@@ -16,6 +16,23 @@ void unblendedSprite() {
     require(canvas.rgba==std::vector<std::uint8_t>{201,92,35,128,11,22,33,255},
         "Blend disabled replaces the fragment while retaining the alpha test");
 }
+void colorBlendSprites() {
+    const ImagePixels image{2,1,{201,92,35,128,201,92,35,2}};
+    const std::array<std::array<unsigned,2>,5> factors{{
+        {0x302,0x303},{0,0x300},{0x307,0},{0x307,1},{0x307,0x301}
+    }};
+    const std::array<std::array<std::uint8_t,3>,5> colors{{
+        {146,121,129},{71,54,31},{130,38,4},{220,188,228},{149,134,198}
+    }};
+    for(int mode=3;mode<=7;++mode) {
+        ImagePixels canvas{2,1,{90,150,224,255,90,150,224,255}};
+        drawAffineEffectSprite(canvas,image,{1,0,0,1,0,0},{0,0,2,1},0,0xffffffffU,0xffffffffU,mode);
+        const auto& rgb=colors[mode-3];
+        require(battleEffectBlendFactors(mode)==factors[mode-3],"Original effect GL blend factors");
+        require(canvas.rgba==std::vector<std::uint8_t>{rgb[0],rgb[1],rgb[2],255,90,150,224,255},
+            "Effect blend RGB, alpha rejection or canvas coverage");
+    }
+}
 void put(Bytes& b,unsigned p,std::uint32_t n) {if(b.data.size()<p+4) b.data.resize(p+4);for(unsigned i=0;i<4;++i) b.data[p+i]=std::uint8_t(n>>(i*8));}
 void real(Bytes& b,unsigned p,float f) {std::uint32_t n;std::memcpy(&n,&f,4);put(b,p,n);}
 // legacy: anchors on the drawn position, as before 0.1.217 (journals recorded earlier replay so).
@@ -387,8 +404,8 @@ int main(int argc,char** argv) {try {
         return 0;
     }
     if(argc!=2) throw std::runtime_error("Expected retail assets");
-    unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);
+    unblendedSprite();colorBlendSprites();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);
     damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);
     quarterTurnRetailEffect(argv[1]);sustainedWaitEffect(argv[1]);nestedEffectPool(argv[1]);
-    std::cout<<"12 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;
+    std::cout<<"13 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

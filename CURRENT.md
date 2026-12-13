@@ -2,7 +2,11 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.333**. [Completion save](reports/completion-save-333.md).
+- FFSeraph main is **0.2.0**, the campaign completion milestone. The
+  final battle, credits and completion save are verified from File 24.
+  [Release and stop #1492](reports/campaign-milestone-020.md)
+- In 0.1.333, completion saves reload into the cleared campaign.
+  [Completion save](reports/completion-save-333.md)
 - In 0.1.332, the copied File 24 route defeated Chaos Elgo, played the
   epilogue and credits, and returned to title. File 25 resumes just
   before the final boss.

@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.0 - 2026-12-13
+
+- Mark the campaign milestone after verifying the final battle, ending, credits, title return and completion-save reload.
+- Support the remaining Android effect blend modes in the shared affine rasterizer. This clears Chaos Elgo rendering stop #1492.
+- Accept archived checkpoints through 0.1.333 with the existing save format.
+
 ## 0.1.333 - 2026-12-13
 
 - Write the post-credits completion file using the original campaign bank so it reloads into the cleared campaign.

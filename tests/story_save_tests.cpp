@@ -65,7 +65,8 @@ int main(int argc,char** argv) {
             const bool archived=patch>=97&&patch<=checkpointLastArchivedPatch&&patch!=176;
             require(storyCheckpointRuntimeSupported(name)==(archived||name==checkpointRuntime),"Checkpoint runtime range");
         }
-        require(std::string(checkpointRuntime)=="0.1."+std::to_string(checkpointLastArchivedPatch+1),"The outgoing runtime is the last archived patch");
+        require(storyCheckpointRuntimeSupported("0.1.333"),"The final 0.1.x release remains supported");
+        require(storyCheckpointRuntimeSupported(checkpointRuntime),"The current release remains supported across version branches");
         {   // The profile is explicit journal state and has a boolean payload.
             FieldStoryRuntime state(root);StoryInput profile;profile.kind=StoryInput::Kind::weaponFlagsProfile;
             const auto before=storyStateFingerprint(state);profile.amount=1;applyStoryInput(state,profile);
