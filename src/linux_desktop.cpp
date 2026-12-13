@@ -76,6 +76,20 @@ class Canvas {
         const SDL_Rect box{area.x,area.y,area.width,area.height};
         check(SDL_RenderSetClipRect(renderer_,&box));
     }
+    TTF_Font* fontAt(int size){
+        auto font=fonts_.find(size);
+        if(font==fonts_.end()){
+            Font pixelFont(checked(TTF_OpenFont(fontPath_.c_str(),size)),TTF_CloseFont);
+            TTF_SetFontHinting(pixelFont.get(),TTF_HINTING_MONO);
+            font=fonts_.emplace(size,std::move(pixelFont)).first;
+        }
+        return font->second.get();
+    }
+    int textWidth(const std::string& value,int size){
+        int width=0;
+        check(TTF_SizeUTF8(fontAt(size),value.c_str(),&width,nullptr));
+        return width;
+    }
 public:
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
     void space(double x,double y,double scale,PixelRect clip){
@@ -144,10 +158,15 @@ public:
         const auto key=std::make_tuple(value,size,rgb);
         auto found=labels_.find(key);
         if(found==labels_.end()){
-            auto font=fonts_.find(size);
-            if(font==fonts_.end())font=fonts_.emplace(size,Font(checked(TTF_OpenFont(fontPath_.c_str(),size)),TTF_CloseFont)).first;
-            Owned<SDL_Surface,SDL_FreeSurface> surface(checked(TTF_RenderUTF8_Blended(font->second.get(),value.c_str(),color(rgb))),SDL_FreeSurface);
-            found=labels_.emplace(key,Label{Texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture),surface->w,surface->h}).first;
+            // Rasterize once in logical pixels, like the Windows GDI+ UI layer.
+            auto foreground=color(rgb);
+            foreground.a=255;
+            Owned<SDL_Surface,SDL_FreeSurface> surface(
+                checked(TTF_RenderUTF8_Solid(fontAt(size),value.c_str(),foreground)),SDL_FreeSurface);
+            Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture);
+            check(SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeNearest));
+            check(SDL_SetTextureAlphaMod(texture.get(),Uint8(rgb)));
+            found=labels_.emplace(key,Label{std::move(texture),surface->w,surface->h}).first;
         }
         const auto& label=found->second;
         int x=r[0],y=r[1];
@@ -155,16 +174,16 @@ public:
         if((flags&7)==4)x+=std::max(0,r[2]-label.width);
         if(flags&16)y+=std::max(0,(r[3]-label.height)/2);
         const SDL_Rect src{0,0,std::min(label.width,r[0]+r[2]-x),std::min(label.height,r[1]+r[3]-y)};
-        const auto dest=physical({x,y,src.w,src.h});
-        check(SDL_RenderCopyF(renderer_,label.texture.get(),&src,&dest));
+        const auto box=physical({x,y,src.w,src.h});
+        const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),int(std::lround(box.w)),int(std::lround(box.h))};
+        if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
     }
     void paragraph(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink){
         std::istringstream words(value);
         std::string word,line;
-        const auto maxChars=std::size_t(std::max(1,r[2]*2/(size+2)));
-        const int bottom=r[1]+r[3],step=size+5;
+        const int bottom=r[1]+r[3],step=TTF_FontLineSkip(fontAt(size));
         while(words>>word){
-            if(!line.empty()&&line.size()+word.size()+1>maxChars){
+            if(!line.empty()&&textWidth(line+' '+word,size)>r[2]){
                 text(line,{r[0],r[1],r[2],step},size,rgb);r[1]+=step;line.clear();
                 if(r[1]+step>bottom)return;
             }
@@ -1569,8 +1588,8 @@ class Desktop {
         ui(UiFamily::overlay,battleListAnchor(index));
         canvas_.panel(box);
         if(compact){
-            canvas_.text(rows.heading,{box[0]+10,box[1]+3,75,18},12,accent);
-            canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+74,box[1]+3,58,18},10,muted,4);
+            canvas_.text(rows.heading,{box[0]+10,box[1]+4,75,18},12,accent,16);
+            canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+83,box[1]+4,50,18},9,muted,20);
         }
         canvas_.clip({box[0]+4,box[1]+4,box[2]-8,box[3]-8});
         const int first=compact?firstClassicCommand(rows):0;
@@ -1688,7 +1707,7 @@ class Desktop {
             [&](unsigned i){return s.battleResultMemberText(i);}))result(*v);
         if(const auto caption=battleTopMessageText(s.battle)){
             ui(UiFamily::overlay,UiAnchor::top);
-            canvas_.panel(band(0,32,UiAnchor::top));canvas_.text(*caption,{10,0,width-20,32},14,ink,18);
+            canvas_.panel(band(0,32,UiAnchor::top));canvas_.text(*caption,{10,0,width-20,32},12,ink,18);
         }
         const auto v=s.battle.view();
         if(v.u8(0x7d78)){
@@ -1696,7 +1715,7 @@ class Desktop {
             canvas_.panel({10,276,620,100});
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
-            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(lines[first+i],{20,282+22*int(i),600,22});
+            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(lines[first+i],{20,280+22*int(i),600,22},12);
         }
         if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         ui();
@@ -1762,7 +1781,7 @@ class Desktop {
             const bool right=(t.flags&7)==4;
             const int x=right&&!t.width?t.x-300:t.x;
             const int w=t.width?t.width:right?300:placement.source.right()-t.x;
-            canvas_.text(prompts(t.text),box({x,t.y,w,t.height}),std::max(10,int(t.fontSize)),t.color,t.flags);
+            canvas_.text(prompts(t.text),box({x,t.y,w,t.height}),12,t.color,t.flags);
         }
         if(!stock&&s.fieldMenu.state.view().i32(0x10)==8){
             canvas_.panel(box({352,4,140,24}),true);
@@ -1794,10 +1813,10 @@ class Desktop {
             ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);
             canvas_.panel({10,y,620,100});
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
-            if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},14,accent);
+            if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
             for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
-                if(first+i>=0&&std::size_t(first+i)<message.lines.size())canvas_.text(message.lines[first+i],{20,y+22+i*22,600,22});
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())canvas_.text(message.lines[first+i],{20,y+22+i*22,600,22},12);
         }
         const auto& choice=scene.yesNo;
         if(choice.active){
@@ -1877,7 +1896,7 @@ class Desktop {
         if(const auto name=fieldMapNamePresentation(s.work.mapNameEnabled,s.work.mapNameId,[&](int i){
             return i>0&&std::size_t(i)<s.mapNames.size()?s.mapNames[i]:std::string{};})){
             ui(UiFamily::overlay,UiAnchor::top);
-            canvas_.panel(band(8,36,UiAnchor::top));canvas_.text(name->text,{10,8,width-20,36},14,ink,18);
+            canvas_.panel(band(8,36,UiAnchor::top));canvas_.text(name->text,{10,8,width-20,36},12,ink,18);
         }
         if(counter){ui(UiFamily::overlay,UiAnchor::topLeft);canvas_.panel({8,8,240,56});}
         for(int i=0;i<16;++i){
@@ -2171,6 +2190,26 @@ int Desktop::presentationMatrix(){
 
 int Desktop::smoke(){
     fs::create_directories(settings_.smoke);
+    // Compare the actual renderer's pixels, including transparent glyph edges.
+    constexpr int labelWidth=120,labelHeight=24;
+    const auto fontProbe=[&](int scale){
+        const SDL_Rect box{0,0,labelWidth*scale,labelHeight*scale};
+        std::vector<std::uint32_t> pixels(std::size_t(box.w)*box.h);
+        canvas_.space(0,0,scale,{0,0,box.w,box.h});
+        canvas_.clear();
+        canvas_.text("Sol 71 / 71  Étage",{0,0,labelWidth,labelHeight},12,0xffffffffU,18);
+        check(SDL_RenderReadPixels(renderer_,&box,SDL_PIXELFORMAT_RGBA8888,pixels.data(),box.w*int(sizeof(pixels.front()))));
+        return pixels;
+    };
+    const auto native=fontProbe(1),doubled=fontProbe(2);
+    require(std::any_of(native.begin(),native.end(),[](auto pixel){return pixel==0xffffffffU;}),
+        "Pixel font specimen drew no glyphs");
+    for(int y=0;y<labelHeight;++y)for(int x=0;x<labelWidth;++x){
+        const auto pixel=native[y*labelWidth+x];
+        require(pixel==0x000000ffU||pixel==0xffffffffU,"Pixel font glyph edges are not monochrome");
+        for(int dy=0;dy<2;++dy)for(int dx=0;dx<2;++dx)
+            require(doubled[(y*2+dy)*labelWidth*2+x*2+dx]==pixel,"Integer UI scale changed a glyph pixel");
+    }
     const auto frame=[&](const char* name){
         const auto before=story_?storyStateFingerprint(*story_):0;
         draw();canvas_.capture(settings_.smoke/(std::string(name)+".bmp"));SDL_RenderPresent(renderer_);

@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.17**. Linux draws the white battle transition frame before
+- FFSeraph is **0.2.18**. Linux text uses grid-fitted, monochrome PixelMplus
+  with integer scaling and the Windows game font size for menus and dialogue.
+- In 0.2.17, Linux began drawing the white battle transition frame before
   the native background is installed and uses the live texture once present.
 - In 0.2.16, X began opening the party menu and Y began opening context actions
   on both desktops. Existing control files swap those two physical buttons

@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.18 grid-fits PixelMplus to monochrome masks on SDL and scales
+them with nearest-neighbor filtering. Match the Windows label size in menus
+and dialogue. The Linux smoke compares the renderer's actual glyph pixels
+at 1x and 2x. Dialogue pagination and replay layout IDs are independent.
+
 Version 0.2.17 fixes the Linux battle-entry display stop. Drawing state 0
 uses the original white fill before InitBtl installs texture 12. The Linux
 opening smoke now renders that exact frame as well as live battle controls.

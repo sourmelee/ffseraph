@@ -41,7 +41,7 @@ install `libsdl2-2.0-0` and `libsdl2-ttf-2.0-0` on Ubuntu first.
 
 ~~~sh
 mkdir FFSeraph
-tar -xzf FFSeraph-v0.2.17-Linux-x86_64.tar.gz -C FFSeraph
+tar -xzf FFSeraph-v0.2.18-Linux-x86_64.tar.gz -C FFSeraph
 cd FFSeraph
 ./FFSeraphLauncher
 ~~~
