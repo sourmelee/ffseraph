@@ -40,9 +40,11 @@ void testConsoleDefaults() {
     check(controls.sharedCancelKey(keyShift)&&controls.logicalKey(keyBack)==keyBack&&
           controls.logicalKey(keySpace)==keyReturn,"Shared keyboard control or fallback missing");
     check(controls.pad[cancelControl]==padB&&controls.pad[dashControl]==padB&&
-          controls.pad[partyMenuControl]==padY&&controls.pad[shopModeControl]==padX&&
+          controls.pad[partyMenuControl]==padX&&controls.pad[shopModeControl]==padY&&
           controls.pad[pauseControl]==padStart&&controls.pad[minimapControl]==padBack,
           "Incorrect console buttons");
+    check(padButtonName(controls.pad[partyMenuControl])=="X"&&
+          padButtonName(controls.pad[shopModeControl])=="Y","Prompts do not show the physical button");
     check(controls.bind(dashControl,'D',false)&&controls.logicalKey(keyShift)==keyBack&&
           controls.bind(dashControl,keyShift,false)&&controls.sharedCancelKey(keyShift),
           "Cancel and Dash cannot be split and combined");
@@ -84,6 +86,21 @@ void testFiles(const std::filesystem::path& directory) {
     DesktopControls loaded;loaded.file=controls.file;
     check(loaded.load()&&!loaded.migrated&&loaded.keys==controls.keys&&loaded.pad==controls.pad&&
           loaded.controller==controls.controller,"Named controls did not round trip");
+    const int art=gameplayControlCount;
+    auto oldPad=defaults.pad;
+    oldPad[partyMenuControl]=padY;
+    oldPad[shopModeControl]=padX;
+    std::swap(oldPad[confirmControl],oldPad[partyMenuControl]);
+    oldPad[art]=padY|left;
+    std::ofstream old(controls.file);
+    old<<"FFSERAPH_CONTROLS_5 0\n";
+    for(int i=0;i<controlCount;++i)old<<controlIds[i]<<' '<<controls.keys[i]<<' '<<oldPad[i]<<'\n';
+    old.close();
+    check(loaded.load()&&loaded.migrated&&!loaded.controller&&loaded.keys==controls.keys&&
+          loaded.pad[confirmControl]==padX&&loaded.pad[partyMenuControl]==padA&&loaded.pad[shopModeControl]==padY&&
+          loaded.pad[art]==(padX|left),"X/Y migration lost a custom binding, chord or enablement");
+    const auto migratedPad=loaded.pad;
+    check(loaded.save()&&loaded.load()&&!loaded.migrated&&loaded.pad==migratedPad,"X/Y migration repeated after saving");
     std::filesystem::remove(controls.file);
 }
 void testColorFile(const std::filesystem::path& directory){

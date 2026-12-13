@@ -41,7 +41,7 @@ install `libsdl2-2.0-0` and `libsdl2-ttf-2.0-0` on Ubuntu first.
 
 ~~~sh
 mkdir FFSeraph
-tar -xzf FFSeraph-v0.2.15-Linux-x86_64.tar.gz -C FFSeraph
+tar -xzf FFSeraph-v0.2.16-Linux-x86_64.tar.gz -C FFSeraph
 cd FFSeraph
 ./FFSeraphLauncher
 ~~~
@@ -80,8 +80,8 @@ combatant while choosing a target.
 | Confirm, interact, or operate a vehicle | Enter or Space | A |
 | Cancel or dismiss | Shift or Backspace | B |
 | Dash in the field | Hold Shift while moving | Hold B while moving |
-| Open the party menu | Esc | Y |
-| World Map, shop tabs, or battle Auto/Run | M | X |
+| Open the party menu | Esc | X |
+| World Map, shop tabs, or battle Auto/Run | M | Y |
 | Previous or next member, page, or tab | Q / E | LB / RB |
 | Pause gameplay | P | Start |
 | Toggle the minimap | Tab | View / Back |
@@ -90,7 +90,9 @@ combatant while choosing a target.
 **Party menu → Config → Desktop** opens Display, Controls, Window Colors,
 and soundtrack selection. Switch tabs with Q/E or LB/RB. Configure remappable
 buttons and two-button controller shortcuts under **Controls**. Menu prompts
-follow the active device and bindings. **Window Colors** applies presets or
+follow the active device and bindings. On the first run after upgrading to
+0.2.16, saved bindings exchange X and Y, including in two-button shortcuts.
+**Window Colors** applies presets or
 an RGB color for each corner across the frontend, with a live preview.
 On Windows, **F4** opens Debug Tools with
 story inspection, recovery, bookmarks, and issue capture. **F5/F6** open

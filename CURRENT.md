@@ -2,7 +2,10 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.15**. Linux in-game mouse hit testing follows the adaptive
+- FFSeraph is **0.2.16**. X opens the party menu and Y opens context actions
+  on both desktops. Existing control files swap those two physical buttons
+  once, including in shortcut chords. Shops show the current context binding.
+- In 0.2.15, Linux in-game mouse hit testing began following the adaptive
   field and battle viewport, with first-click activation and keyboard/controller focus.
 - In 0.2.14, Linux gained the shared adaptive field and battle geometry.
   Windows and Linux match scene pixels and geometry at 16:9, 4:3 and 5:4

@@ -248,13 +248,7 @@ std::string keyName(unsigned key){
     }
 }
 std::string padName(unsigned buttons){
-    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","Start","Select","L3","R3","LB","RB","LT","RT","A","B","X","Y"};
-    std::string name;
-    for(unsigned i=0;i<16;++i)if(buttons&(1U<<i)){
-        if(!name.empty())name+=" + ";
-        name+=names[i];
-    }
-    return name.empty()?"Unassigned":name;
+    return buttons?desktop::padButtonName(buttons):"Unassigned";
 }
 constexpr std::uint32_t actionMask(Action action){
     switch(action){
@@ -323,6 +317,7 @@ class Desktop {
     struct ControllerState {
         ControllerChords chords;
         unsigned buttons=0,held=0;
+        bool waitForNeutral=false,dashHold=false;
         std::array<unsigned,3> axes{};
         unsigned raw()const{return buttons|axes[0]|axes[1]|axes[2];}
     };
@@ -883,12 +878,19 @@ class Desktop {
     bool padHeld(int binding)const{
         if(binding<0)return false;
         const unsigned mask=controls_.pad[binding];
-        return controls_.controller&&mask&&std::any_of(pad_.begin(),pad_.end(),
-            [&](const auto& entry){return (entry.second.held&mask)==mask;});
+        const bool sharedDash=binding==dashControl&&mask==controls_.pad[cancelControl];
+        return controls_.controller&&mask&&std::any_of(pad_.begin(),pad_.end(),[&](const auto& entry){
+            const auto& state=entry.second;
+            return (state.held&mask)==mask&&(!sharedDash||state.dashHold);
+        });
     }
     void samplePad(SDL_JoystickID id,ControllerState& state){
         const auto raw=state.raw();
-        if(!controls_.controller){state.held=0;return;}
+        if(!controls_.controller||state.waitForNeutral){
+            state.held=0;state.dashHold=false;state.chords={};
+            state.waitForNeutral=raw!=0;
+            return;
+        }
         if(capturingBinding_){
             state.held=0;
             state.chords={};
@@ -899,7 +901,10 @@ class Desktop {
             }
             if(cursor_>=int(bindingRows_.size()))return;
             if(bindingRows_[cursor_]<gameplayControlCount){
-                if(onePadButton(raw))changeBinding(raw,true);
+                if(onePadButton(raw)){
+                    changeBinding(raw,true);
+                    state.waitForNeutral=true;
+                }
             }else{
                 if(raw&&!capturePad_)capturePad_=id;
                 if(capturePad_!=id)return;
@@ -913,6 +918,9 @@ class Desktop {
         }
         const auto sample=state.chords.sample(raw,controls_);
         state.held=sample.held;
+        const auto shared=controls_.pad[cancelControl]==controls_.pad[dashControl]?controls_.pad[dashControl]:0;
+        if(!(sample.held&shared))state.dashHold=false;
+        if(sample.pressed&shared)state.dashHold=page_==FrontPage::game&&dashAvailable();
         if(sample.pressed||std::any_of(sample.shortcuts.begin(),sample.shortcuts.end(),[](bool active){return active;})){
             padPrompt_=true;disarmPointer();
         }
@@ -923,7 +931,8 @@ class Desktop {
             const auto mask=controls_.pad[i];
             const bool pressed=i<gameplayControlCount?(sample.pressed&mask)!=0:sample.shortcuts[i];
             if(!pressed)continue;
-            if(i==cancelControl&&mask==controls_.pad[dashControl]&&page_==FrontPage::game&&dashAvailable())continue;
+            if(i==cancelControl&&mask==shared&&state.dashHold)continue;
+            if(i==sortControl&&mask==controls_.pad[shopModeControl]&&story_&&story_->fieldShopOpen())continue;
             input(action);
             if(page_!=page||capturingBinding_)break;
         }
@@ -1310,7 +1319,7 @@ class Desktop {
             padPrompt_=false;disarmPointer();
             if(capturingBinding_){
                 if(e.key.repeat)return;
-                if(physical==desktop::keyEscape){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
+                if(physical==desktop::keyEscape&&bindController_){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
                 else if(!bindController_&&physical)changeBinding(physical,false);
                 return;
             }
@@ -1336,7 +1345,7 @@ class Desktop {
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
             const auto bit=portableButton(e.cbutton.button);
             if(!bit)return;
-            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller)disarmPointer();
+            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){padPrompt_=true;disarmPointer();}
             auto& state=pad_[e.cbutton.which];
             if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
             else state.buttons&=~bit;
@@ -1350,16 +1359,16 @@ class Desktop {
             const auto before=state.raw();
             if(axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT||axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT){
                 const unsigned bit=axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?leftTrigger:rightTrigger;
-                if(value>16000)state.axes[2]|=bit;
-                else if(value<10000)state.axes[2]&=~bit;
+                if(value>=(controllerTriggerPress*32767+254)/255)state.axes[2]|=bit;
+                else state.axes[2]&=~bit;
             }else if(axis==SDL_CONTROLLER_AXIS_LEFTX||axis==SDL_CONTROLLER_AXIS_LEFTY){
                 const auto index=axis==SDL_CONTROLLER_AXIS_LEFTX?0:1;
-                if(std::abs(value)<10000)state.axes[index]=0;
-                else if(std::abs(value)>=16000)
+                if(std::abs(value)<=controllerStickDeadZone)state.axes[index]=0;
+                else
                     state.axes[index]=index==0?(value>0?padDpadRight:padDpadLeft):(value>0?padDpadDown:padDpadUp);
             }
             if(state.raw()!=before){
-                if(controls_.controller&&(state.raw()&~before))disarmPointer();
+                if(controls_.controller&&(state.raw()&~before)){padPrompt_=true;disarmPointer();}
                 samplePad(e.caxis.which,state);
             }
         }
@@ -1996,7 +2005,7 @@ class Desktop {
             }
             const auto hint=capturingBinding_?(bindController_?(bindingRows_[cursor_]>=gameplayControlCount?
                 "Hold two buttons together, then release. Esc cancels.":"Press a controller button. Esc cancels."):
-                "Press a keyboard key. Esc cancels."):prompts("{horizontal} Device    {confirm} Set binding    {cancel} Back");
+                "Press a keyboard key."):prompts("{horizontal} Device    {confirm} Set binding    {cancel} Back");
             canvas_.text(hint,{18,326,604,24},12,accent,16);
             canvas_.text(notice_,{18,350,604,24},12,muted,16);
             return;
@@ -2083,6 +2092,7 @@ public:
         if(settings_.smoke.empty()&&settings_.matrix.empty()){
             const auto controlsRead=controls_.load(),colorsRead=windowColors.load();
             if(!controlsRead||!colorsRead)notice_="A desktop preference file could not be read.";
+            else if(controls_.migrated&&!controls_.save())notice_="Updated controller bindings could not be saved.";
             std::ifstream in(settings_.saveDir.parent_path()/"preview-display.cfg",std::ios::binary);
             if(in){
                 const std::string text((std::istreambuf_iterator<char>(in)),{});
@@ -2177,6 +2187,12 @@ int Desktop::smoke(){
         SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=code;event(e);
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
     };
+    const auto axis=[&](Uint8 code,int value){
+        SDL_Event e{};e.type=SDL_CONTROLLERAXISMOTION;e.caxis.axis=code;e.caxis.value=value;event(e);
+    };
+    const auto down=[](Uint8 code){
+        SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=code;return e;
+    };
     frame("title");
     const auto point=[&](Uint32 type,int x,int y,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center,
         Uint8 mouse=SDL_BUTTON_LEFT){
@@ -2208,15 +2224,25 @@ int Desktop::smoke(){
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);
     require(page_==FrontPage::controls,"Controls did not open");
+    key(SDLK_RETURN);key(SDLK_ESCAPE);
+    require(!capturingBinding_&&controls_.keys[upControl]==desktop::keyEscape,"Could not bind Escape as a keyboard key");
+    controls_.reset();
     for(int i=0;i<confirmControl;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);key(SDLK_j);
     require(controls_.keys[confirmControl]=='J'&&confirmHint()=="J","Remapped keyboard prompt did not update");
-    key(SDLK_RIGHT);key(SDLK_j);button(SDL_CONTROLLER_BUTTON_X);
+    key(SDLK_RIGHT);
+    event(down(SDL_CONTROLLER_BUTTON_A));
+    tick();
+    require(capturingBinding_&&controls_.pad[confirmControl]==desktop::padA,"Confirm selected itself during capture");
+    auto release=down(SDL_CONTROLLER_BUTTON_A);release.type=SDL_CONTROLLERBUTTONUP;event(release);
+    event(down(SDL_CONTROLLER_BUTTON_X));tick();
     require(controls_.pad[confirmControl]==desktop::padX&&confirmHint()=="X","Remapped controller prompt did not update");
+    require(!capturingBinding_&&cursor_==confirmControl,"Held capture button activated its new binding");
+    release=down(SDL_CONTROLLER_BUTTON_X);release.type=SDL_CONTROLLERBUTTONUP;event(release);
     DesktopControls persisted;persisted.file=controls_.file;
     require(persisted.load()&&persisted.keys==controls_.keys&&persisted.pad==controls_.pad,"Portable controls did not round trip");
     frame("controls");
-    key(SDLK_ESCAPE);key(SDLK_DOWN);key(SDLK_j);
+    button(SDL_CONTROLLER_BUTTON_B);key(SDLK_DOWN);button(SDL_CONTROLLER_BUTTON_X);
     require(page_==FrontPage::windowColors,"Remapped Confirm could not open Window Colors");
     key(SDLK_RIGHT);
     require(windowColors.preset==WindowPreset::android,"Android preset did not apply");
@@ -2229,6 +2255,12 @@ int Desktop::smoke(){
     key(SDLK_ESCAPE);key(SDLK_ESCAPE);
     require(page_==FrontPage::title,"Back did not restore the title options parent");
     controls_.reset();saveBindings();pad_.clear();
+    axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone);
+    require(cursor_==0,"Left stick drift moved title focus");
+    axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone+1);
+    require(cursor_==1&&padPrompt_&&prompt(partyMenuControl)=="X"&&prompt(shopModeControl)=="Y",
+        "Left stick or default controller prompts disagree with Windows");
+    axis(SDL_CONTROLLER_AXIS_LEFTY,0);button(SDL_CONTROLLER_BUTTON_DPAD_UP);
     windowColors.preset=WindowPreset::seraph;
     require(windowColors.save(),"Could not restore the scratch color preferences");
     key(SDLK_RETURN);
@@ -2254,7 +2286,7 @@ int Desktop::smoke(){
         key(SDLK_ESCAPE);key(SDLK_ESCAPE);
         require(page_==FrontPage::game&&storyStateFingerprint(*story_)==inspectedField,"Story inspection changed the game");
         key(SDLK_q);tick();
-        button(SDL_CONTROLLER_BUTTON_Y);tick();
+        button(SDL_CONTROLLER_BUTTON_X);tick();
         const auto menuReady=[&]{return story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;};
         for(int i=0;i<35&&!menuReady();++i)tick();
         require(menuReady(),"Controller did not open the party menu");
@@ -2368,7 +2400,7 @@ int Desktop::smoke(){
         key(SDLK_F1);require(settings_.mobileArt==initial,"Artwork switch did not restore the initial profile");
     }
     require(quickAvailable(),"Battle commands unavailable for the quick menu");
-    button(SDL_CONTROLLER_BUTTON_X);require(quick_==0,"Controller did not open Auto / Run");
+    button(SDL_CONTROLLER_BUTTON_Y);require(quick_==0,"Y did not open Auto / Run");
     frame("battle-quick");
     click(battleQuickBox[0]+15,battleQuickBox[1]+15,UiFamily::panel,UiAnchor::topLeft,SDL_BUTTON_RIGHT);
     require(quick_==0,"First click activated Auto / Run");

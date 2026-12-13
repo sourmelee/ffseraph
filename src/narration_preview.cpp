@@ -113,6 +113,7 @@ bool suppressPadConfirm=false;
 ControllerChords controllerChords;
 bool waitForPadRelease=false;
 unsigned capturedChord=0;
+unsigned capturedPadHeld=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options,windowColorsBack=FrontPage::options,displayBack=FrontPage::options;
 int controlsBackRow=4,windowColorsBackRow=5,displayBackRow=3,partyConfigRow=0;
@@ -1553,15 +1554,7 @@ std::wstring controlKeyName(unsigned key) {
     return GetKeyNameTextW((code<<16)|extended,name,64)?std::wstring(name):std::to_wstring(key);
 }
 std::wstring controlPadName(unsigned buttons) {
-    static constexpr const wchar_t* names[]{
-        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"Start",L"Select",L"L3",L"R3",
-        L"LB",L"RB",L"LT",L"RT",L"A",L"B",L"X",L"Y"};
-    std::wstring label;
-    for(unsigned i=0;i<16;++i)if(buttons&(1U<<i)){
-        if(!label.empty())label+=L" + ";
-        label+=names[i];
-    }
-    return label;
+    return wide(desktop::padButtonName(buttons));
 }
 std::wstring actionPrompt(int action) {
     if(controllerPrompts&&controls.pad[action])return controlPadName(controls.pad[action]);
@@ -2130,6 +2123,8 @@ SharedPadHold sharedPadHold=SharedPadHold::none;
 void useKeyboardOrController(bool controller);
 void handleController(HWND window,unsigned buttons) {
     if(buttons)useKeyboardOrController(true);
+    capturedPadHeld&=buttons;
+    buttons&=~capturedPadHeld;
     const unsigned edge=buttons&~priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
@@ -2147,7 +2142,9 @@ void handleController(HWND window,unsigned buttons) {
                 capturedChord=0;
             }
         }else if(bindController&&onePadButton(edge&supportedPadButtons)){
-            if(controls.bind(bindingRow,edge&supportedPadButtons,true)){capturingBinding=false;saveControls();}
+            if(controls.bind(bindingRow,edge&supportedPadButtons,true)){
+                capturingBinding=false;capturedPadHeld=buttons;saveControls();
+            }
             else frontNotice="That button conflicts with a field control.";
         }
         padKeys.fill(false);return;
@@ -3989,10 +3986,10 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     DesktopControls persisted;persisted.file=controls.file;
     check(persisted.load()&&persisted.keys==controls.keys,"Controls persisted outside the save");
     check(persisted.keys[dashControl]==VK_SHIFT&&persisted.pad[dashControl]==XINPUT_GAMEPAD_B&&
-        persisted.keys[cancelControl]==VK_SHIFT&&persisted.pad[partyMenuControl]==XINPUT_GAMEPAD_Y&&
-        persisted.pad[shopModeControl]==XINPUT_GAMEPAD_X,
-        "Console defaults must share B between cancel and Dash and put the party menu on Y");
-    check(!persisted.bind(dashControl,XINPUT_GAMEPAD_X,true),"Dash must check every action on the shared secondary button");
+        persisted.keys[cancelControl]==VK_SHIFT&&persisted.pad[partyMenuControl]==XINPUT_GAMEPAD_X&&
+        persisted.pad[shopModeControl]==XINPUT_GAMEPAD_Y,
+        "Console defaults must share B between cancel and Dash and put the party menu on X");
+    check(!persisted.bind(dashControl,XINPUT_GAMEPAD_Y,true),"Dash must check every action on the shared secondary button");
     {
         DesktopControls legacy;legacy.file=directory/"legacy-controls.cfg";
         auto old=controls;
@@ -4015,6 +4012,16 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(!capturingBinding&&persisted.load()&&persisted.keys[dashControl]=='D'&&
         persisted.pad[dashControl]==XINPUT_GAMEPAD_RIGHT_SHOULDER&&persisted.pad[8]==XINPUT_GAMEPAD_RIGHT_SHOULDER,
         "Dash controller preference did not persist independently of the menu action");
+    bindingRow=confirmControl;key(VK_RETURN);
+    handleController(window,XINPUT_GAMEPAD_X);
+    handleController(window,XINPUT_GAMEPAD_X);
+    check(!capturingBinding&&bindingRow==confirmControl&&actionPrompt(confirmControl)==L"X"&&
+        actionPrompt(partyMenuControl)==L"A"&&actionPrompt(shopModeControl)==L"Y",
+        "Holding a newly captured Confirm reactivated the menu or retained a stale prompt");
+    handleController(window,0);
+    handleController(window,XINPUT_GAMEPAD_X);
+    check(capturingBinding,"Remapped Confirm did not rearm after release");
+    handleController(window,0);key(VK_ESCAPE);
     key(VK_LEFT);bindingRow=controlCount-2;key(VK_RETURN);key('H');
     const bool previousFullscreen=display.fullscreen;
     key(VK_F11);check(display.fullscreen==previousFullscreen,"Old fullscreen key still dispatched after remap");
@@ -4169,9 +4176,9 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         check(fieldDashAvailable(),"Shift did not close the field party menu");
         handleController(window,XINPUT_GAMEPAD_B);
         check(padKeys[VK_SHIFT]&&!padKeys[VK_BACK],"Holding B did not arm field dash");
-        handleController(window,XINPUT_GAMEPAD_B|XINPUT_GAMEPAD_Y);
+        handleController(window,XINPUT_GAMEPAD_B|XINPUT_GAMEPAD_X);
         for(int i=0;i<15;++i)tick();
-        check(story->fieldMenu.active(),"Y did not open the field party menu");
+        check(story->fieldMenu.active(),"X did not open the field party menu");
         handleController(window,0);handleController(window,XINPUT_GAMEPAD_B);handleController(window,0);
         for(int i=0;i<15;++i)tick();
         check(fieldDashAvailable(),"B did not close the field party menu");
@@ -4196,8 +4203,8 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
                 int(panel.originY+(anchor[1]+layout.y(0x16c))*panel.scale)));
             check(!desktopWorldMap,"The World Map Back button did not close the overlay");
         }else key(VK_SHIFT);
-        handleController(window,XINPUT_GAMEPAD_X);handleController(window,0);
-        check(desktopWorldMap.has_value(),"X did not open the world map");
+        handleController(window,XINPUT_GAMEPAD_Y);handleController(window,0);
+        check(desktopWorldMap.has_value(),"Y did not open the world map");
         handleController(window,XINPUT_GAMEPAD_DPAD_RIGHT);handleController(window,0);
         check(desktopWorldMap->tab==1,"Controller did not choose the Dungeon tab");
         key(VK_SHIFT);check(!desktopWorldMap&&journal.ticks==mapTicks&&storyStateFingerprint(*story)==mapState,
@@ -4485,8 +4492,8 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         };
         for(int i=0;i<480&&!submitted()&&stopped.empty();++i)tick();
         check(submitted()&&stopped.empty(),"Auto did not submit its fallback Attack through the normal menu");
-        handleController(window,XINPUT_GAMEPAD_X);handleController(window,0);
-        check(battleQuickRow==0,"X did not open the Auto/Run menu");
+        handleController(window,XINPUT_GAMEPAD_Y);handleController(window,0);
+        check(battleQuickRow==0,"Y did not open the Auto/Run menu");
         handleController(window,XINPUT_GAMEPAD_A);handleController(window,0);
         check(!story->battle.autoOn(),"Controller did not turn Auto off");
         // This disposable battle uses the same start flag as a retail no-escape event.
@@ -4500,7 +4507,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         key(VK_SHIFT);check(!battleRunRequested&&!(battle.u32(0x7dec)&3U)&&!battleTopMessageText(story->battle),
             "Cancelling Run did not release the native button or clear the message");
         battle.put32(0x7de8,startFlags);
-        handleController(window,XINPUT_GAMEPAD_X);handleController(window,0);
+        handleController(window,XINPUT_GAMEPAD_Y);handleController(window,0);
         handleController(window,XINPUT_GAMEPAD_DPAD_DOWN);handleController(window,0);
         handleController(window,XINPUT_GAMEPAD_A);handleController(window,0);
         for(int i=0;i<600&&inBattle()&&stopped.empty();++i)tick();

@@ -4,6 +4,8 @@
 #include "desktop_controls.h"
 
 namespace seraph {
+static_assert(controllerStickDeadZone==XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
+static_assert(controllerTriggerPress==XINPUT_GAMEPAD_TRIGGER_THRESHOLD+1);
 inline unsigned controllerButtonMask(const XINPUT_GAMEPAD& pad){
     unsigned buttons=pad.wButtons;
     if(pad.sThumbLX<-XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_LEFT;

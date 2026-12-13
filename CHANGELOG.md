@@ -5,6 +5,16 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.16 - 2026-12-13
+
+- Use X for the party menu and Y for the World Map, shop tabs, and battle
+  Auto/Run on both desktops. Migrate these buttons in existing remaps and chords.
+- Align Linux stick and trigger thresholds with Windows and keep a captured
+  button from activating its new action before release. Keep a held cancel
+  from turning into a dash when a menu closes.
+- Show the active shop tab binding in both frontends. Suppress the Windows
+  binding capture button until it is released.
+
 ## 0.2.15 - 2026-12-13
 
 - Support mouse hover, selection, Back, and wheel input in Linux field and

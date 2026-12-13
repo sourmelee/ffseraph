@@ -313,7 +313,7 @@ FieldMenuPresentation FieldShop::presentation(const FieldMoney& money,const Fiel
     out.selections.push_back(layout.tab(selling()));
     text("Buy",x0+25,34);
     text("Sell",x0+133,34);
-    text("M / X  Buy / Sell",x0+width-168,34,152,4);
+    text("{context}  Buy / Sell",x0+width-168,34,152,4);
     const int first=top*columns,end=std::min(int(rows.size()),first+pageRows*columns);
     for(int row=first;row<end;++row) {
         const auto rect=layout.stockRow(row-first,columns);

@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.16 uses X for the party menu and Y for context actions on both
+desktops. Controls v5 files migrate both buttons in place, including chords.
+SDL uses Windows stick and trigger thresholds and keeps a captured button
+from acting until release. Battle and shop prompts follow the active mapping.
+
 Version 0.2.15 routes SDL mouse input through the battle pointer and native
 field menu input owners. The Linux smoke checks click-to-enable, focus
 handoff, battle command hover, wheel and selection at 16:9, 4:3 and 5:4.

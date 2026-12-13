@@ -47,6 +47,17 @@ inline constexpr unsigned padA=4096;
 inline constexpr unsigned padB=8192;
 inline constexpr unsigned padX=16384;
 inline constexpr unsigned padY=32768;
+
+inline std::string padButtonName(unsigned buttons) {
+    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","Start","Select","L3","R3",
+        "LB","RB","LT","RT","A","B","X","Y"};
+    std::string name;
+    for(unsigned i=0;i<16;++i)if(buttons&(1U<<i)){
+        if(!name.empty())name+=" + ";
+        name+=names[i];
+    }
+    return name;
+}
 }
 
 struct ControlAction {
@@ -58,9 +69,9 @@ inline constexpr std::array controlActions{
     ControlAction{L"Up",desktop::keyUp,0,desktop::padDpadUp},ControlAction{L"Down",desktop::keyDown,0,desktop::padDpadDown},
     ControlAction{L"Left",desktop::keyLeft,0,desktop::padDpadLeft},ControlAction{L"Right",desktop::keyRight,0,desktop::padDpadRight},
     ControlAction{L"Confirm / interact",desktop::keyReturn,desktop::keySpace,desktop::padA},
-    ControlAction{L"Cancel",desktop::keyBack,desktop::keyBack,desktop::padB},ControlAction{L"Party menu / back",desktop::keyEscape,0,desktop::padY},
+    ControlAction{L"Cancel",desktop::keyBack,desktop::keyBack,desktop::padB},ControlAction{L"Party menu / back",desktop::keyEscape,0,desktop::padX},
     ControlAction{L"Previous member",'Q',0,desktop::padLeftShoulder},ControlAction{L"Next member",'E',0,desktop::padRightShoulder},
-    ControlAction{L"Sort",'S',0,0},ControlAction{L"Map / context",'M',0,desktop::padX},
+    ControlAction{L"Sort",'S',0,0},ControlAction{L"Map / context",'M',0,desktop::padY},
     ControlAction{L"Optimize equipment",'O',0,desktop::padLeftThumb},
     ControlAction{L"Remove equipment",'R',0,desktop::padRightThumb},
     ControlAction{L"Restore default name",desktop::keyF2,0,0},
@@ -91,6 +102,7 @@ inline constexpr std::array<const char*,controlCount> controlIds{
     "sort","context","optimize","remove_equipment","restore_name","field_dash",
     "gameplay_pause","minimap","artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot"};
 inline constexpr unsigned supportedPadButtons=0xffffU;
+inline constexpr int controllerStickDeadZone=7849,controllerTriggerPress=31;
 inline bool onePadButton(unsigned code){return code&&!(code&(code-1));}
 inline bool twoPadButtons(unsigned code){return code&&onePadButton(code&(code-1));}
 inline bool bindableControlKey(unsigned key) {
@@ -170,7 +182,8 @@ struct DesktopControls {
             // The console layout resets older bindings once, while retaining controller enablement.
             reset();controller=enabled!=0;migrated=true;return true;
         }
-        if(tag!="FFSERAPH_CONTROLS_5")return false;
+        const bool swapFaces=tag=="FFSERAPH_CONTROLS_5";
+        if(!swapFaces&&tag!="FFSERAPH_CONTROLS_6")return false;
         std::array<bool,controlCount> seen{};
         for(int row=0;row<controlCount;++row){
             std::string id;if(!(in>>id))return false;
@@ -179,12 +192,16 @@ struct DesktopControls {
             seen[index]=true;
         }
         if((in>>tag)||!validBindings(nextKeys,nextPad))return false;
-        keys=nextKeys;pad=nextPad;controller=enabled!=0;migrated=false;return true;
+        if(swapFaces)for(auto& mask:nextPad){
+            using namespace desktop;
+            mask=(mask&~(padX|padY))|((mask&padX)<<1)|((mask&padY)>>1);
+        }
+        keys=nextKeys;pad=nextPad;controller=enabled!=0;migrated=swapFaces;return true;
     }
     bool save()const {
         if(file.empty())return true;
         const auto temp=desktopPreferenceTemporary(file);
-        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_5 "<<controller<<'\n';
+        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_6 "<<controller<<'\n';
         for(int i=0;i<controlCount;++i)out<<controlIds[i]<<' '<<keys[i]<<' '<<pad[i]<<'\n';
         out.close();
         return finishDesktopPreference(out,temp,file);
