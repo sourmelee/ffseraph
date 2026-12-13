@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.2.6**.
+Started 2026-09-19. Current version **0.2.7**.
 
 The mandatory campaign has been verified through Chaos Elgo, the ending,
 the credits and a cold reload of the completion save from the late-game
@@ -55,7 +55,9 @@ interrupts the attempt. A forbidden escape displays the retail message.
 Version 0.2.1 applies the new bindings once to older control settings and keeps
 the controller enabled/disabled preference. Use Config → Desktop → Controls to remap
 gameplay, independent Dash and Cancel bindings, F-key actions, and two-button
-controller shortcuts.
+controller shortcuts. Menu prompts follow the last keyboard or controller input
+and show your assigned buttons. Previous/Next Member also works in the party
+member picker. Right-click goes back in supported menus after mouse input is enabled.
 
 In the party **Config** screen, press **Q/E** or **LB/RB**, or click a tab,
 to switch between **Game** and **Desktop**. Desktop opens Display, Controls,

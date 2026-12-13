@@ -5,6 +5,15 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.7 - 2026-12-13
+
+- Show remapped controls on field and battle menus, including shop lists,
+  equipment, Help, World Map, save lists, and Auto/Run.
+- Use Previous/Next Member in the party member picker. Preserve parent
+  command focus and prevent held Confirm or Back from crossing menu levels.
+- Keep battle pointer input inside the open menu. Restore mouse Back on
+  menus and let the World Map Back button close the overlay.
+
 ## 0.2.6 - 2026-12-13
 
 - Add a Desktop tab to the party Config with Display, Controls, Window Colors

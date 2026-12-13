@@ -2,8 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.6**. Party Config has a Desktop tab, Confirm operates
-  vehicles, and field and battle menu prompts use the active input bindings.
+- FFSeraph main is **0.2.7**. Field and battle menus show remapped controls,
+  preserve focus on Back, and keep pointer input inside the open menu.
+- 0.2.6 added Desktop Config and contextual vehicle Confirm.
 - 0.2.5 set one five-slot party partition across the battle runtime and field
   encounter setup.
 - In 0.2.4, Auto and Run began using the five active battle

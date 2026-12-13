@@ -8,6 +8,7 @@
 
 namespace seraph {
 namespace {
+constexpr char jobChangedNotice[]="Job changed. Set abilities, then press Esc to equip.";
 std::uint32_t viewAttack(ConstBattleImageView m){
     auto strength=m.u32(0x1f8);if(m.i32(0x1f8)>99)strength=100+((strength-100)>>1);
     const auto lv=std::uint32_t(m.i8(0x114)+1);const int level=std::int32_t(lv+((lv&0xc000)>>14));
@@ -163,7 +164,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 commitFieldJob(v,*itemServices,*magicTables);
                 jobFollow=true;
                 if(itemServices->jobModel)itemServices->jobModel(v.i32(0x38),-1);
-                notice="Job changed. Set abilities, then press Esc to equip.";
+                notice=jobChangedNotice;
                 jobPreviewModel={};
                 jobPreviewImage={};
             }
@@ -421,7 +422,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&1)text("Poison",124,y+44,65,0,0xf2a3ffff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":abilityEnabled?"Choose a command.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"{members}: change member    {confirm}: select    {cancel}: back":abilityEnabled?"Choose a command.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
     }else if(v.i32(0x10)==1&&jobEnabled){
         const int position=v.i32(0x38),phase=v.i32(0x40),job=fieldJobChoice(v);
         const auto m=game.members.at(ids.at(position)).view();
@@ -493,10 +494,10 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             }
             if(!v.i32(0x3c0))text("No jobs available for this member.",23,111);
         }
-        const char* controls=phase==0?"Left / Right  Mode    Q / E  Member    Enter  Choose    Esc  Back":
-            phase==1?"Arrows  Job    Q / E  Member    Enter  Choose    Esc  Back":
-            phase==2?"Left / Right  Job levels    Enter  Change job    Esc  Back":
-            "Arrows  Yes or No    Enter  Confirm    Esc  Cancel";
+        const char* controls=phase==0?"{horizontal}: mode    {members}: member    {confirm}: choose    {cancel}: back":
+            phase==1?"{move}: job    {members}: member    {confirm}: choose    {cancel}: back":
+            phase==2?"{horizontal}: job levels    {confirm}: change job    {cancel}: back":
+            "{move}: choose    {confirm}: select    {cancel}: back";
         const int describedJob=phase==1&&v.i32(0x28)<v.i32(0x3c0)?v.i32(0x370+4*v.i32(0x28)):phase==2?job:-1;
         const std::string jobText=describedJob>=0&&std::size_t(describedJob)<jobs.size()&&jobs[std::size_t(describedJob)].size()>1?jobs[std::size_t(describedJob)][1]:"";
         if(notice.empty()&&!jobText.empty())text(jobText,14,336,612,0,0xffffffff,44);
@@ -541,10 +542,12 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         const int described=picking?(describedRow>0&&describedRow<=game.selectAbilityCount?game.selectAbilities.at(describedRow-1):0):
             (describedRow<innate?m.i16(0x2f6+2*describedRow):describedRow-innate<int(slots.cells.size())?slots.cells.at(describedRow-innate):0);
         const std::string abilityText=described>0&&std::size_t(described)<abilities.size()&&abilities[std::size_t(described)].size()>1?abilities[std::size_t(described)][1]:"";
-        if(notice.empty()&&!abilityText.empty())text(abilityText,14,336,612,0,0xffffffff,44);
-        else text(notice.empty()?(picking?"Enter  Set or remove     S  Sort     Esc  Back":
-            jobFollow?"Enter  Edit cell     S  Sort     Esc  Optimize equipment":
-            "Enter  Edit cell     Q / E  Member     S  Sort     Esc  Back"):notice,14,347);
+        if(!notice.empty())
+            text(notice==jobChangedNotice?"Job changed. Set abilities, then press {cancel} to equip.":notice,14,321,612);
+        else if(!abilityText.empty())text(abilityText,14,321,612);
+        text(picking?"{confirm}: set or remove    {sort}: sort    {cancel}: back":
+            jobFollow?"{confirm}: edit    {sort}: sort    {cancel}: optimize equipment":
+            "{confirm}: edit    {members}: member    {sort}: sort    {cancel}: back",14,355,612);
     }else if(v.i32(0x10)==7&&formationEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(29),14,5);
         const int count=reserveNavigation?rosterPositions(ids):visiblePartyRows;
@@ -561,8 +564,8 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             text("HP "+memberText(slot,4)+" / "+memberText(slot,5),390,y+15);
             text(slot>=visiblePartyRows?"Reserve":row?"Back":"Front",620,y+15,0,4);
         }
-        text(v.i32(0x40)==1?"Enter: swap here; same slot: change row. Esc: cancel pick.":"Enter: pick a slot. Left/Right: front/back. Esc: return.",14,321,612);
-        text("Up/Down: choose slot. Rows stay with members when swapping.",14,347,612,0,0xa9bcd4ff);
+        text(v.i32(0x40)==1?"{confirm}: swap or change row    {cancel}: cancel pick":"{confirm}: pick    {horizontal}: front/back    {cancel}: back",14,321,612);
+        text("{vertical}: choose slot. Rows stay with members when swapping.",14,347,612,0,0xa9bcd4ff);
     }else if(v.i32(0x10)==8&&systemEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(30),14,5);
         static constexpr int labels[]{0x1a7,0x1a8,0x1ab,0x1ac,0x1ad,0x1ae,0x1b0};
@@ -572,15 +575,16 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         for(int row=0;row<7;++row){const int y=43+row*36;const auto r=fieldMenuLayout(layout,labels[row]);
             if(configRow==row)p.selections.push_back({8,y-3,624,32});text(message(r.value),24,y);text("<  "+values[row]+"  >",614,y,0,4);
         }
-        text("Up/Down: select    Left/Right: change    Esc/Backspace: back",14,326);
+        text("{vertical}: select    {horizontal}: change    {cancel}: back",14,326);
     }else if(v.i32(0x10)==9&&systemEnabled){
         p.windows={{{0,0,640,384}},{{64,92,512,200}}};text(message(31),20,16);
         text("Create a Quick Save and return to the title?",84,118);
         text("Your numbered save slots will be kept.",84,150);
+        text("{confirm}: select    {cancel}: back",84,266,470);
         for(int row=0;row<2;++row){const int y=192+row*36;if(confirmSelection==row)p.selections.push_back({84,y-3,472,32});text(row?"No":"Yes",104,y);}
     }else if(v.i32(0x10)==3&&bag){
         const auto& slots=bag->slots.at(bag->activeBag);const int cursor=v.i32(0x28),id=slots.at(cursor),phase=v.i32(0x40);const bool targets=phase==5||phase==10;
-        p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("Esc/Backspace: back",626,5,0,4);
+        p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("{cancel}: back",626,5,0,4);
         const auto sortName=[](int mode){return mode==1?"Weapons first":mode==2?"Armor first":"Items first";};
         if(phase==0){if(itemSortFocus)p.selections.push_back(fieldItemsSortRect);text(std::string("Sort (")+sortName(bag->sortMode)+")",210,5,216);}
         else if(phase==12)text(std::string("Sorted: ")+sortName(v.i32(0x2cc)),210,5,216,0,0xa9bcd4ff);
@@ -591,22 +595,22 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
                 sprite(slot,x+35,y+30);text(memberText(slot,0),x+65,y+3);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),x+65,y+22);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),x+65,y+39);
                 const auto st=game.members.at(ids[slot]).view().u32(0x120);std::string label;if(st&0x80)label="KO";else if(st&0x40)label="Stone";else if(st&1)label="Poison";text(label,x+225,y+3,0,0,0xffcc88ff);
             }
-            text(notice.empty()?(v.u8(0x2c4)?"Use on the whole party?":"Choose a party member. Enter: use"):notice,14,320,612,0,0xffffffff,56);
+            text(notice.empty()?(v.u8(0x2c4)?"Use on the whole party?":"Choose a party member. {confirm}: use"):notice,14,320,612,0,0xffffffff,56);
         }else if(phase==4&&id){
             const auto item=game.items.at(id).view();itemIcon(id,24,57);text(items.at(id)[0],46,54);text(items.at(id).at(1),24,92,592,0,0xffffffff,84);
             text("STR "+std::to_string(item.i16(0x40))+"   AGI "+std::to_string(item.i16(0x42))+"   VIT "+std::to_string(item.i16(0x44))+"   INT "+std::to_string(item.i16(0x46))+"   MND "+std::to_string(item.i16(0x48)),24,204);
-            text("Equipment details. Enter or Esc: return to Items",14,320,612,0,0xffffffff,56);
+            text("Equipment details. {confirm} or {cancel}: return to Items",14,320,612,0,0xffffffff,56);
         }else{
             const int top=(cursor/2/10)*20,end=std::min(top+20,v.i32(0x2c8));bool any=false;
             for(int k=top;k<end;++k){const int x=(k%2)*320,y=42+((k-top)/2)*26,item=slots[k];if(k==cursor&&!itemSortFocus)p.selections.push_back({x+4,y-1,312,25});if(!item)continue;any=true;
                 const bool rest=restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;const bool available=rest?saveAllowed:fieldItemUnavailable(game,item).empty();itemIcon(item,x+19,y+3,available);text(items.at(item)[0],x+39,y,229,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
             }
             if(!any)text("No items.",24,90);text(std::to_string(cursor/2+1)+" / "+std::to_string(v.i32(0xbe8)),626,285,0,4);
-            text(!notice.empty()?notice:itemSortFocus?"Sort the inventory.":id?items.at(id).at(1):"Choose an item. Arrows: select   Enter: confirm",14,320,612,0,0xffffffff,56);
+            text(!notice.empty()?notice:itemSortFocus?"Sort the inventory.":id?items.at(id).at(1):"{move}: select    {confirm}: use",14,320,612,0,0xffffffff,56);
         }
     }else if(v.i32(0x10)==4){
         const int caster=v.i32(0x38),phase=v.i32(0x40);const auto m=game.members.at(ids.at(caster)).view();
-        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,312,640,72}}};text(message(26),14,5);text("Esc/Backspace: back",626,5,0,4);
+        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,312,640,72}}};text(message(26),14,5);text("{cancel}: back",626,5,0,4);
         sprite(caster,35,63);text(memberText(caster,0),65,42);text(memberText(caster,1),210,42);text("MP "+memberText(caster,6)+" / "+memberText(caster,7),620,42,0,4);
         if(phase>=2){
             const int spell=magic.spells.at(magic.cursor);const auto definition=game.magic.at(spell).view();const int frame=magic.icons.at(magic.cursor);
@@ -619,10 +623,10 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
                 if(st&0x80)status="KO";else if(st&0x40)status="Stone";else if(st&0x20)status="Toad";else if(st&0x10)status="Mini";else if(st&8)status="Silence";else if(st&4)status="Zombie";else if(st&2)status="Blind";else if(st&1)status="Poison";
                 text(status,x+225,y+2,0,0,0xffcc88ff);
             }
-            text(notice.empty()?(v.i32(0x2b4)?"All party members. Enter: cast":"Choose a party member. Enter: cast"):notice,14,320,612);
-            if(definition.u8(0x44)&2)text("Left/Right: one target or all party members",14,346,612,0,0xa9bcd4ff);
+            text(notice.empty()?(v.i32(0x2b4)?"All party members. {confirm}: cast":"Choose a party member. {confirm}: cast"):notice,14,320,612);
+            if(definition.u8(0x44)&2)text("{horizontal}: one target or all party members",14,346,612,0,0xa9bcd4ff);
         }else{
-            p.windows.push_back({0,92,180,220});p.windows.push_back({180,92,460,220});text("Q/E: change member",65,65,0,0,0xa9bcd4ff);
+            p.windows.push_back({0,92,180,220});p.windows.push_back({180,92,460,220});text("{members}: change member",65,65,0,0,0xa9bcd4ff);
             const int command=v.i32(0x28),top=(command/8)*8;
             for(int i=top;i<std::min(top+8,int(magic.commands.size()));++i){const int id=magic.commands[i],y=100+(i-top)*26;if(!phase&&i==command)p.selections.push_back({4,y-1,172,25});text(commands.at(id)[0],20,y,154,0,magic.commandEnabled.at(id)?0xffffffff:0x8295b2ff);}
             if(magic.commands.empty())text("No commands.",16,115);
@@ -639,10 +643,10 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }
     }else if(v.i32(0x10)==5&&bag){
         const int slot=v.i32(0x38),part=v.i32(0x2c),phase=v.i32(0x40),sort=v.i32(0x2d4);const bool choosing=phase==2||phase==11;const auto m=game.members.at(ids.at(slot)).view();
-        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);if(equipmentAutoEnabled&&!choosing)text("O: Optimize   R: Remove All",240,5,240);text("Esc/Backspace: back",626,5,0,4);
+        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);if(equipmentAutoEnabled&&!choosing)text("{optimize}: optimize    {remove}: remove all",190,5,340);text("{cancel}: back",626,5,0,4);
         sprite(slot,35,63);text(memberText(slot,0),65,42);text(memberText(slot,1),220,42);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),620,42,0,4);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),620,65,0,4);
         const std::string sortName=sort==2?"Type":part<2?(sort==0?"Attack":"Shields first"):(sort==0?"Defense":"Magic defense");
-        text((choosing||jobFollow?"S: sort (":"Q/E: member   S: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
+        text((choosing||jobFollow?"{sort}: sort (":"{members}: member    {sort}: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
         if(choosing){const int first=(equipment.cursor/8)*8;for(int i=first;i<std::min(first+8,int(equipment.ids.size()));++i){const int id=equipment.ids[i],y=100+25*(i-first);if(i==equipment.cursor)p.selections.push_back({4,y-1,352,24});
                 const bool enabled=id?bag->counts.at(bag->activeBag).at(id)>0:m.i16(0x4e +2*part)!=0;const auto color=enabled?0xffffffff:0x8295b2ff;
                 itemIcon(id,20,y+3,enabled);text(id?items.at(id)[0]:"Remove",id?39:20,y,id?269:288,0,color);if(id)text(std::to_string(bag->counts.at(bag->activeBag).at(id)),340,y,0,4,color);
@@ -696,7 +700,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
                 y+=count*20+4;
             }
         }
-        text("Up/Down or Q / E: member    Left/Right: page    Esc/Backspace: back",14,348);
+        text("{members}: member    {horizontal}: page    {cancel}: back",14,348);
     }
     return p;
 }

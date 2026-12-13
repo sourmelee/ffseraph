@@ -388,20 +388,19 @@ FieldMenuPresentation FieldShop::presentation(const FieldMoney& money,const Fiel
             }
         }
     }
-    if(phase==Phase::buyItem||phase==Phase::buyMagic||phase==Phase::sellItem||phase==Phase::sold) {
+    if(phase==Phase::buyItem||phase==Phase::buyMagic||phase==Phase::sellItem) {
         const int id=rows.at(cursor);
         text(std::string(selling()?"Sell ":"Buy ")+names.at(id).front()+"  x"+std::to_string(quantity),x0+16,325,width-240);
         text(std::to_string(total)+" "+currency,x0+width-215,325,199,4);
-        text(spells?"Enter confirm   Esc cancel":"Left/Right +/-1   Up/Down +/-10   Enter confirm   Esc cancel",x0+16,351,width-32);
+        text(spells?"{confirm}: buy    {cancel}: back":"{horizontal}: +/-1    {vertical}: +/-10    {confirm}: accept    {cancel}: back",x0+16,351,width-32);
     } else {
         // The highlighted offer's description (system_message.msd, up to two lines) when there is no notice.
         const int id=cursor>=0&&cursor<int(rows.size())?rows[std::size_t(cursor)]:-1;
         const std::string description=notice.empty()&&id>=0&&std::size_t(id)<names.size()&&names[std::size_t(id)].size()>1?names[std::size_t(id)][1]:"";
-        if(!description.empty())out.text.push_back({description,x0+16,322,width-32,56,0,0xffffffffU});
-        else{
-            text(notice.empty()?(selling()?"Choose an item to sell.":"Choose an offer."):notice,x0+16,325,width-32);
-            text("Arrows select   Enter choose   M/X Buy / Sell   Esc leave",x0+16,351,width-32);
-        }
+        if(!description.empty())out.text.push_back({description,x0+16,322,width-32,30,0,0xffffffffU});
+        else text(notice.empty()?(selling()?"Choose an item to sell.":"Choose an offer."):notice,x0+16,325,width-32);
+        const bool choosing=phase==Phase::buy||phase==Phase::sell;
+        if(choosing)text("{confirm}: choose    {context}: buy / sell    {cancel}: leave",x0+16,358,width-32);
     }
     return out;
 }

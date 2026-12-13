@@ -3,6 +3,17 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.7 resolves authored control captions at draw time using the
+active device and bindings. Previous/Next Member now works in the party's
+member picker. Frontend input guards keep a held Confirm or repeating Back
+from crossing menu levels and keep wheel input out of the battle list beneath
+Auto/Run. A Back press during the original battle submenu delay stays
+associated with that actor and menu, then records the normal cancel bit
+when the menu can receive it. The Windows frontend suite exercises the
+remapped party picker, Status Back, battle Attack and Item focus, and
+the clickable World Map and battle Back buttons. Gamepad input is
+simulated there.
+
 Version 0.2.6 exposes Display, Controls, Window Colors and soundtrack from
 the desktop Config tab. Config pages switch with the Previous/Next Member
 bindings and clickable tabs. The desktop vehicle prompt uses the stock
