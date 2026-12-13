@@ -123,7 +123,7 @@ std::string FieldStoryRuntime::battleMessageText(int id) {
 std::string FieldStoryRuntime::battleScriptMessageText(int id) {
     if(id<0||std::size_t(id)>=battleScriptMessages_.size())throw Unsupported("BSC message ID outside the localized table");
     const BattleResultTextReferences result{
-        [this](int key){return battleScriptOtherValue(battle,5,scene.money?&*scene.money:nullptr,key);},
+        [this](int key){return battleScriptOtherValue(battle,battlePartySlotCount,scene.money?&*scene.money:nullptr,key);},
         [this](int item){
             if(item<0||std::size_t(item)>=battleControls.items.size())
                 throw Unsupported("BSC result item ID outside the localized table");
@@ -392,7 +392,6 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.formationSource.load=[this]{formationBytes_=Bytes::load(root_/"form.bin");};
     scene.formationSource.get=[this]()->const Bytes&{return formationBytes_;};
     scene.formationSource.release=[this]{formationBytes_.data.clear();};
-    scene.battlePartyCount=[this]{const auto& g=party_.groups.at(party_.active);return int(std::count_if(g.begin(),g.end(),[](int id){return id!=-1;}));};
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
     banks.heldKeyReference=[this] {
         if(legacyBoundaryValidation_==fieldHeldKeyReferenceLegacyBoundary)
@@ -644,7 +643,7 @@ void FieldStoryRuntime::enterBattleScene() {
         if(!battleSceneActorPrefixApplied) {
             // Dimensions retains five battle party slots. This is scene entry,
             // before InitBtl creates present party/enemy actors from their records.
-            initBattleSceneActorPrefix(battle,battleGame.returnMode,5);
+            initBattleSceneActorPrefix(battle,battleGame.returnMode,battlePartySlotCount);
             battleSceneActorPrefixApplied=true;record("BattleSceneInit.actorPrefix");
         }
         if(!battleScene.initialized) {
@@ -1083,7 +1082,7 @@ bool FieldStoryRuntime::canUseFieldTeleport()const {
     return destination>=0&&std::any_of(index_.begin(),index_.end(),[&](const auto& entry){return entry.mapId==destination;});
 }
 void FieldStoryRuntime::startDebugEncounter(int formationId,int backgroundId) {
-    if(!debugProfile||!canOpenFieldMenu()||!scene.battlePartyCount)
+    if(!debugProfile||!canOpenFieldMenu())
         throw Unsupported("An encounter needs an idle debug field.");
     const int bank=banks.variable(5,0);
     if(formationId<0||backgroundId<0||bank<0)throw Unsupported("Invalid encounter selection.");
@@ -1093,7 +1092,7 @@ void FieldStoryRuntime::startDebugEncounter(int formationId,int backgroundId) {
     std::array<std::int32_t,10> work{};
     const auto fieldBgm=scene.currentMapBgm.value_or(17);
     fieldScriptEncounter(battle,{formationId,backgroundId,0,0,31,fieldBgm,1},banks,constants_,bank,
-        scene.battlePartyCount(),scene.formationSource,work);
+        battlePartySlotCount,scene.formationSource,work);
     scene.eventMode->next=0x40000;scene.eventMode->nextParameter=0;
 }
 void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment,bool automatic) {
@@ -1311,7 +1310,7 @@ bool FieldStoryRuntime::executeBattleScript() {
         };
     }
     visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
-    visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
+    visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,battlePartySlotCount,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
     if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
     visuals.backgroundFade=[this](int color,unsigned strength,unsigned frames,bool reverse){
         setBattleScriptBackgroundFade(battle,resources.palette.controllers,color,strength,frames,reverse);
@@ -1322,7 +1321,7 @@ bool FieldStoryRuntime::executeBattleScript() {
         if(dragoon)return transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit);
         if(boost)return transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);
         return transferBattleScriptCommand(battle,battlePersistent,k,command,commit);};
-    visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
+    visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,battlePartySlotCount,battleModels,*scene.effects);};
     if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
         visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};
     if(!battleScriptPositionLegacyBoundary(legacyBoundaryValidation_))
@@ -1399,9 +1398,9 @@ bool FieldStoryRuntime::executeBattleScript() {
         setBattleScriptAnimation(battle,unsigned(slot),sequence,reverse,battleModels.at(slot),*scene.effects,resources.palette.controllers);
     };
     visuals.paletteFade=[this](int slot,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse){
-        setBattleScriptPaletteFade(battle,slot,mode,color,strength,duration,reverse,5,battleModels,*scene.effects,resources.palette.controllers);
+        setBattleScriptPaletteFade(battle,slot,mode,color,strength,duration,reverse,battlePartySlotCount,battleModels,*scene.effects,resources.palette.controllers);
     };
-    visuals.paletteNormal=[this](int slot,unsigned mode){setBattleScriptPaletteNormal(battle,slot,mode,5,battleModels,*scene.effects,resources.palette.controllers);};
+    visuals.paletteNormal=[this](int slot,unsigned mode){setBattleScriptPaletteNormal(battle,slot,mode,battlePartySlotCount,battleModels,*scene.effects,resources.palette.controllers);};
     visuals.loadBackground=[this](unsigned image,unsigned variant){resources.loadBattleBackgroundImage(int(image),int(variant),true);};
     visuals.backgroundEffect=[this](unsigned slot,unsigned bank,int entry,unsigned variant){setBattleBackgroundEffect(slot,bank,entry,variant);};
     visuals.stopBackgroundEffect=[this](unsigned slot){freeBattleBackgroundEffect(slot);};
@@ -1415,7 +1414,7 @@ bool FieldStoryRuntime::executeBattleScript() {
             });
     };
     return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
-        battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
+        battlePersistent,battlePartySlotCount,[this](const char* phase) {record(phase);},[this] {
             checkBattleEnemyPosition(battle,[this](unsigned slot) {
                 const auto handle=battle.actor(slot).u64(0x648);
                 if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
@@ -1454,13 +1453,13 @@ void FieldStoryRuntime::setBattleJoinPartyMember(int slot,int character) {
 }
 // SetBtlPlayerParam on a live battle: the InitBtlPlayerParam member sequence for one slot.
 void FieldStoryRuntime::setBattleJoinPlayer(unsigned slot,int character) {
-    if(slot>=5)throw Unsupported("JOIN_PARTY actor outside the original party slots");
+    if(slot>=battlePartySlotCount)throw Unsupported("JOIN_PARTY actor outside the original party slots");
     if(!battlePersistent.members.count(character))throw Unsupported("JOIN_PARTY lacks persistent member ownership");
     const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
-    const auto object=setBattlePlayerBeforeModel(battle,slot,character,0,5,battlePersistent,memberTables,*scene.effects);
+    const auto object=setBattlePlayerBeforeModel(battle,slot,character,0,battlePartySlotCount,battlePersistent,memberTables,*scene.effects);
     battleInit.object(slot)=BattlePlayerObject{object,int(slot),character,true,true,false};
     auto& model=battleModels[slot];
-    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(character),memberTables,5,*scene.effects,resources,animation);
+    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(character),memberTables,battlePartySlotCount,*scene.effects,resources,animation);
     setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());
     finishBattlePlayer(model,*battleInit.object(slot),battle,battlePersistent);
 }
@@ -1476,7 +1475,7 @@ void FieldStoryRuntime::enterBattleJoinActor(unsigned slot) {
 void FieldStoryRuntime::refreshBattlePlayerModel(unsigned slot) {
     const auto actor=battle.actor(slot);
     const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
-    setBattlePlayerModel(battleModels[slot],actor,battlePersistent.members.at(actor.i32(0x10)),memberTables,5,*scene.effects,resources,animation);
+    setBattlePlayerModel(battleModels[slot],actor,battlePersistent.members.at(actor.i32(0x10)),memberTables,battlePartySlotCount,*scene.effects,resources,animation);
 }
 void FieldStoryRuntime::setBattleFieldElementPalette(unsigned mask,bool expiring) {
     constexpr unsigned backgroundTexture=12;
@@ -1585,7 +1584,7 @@ void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
     death.setObjectVisible=[&,this](unsigned k,bool visible){object(k);battleModels[k].visible=visible;};
     death.setAnimation=[&,this](unsigned k,int sequence){object(k);battleModels[k].clock.sequence=sequence;battleModels[k].clock.phase=0;};
     death.setPlayerModel=[this](unsigned k){refreshBattlePlayerModel(k);};
-    deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
+    deadBattleCharacter(battle,battlePersistent,battlePartySlotCount,slot,checkHook,death);
 }
 void FieldStoryRuntime::reviveBattleActor(unsigned slot){
     if(battle.actor(slot).i32(0x14)!=0&&legacyBoundaryValidation_.find("Enemy revival requires its original appearance action 22")!=std::string::npos)
@@ -1740,7 +1739,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 gates.record=[this](const char* phase) {record(phase);};
                 // The eight-cell field roster includes reserves. Battle targeting
                 // and Run use the same five-slot partition as InitBtl.
-                gates.activePartyCount=fieldFormationPartySize;
+                gates.activePartyCount=battlePartySlotCount;
                 gates.configActive=battlePersistent.configActive;
                 gates.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                 gates.systemMessage=[this](int id){return battleSystemMessage(id);};
@@ -1981,9 +1980,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.targetList=[this](unsigned partySlots,int mode,unsigned flags){
                                 return battleTargetIDs(battle,partySlots,mode,flags,battleModels);
                             };
-                            execBattleSpellAction(battle,battlePersistent,5,slot,action,spell);
+                            execBattleSpellAction(battle,battlePersistent,battlePartySlotCount,slot,action,spell);
                         };
-                        return execBattleCharacterActions(battle,battlePersistent,5,action);
+                        return execBattleCharacterActions(battle,battlePersistent,battlePartySlotCount,action);
                     };
                     services.damageAction=[this] {
                         BattleDamageServices damage;
@@ -2075,7 +2074,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     services.checkEnd=[this] {
                         if(legacyBoundaryValidation_=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1")
                             throw Unsupported("CheckBattleEnd retained before EndBattleMenu victory/defeat ownership");
-                        BattleEndCheckServices ending;ending.activePartyCount=5;
+                        BattleEndCheckServices ending;ending.activePartyCount=battlePartySlotCount;
                         ending.cancelMenu=[this] {
                             BattleCommandCommitServices commit;
                             commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
@@ -2092,14 +2091,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         escape.endMenu=[this] {endBattleMenu(battle,battlePersistent,false,{});};
                         escape.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
                         escape.reserveSE=[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
-                        stepBattleScheduleEscape(battle,5,battleModels,*scene.effects,escape);
+                        stepBattleScheduleEscape(battle,battlePartySlotCount,battleModels,*scene.effects,escape);
                     };
                     services.victory=[this] {
                         const auto phase=battle.view().i32(0x6e00);
                         if(phase==1) {
                             if(legacyBoundaryValidation_=="BattleScene retained BattleScaduleWin phase 1 requires victory-pose and reward ownership: formation 4 from Map 1")
                                 throw Unsupported("BattleScaduleWin phase 1 requires victory-pose and reward ownership");
-                            BattleVictoryRewardServices rewards;rewards.activePartyCount=5;
+                            BattleVictoryRewardServices rewards;rewards.activePartyCount=battlePartySlotCount;
                             rewards.pose=[this](unsigned slot) {
                                 const auto h=battle.actor(slot).u64(0x648);
                                 if(!h || h>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
@@ -2117,7 +2116,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         if(phase!=0) {
                             if(legacyBoundaryValidation_=="BattleScene retained BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership: formation 4 from Map 1")
                                 throw Unsupported("BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership");
-                            BattleVictoryContinuationServices end;end.activePartyCount=5;
+                            BattleVictoryContinuationServices end;end.activePartyCount=battlePartySlotCount;
                             end.retainItemResultBoundary=battleItemResultLegacyBoundary(legacyBoundaryValidation_);
                             end.addExp=[this](int slot,int amount){addBattleMemberExp(battlePersistent,party_,memberTables,slot,amount);record("BattleScaduleWin.AddExp");};
                             end.levelUp=[this](int slot){const bool up=levelUpBattleMember(battlePersistent,party_,memberTables,slot,[this](auto& m){refreshBattleMember(battlePersistent,m,memberTables);});record("BattleScaduleWin.LevelUp");return up;};
@@ -2148,7 +2147,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             }
                             stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;
                         }
-                        BattleVictoryServices victory;victory.activePartyCount=5;
+                        BattleVictoryServices victory;victory.activePartyCount=battlePartySlotCount;
                         victory.reserveBgm=[this](int id,bool restart){scene.reserveBgm(id,restart);record("BattleScaduleWin.ReserveBGM");};
                         victory.moveHome=[this](unsigned slot) {
                             const auto handle=battle.actor(slot).u64(0x648);
@@ -2161,7 +2160,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.main=[this,&services] {
                         BattleSchedulerMainServices main;
-                        main.activePartyCount=5;
+                        main.activePartyCount=battlePartySlotCount;
                         main.intervalRandom=legacyBoundaryValidation_.rfind("BattleScene retained before CheckChrStatusInterval ailment work: formation ",0)==0?nullptr:&battlePersistent.random;
                         main.fieldElementPalette=[this](unsigned mask,bool expiring){setBattleFieldElementPalette(mask,expiring);};
                         main.record=[this](const char* phase) {record(phase);};
@@ -2315,11 +2314,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     return a.i32(0x14)==0?names.members.at(a.i32(0x10)):battleControls.enemies.at(a.i32(0x10));
                 };
                 menu.startTarget=[&](unsigned flags) {
-                    startBattleTargetSelection(battleControls,battleScene,battle,flags,5,battleModels,targetName,battleMessages_.at(0x1b8));
+                    startBattleTargetSelection(battleControls,battleScene,battle,flags,battlePartySlotCount,battleModels,targetName,battleMessages_.at(0x1b8));
                     record("BattleMenuMain.StartSelectTarget");
                 };
                 menu.selectTarget=[&] {
-                    return stepBattleTargetSelection(battleControls,battleScene,battle,5,battleModels,targetName,battleMessages_.at(0x1b8),menuInput,gates.reserveSE);
+                    return stepBattleTargetSelection(battleControls,battleScene,battle,battlePartySlotCount,battleModels,targetName,battleMessages_.at(0x1b8),menuInput,gates.reserveSE);
                 };
                 BattleCommandCommitServices commit;
                 commit.waitAnimation=menu.waitAnimation;
@@ -2389,7 +2388,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 ending.modeChange=[this](int mode) {
                     battleGame.requested=mode;battleGame.requestFlag=0; // Original ModeChange stores.
                 };
-                endBattle(battleEnd,battle,battlePersistent,5,ending);
+                endBattle(battleEnd,battle,battlePersistent,battlePartySlotCount,ending);
             } else throw Unsupported("BattleScene state "+std::to_string(sceneState)+" requires its original lifecycle");
             // GameClass::run synchronizes palette after MainFunc, without the
             // field tail, animation managers or PaletteExec during state1.
@@ -2420,7 +2419,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleAllocationTags.set(5);
             initBattleWorkPrefix(battle,battlePersistent);record("InitBtl.workPrefix");
             // The save has eight cells; Dimensions g_ActivePartyCount is five.
-            initBattlePartyPrefix(battle,fieldFormationPartySize);record("InitBtlPlayerParam.reset");
+            initBattlePartyPrefix(battle,battlePartySlotCount);record("InitBtlPlayerParam.reset");
             battleInit.prefixApplied=true;
             if(battle.view().u64(0x8bb8)) throw Unsupported("BattleScene::InitBtl requires formation party-override ownership");
         }
@@ -2431,12 +2430,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 if(!animationBytes) animationBytes=Bytes::load(root_/"btlanm_sp.dat");
                 return std::make_shared<const BattleAnimation>(battleAnimation(*animationBytes,0,entry));
             };
-            for(unsigned slot=battleInit.nextPartySlot;slot<fieldFormationPartySize;++slot) {
+            for(unsigned slot=battleInit.nextPartySlot;slot<battlePartySlotCount;++slot) {
                 if(group[slot]!=-1) {
-                    const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,5,battlePersistent,memberTables,*scene.effects);
+                    const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,battlePartySlotCount,battlePersistent,memberTables,*scene.effects);
                     battleInit.object(slot)=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
                     record("SetBtlPlayerParam.beforeModel");auto& model=battleModels[slot];
-                    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(group[slot]),memberTables,5,*scene.effects,resources,animation);
+                    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(group[slot]),memberTables,battlePartySlotCount,*scene.effects,resources,animation);
                     record("SetBtlPlayerModel.complete");
                     setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());record("SetStatusPal.complete");
                     finishBattlePlayer(model,*battleInit.object(slot),battle,battlePersistent);record("SetBtlPlayerParam.complete");
@@ -2468,7 +2467,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleEnemies.completed=true;record("InitBtl.enemiesComplete");
         }
         if(!battleInit.statusCompleted) {
-            initBattleStatus(battle,5,battlePersistent.random,[this](unsigned slot)->const MemberStatusImage* {
+            initBattleStatus(battle,battlePartySlotCount,battlePersistent.random,[this](unsigned slot)->const MemberStatusImage* {
                 const auto handle=battle.actor(slot).u64(8);
                 if(!handle || handle>std::uint64_t(INT32_MAX)+1) return nullptr;
                 const auto it=battlePersistent.members.find(int(handle-1));
@@ -2499,7 +2498,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             BattleAppearanceTimedStatus timedStatus;
             if(legacyBoundaryValidation_.rfind(battleAppearanceStatusLegacyPrefix,0)!=0)
                 timedStatus=[this](unsigned slot,unsigned type,int duration){return applyBattleTimedStatus(slot,type,duration);};
-            appearBattleCharacters(battleAppearance,battle,5,0,battleModels,*scene.effects,resources.palette.controllers,timedStatus);
+            appearBattleCharacters(battleAppearance,battle,battlePartySlotCount,0,battleModels,*scene.effects,resources.palette.controllers,timedStatus);
             record("AppearBtlCharacter.complete");
         }
         if(!battleEnemyRowsChecked) {
@@ -2513,7 +2512,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleEnemyRowsChecked=true;record("CheckEnemyPosition.complete");
         }
         if(!battleStartATB.completed) {
-            setBattleStartATB(battleStartATB,battle,5,battlePersistent.random,{});
+            setBattleStartATB(battleStartATB,battle,battlePartySlotCount,battlePersistent.random,{});
             record("SetStartATB.complete");
         }
         finishBattleInitTail(battleInitTail,battle,scene,battleAllocationTags,*scene.effects,
@@ -2717,7 +2716,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,selectPressed),scene);
         if(scene.eventMode->next==0x40000) {
             encounterLocation=loop->trace().back();encounterMembers.clear();
-            const auto& group=party_.groups.at(party_.active);for(int id:group) if(id!=-1) encounterMembers.push_back(id);
+            const auto& group=party_.groups.at(party_.active);
+            std::copy_if(group.begin(),group.begin()+battlePartySlotCount,std::back_inserter(encounterMembers),
+                [](int id){return id!=-1;});
             record("ScriptEncount");
         }
         if(result.service) {pendingService=result.service;throw Unsupported("Live service requires native owner at event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset)+" opcode "+std::to_string(result.service->opcode));}

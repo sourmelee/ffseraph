@@ -302,8 +302,11 @@ void opening(const std::filesystem::path& root) {
         require(s.names.members.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"Text corridor changed persistent owners");
     }
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
+    auto& slots=s.scene.partyTable->slots();slots[5]=1;slots[6]=2;slots[7]=3;
     require(!s.tick().service && s.frame==4239 && s.scene.eventMode->next==0x40000,"Actual op50 must execute and request battle pause");
     require(s.encounterLocation && s.encounterLocation->event==257 && s.encounterLocation->block==11 && s.encounterLocation->sourceOffset==406 && s.encounterMembers==std::vector<int>{0},"Actual common launcher/party provenance captured");
+    require(slots[5]==1&&slots[6]==2&&slots[7]==3,"Encounter launch changed the reserve roster");
+    slots[5]=slots[6]=slots[7]=-1;
     std::cout<<"ENCOUNTER initial flags="<<s.battle.at(0x7dd4)<<" start="<<s.battle.at(0x7de8)<<" lost_return="<<s.banks.variable(0,13)<<'\n';
     require(s.battle.at(0x7dc4)==150 && s.battle.at(0x7dc8)==0 && s.battle.at(0x7dcc)==0 && s.battle.at(0x7dd0)==31 && s.battle.at(0x7dd4)==10 && s.battle.at(0x7de8)==26 && s.banks.variable(0,13)==1,"Actual encounter flags/background/BGM/initiative/lost-return variable");
     require(s.battle.autoOn()==0 && s.battle.at(0x8bc0)==1000 && s.battle.at(0x6cec)==1 && s.battle.at(0x6cf0)==48 && s.battle.at(0x6cf4)==140 && s.battle.at(0x6cf8)==116 && s.battle.at(0x6cfc)==0 && !s.battle.party,"Actual formation150 native ownership");

@@ -3962,7 +3962,9 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         check(fieldDashAvailable(),"Could not return from Config to the live field");
         // The disposable merged roster covers all five active slots and three reserves.
         story->scene.partyTable->slots()={0,4,1,2,3,5,6,7};
-        check(story->scene.battlePartyCount()==8,"Reserve regression fixture did not populate the roster");
+        const auto roster=story->scene.partyMembers->ids();
+        check(std::count_if(roster.begin(),roster.end(),[](int member){return member!=-1;})==8,
+            "Reserve regression fixture did not populate the roster");
         // Formation 1 is an ordinary encounter in the debug checkpoint's retail bank.
         story->startDebugEncounter(1,0);
         for(int i=0;i<250&&(!inBattle()||story->battle.view().i32(0x6de8)!=2);++i)tick();

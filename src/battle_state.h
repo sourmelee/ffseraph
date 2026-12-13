@@ -3,6 +3,8 @@
 #include <map>
 
 namespace seraph {
+// Dimensions partitions its actor table into five player slots followed by enemies.
+inline constexpr unsigned battlePartySlotCount=5;
 // Explicit little-endian access keeps ARM byte/word aliases independent of host
 // alignment and signed-conversion rules. Views never own or clear their image.
 class ConstBattleImageView {

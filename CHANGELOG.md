@@ -5,6 +5,11 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.5 - 2026-12-13
+
+- Use the fixed five-slot battle party across field encounter setup, formation
+  override allocation, and the battle runtime. Encounter diagnostics exclude reserves.
+
 ## 0.2.4 - 2026-12-13
 
 - Use the five active battle slots for Auto targeting and Run eligibility

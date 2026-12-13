@@ -1633,8 +1633,8 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     continue;
                 }
                 if(vm.service()->opcode==0x5a&&services.actorAppearance){services.actorAppearance(*vm.service());vm.completeService();continue;}
-                if(vm.service()->opcode==0x50 && services.battle && services.messageConstants && services.eventMode && services.battlePartyCount) {
-                    vm.applyBattleService(*services.battle,banks,*services.messageConstants,banks.variable(5,0),services.battlePartyCount(),services.formationSource,*services.eventMode,int(i));
+                if(vm.service()->opcode==0x50 && services.battle && services.messageConstants && services.eventMode) {
+                    vm.applyBattleService(*services.battle,banks,*services.messageConstants,banks.variable(5,0),battlePartySlotCount,services.formationSource,*services.eventMode,int(i));
                     // MoveEvent's scene-change check drops only the current
                     // popped record. Its callers remain until reload rebuilds.
                     vm.dropTopRecord();if(vm.finished()){dormantRecords_[i]=vm.record(0);roots_[i].reset();}

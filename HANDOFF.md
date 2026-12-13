@@ -3,6 +3,13 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.5 removes the recruited-roster count from field encounter
+setup. Android `LoadFormation` allocates the optional party override with
+`g_ActivePartyCount`, five slots in Dimensions even when slots are empty.
+Battle initialization, scheduling, targeting, scripts, results and field
+launch diagnostics now share the battle slot limit. The Android
+`proper_obb` formation scan found 1,887 records and zero party overrides.
+
 Version 0.2.4 fixes stop #1506 on Map 1001. The eight-cell roster had
 been passed to Auto targeting and Run eligibility. Both now use the
 same five active slots as battle initialization. The copied native

@@ -2,7 +2,7 @@
 #include "field_party_ops.h"
 
 namespace seraph {
-inline constexpr unsigned fieldFormationPartySize=5;
+inline constexpr unsigned fieldFormationPartySize=battlePartySlotCount;
 struct FieldFormationWidget {
     int active=0,selected=0,dragRow=-1,dragItem=-1;
     std::array<std::uint8_t,8> marks{};

@@ -435,7 +435,6 @@ struct FieldSceneServices {
     std::optional<FieldEncounterEffect> encounterEffect;
     BattleEncounter* battle=nullptr;
     FormationSource formationSource;
-    std::function<int()> battlePartyCount;
     FieldViewServices view; // Borrows the live map, look slot and existing selection work.
     FieldActorCommands* actorCommands=nullptr;
     std::function<void(const FieldService&)> actorAppearance;
