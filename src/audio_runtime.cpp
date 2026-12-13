@@ -83,6 +83,11 @@ void AudioRuntime::synchronize(FieldSceneServices& scene) {
         if(step.stop)fadeStop_=true; // Original fade reserves a stop for the next sound update.
     }
 }
+void AudioRuntime::battlePauseCue() {
+    // BattleScene stops the secondary effect and reserves SE 10 on the primary channel.
+    request(2,-1,0,true);
+    request(1,2,10,true);
+}
 void AudioRuntime::setMuted(bool value){muted_=value;output_->master(muted_?0:float(volume_)/100);}
 void AudioRuntime::setVolume(int value){volume_=std::clamp(value,0,100);output_->master(muted_?0:float(volume_)/100);}
 void AudioRuntime::setCategoryVolumes(int bgm,int se){

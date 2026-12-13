@@ -29,29 +29,53 @@ void testChords(DesktopControls controls) {
     check(solo.pressed==left&&!pair.shortcuts[art]&&(pair.held&left),"An already delivered press was stolen");
     check(controls.bind(art,0,true)&&controls.pad[art]==0,"Cannot clear a controller shortcut");
 }
+void testConsoleDefaults() {
+    DesktopControls controls;
+    check(DesktopControls::validBindings(controls.keys,controls.pad),"Invalid console defaults");
+    check(controls.sharedCancelKey(VK_SHIFT)&&controls.logicalKey(VK_BACK)==VK_BACK&&
+          controls.logicalKey(VK_SPACE)==VK_RETURN,"Shared keyboard control or fallback missing");
+    check(controls.pad[cancelControl]==XINPUT_GAMEPAD_B&&controls.pad[dashControl]==XINPUT_GAMEPAD_B&&
+          controls.pad[partyMenuControl]==XINPUT_GAMEPAD_Y&&controls.pad[shopModeControl]==XINPUT_GAMEPAD_X&&
+          controls.pad[pauseControl]==XINPUT_GAMEPAD_START&&controls.pad[minimapControl]==XINPUT_GAMEPAD_BACK,
+          "Incorrect console buttons");
+    check(controls.bind(dashControl,'D',false)&&controls.logicalKey(VK_SHIFT)==VK_BACK&&
+          controls.bind(dashControl,VK_SHIFT,false)&&controls.sharedCancelKey(VK_SHIFT),
+          "Cancel and Dash cannot be split and combined");
+    check(!controls.bind(dashControl,XINPUT_GAMEPAD_START,true)&&!controls.bind(dashControl,XINPUT_GAMEPAD_BACK,true),
+          "Dash can conflict with a display or pause shortcut");
+
+    XINPUT_GAMEPAD pad{};
+    pad.bLeftTrigger=XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
+    check(controllerButtonMask(pad)==0,"Trigger dead zone admitted an input");
+    ControllerChords chords;
+    pad.bLeftTrigger=255;
+    for(int i=0;i<8;++i){
+        const auto s=chords.sample(controllerButtonMask(pad),controls);
+        check(!s.held&&!s.shortcuts[gameplayControlCount],"Holding one trigger emitted an action");
+    }
+    pad.bRightTrigger=255;
+    check(chords.sample(controllerButtonMask(pad),controls).shortcuts[gameplayControlCount],"Staggered triggers did not switch artwork");
+    check(!chords.sample(controllerButtonMask(pad),controls).shortcuts[gameplayControlCount],"Held triggers switched again");
+    pad.bRightTrigger=0;chords.sample(controllerButtonMask(pad),controls);pad.bRightTrigger=255;
+    check(!chords.sample(controllerButtonMask(pad),controls).shortcuts[gameplayControlCount],"Partly released chord repeated");
+    chords.sample(0,controls);
+    check(chords.sample(controllerButtonMask(pad),controls).shortcuts[gameplayControlCount],"Released chord failed to rearm");
+}
 void testFiles(const std::filesystem::path& directory) {
     DesktopControls defaults,controls;
     const auto prefix="desktop-controls-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     controls.file=directory/(prefix+".cfg");
-    {
-        std::ofstream draft(controls.file);draft<<"FFSERAPH_CONTROLS_2 1\n";
-        for(int i=0;i<controlCount;++i)if(i!=dashControl){
-            const bool artwork=i==gameplayControlCount;
-            draft<<(artwork?'K':defaults.keys[i])<<' '<<(artwork?left|right:defaults.pad[i])<<'\n';
-        }
+    for(int version=1;version<=4;++version){
+        std::ofstream legacy(controls.file);
+        legacy<<"FFSERAPH_CONTROLS_"<<version<<" 0\nartwork 75 768\n";
+        legacy.close();
+        check(controls.load()&&controls.migrated&&!controls.controller&&controls.keys==defaults.keys&&
+              controls.pad==defaults.pad,"Older preferences failed to migrate to the console defaults");
     }
-    check(controls.load()&&controls.logicalKey('K')==VK_F1&&controls.pad[gameplayControlCount]==(left|right)&&
-          controls.keys[dashControl]==VK_SHIFT&&controls.pad[dashControl]==left,"Archived shortcut format lost settings");
-    {
-        std::ofstream current(controls.file);current<<"FFSERAPH_CONTROLS_2 0\n";
-        for(int i=0;i<gameplayControlCount;++i)current<<(i==dashControl?'D':defaults.keys[i])<<' '<<defaults.pad[i]<<'\n';
-    }
-    check(controls.load()&&!controls.controller&&controls.logicalKey('D')==VK_SHIFT&&
-          controls.logicalKey(VK_F1)==VK_F1,"Current Dash format failed to migrate");
     check(controls.bind(gameplayControlCount,'K',false)&&controls.bind(gameplayControlCount,left|right,true)&&
           controls.save(),"Could not save named shortcuts");
     DesktopControls loaded;loaded.file=controls.file;
-    check(loaded.load()&&loaded.keys==controls.keys&&loaded.pad==controls.pad&&
+    check(loaded.load()&&!loaded.migrated&&loaded.keys==controls.keys&&loaded.pad==controls.pad&&
           loaded.controller==controls.controller,"Named controls did not round trip");
     std::filesystem::remove(controls.file);
 }
@@ -60,6 +84,7 @@ int main(int argc,char** argv){
     try{
         check(argc==2,"Expected test build directory");
         testChords(DesktopControls{});
+        testConsoleDefaults();
         testFiles(argv[1]);
         std::cout<<"Desktop shortcut, chord and migration contracts passed\n";
         return 0;

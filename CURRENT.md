@@ -2,7 +2,10 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.0**, the campaign completion milestone. The
+- FFSeraph main is **0.2.1** with console defaults, a gameplay pause,
+  world-map and minimap shortcuts, and LT + RT artwork switching.
+  See [the control reference](README.md#play-the-campaign).
+- The 0.2.0 campaign milestone remains verified. The
   final battle, credits and completion save are verified from File 24.
   [Release and stop #1492](reports/campaign-milestone-020.md)
 - In 0.1.333, completion saves reload into the cleared campaign.
@@ -566,8 +569,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue from portable File 13 and identify the next mandatory trigger
-   on the story-bank-10 route. File 2's Gardenia route remains independent.
+1. Add the compact battle Auto/Run menu on M/X, using the retail
+   escape restrictions and automatic action behavior.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

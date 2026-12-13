@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.1 - 2026-12-13
+
+- Apply console-style keyboard and XInput defaults to existing installations.
+- Add a gameplay pause, world-map and minimap shortcuts, and an LT + RT artwork shortcut.
+- Keep 0.2.0 and archived 0.1.x checkpoints readable.
+
 ## 0.2.0 - 2026-12-13
 
 - Mark the campaign milestone after verifying the final battle, ending, credits, title return and completion-save reload.

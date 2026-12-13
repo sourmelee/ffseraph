@@ -432,7 +432,7 @@ void validateSuspend(const StorySuspend& s) {
 }
 }
 bool storyCheckpointRuntimeSupported(const std::string& runtime) {
-    if(runtime==checkpointRuntime)return true;
+    if(runtime==checkpointRuntime||runtime=="0.2.0")return true;
     static constexpr std::string_view prefix="0.1.";
     if(runtime.size()<=prefix.size()||runtime.size()>prefix.size()+3||runtime.compare(0,prefix.size(),prefix)!=0||runtime[prefix.size()]=='0')return false;
     int patch=0;

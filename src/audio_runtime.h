@@ -40,6 +40,7 @@ public:
     bool pump(FieldSceneServices* playbackOwner=nullptr); // PCM/status handoff only; never tick gameplay/fade clocks.
     void setSoundtrack(Soundtrack);
     void pause(bool value){output_->pause(value);}
+    void battlePauseCue();
     void setMuted(bool);
     void setVolume(int);
     void setCategoryVolumes(int bgm,int se);

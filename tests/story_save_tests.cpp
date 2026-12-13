@@ -66,6 +66,7 @@ int main(int argc,char** argv) {
             require(storyCheckpointRuntimeSupported(name)==(archived||name==checkpointRuntime),"Checkpoint runtime range");
         }
         require(storyCheckpointRuntimeSupported("0.1.333"),"The final 0.1.x release remains supported");
+        require(storyCheckpointRuntimeSupported("0.2.0"),"Campaign milestone checkpoints remain supported");
         require(storyCheckpointRuntimeSupported(checkpointRuntime),"The current release remains supported across version branches");
         {   // The profile is explicit journal state and has a boolean payload.
             FieldStoryRuntime state(root);StoryInput profile;profile.kind=StoryInput::Kind::weaponFlagsProfile;

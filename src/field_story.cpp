@@ -1169,8 +1169,20 @@ void FieldStoryRuntime::advanceClearSave(std::uint32_t pressed) {
 }
 // DrawWorldMap's actor icons: the player (icon 0xa5) and vehicles 1 and 2 (icons 167 and 166,
 // DAT_0041a0a0) whose enable byte (0x128+i), flag (0x126+i) and shown character (event 0x127+i) hold.
-void FieldStoryRuntime::refreshWorldMapIcons() {
-    auto& m=*worldMap;using A=FieldActor;
+FieldWorldMap FieldStoryRuntime::makeWorldMap()const {
+    if(!actors)throw Unsupported("World map requires field actors");
+    auto view=fieldWorldMap(local,[this](const FieldEvent& e){return fieldEventAppears(e,banks);},
+        [this](const FieldEvent& e)->std::optional<std::array<int,2>>{
+            const auto slot=actors->find(e.id());if(!slot)return std::nullopt;
+            const auto cell=fieldActorDestination(actors->at(*slot),map,chipAttributes);
+            return std::array<int,2>{cell.x,cell.y};
+        },{map.start.width,map.start.height},loadFieldImage(root_,"sys_etc_img",0,0).pixels);
+    view.frames=unsigned(modeWork.fieldFrames);
+    refreshWorldMapIcons(view);
+    return view;
+}
+void FieldStoryRuntime::refreshWorldMapIcons(FieldWorldMap& m)const {
+    using A=FieldActor;
     const auto& player=actors->at(0);m.player={player[A::x],player[A::y]};
     m.vehicles.clear();
     static constexpr std::array<int,5> icons{-1,167,166,-1,-1};
@@ -2511,7 +2523,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         // MenuFunc -> ExecWorldMap; 1 ends the menu and the field resumes at mode 0x31000.
         if(worldMap->step(menuPressed|(confirm?0x100000U:0U),[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};})) {
             worldMap.reset();record("WorldMap.end");
-        } else refreshWorldMapIcons();
+        } else refreshWorldMapIcons(*worldMap);
         ++frame;return {FieldOutcome::waiting,{}};
     }
     if(clearSave) {
@@ -2569,14 +2581,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             if(args.at(0)==13&&fieldShop) {fieldShop->open();record("FieldShop.open");return 0;}
             if(args.at(0)==16) {
                 // Op 0xaa: SetWorldMapParam then CreateWorldMapPlaceList(0) on the Town tab.
-                if(!actors)throw Unsupported("World map requires field actors");
-                worldMap=fieldWorldMap(local,[this](const FieldEvent& e){return fieldEventAppears(e,banks);},
-                    [this](const FieldEvent& e)->std::optional<std::array<int,2>>{
-                        const auto slot=actors->find(e.id());if(!slot)return std::nullopt;
-                        const auto cell=fieldActorDestination(actors->at(*slot),map,chipAttributes);return std::array<int,2>{cell.x,cell.y};
-                    },{map.start.width,map.start.height},loadFieldImage(root_,"sys_etc_img",0,0).pixels);
-                worldMap->frames=unsigned(modeWork.fieldFrames);
-                refreshWorldMapIcons();
+                worldMap=makeWorldMap();
                 record("WorldMap.open");return 0;
             }
             if(args.at(0)!=15) throw Unsupported("Live menu kind "+std::to_string(args.at(0))+" requires its native owner");

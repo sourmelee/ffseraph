@@ -3,6 +3,15 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.1 applies new console controls and migrates older control
+preferences once. The Windows frontend test exercises keyboard messages and
+simulated XInput for field menus, map shortcuts and a live battle pause.
+The pause window and SE cue follow the Android BattleScene pause branch
+(decompile 62634 and 63666). Pause and the shortcut map are desktop state
+and add no replay input. Controls, field, shop, audio, native saves and
+archived checkpoint tests passed. Next controls milestone is the battle
+Auto/Run menu.
+
 Version 0.2.0 marks the campaign completion milestone and clears stop
 #1492 at Chaos Elgo. Portable File 25 is the pre-final save. File 26 is
 the completion save. [Release verification](reports/campaign-milestone-020.md).

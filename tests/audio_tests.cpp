@@ -75,6 +75,10 @@ void playback(const std::filesystem::path& root) {
         require(device->playing(2)&&audio.channels()[2].id==id,"Original death/flee sound reservation");
         scene.stopSecondarySound();audio.synchronize(scene);
         require(!device->playing(2)&&device->playing(0)&&audio.channels()[0].starts==musicStarts&&!scene.secondarySoundEffectReservation->pending,"Disappearance stop must affect only its secondary sound channel");}
+    scene.secondarySoundEffectReservation=FieldSoundEffectReservation{19,2,true,false};audio.synchronize(scene);
+    audio.battlePauseCue();
+    require(device->playing(0)&&audio.channels()[0].starts==musicStarts&&device->playing(1)&&
+        audio.channels()[1].id==10&&!device->playing(2),"Battle pause cue changed the BGM or missed its sound channel");
     const auto old=audio.channels()[0];scene.reserveBgm(999,false);audio.synchronize(scene);
     require(!audio.warning().empty() && !audio.loading() && audio.channels()[0].id==old.id && device->playing(0),"Failed music decode discarded the current source or hid the failure");
 }

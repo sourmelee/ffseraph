@@ -192,6 +192,7 @@ public:
     void enterLoadedGame(const std::array<int,6>& request,bool resumeActors=false);
     void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
+    FieldWorldMap makeWorldMap()const;
     void startDebugEncounter(int formationId,int backgroundId);
     bool canUseFieldTeleport()const;
     void useLegacyFieldTeleport(bool old){legacyFieldTeleport_=old;}
@@ -292,7 +293,7 @@ private:
     bool saveSceneOpen_=false; // GameClass::StartSaveScene(0) until the host acknowledges.
     void enterTitleScene(); // ChangeMainFunc to TitleScene: the field scene ends, the host shows its title.
     void advanceClearSave(std::uint32_t pressed);
-    void refreshWorldMapIcons();
+    void refreshWorldMapIcons(FieldWorldMap&)const;
     // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
     // than 0.1.217's) replays its history; the original's destination anchors otherwise.
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;

@@ -6,25 +6,27 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#include <vector>
 
 namespace seraph {
 struct ControlAction {
     const wchar_t* label;
     unsigned key,alternate,pad;
 };
+inline constexpr unsigned leftTrigger=0x0400U,rightTrigger=0x0800U;
 inline constexpr std::array controlActions{
     ControlAction{L"Up",VK_UP,0,XINPUT_GAMEPAD_DPAD_UP},ControlAction{L"Down",VK_DOWN,0,XINPUT_GAMEPAD_DPAD_DOWN},
     ControlAction{L"Left",VK_LEFT,0,XINPUT_GAMEPAD_DPAD_LEFT},ControlAction{L"Right",VK_RIGHT,0,XINPUT_GAMEPAD_DPAD_RIGHT},
     ControlAction{L"Confirm / interact",VK_RETURN,VK_SPACE,XINPUT_GAMEPAD_A},
-    ControlAction{L"Cancel",VK_BACK,0,XINPUT_GAMEPAD_B},ControlAction{L"Party menu / back",VK_ESCAPE,0,XINPUT_GAMEPAD_Y},
+    ControlAction{L"Cancel",VK_BACK,VK_BACK,XINPUT_GAMEPAD_B},ControlAction{L"Party menu / back",VK_ESCAPE,0,XINPUT_GAMEPAD_Y},
     ControlAction{L"Previous member",'Q',0,XINPUT_GAMEPAD_LEFT_SHOULDER},ControlAction{L"Next member",'E',0,XINPUT_GAMEPAD_RIGHT_SHOULDER},
-    ControlAction{L"Sort",'S',0,XINPUT_GAMEPAD_X},ControlAction{L"Buy / sell",VK_TAB,0,XINPUT_GAMEPAD_X},
+    ControlAction{L"Sort",'S',0,0},ControlAction{L"Map / context",'M',0,XINPUT_GAMEPAD_X},
     ControlAction{L"Optimize equipment",'O',0,XINPUT_GAMEPAD_LEFT_THUMB},
     ControlAction{L"Remove equipment",'R',0,XINPUT_GAMEPAD_RIGHT_THUMB},
-    ControlAction{L"Restore default name",VK_F2,0,XINPUT_GAMEPAD_BACK},
+    ControlAction{L"Restore default name",VK_F2,0,0},
     ControlAction{L"Field dash (hold)",VK_SHIFT,0,XINPUT_GAMEPAD_B},
-    ControlAction{L"Switch artwork",VK_F1,0,0},
+    ControlAction{L"Pause gameplay",'P',0,XINPUT_GAMEPAD_START},
+    ControlAction{L"Toggle minimap",VK_TAB,0,XINPUT_GAMEPAD_BACK},
+    ControlAction{L"Switch artwork",VK_F1,0,leftTrigger|rightTrigger},
     ControlAction{L"Audio options",VK_F3,0,0},
     ControlAction{L"Debug tools",VK_F4,0,0},
     ControlAction{L"Save replay state",VK_F5,0,0},
@@ -37,36 +39,41 @@ inline constexpr std::array controlActions{
     ControlAction{L"Screenshot",VK_F12,0,0}
 };
 inline constexpr int controlCount=int(controlActions.size());
-inline constexpr int dashControl=14,gameplayControlCount=dashControl+1;
-inline constexpr int cancelControl=5,partyMenuControl=6,sortControl=9,shopModeControl=10;
+inline constexpr int dashControl=14,gameplayControlCount=dashControl+3;
+inline constexpr int confirmControl=4,cancelControl=5,partyMenuControl=6,sortControl=9,shopModeControl=10,restoreNameControl=13;
+inline constexpr int pauseControl=dashControl+1,minimapControl=dashControl+2;
 // Parenthesised std::min/std::max: windows.h defines min/max macros.
 inline bool sharesSecondaryMenuButton(int a,int b){return (std::min)(a,b)==sortControl&&(std::max)(a,b)==shopModeControl;}
 inline constexpr std::array<const char*,controlCount> controlIds{
     "up","down","left","right","confirm","cancel","party_menu","previous_member","next_member",
-    "sort","shop_mode","optimize","remove_equipment","restore_name","field_dash",
-    "artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot"};
-inline constexpr unsigned supportedPadButtons=0xf3ffU;
+    "sort","context","optimize","remove_equipment","restore_name","field_dash",
+    "gameplay_pause","minimap","artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot"};
+inline constexpr unsigned supportedPadButtons=0xffffU;
 inline bool onePadButton(unsigned code){return code&&!(code&(code-1));}
 inline bool twoPadButtons(unsigned code){return code&&onePadButton(code&(code-1));}
 inline bool bindableControlKey(unsigned key) {
-    return (key>='0'&&key<='9')||(key>='A'&&key<='Z'&&key!='B'&&key!='M'&&key!='N'&&key!='P')||
+    return (key>='0'&&key<='9')||(key>='A'&&key<='Z'&&key!='B'&&key!='N')||
         (key>=VK_LEFT&&key<=VK_DOWN)||key==VK_ESCAPE||key==VK_RETURN||key==VK_SPACE||
         key==VK_BACK||key==VK_TAB||(key>=VK_F1&&key<=VK_F12)||key==VK_INSERT||key==VK_DELETE||key==VK_SHIFT;
 }
 struct DesktopControls {
     std::array<unsigned,controlCount> keys{},pad{};
     std::filesystem::path file;
-    bool controller=true;
+    bool controller=true,migrated=false;
     DesktopControls(){reset();}
     void reset(){
         for(int i=0;i<controlCount;++i){keys[i]=controlActions[i].key;pad[i]=controlActions[i].pad;}
-        controller=true;
+        keys[cancelControl]=VK_SHIFT;
+        controller=true;migrated=false;
     }
+    bool sharedCancelKey(unsigned physical)const {return physical==keys[cancelControl]&&physical==keys[dashControl];}
     unsigned logicalKey(unsigned physical)const {
+        if(sharedCancelKey(physical))return VK_SHIFT;
         const auto found=std::find(keys.begin(),keys.end(),physical);
         if(found!=keys.end())return controlActions[found-keys.begin()].key;
         for(int i=0;i<controlCount;++i)
-            if((keys[i]==controlActions[i].key&&physical==controlActions[i].alternate)&&physical)
+            if(physical&&physical==controlActions[i].alternate&&
+                (keys[i]==controlActions[i].key||(i==cancelControl&&keys[i]==VK_SHIFT)))
                 return controlActions[i].key;
         for(const auto& action:controlActions)if(physical==action.key||physical==action.alternate)return 0;
         return physical;
@@ -74,19 +81,20 @@ struct DesktopControls {
     static bool validDashPad(const std::array<unsigned,controlCount>& bindings) {
         // Dash can share a menu-only button. Field controls retain exclusive
         // ownership so that dashing cannot also interact, move or open a menu.
-        for(int i=0;i<dashControl;++i)if(bindings[i]==bindings[dashControl]) {
+        for(int i=0;i<gameplayControlCount;++i)if(i!=dashControl&&bindings[i]==bindings[dashControl]) {
             const auto key=controlActions[i].key;
             if(key!=VK_BACK&&key!='Q'&&key!='E'&&key!='S'&&key!='O'&&key!='R')return false;
         }
         return true;
     }
     static bool validPad(unsigned code,int action) {
-        return !(code&~supportedPadButtons)&&(action<gameplayControlCount?onePadButton(code):!code||twoPadButtons(code));
+        return !(code&~supportedPadButtons)&&(action<gameplayControlCount?onePadButton(code)||(!code&&(action==sortControl||action==restoreNameControl)):!code||twoPadButtons(code));
     }
     static bool validBindings(const std::array<unsigned,controlCount>& keys,const std::array<unsigned,controlCount>& pad) {
         for(int i=0;i<controlCount;++i) {
-            if(!bindableControlKey(keys[i])||!validPad(pad[i],i)||
-                std::count(keys.begin(),keys.end(),keys[i])!=1)return false;
+            if(!bindableControlKey(keys[i])||!validPad(pad[i],i))return false;
+            for(int other=0;other<i;++other)
+                if(keys[i]==keys[other]&&!(i==dashControl&&other==cancelControl))return false;
             if(pad[i]&&i!=dashControl)for(int other=0;other<i;++other)
                 if(pad[other]==pad[i]&&!sharesSecondaryMenuButton(i,other))return false;
         }
@@ -95,11 +103,14 @@ struct DesktopControls {
     bool bind(int action,unsigned code,bool gamepad) {
         if(action<0||action>=controlCount||(gamepad?!validPad(code,action):!bindableControlKey(code)))return false;
         auto bindings=gamepad?pad:keys;
-        if(gamepad&&(action==dashControl||!code))bindings.at(action)=code;
+        if((gamepad&&(action==dashControl||!code))||
+            (!gamepad&&((action==cancelControl&&code==keys[dashControl])||(action==dashControl&&code==keys[cancelControl]))))
+            bindings.at(action)=code;
         else {
             const auto begin=bindings.begin()+(gamepad&&action>=gameplayControlCount?gameplayControlCount:0);
-            const auto end=bindings.begin()+(gamepad&&action<dashControl?dashControl:controlCount);
-            const auto found=std::find(begin,end,code);
+            const auto end=bindings.begin()+(gamepad&&action<gameplayControlCount?gameplayControlCount:controlCount);
+            auto found=std::find(begin,end,code);
+            if(gamepad&&found==bindings.begin()+dashControl)found=std::find(found+1,end,code);
             if(found!=end&&!(gamepad&&sharesSecondaryMenuButton(action,int(found-bindings.begin()))))std::swap(*found,bindings.at(action));
             else bindings.at(action)=code;
         }
@@ -112,47 +123,26 @@ struct DesktopControls {
         DesktopControls defaults;
         auto nextKeys=defaults.keys,nextPad=defaults.pad;
         if(!(in>>tag>>enabled)||(enabled!=0&&enabled!=1))return false;
-        if(tag=="FFSERAPH_CONTROLS_3"||tag=="FFSERAPH_CONTROLS_4"){
-            std::array<bool,controlCount> seen{};
-            for(int row=0;row<controlCount;++row){
-                std::string id;if(!(in>>id))return false;
-                const auto index=std::find(controlIds.begin(),controlIds.end(),id)-controlIds.begin();
-                if(index==controlCount||seen[index]||!(in>>nextKeys[index]>>nextPad[index]))return false;
-                seen[index]=true;
-            }
-        }else {
-            if(tag!="FFSERAPH_CONTROLS_1"&&tag!="FFSERAPH_CONTROLS_2")return false;
-            std::vector<std::pair<unsigned,unsigned>> rows;
-            unsigned key=0,button=0;
-            while(in>>key){
-                if(rows.size()>=controlCount||!(in>>button))return false;
-                rows.emplace_back(key,button);
-            }
-            if(!in.eof())return false;
-            const auto count=rows.size();
-            const bool archive=tag=="FFSERAPH_CONTROLS_2"&&count==controlCount-1;
-            if(count!=(tag=="FFSERAPH_CONTROLS_1"?dashControl:gameplayControlCount)&&!archive)return false;
-            for(std::size_t i=0;i<count;++i){
-                const auto index=i+unsigned(archive&&i>=dashControl);
-                nextKeys[index]=rows[i].first;nextPad[index]=rows[i].second;
-            }
-            if(archive||count==dashControl)nextPad[dashControl]=nextPad[7];
+        if(tag=="FFSERAPH_CONTROLS_1"||tag=="FFSERAPH_CONTROLS_2"||
+            tag=="FFSERAPH_CONTROLS_3"||tag=="FFSERAPH_CONTROLS_4") {
+            // The console layout resets older bindings once, while retaining controller enablement.
+            reset();controller=enabled!=0;migrated=true;return true;
         }
-        const bool legacy=tag!="FFSERAPH_CONTROLS_4";
+        if(tag!="FFSERAPH_CONTROLS_5")return false;
+        std::array<bool,controlCount> seen{};
+        for(int row=0;row<controlCount;++row){
+            std::string id;if(!(in>>id))return false;
+            const auto index=std::find(controlIds.begin(),controlIds.end(),id)-controlIds.begin();
+            if(index==controlCount||seen[index]||!(in>>nextKeys[index]>>nextPad[index]))return false;
+            seen[index]=true;
+        }
         if((in>>tag)||!validBindings(nextKeys,nextPad))return false;
-        if(legacy&&nextPad[partyMenuControl]==XINPUT_GAMEPAD_START&&
-            nextPad[cancelControl]==XINPUT_GAMEPAD_B&&nextPad[sortControl]==XINPUT_GAMEPAD_Y&&
-            nextPad[shopModeControl]==XINPUT_GAMEPAD_X&&nextPad[dashControl]==XINPUT_GAMEPAD_LEFT_SHOULDER){
-            nextPad[partyMenuControl]=XINPUT_GAMEPAD_Y;
-            nextPad[sortControl]=XINPUT_GAMEPAD_X;
-            nextPad[dashControl]=XINPUT_GAMEPAD_B;
-        }
-        keys=nextKeys;pad=nextPad;controller=enabled!=0;return true;
+        keys=nextKeys;pad=nextPad;controller=enabled!=0;migrated=false;return true;
     }
     bool save()const {
         if(file.empty())return true;
         auto temp=file;temp+=L".tmp";
-        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_4 "<<controller<<'\n';
+        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_5 "<<controller<<'\n';
         for(int i=0;i<controlCount;++i)out<<controlIds[i]<<' '<<keys[i]<<' '<<pad[i]<<'\n';
         out.close();
         return out&&MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
@@ -168,7 +158,9 @@ public:
         ControllerSample result;
         // Deliver a short standalone tap when it was released inside the
         // chord window. A consumed chord never leaks its constituent taps.
-        const auto taps=raw_&~buttons&~standalone_&~consumed_;
+        unsigned gameplayButtons=0;
+        for(int i=0;i<gameplayControlCount;++i)gameplayButtons|=controls.pad[i];
+        const auto taps=raw_&~buttons&~standalone_&~consumed_&gameplayButtons;
         standalone_&=buttons;
         consumed_&=buttons;
         unsigned chordButtons=0;
@@ -181,7 +173,7 @@ public:
         }
         for(unsigned i=0;i<age_.size();++i){
             const unsigned bit=1U<<i;
-            if(!(buttons&bit)||(consumed_&bit)){age_[i]=0;continue;}
+            if(!(buttons&gameplayButtons&bit)||(consumed_&bit)){age_[i]=0;continue;}
             if(!(standalone_&bit)&&(!(chordButtons&bit)||++age_[i]>=3))standalone_|=bit;
         }
         result.held=standalone_|taps;result.pressed=result.held&~held_;
@@ -192,6 +184,17 @@ private:
     unsigned raw_=0,held_=0,standalone_=0,consumed_=0;
     std::array<unsigned,16> age_{};
 };
+inline unsigned controllerButtonMask(const XINPUT_GAMEPAD& pad){
+    unsigned buttons=pad.wButtons;
+    if(pad.sThumbLX<-XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_LEFT;
+    if(pad.sThumbLX> XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_RIGHT;
+    if(pad.sThumbLY<-XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_DOWN;
+    if(pad.sThumbLY> XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_UP;
+    if(pad.bLeftTrigger>XINPUT_GAMEPAD_TRIGGER_THRESHOLD)buttons|=leftTrigger;
+    if(pad.bRightTrigger>XINPUT_GAMEPAD_TRIGGER_THRESHOLD)buttons|=rightTrigger;
+    return buttons;
+}
+
 inline unsigned controllerButtons(){
     // Windows includes XInput 9.1.0. Launchers also work if the DLL or pad is absent.
     using ReadState=DWORD(WINAPI*)(DWORD,XINPUT_STATE*);
@@ -199,11 +202,6 @@ inline unsigned controllerButtons(){
     static const auto read=module?reinterpret_cast<ReadState>(GetProcAddress(module,"XInputGetState")):nullptr;
     XINPUT_STATE s{};
     if(!read||read(0,&s)!=ERROR_SUCCESS)return 0;
-    unsigned buttons=s.Gamepad.wButtons;
-    if(s.Gamepad.sThumbLX<-XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_LEFT;
-    if(s.Gamepad.sThumbLX> XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_RIGHT;
-    if(s.Gamepad.sThumbLY<-XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_DOWN;
-    if(s.Gamepad.sThumbLY> XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)buttons|=XINPUT_GAMEPAD_DPAD_UP;
-    return buttons;
+    return controllerButtonMask(s.Gamepad);
 }
 }

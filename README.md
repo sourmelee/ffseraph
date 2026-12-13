@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.2.0**.
+Started 2026-09-19. Current version **0.2.1**.
 
 The mandatory campaign has been verified through Chaos Elgo, the ending,
 the credits and a cold reload of the completion save from the late-game
@@ -22,20 +22,34 @@ already have extracted Android game data, select its folder instead.
 Choose **New Game** or **Load Game** in the game.
 [Portable build and setup instructions](launcher/README.md)
 
-Press **F1** to switch between imported Mobile artwork and Android artwork.
+Press **F1** or hold **LT + RT** together to switch between imported Mobile artwork and Android artwork.
 If the game starts with Android artwork, the first switch prepares the
 Mobile images in the background and applies them when ready.
 The launcher shows the selected game data and whether its Mobile artwork has
 been verified. **Check save…** compares a native save with the selected folder.
-Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
-open the party menu on the field. F10 opens the desktop pause menu. Config
-exposes keyboard and XInput bindings. On the controller, **A** confirms or
-interacts, **B** cancels in menus or dashes when held while moving, and **Y**
-opens the party menu. Hold **Shift** to dash on the keyboard. Release it to
-walk or return to ordinary riding speed from the next tile.
-The **Field dash (hold)** action has its own keyboard and controller bindings.
-Config → Controls also remaps **F1–F12 actions** and assigns two-button
-controller shortcuts to desktop actions.
+Use the arrows, D-pad or left stick to move and select.
+
+| Action | Keyboard | Xbox controller |
+| --- | --- | --- |
+| Confirm or interact | Enter or Space | A |
+| Cancel or dismiss a field prompt | Shift or Backspace | B |
+| Dash in the field | Hold Shift while moving | Hold B while moving |
+| Open the party menu | Esc | Y |
+| World map or context action | M | X |
+| Previous or next member, page or tab | Q / E | LB / RB |
+| Pause or resume gameplay | P | Start |
+| Show or hide the minimap | Tab | View / Back |
+| Switch artwork | F1 | LT + RT |
+
+In battle, Enter/A or a click also resumes from the pause window. Battle music keeps playing.
+F10 opens the desktop pause menu. Release Dash to return to ordinary
+walking or riding speed from the next tile. M/X also operates field vehicle
+buttons, switches Buy/Sell in shops, and opens Controls from in-game Config.
+
+Version 0.2.1 applies the new bindings once to older control settings and keeps
+the controller enabled/disabled preference. Use Config → Controls to remap
+gameplay, independent Dash and Cancel bindings, F-key actions, and two-button
+controller shortcuts.
 
 **Options → Display → Battle layout** switches between Classic and Adaptive.
 Classic groups enemy names, commands, and party status at the bottom of the

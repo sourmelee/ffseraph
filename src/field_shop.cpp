@@ -313,7 +313,7 @@ FieldMenuPresentation FieldShop::presentation(const FieldMoney& money,const Fiel
     out.selections.push_back(layout.tab(selling()));
     text("Buy",x0+25,34);
     text("Sell",x0+133,34);
-    text("Tab  Buy / Sell",x0+width-168,34,152,4);
+    text("M / X  Buy / Sell",x0+width-168,34,152,4);
     const int first=top*columns,end=std::min(int(rows.size()),first+pageRows*columns);
     for(int row=first;row<end;++row) {
         const auto rect=layout.stockRow(row-first,columns);
@@ -400,7 +400,7 @@ FieldMenuPresentation FieldShop::presentation(const FieldMoney& money,const Fiel
         if(!description.empty())out.text.push_back({description,x0+16,322,width-32,56,0,0xffffffffU});
         else{
             text(notice.empty()?(selling()?"Choose an item to sell.":"Choose an offer."):notice,x0+16,325,width-32);
-            text("Arrows select   Enter choose   Tab Buy / Sell   Esc leave",x0+16,351,width-32);
+            text("Arrows select   Enter choose   M/X Buy / Sell   Esc leave",x0+16,351,width-32);
         }
     }
     return out;
