@@ -24,6 +24,10 @@ int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
 std::vector<std::array<int,3>> fieldMenuEquipmentIcons(std::uint32_t,int x,int y);
 std::string fieldMenuMemberText(ConstBattleImageView,const BattleMemberTables&,int,
     const std::vector<std::vector<std::string>>&,const std::function<std::string(int)>&);
+// Design-space cards shared by the painter and the desktop pointer adapter.
+inline std::array<int,4> fieldTargetCard(bool magic,int slot) {
+    return {4+(slot%2)*320,magic?96+(slot/2)*54:68+(slot/2)*59,312,magic?50:56};
+}
 struct FieldMenuText {std::string text;int x=0,y=0,width=0,height=20,flags=0;std::uint32_t color=0xffffffff;float fontSize=14;};
 struct FieldMenuPresentation {
     std::vector<std::array<int,4>> windows,selections;

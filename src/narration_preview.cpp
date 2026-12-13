@@ -2318,6 +2318,12 @@ UiAnchor anchorFor(const std::array<int,4>& r) {
 }
 std::optional<std::pair<int,int>> battleRowAt(int px,int py);
 std::optional<unsigned> drawnBattleList();
+bool battleInventoryPage(){
+    const auto v=story->battle.view();
+    return !v.u8(0x7c4c)&&v.i32(0x6e18)>=2&&v.i32(0x6e18)<=5;
+}
+UiAnchor battleHeadingAnchor(){return battleInventoryPage()?UiAnchor::top:UiAnchor::topRight;}
+UiAnchor battleListAnchor(const std::array<int,4>& rect){return battleInventoryPage()?UiAnchor::top:anchorFor(rect);}
 std::wstring targetButtonLabel(unsigned index,const BattleMenuButton& b) {
     if(b.image==0xa1){const auto& r=story->battleControls.rows.at(index);
         const bool all=r.cursor>=0&&r.cursor<int(r.values.size())&&r.values[std::size_t(r.cursor)]<0;return all?L"One":L"All";}
@@ -2337,7 +2343,7 @@ std::optional<unsigned> drawnBattleList() {
 // Pointer hit on the drawn battle list (the rects drawGameUi uses): {list, row}; list 6 = a hand box.
 std::optional<std::pair<int,int>> battleRowAt(int px,int py) {
     const auto index=drawnBattleList();if(!index)return {};
-    if(*index==5) if(const auto p=gameUiPoint(px,py,UiFamily::overlay,UiAnchor::topLeft)) {
+    if(*index==5&&battleInventoryPage()) if(const auto p=gameUiPoint(px,py,UiFamily::overlay,UiAnchor::top)) {
         for(int hand=0;hand<2;++hand){const double x=hand*294+2;if((*p)[0]>=x&&(*p)[0]<x+294&&(*p)[1]>=56&&(*p)[1]<95)return std::make_pair(6,hand);}
     }
     if(story->battle.view().u8(0x7c4c)) {
@@ -2357,7 +2363,7 @@ std::optional<std::pair<int,int>> battleRowAt(int px,int py) {
         if(row<int(list->buttons.size())&&row<int(rows.values.size())&&!list->buttons[row]->text.empty())return std::make_pair(0,row);
         return {};
     }
-    const auto p=gameUiPoint(px,py,UiFamily::overlay,anchorFor(list->rect));if(!p)return {};
+    const auto p=gameUiPoint(px,py,UiFamily::overlay,battleListAnchor(list->rect));if(!p)return {};
     const double x=(*p)[0],y=(*p)[1];const auto& r=list->rect;
     if(x<r[0]+4||x>=r[0]+r[2]-4||y<r[1]+4||y>=r[1]+r[3]-4)return {};
     for(unsigned i=0;i<list->buttons.size()&&i<rows.values.size();++i) {
@@ -2393,7 +2399,7 @@ bool battleBackAt(int px,int py){
     const auto& heading=story->battleControls.headings.at(*list);
     if(!heading||heading->id!=battleBackButtonId)return false;
     const auto& r=heading->rect;
-    const auto p=gameUiPoint(px,py,UiFamily::overlay,UiAnchor::topRight);
+    const auto p=gameUiPoint(px,py,UiFamily::overlay,battleHeadingAnchor());
     return p&&(*p)[0]>=r[0]&&(*p)[0]<r[0]+r[2]&&(*p)[1]>=r[1]&&(*p)[1]<r[1]+r[3];
 }
 void sendBattlePointer(int list,int row,bool pick) {
@@ -2555,6 +2561,25 @@ bool fieldMenuMouse(int px,int py,bool click) {
             if(dx*dx+dy*dy<bestDistance){bestDistance=dx*dx+dy*dy;best=r;}}
         return best;
     };
+    const auto menu=story->fieldMenu.state.view();
+    const int mode=menu.i32(0x10),phase=menu.i32(0x40);
+    if((mode==3&&phase==5)||(mode==4&&phase==2)){
+        const bool magic=mode==4;
+        const bool all=magic?menu.i32(0x2b4)!=0:menu.u8(0x2c4)!=0;
+        const auto ids=scene->partyMembers->ids();
+        for(int slot=0;slot<int(ids.size());++slot){
+            if(ids[slot]<0||!inside(fieldTargetCard(magic,slot)))continue;
+            // The two-column cards still use native roster-order movement.
+            for(int step=0;!all&&menu.i32(0x30)!=slot&&step<int(ids.size());++step){
+                pulseKey(slot>menu.i32(0x30)?VK_DOWN:VK_UP);
+                if(!open()||menu.i32(0x10)!=mode||menu.i32(0x40)!=phase)return true;
+                advance();
+            }
+            if(click&&(all||menu.i32(0x30)==slot))advance(true);
+            return true;
+        }
+        return false;
+    }
     const bool itemList=itemSortScreen();
     if(itemList&&inside(fieldItemsSortRect)){
         if(click){advance(false,true);advance();}
@@ -2721,14 +2746,14 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                     start*classicCommandRowHeight,classicCommandRows*classicCommandRowHeight);
             }else{
             {
-                auto& g=layers.ui(UiFamily::overlay,UiAnchor::topRight);
+                auto& g=layers.ui(UiFamily::overlay,battleHeadingAnchor());
                 const auto& heading=story->battleControls.headings.at(index);
                 const auto r=heading?heading->rect:std::array<int,4>{500,8,136,40};
                 const auto label=heading&&heading->id==battleBackButtonId?wide(rows.heading)+L"   "+actionPrompt(cancelControl):wide(rows.heading);
                 previewWindow(g,r[0],r[1],r[2],r[3]);
                 g.DrawString(label.c_str(),-1,&menuFont,Gdiplus::RectF(float(r[0]+10),float(r[1]),float(r[2]-20),float(r[3])),&middle,&ink);
             }
-            {auto& g=layers.ui(UiFamily::overlay,anchorFor(list.rect));
+            {auto& g=layers.ui(UiFamily::overlay,battleListAnchor(list.rect));
             previewWindow(g,list.rect[0],list.rect[1],list.rect[2],list.rect[3]);
             const auto clip=g.Save();g.SetClip(Gdiplus::Rect(list.rect[0]+4,list.rect[1]+4,list.rect[2]-8,list.rect[3]-8));
             for(unsigned i=0;i<list.buttons.size();++i) {
@@ -2757,9 +2782,23 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                     g.DrawString(targetButtonLabel(index,*button).c_str(),-1,&menuFont,Gdiplus::RectF(float(r[0]),float(r[1]),float(r[2]),float(r[3])),&centered,&ink);
                 }
             }
+            // In the compact 16:9 overlay, the bottom anchor moves up by
+            // 24 pixels. Keep the footer below the top-anchored list.
+            int footerBottom=384;
+            if(layers.adaptive()){
+                const auto& space=layers.space(0);
+                footerBottom+=space.offset(UiAnchor::bottom)[1]-space.offset(UiAnchor::top)[1];
+            }
+            const int footerTop=std::max(280,footerBottom-104);
+            const int hintsY=footerBottom-38;
+            const auto inventoryFooter=[&]() -> Gdiplus::Graphics& {
+                auto& footer=layers.ui(UiFamily::overlay,UiAnchor::top);
+                previewWindow(footer,0,footerTop,640,std::max(1,footerBottom-footerTop));
+                return footer;
+            };
             if(equipment) {
                 const auto a=story->battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));const auto m=story->battlePersistent.members.at(a.i32(0x10)).view();
-                {auto& g=layers.ui(UiFamily::overlay,UiAnchor::topLeft);
+                {auto& g=layers.ui(UiFamily::overlay,UiAnchor::top);
                 previewWindow(g,0,8,492,40);g.DrawString(wide(story->battleSystemMessage(0x1b)).c_str(),-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);
                 for(int hand=0;hand<2;++hand) {
                     const int x=hand*294,id=a.i32(0x164+4*hand);const bool active=equipmentPartSelectable(story->battlePersistent,m,hand);
@@ -2769,37 +2808,37 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                     const int icon=id>0?battleItemListIcon(story->battlePersistent.items.at(id).view().u8(0x10),active):-1;
                     if(icon>=0)drawIcon(g,icon,x+78,68);
                     const int inset=icon>=0?98:78;
-                    g.DrawString(id>0?wide(story->battleControls.items.at(id)[0]).c_str():L"—",-1,&menuFont,Gdiplus::RectF(float(x+inset),56,float(283-inset),39),&middle,active?&ink:&disabled);
-                    if(rows.cursor<0 && hand==v.i32(0x6e18)-4)g.DrawString(L"›",-1,&menuFont,Gdiplus::PointF(float(x+2),66),&ink);
+                    g.DrawString(id>0?wide(story->battleControls.items.at(id)[0]).c_str():L"Empty",-1,&menuFont,Gdiplus::RectF(float(x+inset),56,float(283-inset),39),&middle,active?&ink:&disabled);
+                    if(rows.cursor<0 && hand==v.i32(0x6e18)-4)g.DrawString(L">",-1,&menuFont,Gdiplus::PointF(float(x+2),66),&ink);
                 }}
-                auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);bandWindow(g,280,104);
+                auto& g=inventoryFooter();
                 const int selected=rows.cursor<0?a.i32(0x164+4*(v.i32(0x6e18)-4)):rows.values.at(std::size_t(rows.cursor));
                 const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==0?wide(story->battleSystemMessage(0x71)):L"";
-                g.DrawString(description.c_str(),-1,&menuFont,Gdiplus::RectF(14,290,610,42),format.get(),&ink);
+                g.DrawString(description.c_str(),-1,&menuFont,Gdiplus::RectF(14,float(footerTop+10),610,float(std::max(1,hintsY-footerTop-10))),format.get(),&ink);
                 g.DrawString(gameplayPromptText(rows.cursor<0?"{horizontal}: hand    {down}: equipment    {cancel}: items":
-                    "{up}: hand    {confirm}: equip    {cancel}: items").c_str(),-1,&menuFont,Gdiplus::RectF(14,348,610,28),&middle,&disabled);
+                    "{up}: hand    {confirm}: equip    {cancel}: items").c_str(),-1,&menuFont,Gdiplus::RectF(14,float(hintsY),610,28),&middle,&disabled);
             }
             if(!v.u8(0x7c4c) && v.i32(0x6e18)==2) {
                 const auto a=story->battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));
-                {auto& g=layers.ui(UiFamily::overlay,UiAnchor::topLeft);
+                {auto& g=layers.ui(UiFamily::overlay,UiAnchor::top);
                 previewWindow(g,0,8,492,40);g.DrawString(wide(story->battleControls.commands.at(v.i32(0x6e28))[0]).c_str(),-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);}
-                auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);bandWindow(g,280,104);
+                auto& g=inventoryFooter();
                 const int selected=rows.values.at(std::size_t(rows.cursor));
                 if(selected>0){const auto m=story->battlePersistent.magic.at(selected).view();const auto cost=battleMagicCost(story->battlePersistent,a,m);
-                    g.DrawString(wide(story->battleControls.spells.at(selected)[1]).c_str(),-1,&menuFont,Gdiplus::RectF(14,290,600,48),format.get(),&ink);
+                    g.DrawString(wide(story->battleControls.spells.at(selected)[1]).c_str(),-1,&menuFont,Gdiplus::RectF(14,float(footerTop+10),600,float(std::max(1,hintsY-footerTop-10))),format.get(),&ink);
                     const auto label=L"MP "+std::to_wstring(cost)+L"   /   "+std::to_wstring(a.i32(0x38))+L" available";
-                    g.DrawString(label.c_str(),-1,&menuFont,Gdiplus::RectF(14,346,310,28),&middle,&accent);
+                    g.DrawString(label.c_str(),-1,&menuFont,Gdiplus::RectF(14,float(hintsY),310,28),&middle,&accent);
                 }
-                g.DrawString(gameplayPromptText("{confirm}: select    {cancel}: commands").c_str(),-1,&menuFont,Gdiplus::RectF(330,346,300,28),&middle,&ink);
+                g.DrawString(gameplayPromptText("{confirm}: select    {cancel}: commands").c_str(),-1,&menuFont,Gdiplus::RectF(330,float(hintsY),300,28),&middle,&ink);
             }
             if(!v.u8(0x7c4c) && v.i32(0x6e18)==3) {
-                {auto& g=layers.ui(UiFamily::overlay,UiAnchor::topLeft);
+                {auto& g=layers.ui(UiFamily::overlay,UiAnchor::top);
                 previewWindow(g,0,8,492,40);g.DrawString(L"Items",-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);}
-                auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);bandWindow(g,280,104);
+                auto& g=inventoryFooter();
                 const auto selected=rows.values.at(std::size_t(rows.cursor));
                 const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==-2?L"Change equipment.":L"Choose an item.";
-                g.DrawString(description.c_str(),-1,font.get(),Gdiplus::RectF(14,294,610,47),format.get(),&ink);
-                g.DrawString(gameplayPromptText("{confirm}: select    {cancel}: commands").c_str(),-1,&menuFont,Gdiplus::RectF(14,346,610,28),&middle,&ink);
+                g.DrawString(description.c_str(),-1,font.get(),Gdiplus::RectF(14,float(footerTop+10),610,float(std::max(1,hintsY-footerTop-10))),format.get(),&ink);
+                g.DrawString(gameplayPromptText("{confirm}: select    {cancel}: commands").c_str(),-1,&menuFont,Gdiplus::RectF(14,float(hintsY),610,28),&middle,&ink);
             }
             }
         }
@@ -3937,6 +3976,27 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     } catch(const std::exception& e) {if(front.playing()){stopped=e.what();paused=true;retainStopReport();}else frontNotice=e.what();std::cerr<<e.what()<<'\n';}
     return DefWindowProcW(window,message,wp,lp);
 }
+struct MenuRatio {const char* suffix;const char* aspect;int width,height;};
+static constexpr MenuRatio menuRatios[]{
+    {"16x9","16:9",1920,1080},{"4x3","4:3",1280,960},{"5x4","5:4",1280,1024}};
+void selectMenuRatio(const MenuRatio& ratio){
+    display.debug=false;
+    display.presentation.mode=PresentationMode::adaptive;
+    display.presentation.uiLayout=UiLayoutMode::adaptive;
+    display.presentation.uiScalePercent=100;
+    parseAspect(ratio.aspect,display.presentation);
+}
+void captureMenuRatios(const std::filesystem::path& directory,const std::string& name){
+    const auto previous=display.presentation;
+    const bool debug=display.debug;
+    const auto state=storyStateFingerprint(*story);
+    for(const auto& ratio:menuRatios){
+        selectMenuRatio(ratio);
+        snapshot(directory/(name+"-"+ratio.suffix+".png"),ratio.width,ratio.height);
+    }
+    display.presentation=previous;display.debug=debug;
+    if(storyStateFingerprint(*story)!=state||!stopped.empty())throw std::runtime_error("Aspect captures changed gameplay at "+name);
+}
 void frontendTest(HWND window,const std::filesystem::path& directory,const std::filesystem::path& alternateAssets) {
     const auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
     const auto key=[&](WPARAM code){SendMessageW(window,WM_KEYDOWN,code,0);SendMessageW(window,WM_KEYUP,code,0);};
@@ -4247,6 +4307,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         if(focus()%2==0){key(VK_RIGHT);tick();}
         for(int i=0;i<5&&focus()!=5;++i){key(focus()>5?VK_UP:VK_DOWN);tick();}
         check(focus()==5,"Could not focus Status from the party menu");
+        captureMenuRatios(directory,"party-menu");
         const auto savedControls=controls;
         check(controls.bind(confirmControl,'J',false)&&controls.bind(cancelControl,'K',false)&&controls.bind(nextMemberControl,'U',false),
             "Could not remap field menu keyboard controls");
@@ -4258,11 +4319,82 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             "Field picker ignored remapped member selection or prompts");
         key('J');for(int i=0;i<5&&mode()!=6;++i)tick();
         check(mode()==6,"Remapped Confirm did not open Status");
+        key(VK_RIGHT);tick();
+        captureMenuRatios(directory,"party-status-equipment");
+        key(VK_LEFT);tick();
+        captureMenuRatios(directory,"party-status-attributes");
         SendMessageW(window,WM_KEYDOWN,'K',0);tick();
         SendMessageW(window,WM_KEYDOWN,'K',1L<<30);tick();
         SendMessageW(window,WM_KEYUP,'K',0);
         check(mode()==0&&focus()==5&&story->fieldMenu.active(),"Back repeated or lost the parent Status focus");
         controls=savedControls;
+        key(VK_LEFT);tick();key(VK_UP);tick();
+        check(focus()==2,"Could not focus party Items");
+        key(VK_RETURN);tick();
+        check(mode()==3,"Could not open party Items");
+        captureMenuRatios(directory,"party-items");
+        auto bag=story->banks.inventory->slots.at(story->banks.inventory->activeBag);
+        const auto potion=std::find_if(bag.begin(),bag.end(),[&](int id){return id>0&&story->fieldMenu.items.at(id)[0]=="Potion";});
+        check(potion!=bag.end(),"Debug inventory is missing its Potion");
+        for(int step=0;story->fieldMenu.state.view().i32(0x28)!=potion-bag.begin()&&step<int(bag.size());++step){
+            const int at=story->fieldMenu.state.view().i32(0x28),target=int(potion-bag.begin());
+            key(at/2<target/2?VK_DOWN:at/2>target/2?VK_UP:at<target?VK_RIGHT:VK_LEFT);tick();
+        }
+        if(story->fieldMenu.state.view().i32(0x28)!=potion-bag.begin())
+            throw std::runtime_error("Could not focus Potion at "+std::to_string(potion-bag.begin())+
+                " from "+std::to_string(story->fieldMenu.state.view().i32(0x28)));
+        key(VK_RETURN);tick();
+        check(mode()==3&&story->fieldMenu.state.view().i32(0x40)==5,"Potion target cards did not open");
+        const auto party=scene->partyMembers->ids();
+        const auto targetCards=[&](bool magic,const char* name){
+        const int firstTarget=story->fieldMenu.state.view().i32(0x30);
+        int otherTarget=-1;
+        for(int i=0;i<int(party.size());++i)
+            if(party[i]>=0&&i%2!=firstTarget%2){otherTarget=i;break;}
+        check(otherTarget>=0,"Debug party lacks a target in the other column");
+        const auto storedPresentation=display.presentation;const bool storedDebug=display.debug;
+        for(const auto& ratio:menuRatios){
+            selectMenuRatio(ratio);
+            snapshot(directory/(std::string(name)+"-"+ratio.suffix+".png"),ratio.width,ratio.height);
+            const auto hover=[&](int slot){
+                const auto r=fieldTargetCard(magic,slot);
+                const auto& panel=lastLayout->panel;const auto anchor=panel.offset(UiAnchor::center);
+                const MenuCanvas layout{{0,0,640,384},menuPanelBounds(&panel)};
+                mouseInputEnabled=true;
+                SendMessageW(window,WM_MOUSEMOVE,0,MAKELPARAM(int(panel.originX+(anchor[0]+layout.x(r[0]+r[2]/2))*panel.scale),
+                    int(panel.originY+(anchor[1]+layout.y(r[1]+r[3]/2))*panel.scale)));
+                check(story->fieldMenu.state.view().i32(0x30)==slot&&!(magic?story->fieldMenu.state.view().i32(0x2b4):story->fieldMenu.state.view().u8(0x2c4)),
+                    "Cross-column pointer focus changed the target scope or missed the member");
+            };
+            hover(otherTarget);hover(firstTarget);
+        }
+        display.presentation=storedPresentation;display.debug=storedDebug;
+        };
+        targetCards(false,"party-item-targets");
+        key(VK_SHIFT);tick();key(VK_SHIFT);tick();
+        check(mode()==0&&focus()==2,"Back from Items lost the party command focus");
+        key(VK_RIGHT);tick();key(VK_RETURN);tick();key(VK_RETURN);tick();
+        check(mode()==4,"Could not open party Magic");
+        const auto& fieldMenu=story->fieldMenu;
+        const auto cureInList=[&]{
+            return std::find_if(fieldMenu.magic.spells.begin(),fieldMenu.magic.spells.end(),[&](int id){return id>0&&fieldMenu.spells.at(id)[0]=="Cure";});
+        };
+        for(int i=0;i<int(fieldMenu.magic.commands.size())&&cureInList()==fieldMenu.magic.spells.end();++i){key(VK_DOWN);tick();}
+        const auto cure=cureInList();
+        check(cure!=fieldMenu.magic.spells.end(),"Debug caster did not offer Cure");
+        captureMenuRatios(directory,"party-magic");
+        const int cureRow=int(cure-fieldMenu.magic.spells.begin());
+        key(VK_RETURN);tick();
+        for(int i=0;i<int(fieldMenu.magic.spells.size())&&fieldMenu.magic.cursor!=cureRow;++i){
+            const int cells=fieldMenu.magic.columns,at=fieldMenu.magic.cursor;
+            key(at/cells<cureRow/cells?VK_DOWN:at/cells>cureRow/cells?VK_UP:at<cureRow?VK_RIGHT:VK_LEFT);tick();
+        }
+        check(fieldMenu.magic.cursor==cureRow,"Could not focus Cure");
+        key(VK_RETURN);tick();
+        check(fieldMenu.state.view().i32(0x40)==2,"Cure target cards did not open");
+        targetCards(true,"party-magic-targets");
+        key(VK_SHIFT);tick();key(VK_SHIFT);tick();key(VK_SHIFT);tick();
+        check(mode()==0&&focus()==3,"Back from Magic lost the party command focus");
         if(focus()%2==0){key(VK_RIGHT);tick();}
         for(int i=0;i<5&&focus()!=7;++i){key(VK_DOWN);tick();}
         check(focus()==7,"Party menu did not focus Config");
@@ -4372,13 +4504,14 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         check(battleQuickAvailable(),"Ordinary encounter did not reach phase 2");
         for(int i=0;i<240&&(!story->battleMenuPointable()||story->battle.view().i32(0x6e10)!=4)&&stopped.empty();++i)tick();
         check(story->battleMenuPointable(),"Live battle command selection did not open");
+        captureMenuRatios(directory,"battle-commands");
         const auto commandRow=[&](const char* label){
             const auto& buttons=story->battleScene.subLists[0]->buttons;
             const auto it=std::find_if(buttons.begin(),buttons.end(),[&](const auto& button){return button&&button->text==label;});
             check(it!=buttons.end(),"Required retail battle command missing");
             return int(it-buttons.begin());
         };
-        const int attackRow=commandRow("Attack"),itemRow=commandRow("Item");
+        const int attackRow=commandRow("Attack"),itemRow=commandRow("Item"),spellRow=commandRow("White Magic");
         sendBattlePointer(0,attackRow,false);tick();
         key('M');check(battleQuickRow==0,"Auto/Run did not open over the command list");
         const auto quickInputs=journal.inputs.size();
@@ -4395,34 +4528,53 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             "Remapped controller Confirm or prompts failed in battle");
         handleController(window,XINPUT_GAMEPAD_LEFT_THUMB);tick();
         check(story->battle.view().u8(0x7c4c),"Holding Confirm also submitted the battle target");
+        captureMenuRatios(directory,"battle-targets");
         handleController(window,0);
         handleController(window,XINPUT_GAMEPAD_RIGHT_THUMB);handleController(window,0);tick();
         check(!story->battle.view().u8(0x7c4c)&&story->battleControls.rows[0].cursor==attackRow,
             "Remapped Cancel did not restore the Attack command focus");
+        sendBattlePointer(0,spellRow,false);tick();
+        handleController(window,XINPUT_GAMEPAD_LEFT_THUMB);handleController(window,0);
+        check(story->battle.view().i32(0x6e18)==2,"Battle Magic did not open");
+        captureMenuRatios(directory,"battle-spells");
+        handleController(window,XINPUT_GAMEPAD_RIGHT_THUMB);handleController(window,0);tick();
+        check(story->battle.view().i32(0x6e18)==1&&story->battleControls.rows[0].cursor==spellRow,
+            "Battle spell Back failed to restore command focus");
         sendBattlePointer(0,itemRow,false);tick();
         handleController(window,XINPUT_GAMEPAD_LEFT_THUMB);handleController(window,0);
         check(story->battle.view().i32(0x6e18)==3,"Remapped Confirm did not open battle Items");
         snapshot(directory/"battle-items-remapped.png",960,736);
+        captureMenuRatios(directory,"battle-items");
+        const auto itemList=drawnBattleList();
+        check(itemList&&story->battleControls.rows[*itemList].values.front()==-2,"Battle Item equipment selector missing");
+        tick();sendBattlePointer(int(*itemList),0,true);tick();
+        check(story->battle.view().i32(0x6e18)==4||story->battle.view().i32(0x6e18)==5,"Battle Equip did not open");
+        captureMenuRatios(directory,"battle-equipment");
+        handleController(window,XINPUT_GAMEPAD_RIGHT_THUMB);handleController(window,0);tick();
+        check(story->battle.view().i32(0x6e18)==3,"Battle Equip Back failed to restore Items");
         handleController(window,XINPUT_GAMEPAD_RIGHT_THUMB);handleController(window,0);tick();
         check(story->battle.view().i32(0x6e18)==1&&story->battleControls.rows[0].cursor==itemRow,
             "Remapped Cancel did not restore the Item command focus");
-        handleController(window,XINPUT_GAMEPAD_LEFT_THUMB);handleController(window,0);
-        check(story->battle.view().i32(0x6e18)==3,"Could not reopen battle Items to test the Back button");
-        UpdateWindow(window);
-        if(lastLayout){
+        const auto battlePresentation=display.presentation;const bool battleDebug=display.debug;
+        for(const auto& ratio:menuRatios){
+            handleController(window,XINPUT_GAMEPAD_LEFT_THUMB);handleController(window,0);
+            check(story->battle.view().i32(0x6e18)==3,"Could not reopen battle Items to test the Back button");
+            selectMenuRatio(ratio);
+            snapshot(directory/(std::string("battle-back-")+ratio.suffix+".png"),ratio.width,ratio.height);
             const auto& overlay=lastLayout->overlay;
-            const auto anchor=overlay.offset(UiAnchor::topRight);
+            const auto anchor=overlay.offset(battleHeadingAnchor());
             mouseAction(MAKELPARAM(int(overlay.originX+(anchor[0]+568)*overlay.scale),
                 int(overlay.originY+(anchor[1]+28)*overlay.scale)));
             tick();
             check(story->battle.view().i32(0x6e18)==1&&story->battleControls.rows[0].cursor==itemRow,
                 "Clicking the battle Back button lost the Item command focus");
-        }else{
-            handleController(window,XINPUT_GAMEPAD_RIGHT_THUMB);handleController(window,0);tick();
+            tick();
         }
+        display.presentation=battlePresentation;display.debug=battleDebug;
         controls=savedControls;
         key('M');check(battleQuickRow==0,"M did not open the Auto/Run menu");
         snapshot(directory/"battle-quick-menu.png",960,736);
+        captureMenuRatios(directory,"battle-auto-run");
         key(VK_RETURN);check(story->battle.autoOn()&&story->battleGame.controlMode==2,"Auto did not reach the retail toggle owner");
         const auto submitted=[&]{
             for(unsigned slot=0;slot<fieldFormationPartySize;++slot)if(story->battle.actor(slot).i32(0x474)==1)return true;

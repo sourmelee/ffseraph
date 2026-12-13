@@ -5,6 +5,15 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.8 - 2026-12-13
+
+- Align battle item, spell and equipment lists with their headers, Back buttons
+  and footers across 16:9, 4:3 and 5:4.
+- Make both columns of field Item and Magic targets reachable by pointer
+  without changing the spell's single-target or whole-party mode.
+- Keep Status ability groups above the footer, including six-slot groups.
+- Refresh the project overview, attribution and Windows setup instructions.
+
 ## 0.2.7 - 2026-12-13
 
 - Show remapped controls on field and battle menus, including shop lists,

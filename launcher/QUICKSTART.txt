@@ -1,0 +1,22 @@
+FFSeraph 0.2.8 for Windows x64
+
+1. Extract this ZIP into a writable folder.
+2. Keep FFSeraphLauncher.exe, FFSeraphGame.exe and FFOracleConverter.exe
+   together. Run FFSeraphLauncher.exe.
+3. Select your own retail Android OBB or extracted Android data using
+   Choose folder. You can also put an OBB beside the launcher. Optional
+   original Mobile scratchpads (.sp) can provide alternate artwork.
+4. Select Import found files for archives. Then choose Play.
+
+The package contains the project software. Retail files are supplied by the
+player. No Python installation is needed to run these executables.
+Saves are stored in the saves folder beside FFSeraphGame.exe.
+
+Enter/A confirms, Shift/B cancels or dashes, Esc/Y opens the party menu, and
+F4 opens Debug Tools. Use party Config > Desktop to set the controls,
+display, soundtrack or window colors.
+
+FFSeraph is an independent project. The original game was published by
+Square Enix, with development by Matrix Software and the original team.
+Thanks to the FFSeraph maintainer, FFOracle researchers, and contributors.
+Third-party notices are in the Licenses folder.

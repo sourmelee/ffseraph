@@ -71,7 +71,7 @@ base separately.
 data** restores automatic selection. The command line accepts
 `FFSeraphLauncher.exe --use-game-data imported` or `--use-game-data auto`.
 
-Open **Config → Controls** in the game to remap F1–F12. On the Controller
+Open **Config → Desktop → Controls** in the game to remap F1–F12. On the Controller
 page, select a desktop shortcut and hold both buttons together, then release
 them. Delete clears a shortcut's chord. Gameplay retains single-button
 bindings, including the contextual field Dash button.

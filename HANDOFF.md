@@ -3,6 +3,13 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.8 centers related battle submenu panels together, shares
+their transforms with mouse hit tests, and uses the original roster-order
+inputs when moving a pointer across field target cards. The Status equipment
+page fits both ability groups above its footer. Windows frontend captures
+exercise 16:9, 4:3 and 5:4. The portable release comes from a clean package
+directory with the launcher, game, pinned converter and support files.
+
 Version 0.2.7 resolves authored control captions at draw time using the
 active device and bindings. Previous/Next Member now works in the party's
 member picker. Frontend input guards keep a held Confirm or repeating Back

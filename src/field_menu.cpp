@@ -591,7 +591,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         if(targets){
             const int used=phase==10?v.i32(0x50):id;itemIcon(used,20,42);text(items.at(used)[0]+"  x"+std::to_string(bag->counts.at(bag->activeBag).at(used)),42,39);
             for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int col=slot%2,row=slot/2,x=col*320,y=68+row*59;
-                if(phase==5&&(v.u8(0x2c4)||v.i32(0x30)==slot))p.selections.push_back({x+4,y,312,56});
+                if(phase==5&&(v.u8(0x2c4)||v.i32(0x30)==slot))p.selections.push_back(fieldTargetCard(false,slot));
                 sprite(slot,x+35,y+30);text(memberText(slot,0),x+65,y+3);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),x+65,y+22);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),x+65,y+39);
                 const auto st=game.members.at(ids[slot]).view().u32(0x120);std::string label;if(st&0x80)label="KO";else if(st&0x40)label="Stone";else if(st&1)label="Poison";text(label,x+225,y+3,0,0,0xffcc88ff);
             }
@@ -617,7 +617,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             if(frame)icon(frame,65,68);text(spells.at(spell)[0]+"   MP "+std::to_string(definition.u8(0x19)),frame?84:65,65);
             p.windows.push_back({0,92,640,220});
             for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int x=(slot%2)*320,y=94+(slot/2)*54;
-                if(v.i32(0x2b4)||v.i32(0x30)==slot)p.selections.push_back({x+4,y+2,312,50});sprite(slot,x+34,y+30);text(memberText(slot,0),x+65,y+2);
+                if(v.i32(0x2b4)||v.i32(0x30)==slot)p.selections.push_back(fieldTargetCard(true,slot));sprite(slot,x+34,y+30);text(memberText(slot,0),x+65,y+2);
                 text("HP "+memberText(slot,4)+" / "+memberText(slot,5),x+65,y+19);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),x+65,y+36);
                 const auto st=game.members.at(ids[slot]).view().u32(0x120);std::string status;
                 if(st&0x80)status="KO";else if(st&0x40)status="Stone";else if(st&0x20)status="Toad";else if(st&0x10)status="Mini";else if(st&8)status="Silence";else if(st&4)status="Zombie";else if(st&2)status="Blind";else if(st&1)status="Poison";
@@ -690,14 +690,22 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             for(int i=0;i<n && i<10;++i)text(commands.at(m.u16(0x414+2*i))[0],76,114+20*i);
             const int innate=m.i16(0x2f4),capacity=m.i16(0x302);
             if(innate<0 || innate>6 || capacity<0 || capacity>6)throw Unsupported("Status ability slots outside original owner");
-            int y=176;for(unsigned section=0;section<2;++section){const int count=section?capacity:innate;if(!count)continue;
-                p.windows.push_back({232,y,344,count*20+4});text(message(section?24:0x1d2),246,y+2);
-                for(int i=0;i<count;){const int id=m.i16((section?0x304:0x2f6)+2*i);
-                    const int width=section && id>0?tables.initial.passives.at(id).body[0]:1;
-                    if(width<1 || i+width>count)throw Unsupported("Status ability span outside original slot owner");
-                    text(id>0?abilities.at(id)[0]:message(12),360,y+2+20*i+(width-1)*10,0,0,section?0xffffffff:0xffcc00ff);i+=width;
+            // Keep both six-slot groups above the navigation footer.
+            constexpr int abilityTop=166,abilityWidth=196,rowHeight=22;
+            const int columns=innate&&capacity?2:1;
+            for(unsigned section=0;section<2;++section){
+                const int count=section?capacity:innate;if(!count)continue;
+                const int x=232+(columns==2?int(section)*200:0),width=columns==2?abilityWidth:344;
+                p.windows.push_back({x,abilityTop,width,28+count*rowHeight});
+                text(message(section?24:0x1d2),x+12,abilityTop+5,width-24,0,0xffe8a9ff);
+                for(int i=0;i<count;){
+                    const int id=m.i16((section?0x304:0x2f6)+2*i);
+                    const int span=section&&id>0?tables.initial.passives.at(id).body[0]:1;
+                    if(span<1||i+span>count)throw Unsupported("Status ability span outside original slot owner");
+                    text(id>0?abilities.at(id)[0]:message(12),x+12,abilityTop+26+rowHeight*i+(span-1)*rowHeight/2,
+                        width-24,0,section?0xffffffff:0xffcc00ff);
+                    i+=span;
                 }
-                y+=count*20+4;
             }
         }
         text("{members}: member    {horizontal}: page    {cancel}: back",14,348);

@@ -2,8 +2,10 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.7**. Field and battle menus show remapped controls,
-  preserve focus on Back, and keep pointer input inside the open menu.
+- FFSeraph is **0.2.8**. The Windows menu checks cover 16:9, 4:3 and 5:4.
+  Field target cards use roster-order navigation and battle inventory
+  layouts share the same centering for presentation and pointer input.
+- 0.2.7 added remapped prompts and consistent Back behavior.
 - 0.2.6 added Desktop Config and contextual vehicle Confirm.
 - 0.2.5 set one five-slot party partition across the battle runtime and field
   encounter setup.
