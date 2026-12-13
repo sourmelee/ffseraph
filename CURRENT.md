@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.329**. Rotated field animation parts render in
+- FFSeraph main is **0.1.330**. Chaos Elgo's background effect renders.
+  [Final battle drawing and File 24 route](reports/chaos-elgo-background-330.md)
+- In 0.1.329, rotated field animation parts render in
   both camera modes. [World of Nil stop and File 24](reports/nil-rotated-parts-329.md)
 - In 0.1.328, field effects bind and release the held
   fullscreen tint used in Castle Avalon's ice wing.

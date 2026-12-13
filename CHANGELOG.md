@@ -5,6 +5,10 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.330 - 2026-12-13
+
+- Draw battle background effects in their original layer order. This clears a rendering stop during Chaos Elgo.
+
 ## 0.1.329 - 2026-12-13
 
 - Render rotated field animation parts in the flat and perspective views. This clears the World of Nil stop before Elgo's final battle.

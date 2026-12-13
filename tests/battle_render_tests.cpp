@@ -1,5 +1,6 @@
 #include "battle_render.h"
 #include "field_story_render.h"
+#include "story_save.h"
 #include <fstream>
 #include <iostream>
 #include <set>
@@ -141,6 +142,40 @@ void live(const std::filesystem::path& root) {
     require(!s.battleInit.playerBeforeModel->autoRelease && !s.battleEnemies.objects[0]->autoRelease && s.battle.actor(0).i32(0x63c)==400 && s.scene.effects->objects[31].x==400 && s.battleModels[0].placement.flip==0 && image.commands[2].destination==std::array<float,4>{376,56,48,48} && image.commands[2].flip==0 && s.resources.palette.controllers.texture(12).valid && s.resources.battleBackground(),"Inspection must read actual placement/facing while preserving release ownership and background ownership");
     auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
     bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
+    // Direct controllers are drawn slot 0 then slot 1, independently of
+    // their pool order, active byte, or the later back-attack sprite matrix.
+    auto rect=std::make_shared<EffectData>();
+    rect->layers.push_back({0,5,0,0,0,0,{}});
+    const auto addRect=[&](unsigned offset,int rgb) {
+        const int id=s.scene.effects->playPrepared(rect,-1,-1,0,0,{});
+        auto& controller=s.scene.effects->controllers.at(id);
+        controller.active=0;
+        auto& key=controller.keys.at(0);
+        key.integer(0,1);key.integer(4,1);
+        key.real(8,4);key.real(0xc,4);
+        key.real(0x60,1);key.real(0x64,1);key.real(0x68,1);
+        for(int i=0;i<4;++i)key.real(0x6c+4*i,i==rgb||i==3?1.f:0.f);
+        key.integer(0x7c,1);
+        s.battleEffects.bindings[id].managerExec=false;
+        s.battle.view().put64(offset,std::uint64_t(id)+1);
+        return id;
+    };
+    const int second=addRect(0x30,1);
+    addRect(0x28,0);
+    s.battle.view().put32(0x7de8,s.battle.view().u32(0x7de8)|4);
+    auto& foregroundGuard=s.scene.effects->controllers.at(second);
+    foregroundGuard.active=1; // Even if active in the pool, it is not a sprite-manager effect.
+    const auto beforeDraw=storyStateFingerprint(s);
+    const auto direct=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+    const auto pixel=[&](int x,int y) {
+        const auto* p=direct.pixels.rgba.data()+4*(640*y+x);
+        return std::array<std::uint8_t,3>{p[0],p[1],p[2]};
+    };
+    require(pixel(320,192)==std::array<std::uint8_t,3>{0,255,0}
+        && pixel(170,192)!=std::array<std::uint8_t,3>{0,255,0}
+        && storyStateFingerprint(s)==beforeDraw,"Direct background order, back-attack exclusion or read-only draw");
+    s.battle.view().put64(0x30,s.scene.effects->controllers.size()+1);
+    unsupported([&]{renderBattleStory(s,assets,BattleRenderMode::setupInspection);});
     std::cout<<"LIVE_BATTLE_RENDER frame4369/Map300 pre-damage prefix; ten real startup fade rasters; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 5 original combat RNG\n";
     for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
 }

@@ -207,6 +207,17 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
     drawBattleRectangle(out.pixels,artworkPixels(*background),bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
+    // DrawBtlBg draws both direct controllers in slot order, before its tint
+    // and before BattleDraw installs the back-attack matrix.
+    for(const auto offset:{0x28U,0x30U}) if(const auto handle=s.battle.view().u64(offset)) {
+        if(handle>s.scene.effects->controllers.size())
+            throw Unsupported("Invalid battle background effect draw controller");
+        const int id=int(handle-1);
+        const auto binding=s.battleEffects.bindings.find(id);
+        if(binding==s.battleEffects.bindings.end()||binding->second.managerExec||!s.scene.effects->controllers.at(id).data)
+            throw Unsupported("Battle background drawing requires its direct effect owner");
+        s.battleEffects.draw(id,out.pixels,*s.scene.effects,s.resources);
+    }
     // DrawBtlBg owns the magic screen layer at+50 before any actors/effects.
     // It must not tint the later party UI or be applied a second time there.
     if(const auto rgba=battleScreenColor(s.battle,0x50)){
@@ -214,9 +225,6 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const BattleDrawCommand tint{-1,-1,0,0,{0,0,1,1},{0,0,640,384},*rgba};
         drawBattleRectangle(out.pixels,white,tint);out.commands.push_back(tint);
     }
-    // Other drawing producers stay explicit rather than silently disappearing.
-    if(s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
-        throw Unsupported("Battle scene has unconnected effect/particle/animation drawing");
     validateBattleParticles(*s.scene.effects);
     for(int id:s.scene.effects->particlePool.used){
         const auto& particle=s.scene.effects->particles[id];
@@ -244,8 +252,9 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     s.battleEffects.checkAnimations(*s.scene.effects);
     for(int id:s.scene.effects->active) {
         const auto& c=s.scene.effects->controllers.at(id);
-        if(!s.battleEffects.bindings.count(id)) throw Unsupported("Battle drawing has an unconnected effect owner");
-        if(c.active) order.push_back({0,-1,c.drawOrder,id});
+        const auto binding=s.battleEffects.bindings.find(id);
+        if(binding==s.battleEffects.bindings.end()) throw Unsupported("Battle drawing has an unconnected effect owner");
+        if(c.active&&binding->second.managerExec) order.push_back({0,-1,c.drawOrder,id});
     }
     // MtxSpriteManager uses strict less-than: preserve pool order on equal priorities.
     std::stable_sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.priority<b.priority;});

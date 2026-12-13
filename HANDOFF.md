@@ -3,6 +3,10 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.330 draws the direct background controllers and clears the
+Chaos Elgo rendering stop. The copied File 24 route won formations 11, 12,
+and 13. [Background drawing and battle evidence](reports/chaos-elgo-background-330.md).
+
 Version 0.1.329 clears stop #1468 in the World of Nil. Portable File 24 is
 just before Elgo's final encounter. [Render and replay evidence](reports/nil-rotated-parts-329.md).
 
