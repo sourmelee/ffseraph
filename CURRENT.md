@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.3** with window color presets and a four-corner RGB
+- FFSeraph main is **0.2.4**. Auto and Run now use the five active battle
+  slots when the roster includes reserves, fixing stop #1506 on Map 1001.
+- 0.2.3 added window color presets and a four-corner RGB
   picker accessible from Options and party Config.
 - 0.2.2 added the M/X Auto and Run battle menu.
 - The 0.2.1 controls milestone added console defaults, a gameplay pause,

@@ -5,6 +5,11 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.4 - 2026-12-13
+
+- Use the five active battle slots for Auto targeting and Run eligibility
+  when the field roster includes reserves. Fixes stop #1506 on Map 1001.
+
 ## 0.2.3 - 2026-12-13
 
 - Add live four-corner window colors in title Options and party Config,

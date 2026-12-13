@@ -3,6 +3,14 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.4 fixes stop #1506 on Map 1001. The eight-cell roster had
+been passed to Auto targeting and Run eligibility. Both now use the
+same five active slots as battle initialization. The copied native
+pre-stop file reproduced the original failure at frame 2830040.
+With the fix, the captured Auto input queued Attack at frame 2830041,
+and replay reached frame 2830191 with state fingerprint
+`1412110597157494334`.
+
 Version 0.2.3 adds a shared window color preference and live editor under
 title Options and party Config (Q/LB). Android uses the two native gradient
 segments (decompile 136353), and Mobile uses the eight bands specified in

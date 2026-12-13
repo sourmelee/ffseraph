@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.2.3**.
+Started 2026-09-19. Current version **0.2.4**.
 
 The mandatory campaign has been verified through Chaos Elgo, the ending,
 the credits and a cold reload of the completion save from the late-game

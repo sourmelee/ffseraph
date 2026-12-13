@@ -3960,6 +3960,9 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         snapshot(directory/"field-config-android-colors.png",960,736);
         key(VK_SHIFT);for(int i=0;i<15;++i)tick();key(VK_SHIFT);for(int i=0;i<15;++i)tick();
         check(fieldDashAvailable(),"Could not return from Config to the live field");
+        // The disposable merged roster covers all five active slots and three reserves.
+        story->scene.partyTable->slots()={0,4,1,2,3,5,6,7};
+        check(story->scene.battlePartyCount()==8,"Reserve regression fixture did not populate the roster");
         // Formation 1 is an ordinary encounter in the debug checkpoint's retail bank.
         story->startDebugEncounter(1,0);
         for(int i=0;i<250&&(!inBattle()||story->battle.view().i32(0x6de8)!=2);++i)tick();
@@ -3978,7 +3981,10 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         key('M');check(battleQuickRow==0,"M did not open the Auto/Run menu");
         snapshot(directory/"battle-quick-menu.png",960,736);
         key(VK_RETURN);check(story->battle.autoOn()&&story->battleGame.controlMode==2,"Auto did not reach the retail toggle owner");
-        const auto submitted=[&]{return story->battle.actor(0).i32(0x474)==1||story->battle.actor(1).i32(0x474)==1;};
+        const auto submitted=[&]{
+            for(unsigned slot=0;slot<fieldFormationPartySize;++slot)if(story->battle.actor(slot).i32(0x474)==1)return true;
+            return false;
+        };
         for(int i=0;i<480&&!submitted()&&stopped.empty();++i)tick();
         check(submitted()&&stopped.empty(),"Auto did not submit its fallback Attack through the normal menu");
         handleController(window,XINPUT_GAMEPAD_X);handleController(window,0);

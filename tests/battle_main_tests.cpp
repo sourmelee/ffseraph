@@ -201,6 +201,13 @@ void runArm(const char* path) {
         }
     }
     require(frames==44,"Missing ARM CheckEscape inputs");
+    BattleState roster;
+    for(unsigned i=0;i<5;++i){roster.actor(i).put8(0,1);roster.actor(i).put32(0xb4,0x80);}
+    roster.actor(5).put8(0,1);
+    require(!battleEscapeAllowed(roster,5),"A living monster counted as a runnable party member");
+    unsupported([&]{battleEscapeAllowed(roster,8);});
+    roster.actor(4).put32(0xb4,0);
+    require(battleEscapeAllowed(roster,5),"The fifth active slot was excluded from Run");
     std::cout<<frames<<" CheckEscape frames matched original ARM\n";
 }
 void emptyCommandQueue() {

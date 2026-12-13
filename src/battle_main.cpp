@@ -111,6 +111,7 @@ void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,Field
     (void)game;
 }
 bool battleEscapeAllowed(const BattleState& b,unsigned count) {
+    if(count>5)throw Unsupported("Run party partition exceeds the original five player slots");
     if(b.view().u8(0x7de8)&0x10U)return false;
     for(unsigned slot=0;slot<count;++slot) {
         const auto a=b.actor(slot);
@@ -124,6 +125,7 @@ bool checkBattleMainEscape(BattleState& b,BattleSceneWork* scene,const BattleMai
         scene->list->buttons.size()!=4 || !scene->list->buttons[3] ||
         v.u64(0x6e40)!=BattleSceneWork::listHandle)
         throw Unsupported("BattleMain phase2 CheckEscape requires the original ESCAPE control owner");
+    if(s.activePartyCount>5)throw Unsupported("Run party partition exceeds the original five player slots");
     auto& button=*scene->list->buttons[3];
     const auto flags=v.u32(0x7dec);
     const auto poses=[&]{

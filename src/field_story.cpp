@@ -1738,7 +1738,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 gates.effectsPlaying=[this] {return battleMainEffectsPlaying(*scene.effects);};
                 gates.reserveSE=[this](int id) {scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
                 gates.record=[this](const char* phase) {record(phase);};
-                gates.activePartyCount=unsigned(scene.battlePartyCount());
+                // The eight-cell field roster includes reserves. Battle targeting
+                // and Run use the same five-slot partition as InitBtl.
+                gates.activePartyCount=fieldFormationPartySize;
                 gates.configActive=battlePersistent.configActive;
                 gates.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                 gates.systemMessage=[this](int id){return battleSystemMessage(id);};
@@ -2418,8 +2420,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleAllocationTags.set(5);
             initBattleWorkPrefix(battle,battlePersistent);record("InitBtl.workPrefix");
             // The save has eight cells; Dimensions g_ActivePartyCount is five.
-            constexpr unsigned battlePartySlots=5;
-            initBattlePartyPrefix(battle,battlePartySlots);record("InitBtlPlayerParam.reset");
+            initBattlePartyPrefix(battle,fieldFormationPartySize);record("InitBtlPlayerParam.reset");
             battleInit.prefixApplied=true;
             if(battle.view().u64(0x8bb8)) throw Unsupported("BattleScene::InitBtl requires formation party-override ownership");
         }
@@ -2430,7 +2431,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 if(!animationBytes) animationBytes=Bytes::load(root_/"btlanm_sp.dat");
                 return std::make_shared<const BattleAnimation>(battleAnimation(*animationBytes,0,entry));
             };
-            for(unsigned slot=battleInit.nextPartySlot;slot<5;++slot) {
+            for(unsigned slot=battleInit.nextPartySlot;slot<fieldFormationPartySize;++slot) {
                 if(group[slot]!=-1) {
                     const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,5,battlePersistent,memberTables,*scene.effects);
                     battleInit.object(slot)=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
