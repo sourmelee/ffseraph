@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.2.11 LANGUAGES CXX)
+project(FFSeraph VERSION 0.2.12 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -172,6 +172,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     pkg_check_modules(SERAPH_SDL REQUIRED IMPORTED_TARGET sdl2 SDL2_ttf)
     add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
     target_link_libraries(ffseraph_desktop PRIVATE seraph_audio PkgConfig::SERAPH_SDL)
+    set_target_properties(ffseraph_desktop PROPERTIES BUILD_RPATH "$ORIGIN/lib")
     add_custom_command(TARGET ffseraph_desktop POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"

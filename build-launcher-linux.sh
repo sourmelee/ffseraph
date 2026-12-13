@@ -33,12 +33,22 @@ install -m 755 -- "$work/dist/FFSeraphLauncher" "$work/dist/FFOracleConverter" "
 install -m 644 -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" \
     "$repo/README.md" "$repo/CHANGELOG.md" "$output"
 mkdir -p -- "$output/Licenses"
+mkdir -p -- "$output/lib"
+dependencies=$(ldd "$build/ffseraph_desktop")
+for soname in libSDL2-2.0.so.0 libSDL2_ttf-2.0.so.0; do
+    library=$(awk -v name="$soname" '$1==name && $2=="=>" { print $3; exit }' <<< "$dependencies")
+    if [[ ! -f "$library" ]]; then
+        echo "Could not find the linked SDL runtime $soname." >&2
+        exit 1
+    fi
+    install -m 644 -- "$library" "$output/lib/$soname"
+done
 install -m 644 -- "$repo/third_party/pixelmplus/LICENSE_E" "$output/Licenses/PixelMplus.txt"
 for file in stb_image.h stb_vorbis.c; do
     sed -n '/This software is available under 2 licenses/,$p' "$repo/third_party/stb/$file" > "$output/Licenses/$file.txt"
 done
 python_version=$("$python" -c 'import sys; print(f"python{sys.version_info.major}.{sys.version_info.minor}")')
-for component in "$python_version" libtcl8.6 libtk8.6; do
+for component in "$python_version" libtcl8.6 libtk8.6 libsdl2-2.0-0 libsdl2-ttf-2.0-0; do
     license="/usr/share/doc/$component/copyright"
     if [[ -f "$license" ]]; then install -m 644 -- "$license" "$output/Licenses/$component.txt"; fi
 done

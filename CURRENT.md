@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.11**. Linux shares the desktop save presentation data and
+- FFSeraph is **0.2.12**. Linux records shared automatic-stop bundles and
+  offers field recovery and Stop History through F4.
+- In 0.2.11, Linux began sharing the desktop save presentation data and
   shows named locations, play time, party portraits and leader stats.
 - In 0.2.10, Linux and Windows began sharing bindings, controller chord
   arbitration and window color preferences. Linux now exposes these from

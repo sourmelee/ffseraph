@@ -34,11 +34,12 @@ those folders before changing installations. The tested Android 1.1.9 and
 ### Linux x86-64
 
 The native desktop package targets Ubuntu 24.04 x86-64. It uses SDL2
-for the game window, controller input, and audio. On Ubuntu, install the
-runtime libraries and extract the complete Linux archive.
+for the game window, controller input, and audio. Packages built with the
+current Linux script include SDL2 and SDL2_ttf under `lib/`. Keep that
+folder alongside the executables. For the original 0.2.9 Linux download,
+install `libsdl2-2.0-0` and `libsdl2-ttf-2.0-0` on Ubuntu first.
 
 ~~~sh
-sudo apt install libsdl2-2.0-0 libsdl2-ttf-2.0-0
 mkdir FFSeraph
 tar -xzf FFSeraph-v0.2.9-Linux-x86_64.tar.gz -C FFSeraph
 cd FFSeraph
@@ -56,8 +57,9 @@ The Linux frontend supports the normal field and battle controls below.
 **F3** opens options, **F5/F6** open the normal save and load lists, **F10**
 opens the desktop pause menu, **F11** switches fullscreen, and **F12** saves
 a screenshot. Linux uses integer scaling and SDL menu presentation.
-Windows text-layout suspends and the advanced desktop debug tools remain
-Windows features. Ordinary field saves use the shared native format and
+**F4** opens Debug Tools with Stop History and field recovery. Windows
+text-layout suspends and advanced debug tools such as battle inspection and
+retry bookmarks use the Windows frontend. Ordinary field saves use the shared native format and
 require compatible game data.
 
 ## Controls

@@ -3,6 +3,7 @@
 #include "audio_settings.h"
 #include "desktop_controls.h"
 #include "desktop_save_files.h"
+#include "debug_stop_history.h"
 #include "preview_window_colors.h"
 #include "battle_ailment_draw.h"
 #include "battle_hud.h"
@@ -14,6 +15,7 @@
 #include "field_minimap.h"
 #include "field_story_render.h"
 #include "story_save.h"
+#include "story_capture.h"
 #include "title_menu.h"
 #include <SDL.h>
 #include <SDL_ttf.h>
@@ -151,12 +153,12 @@ public:
 
 enum class Action {
     up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
-    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,unavailable
+    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,unavailable
 };
 constexpr std::array<Action,controlCount> desktopActions{
     Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
     Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::restore,
-    Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::unavailable,
+    Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::debug,
     Action::save,Action::load,Action::unavailable,Action::unavailable,Action::unavailable,
     Action::pauseMenu,Action::fullscreen,Action::screenshot
 };
@@ -259,6 +261,9 @@ class Desktop {
     std::optional<BattleRenderAssets> battleArt_;
     std::unique_ptr<FieldStoryRuntime> story_;
     std::unique_ptr<AudioRuntime> audio_;
+    std::unique_ptr<StoryCapture> capture_;
+    std::vector<DebugStopBundle> stops_;
+    FrontPage debugParent_=FrontPage::title;
     std::optional<std::uint64_t> data_,assets_;
     std::optional<FieldWorldMap> map_;
     struct BattleBackRequest {std::uint64_t actor;int mode;bool targeting;};
@@ -319,6 +324,21 @@ class Desktop {
         return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
     }
     fs::path quickPath()const{return settings_.saveDir/"quick-save.ffsave";}
+    fs::path reports()const{
+        const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
+        return home/"reports"/"automatic-stops";
+    }
+    void recover(){
+        if(const auto path=latestNativeRecovery(reports(),data()))load(*path);
+        else notice_="No compatible recovery checkpoint is ready.";
+    }
+    void openDebug(){
+        const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
+        stops_=debugStopHistory(reports(),home/"debug-tools"/"pinned-stops");
+        debugParent_=page_;
+        notice_=capture_?capture_->status().warning:std::string{};
+        open(FrontPage::debug);
+    }
     std::string prompt(int binding)const{
         return padPrompt_&&controls_.pad[binding]?padName(controls_.pad[binding]):keyName(controls_.keys[binding]);
     }
@@ -331,6 +351,7 @@ class Desktop {
     void game(std::unique_ptr<FieldStoryRuntime> next){
         audio_.reset();story_=std::move(next);battleArt_.reset();map_.reset();
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
+        if(capture_)capture_->startNativeSession();
         if(!settings_.noAudio){
             try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput());}
             catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';}
@@ -363,7 +384,7 @@ class Desktop {
     }
     void clearSaveResult(bool saved){
         if(!story_||!story_->clearSaveAwaitingResult())return;
-        StoryInput input;input.kind=StoryInput::Kind::clearSaveResult;input.amount=saved;applyStoryInput(*story_,input);
+        StoryInput input;input.kind=StoryInput::Kind::clearSaveResult;input.amount=saved;recordInput(input);
     }
     void saveSelected(){
         save(slotPath(slot_),NativeSaveKind::normal);
@@ -398,7 +419,7 @@ class Desktop {
         if(!story_->menuHostReady())return;
         const auto action=story_->menuHostAction;
         StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);
-        applyStoryInput(*story_,ack);
+        recordInput(ack);
         if(action==FieldMenuHostAction::save)files(FrontPage::save);
         else{
             try{save(quickPath(),NativeSaveKind::quick);story_.reset();audio_.reset();open(FrontPage::title);notice_="Quick Save complete.";}
@@ -413,7 +434,8 @@ class Desktop {
         if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
         if(page_==FrontPage::display)return {
             std::string("Fullscreen   ")+(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP?"On":"Off"),"Back"};
-        if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Return to Title"};
+        if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
+        if(page_==FrontPage::debug)return {"Stop History","Recover Field Checkpoint","Back"};
         if(page_==FrontPage::windowColors){
             const auto value=windowColors.corners()[windowCorner_];
             constexpr const char* corners[]{"Top left","Top right","Bottom left","Bottom right"};
@@ -422,8 +444,9 @@ class Desktop {
                 "Blue   "+std::to_string(windowChannel(value,2)),"Back"};
         }
         if(page_==FrontPage::overwrite)return {"Yes","No"};
-        if(stopped_)return {"Load Game","Return to Title","Quit"};
-        return {"New Game","Load Game","Quick Save Resume","Options","Quit"};
+        if(stopped_)return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
+        if(story_)return {"New Game","Load Game","Quick Save Resume","Options","Resume","Recover Field Checkpoint","Quit"};
+        return {"New Game","Load Game","Quick Save Resume","Options","Recover Field Checkpoint","Quit"};
     }
     void fullscreen(){
         const bool active=SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -481,7 +504,7 @@ class Desktop {
             soundtrack_=soundtrack_==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original;
             if(story_&&optionsFromConfig_){
                 StoryInput choice;choice.kind=StoryInput::Kind::menuSoundtrack;choice.amount=int(soundtrack_);
-                applyStoryInput(*story_,choice);
+                recordInput(choice);
             }
             if(audio_)audio_->setSoundtrack(soundtrack_);
         }else if(cursor_==1){volume_=std::clamp(volume_+10*delta,0,100);if(audio_)audio_->setVolume(volume_);}
@@ -520,6 +543,13 @@ class Desktop {
             if(page_==FrontPage::overwrite){open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
             else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
             else if(page_==FrontPage::display)closeSettings();
+            else if(page_==FrontPage::debug)open(debugParent_);
+            else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
+            return;
+        }
+        if(page_==FrontPage::stopHistory){
+            if(action==Action::up)cursor_=std::max(0,cursor_-1);
+            if(action==Action::down)cursor_=std::min(cursor_+1,std::max(0,int(stops_.size())-1));
             return;
         }
         const int rows=int(frontRows().size());
@@ -532,12 +562,19 @@ class Desktop {
                 if(cursor_==3){const int row=cursor_;cursor_=0;option(1);cursor_=row;}
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_));
             }
+        }else if(page_==FrontPage::debug){
+            if(action==Action::confirm){
+                if(cursor_==0)open(FrontPage::stopHistory);
+                else if(cursor_==1)recover();
+                else open(debugParent_);
+            }
         }else if(page_==FrontPage::pause){
             if(action==Action::confirm){
                 if(cursor_==0)open(FrontPage::game);
                 else if(cursor_==1)files(FrontPage::load);
                 else if(cursor_==2){optionsFromConfig_=false;returnPage_=FrontPage::pause;open(FrontPage::options);}
-                else{story_.reset();audio_.reset();open(FrontPage::title);}
+                else if(cursor_==3)openDebug();
+                else open(FrontPage::title);
             }
         }else if(page_==FrontPage::options){
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
@@ -553,22 +590,27 @@ class Desktop {
         }else if(action==Action::confirm){
             if(stopped_){
                 if(cursor_==0)files(FrontPage::load);
-                else if(cursor_==1){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
+                else if(cursor_==1)recover();
+                else if(cursor_==2)openDebug();
+                else if(cursor_==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
                 else live_=false;
             }else if(cursor_==0)newGame();
             else if(cursor_==1)files(FrontPage::load);
             else if(cursor_==2){if(fs::exists(quickPath()))load(quickPath());else notice_="No Quick Save found.";}
             else if(cursor_==3){returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);}
+            else if(cursor_==4&&story_)open(FrontPage::game);
+            else if(cursor_==(story_?5:4))recover();
             else live_=false;
         }
     }
     void scriptButton(int id){
-        StoryInput input;input.kind=StoryInput::Kind::scriptButton;input.amount=id;applyStoryInput(*story_,input);
+        StoryInput input;input.kind=StoryInput::Kind::scriptButton;input.amount=id;recordInput(input);
         StoryInput tick;tick.keys=fieldScriptButtonOnlyInput;step(tick);
     }
     void gameplayAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
         if(action==Action::pauseMenu){returnPage_=FrontPage::game;open(FrontPage::pause);return;}
+        if(action==Action::debug){openDebug();return;}
         if(action==Action::pause){
             paused_=!paused_;pending_.clear();battleBack_.reset();
             if(audio_){audio_->pause(paused_&&!battle());if(battle()&&quickAvailable())audio_->battlePauseCue();}
@@ -618,11 +660,11 @@ class Desktop {
         }
         if(action==Action::load){files(FrontPage::load);return;}
         if(action==Action::restore&&story_->scene.nameInput.active){
-            StoryInput restore;restore.kind=StoryInput::Kind::restore;applyStoryInput(*story_,restore);return;
+            StoryInput restore;restore.kind=StoryInput::Kind::restore;recordInput(restore);return;
         }
         if(action==Action::menu&&story_->canOpenFieldMenu()){
             StoryInput input;input.kind=StoryInput::Kind::fieldMenuRest;input.amount=int(soundtrack_);
-            applyStoryInput(*story_,input);return;
+            recordInput(input);return;
         }
         const auto menu=story_->fieldMenu.state.view();
         if((action==Action::previous||action==Action::next)&&story_->fieldMenu.active()&&menu.i32(0x10)==8){
@@ -655,10 +697,14 @@ class Desktop {
                 const auto stamp=std::chrono::system_clock::now().time_since_epoch().count();
                 canvas_.capture(directory/("ffseraph-"+std::to_string(stamp)+".bmp"));
                 notice_="Screenshot saved.";
-            }else if(page_==FrontPage::game)gameplayAction(action);
+            }else if(action==Action::debug&&page_==FrontPage::title)openDebug();
+            else if(page_==FrontPage::game)gameplayAction(action);
             else frontAction(action);
         }
-        catch(const std::exception& e){notice_=e.what();std::cerr<<notice_<<'\n';}
+        catch(const std::exception& e){
+            if(story_&&page_==FrontPage::game&&(story_->pendingService||story_->retainedBoundary))stop(e);
+            else{notice_=e.what();std::cerr<<notice_<<'\n';}
+        }
     }
     void connect(int index){
         if(!SDL_IsGameController(index))return;
@@ -722,7 +768,7 @@ class Desktop {
         }
     }
     std::optional<int> rowAt(int x,int y)const{
-        if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors)return {};
+        if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||page_==FrontPage::stopHistory)return {};
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(x<8||x>=632||y<51||y>=326||(y-51)%92>=89)return {};
             const int row=cursor_/gameFileRowsPerPage*gameFileRowsPerPage+(y-51)/92;
@@ -823,11 +869,21 @@ class Desktop {
         }
     }
     void editName(const std::string& value){
-        StoryInput input;input.kind=StoryInput::Kind::name;input.text=value;applyStoryInput(*story_,input);
+        StoryInput input;input.kind=StoryInput::Kind::name;input.text=value;recordInput(input);
+    }
+    void recordInput(const StoryInput& input){
+        if(capture_&&!story_->debugProfile)capture_->attempting(input);
+        const auto dispatch=applyStoryInput(*story_,input);
+        if(dispatch.service){
+            const auto& service=*dispatch.service;
+            throw Unsupported("Pending field service "+std::to_string(service.opcode)+" at event "+
+                std::to_string(service.location.event)+" block "+std::to_string(service.location.block)+
+                " offset "+std::to_string(service.location.sourceOffset));
+        }
+        if(capture_&&!story_->debugProfile)capture_->succeeded(*story_,{});
     }
     void step(const StoryInput& input){
-        const auto dispatch=applyStoryInput(*story_,input);
-        if(dispatch.service)throw Unsupported("Pending field service "+std::to_string(dispatch.service->opcode));
+        recordInput(input);
         if(story_->battleGame.current==1){
             story_.reset();audio_.reset();open(FrontPage::title);return;
         }
@@ -840,13 +896,20 @@ class Desktop {
         }
         hostRequest();
     }
-    void stop(const std::exception& error){
+    void stop(const std::exception& error,StoryStopKind kind=StoryStopKind::host){
         stopped_=true;notice_=error.what();
-        std::cerr<<"FFSeraph "<<checkpointRuntime<<" frame="<<story_->frame<<" map="<<story_->mapId<<" "<<notice_<<'\n';
-        const auto directory=settings_.saveDir.parent_path()/"reports"/"automatic-stops";
-        std::error_code ec;fs::create_directories(directory,ec);
-        if(!ec)std::ofstream(directory/"stop-history.log",std::ios::app)<<"FFSeraph "<<checkpointRuntime
-            <<" frame="<<story_->frame<<" map="<<story_->mapId<<" "<<notice_<<'\n';
+        std::ostringstream diagnostic;
+        diagnostic<<"FFSeraph "<<checkpointRuntime<<" frame="<<story_->frame<<" map="<<story_->mapId
+            <<" generation="<<story_->mapGeneration<<" "<<notice_<<'\n';
+        std::cerr<<diagnostic.str();
+        if(capture_&&!story_->debugProfile){
+            if(story_->pendingService)kind=StoryStopKind::pendingService;
+            else if(story_->retainedBoundary&&*story_->retainedBoundary==notice_)kind=StoryStopKind::runtime;
+            capture_->stopped(*story_,{},notice_,kind,diagnostic.str());
+        }else if(!capture_){
+            std::error_code ec;fs::create_directories(reports(),ec);
+            if(!ec)std::ofstream(reports()/"stop-history.log",std::ios::app)<<diagnostic.str();
+        }
         open(FrontPage::title);
     }
     void tick(){
@@ -1195,6 +1258,22 @@ class Desktop {
     }
     void drawFront(){
         canvas_.fill({0,0,width,height},0x101b39ff);
+        if(page_==FrontPage::stopHistory){
+            canvas_.panel({0,0,width,height});
+            canvas_.text("Stop History",{20,10,600,32},20,ink,16);
+            if(stops_.empty())canvas_.text("No automatic stops have been recorded.",{20,59,600,22});
+            const int first=std::max(0,cursor_-5);
+            for(int i=first;i<std::min(first+6,int(stops_.size()));++i){
+                const auto& stop=stops_[i];
+                const Rect row{12,49+49*(i-first),616,46};
+                if(i==cursor_)canvas_.panel(row,true);
+                canvas_.text("#"+std::to_string(stop.sequence)+"   Map "+std::to_string(stop.map)+
+                    "   Frame "+std::to_string(stop.frame),{24,row[1]+4,592,19},12,accent);
+                canvas_.text(stop.reason,{24,row[1]+24,592,17},12);
+            }
+            canvas_.text(prompts("{vertical} Select    {cancel} Back"),{24,350,590,24},12);
+            return;
+        }
         if(page_==FrontPage::controls){
             canvas_.panel({0,0,width,height});
             canvas_.text("Controls",{20,8,400,29},19,ink,16);
@@ -1254,18 +1333,21 @@ class Desktop {
                 {532,338,91,21},12,muted,4);
             canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,338,610,21},12);
         }else{
-            const char* title=page_==FrontPage::display?"Display":page_==FrontPage::partyConfig?"Config  /  Desktop":
+            const char* title=page_==FrontPage::debug?"Debug Tools":page_==FrontPage::display?"Display":page_==FrontPage::partyConfig?"Config  /  Desktop":
                 page_==FrontPage::pause?"Pause":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":
                 stopped_&&page_==FrontPage::title?"Gameplay stopped":"FFSeraph";
             canvas_.text(title,
                 {30,35,580,55},28,ink,18);
             if(page_==FrontPage::title&&!stopped_)canvas_.text(checkpointRuntime,{30,90,580,24},14,muted,18);
+            if(page_==FrontPage::debug&&story_)canvas_.text("Map "+std::to_string(story_->mapId)+"   Frame "+std::to_string(story_->frame),
+                {30,90,580,24},14,muted,18);
             const auto rows=frontRows();
             listPanel({190,124,260,int(rows.size())*33+12},rows,cursor_,33);
             const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":"{confirm} Select    {cancel} Back";
             canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
         }
-        canvas_.paragraph(notice_,{16,stopped_?279:359,608,stopped_?105:25},12,accent);
+        const bool stopTitle=stopped_&&page_==FrontPage::title;
+        canvas_.paragraph(notice_,{16,stopTitle?305:349,608,stopTitle?58:20},12,accent);
     }
     void draw(){
         canvas_.clear();
@@ -1298,6 +1380,14 @@ public:
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
     }
     int run(){
+        if(settings_.smoke.empty()||!settings_.load.empty()){
+            StoryCaptureConfig config;
+            config.directory=reports();config.assets=settings_.root;config.layout=storyFixedWidth10Layout;
+            config.portable=true;config.nativeRecovery=true;
+            if(!settings_.smoke.empty())config.interval=1;
+            try{capture_=std::make_unique<StoryCapture>(std::move(config));}
+            catch(const std::exception& e){std::cerr<<"Automatic recovery unavailable. "<<e.what()<<'\n';}
+        }
         if(!settings_.smoke.empty())return smoke();
         if(!settings_.load.empty())load(settings_.load);
         using Clock=std::chrono::steady_clock;
@@ -1317,7 +1407,7 @@ public:
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
             if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
             try{if(audio_)audio_->pump(story_?&story_->scene:nullptr);draw();}
-            catch(const std::exception& e){if(!story_||stopped_)throw;stop(e);draw();}
+            catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             SDL_RenderPresent(renderer_);
         }
         return 0;
@@ -1386,6 +1476,12 @@ int Desktop::smoke(){
     require(windowColors.save(),"Could not restore the scratch color preferences");
     key(SDLK_RETURN);
     require(story_&&page_==FrontPage::game,"Keyboard could not start New Game");
+    const auto beforeTitle=storyStateFingerprint(*story_);
+    key(SDLK_F10);require(page_==FrontPage::pause,"Desktop pause menu did not open");
+    for(int i=0;i<4;++i)key(SDLK_DOWN);
+    key(SDLK_RETURN);require(page_==FrontPage::title&&story_,"Returning to title discarded the session");
+    for(int i=0;i<4;++i)key(SDLK_DOWN);
+    key(SDLK_RETURN);require(page_==FrontPage::game&&storyStateFingerprint(*story_)==beforeTitle,"Title Resume changed the running session");
     frame("opening");
     if(!settings_.load.empty()){
         load(settings_.load);
@@ -1423,6 +1519,23 @@ int Desktop::smoke(){
         frame("load-confirmation");
         key(SDLK_RETURN);require(page_==FrontPage::game,"Native Load could not open the selected slot");
         require(nativeRuntimeFingerprint(*story_)==saved,"Native save reload changed persistent state");
+        require(capture_!=nullptr,"Automatic recovery was unavailable");
+        for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
+        for(int i=0;i<3;++i)tick();
+        capture_->flush();
+        const auto recovery=latestNativeRecovery(reports(),data());
+        require(recovery.has_value(),"No safe field recovery checkpoint was produced");
+        const auto recoveryMap=readNativeSave(*recovery).map;
+        const std::string stopReason="SDL smoke display stop";
+        stop(Unsupported(stopReason),StoryStopKind::display);
+        capture_->flush();
+        key(SDLK_F4);require(page_==FrontPage::debug,"Debug Tools did not open from the stopped session");
+        key(SDLK_RETURN);require(page_==FrontPage::stopHistory,"Stop History did not open");
+        require(std::any_of(stops_.begin(),stops_.end(),[&](const auto& entry){return entry.reason==stopReason;}),
+            "Stop History did not show the shared capture bundle");
+        frame("stop-history");
+        key(SDLK_ESCAPE);key(SDLK_DOWN);key(SDLK_RETURN);
+        require(page_==FrontPage::game&&!stopped_&&story_->mapId==recoveryMap,"Debug recovery did not restore the saved field");
         std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';
         return 0;
     }else{

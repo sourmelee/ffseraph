@@ -3,6 +3,12 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.12 adds the shared rolling field recovery and stop-history writer
+to the SDL frontend. Its F4 menu reads completed bundles and offers recovery
+from compatible ordinary field checkpoints. The Linux build script bundles
+both direct SDL runtime libraries and the game searches its sibling lib
+directory. Exact session and replay capture remain separate follow-up work.
+
 Version 0.2.11 extracts the save-location catalog and job portrait painter
 used by the Windows file cards. SDL uses the same source data for three-card
 pages and load confirmation. Pointer support begins at the title and file

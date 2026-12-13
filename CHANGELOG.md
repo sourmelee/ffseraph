@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.12 - 2026-12-13
+
+- Use the shared automatic-stop bundles and field recovery checkpoints on
+  Linux. Open Stop History and recovery from Debug Tools with F4.
+- Include SDL2 and SDL2_ttf alongside the Linux game in portable packages.
+
 ## 0.2.11 - 2026-12-13
 
 - Share the Windows game-file name and portrait readers with Linux. Linux now
