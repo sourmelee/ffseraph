@@ -285,6 +285,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
                     if(!retainLegacyAnimation&&layer.type==3&&(layer.bank<0||layer.entry<0))continue;
                     if(layer.type==3 && owned.bindings.at(i).animation &&
                         (!retainLegacyAnimation||(bank==4&&owned.resolvedEntry==50)))continue;
+                    if(!retainLegacyAnimation&&layer.type==1&&owned.bindings.at(i).image)continue;
                     if(!retainLegacyAnimation&&filledRectangleLayer(owned.data,layer))continue;
                     throw Unsupported(fieldAttachedAnimationLegacyBoundary);
                 }
@@ -450,14 +451,24 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             else {fill(left,top,w,1);fill(left,top+h-1,w,1);fill(left,top,1,h);fill(left+w-1,top,1,h);}
         }
         else if(op.name=="image") {
-            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
-            if(blend!=1||std::abs(sx)!=1||std::abs(sy)!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect image transform");
             const auto& binding=prepared.bindings.at(std::size_t(op.layer));
             if(!binding.image) throw Unsupported("Effect image layer lacks texture");
-            if(texturePalette(prepared.images.at(*binding.image).key))throw Unsupported("Field effect image with a changed texture palette");
-            const auto& image=artworkPixels(prepared.images.at(*binding.image).asset);
-            const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
+            const auto& texture=prepared.images.at(*binding.image);
+            const auto& image=artworkPixels(texture.asset);
+            const int w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
             const auto color=std::uint32_t(a.at(7));
+            if(attached) {
+                // DrawImageEx positions a direct image at its centred quad in
+                // the current layer matrix, just like the animation parts.
+                const auto origin=m.at(a.at(0),a.at(1));
+                drawAffineEffectSprite(out,image,{m.x.x,m.x.y,m.y.x,m.y.y,origin.x,origin.y},
+                    {u,v,w,h},flip,color,0xffffffffU,blend,texturePalette(texture.key));
+                continue;
+            }
+            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
+            if(blend!=1||std::abs(sx)!=1||std::abs(sy)!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect image transform");
+            if(texturePalette(texture.key))throw Unsupported("Field effect image with a changed texture palette");
+            const int left=integral(a.at(0)),top=integral(a.at(1));
             if((color>>8)!=0xffffffU || flip<0 || flip>3) throw Unsupported("Effect image tint/orientation");
             if(w<0 || h<0 || u<0 || v<0 || u>image.width || w>image.width-u || v>image.height || h>image.height-v) throw Unsupported("Effect image crop exceeds texture");
             for(int y=0;y<h;++y) for(int x=0;x<w;++x) {

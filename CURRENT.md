@@ -2,7 +2,11 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.331**. Event-only screen effects run through the
+- FFSeraph main is **0.1.332**. The copied File 24 route defeated Chaos
+  Elgo, played the epilogue and credits, and returned to title. File 25
+  resumes just before the final boss. The post-credits save remains gated.
+  [Credits and title evidence](reports/ending-credits-332.md)
+- In 0.1.331, event-only screen effects run through the
   original field controller lifetime. [Epilogue evidence](reports/epilogue-effect-331.md)
 - In 0.1.330, Chaos Elgo's background effect renders.
   [Final battle drawing and File 24 route](reports/chaos-elgo-background-330.md)

@@ -591,6 +591,48 @@ void verifyEventOnlyScreenEffect(const std::filesystem::path& assets) {
     check(effects.objectPool.used.empty()&&effects.controllerPool.used.empty(),"Held event-only effect releases with field scene");
 }
 
+void verifyAttachedCreditImage(const std::filesystem::path& assets) {
+    const auto constants=Bytes::load(assets/"field_constant.dat");
+    FieldResources resources([](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected actor image load");});
+    FieldActors actors(constants,resources,{});
+    actor(actors.at(3),5,0,0,0,0,320,192);
+    FieldTileMap map;map.start.width=20;map.start.height=12;map.layers.resize(1);
+    const std::vector<FieldScrollLayer> scroll(1);
+    const std::array<int,16> shake{};
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    effects.field.emplace(EffectFieldScene{actors,map,scroll,shake});
+    const auto command=fieldEffectCommand(Bytes{{0x25,7,136,2,7,0,0,0,5,0,0,0,0,5,0,0,0x0c}});
+    effects.retainLegacyAttachedAnimationBoundary=true;
+    bool retained=false;
+    try{effects.start(command);}catch(const Unsupported& e){retained=e.what()==std::string_view(fieldAttachedAnimationLegacyBoundary);}
+    check(retained&&effects.objectPool.used.empty(),"Archived credits barrier occurs before allocation");
+    effects.retainLegacyAttachedAnimationBoundary=false;
+    check(effects.start(command)==0&&effects.textureReferences.size()==2&&
+        std::all_of(effects.textureReferences.begin(),effects.textureReferences.end(),
+            [](const EffectImageKey& key){return key.bank==3&&key.entry==99&&key.variant==0;}),
+        "Both credit layers reference the same atlas and variant");
+    auto& c=effects.controllers.at(effects.records[0].controller);
+    bool drewImage=false;
+    for(int frame=0;frame<240;++frame) {
+        effects.advance([](int,int){});
+        if(frame%15!=0)continue;
+        ImagePixels all{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        auto background=all;
+        player.draw(all);
+        const auto keys=c.keys;
+        for(std::size_t layer=0;layer<c.keys.size();++layer)
+            if(c.data->layers[layer].type==1)c.keys[layer].integer(0,0);
+        player.draw(background);
+        c.keys=keys;
+        drewImage|=all.rgba!=background.rgba;
+    }
+    check(drewImage,"Attached credit images contribute pixels independently of the circle backdrop");
+    player.releaseSceneResources();
+    check(effects.active.empty()&&effects.objectPool.used.empty()&&effects.controllerPool.used.empty(),
+        "Credits controller and endpoints release together");
+}
+
 void verifyHeldScreenAnimation(const std::filesystem::path& assets) {
     FieldEffectPlayer player(assets,1);
     auto& effects=*player.runtime;
@@ -809,6 +851,7 @@ int main(int argc,char** argv) {
             verifyScreenLogoFade(argv[2]);
             verifyScreenTint(argv[2]);
             verifyEventOnlyScreenEffect(argv[2]);
+            verifyAttachedCreditImage(argv[2]);
             verifyHeldScreenAnimation(argv[2]);
             verifyCoordinateAnimations(argv[2]);
             verifyMazewoodEffects(argv[2]);
