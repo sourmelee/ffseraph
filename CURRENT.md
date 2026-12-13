@@ -2,7 +2,10 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.13**. Linux records and resumes bounded exact sessions
+- FFSeraph is **0.2.14**. Linux shares the adaptive field and battle geometry.
+  Windows and Linux match scene pixels and geometry at 16:9, 4:3 and 5:4
+  in the archived field and classic battle comparison.
+- In 0.2.13, Linux gained bounded exact sessions
   from loaded native field saves and can resume their prefixes from Stop History.
 - In 0.2.12, Linux gained shared automatic-stop bundles, field recovery and
   Stop History through F4.

@@ -1,0 +1,33 @@
+#pragma once
+#include "battle_render.h"
+#include "presentation.h"
+
+namespace seraph {
+inline constexpr PixelRect classicCommandPanel{168,275,140,109};
+inline constexpr int classicCommandTop=299,classicCommandRowHeight=20,classicCommandRows=4;
+inline int firstClassicCommand(const BattleMenuRows& rows){
+    return std::clamp(rows.cursor-classicCommandRows+1,0,std::max(0,int(rows.values.size())-classicCommandRows));
+}
+inline std::vector<SceneBox> visibleBattleCombatants(const BattleRenderImage& render){
+    std::vector<SceneBox> boxes;
+    for(const auto& part:render.commands){
+        if(part.actor<0||std::find(render.actors.begin(),render.actors.end(),unsigned(part.actor))==render.actors.end())continue;
+        const auto [x,y,w,h]=part.destination;
+        if(w<=0||h<=0)continue;
+        SceneBox box{x,y,x+w,y+h};
+        if(part.transform){
+            const auto& m=*part.transform;
+            box={INFINITY,INFINITY,-INFINITY,-INFINITY};
+            for(float px:{x,x+w})for(float py:{y,y+h}){
+                const float tx=m[0]*px+m[1]*py+m[4],ty=m[2]*px+m[3]*py+m[5];
+                box.left=std::min(box.left,tx);box.right=std::max(box.right,tx);
+                box.top=std::min(box.top,ty);box.bottom=std::max(box.bottom,ty);
+            }
+        }
+        box.left=std::max(0.f,box.left);box.top=std::max(0.f,box.top);
+        box.right=std::min(640.f,box.right);box.bottom=std::min(384.f,box.bottom);
+        if(box.right>box.left&&box.bottom>box.top)boxes.push_back(box);
+    }
+    return boxes;
+}
+}

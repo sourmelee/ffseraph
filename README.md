@@ -56,7 +56,8 @@ launcher. For a direct launch with already extracted data, run
 The Linux frontend supports the normal field and battle controls below.
 **F3** opens options, **F5/F6** open the normal save and load lists, **F10**
 opens the desktop pause menu, **F11** switches fullscreen, and **F12** saves
-a screenshot. Linux uses integer scaling and SDL menu presentation.
+ a screenshot. **F7** cycles aspect presets and **F8** toggles expanded field
+ view. Linux uses the shared adaptive viewport and classic battle crop rules.
 **F4** opens Debug Tools with Stop History, field recovery, and read-only
 story and battle inspectors. After loading
 an ordinary save, **Save Session** records a bounded continuation from that

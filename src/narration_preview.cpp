@@ -24,6 +24,8 @@
 #include "preview_display.h"
 #include "preview_controls.h"
 #include "desktop_save_files.h"
+#include "desktop_battle_layout.h"
+#include "desktop_layout_probe.h"
 #include "preview_clock.h"
 #include "presentation.h"
 #include "presentation_layers.h"
@@ -2195,9 +2197,6 @@ bool presentationSceneOnly=false; // presentation matrix: scene layer only
 std::optional<PresentationLayout> lastLayout; // last painted layout: input mapping and status
 bool lastLayoutBattle=false;
 bool classicBattleUi(){return display.presentation.mode==PresentationMode::adaptive&&display.presentation.classicBattleLayout;}
-constexpr PixelRect classicCommandPanel{168,275,140,109};
-constexpr int classicCommandTop=299,classicCommandRowHeight=20,classicCommandRows=4;
-int firstClassicCommand(const BattleMenuRows& rows){return std::clamp(rows.cursor-classicCommandRows+1,0,std::max(0,int(rows.values.size())-classicCommandRows));}
 std::optional<std::array<double,2>> gameUiPoint(int px,int py,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center) {
     if(lastLayout){const auto d=(family==UiFamily::panel?lastLayout->panel:lastLayout->overlay).toDesign(px,py,anchor);return std::array<double,2>{d[0],d[1]};}
     if(!originalUiTransform)return std::nullopt;
@@ -2546,24 +2545,7 @@ ImagePixels renderGameScene(bool showingBattleArt,FieldRenderArea area,std::vect
     if(showingBattleArt){
         auto render=renderBattleStory(*story,*battleArtAssets,
             story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection);
-        if(visibleCombatants)for(const auto& part:render.commands){
-            if(part.actor<0||std::find(render.actors.begin(),render.actors.end(),unsigned(part.actor))==render.actors.end())continue;
-            const auto [x,y,w,h]=part.destination;
-            if(w<=0||h<=0)continue;
-            SceneBox box{x,y,x+w,y+h};
-            if(part.transform){
-                const auto& m=*part.transform;
-                box.left=box.top=std::numeric_limits<float>::max();box.right=box.bottom=-box.left;
-                for(float px:{x,x+w})for(float py:{y,y+h}){
-                    const float tx=m[0]*px+m[2]*py+m[4],ty=m[1]*px+m[3]*py+m[5];
-                    box.left=std::min(box.left,tx);box.right=std::max(box.right,tx);
-                    box.top=std::min(box.top,ty);box.bottom=std::max(box.bottom,ty);
-                }
-            }
-            box.left=std::max(0.f,box.left);box.top=std::max(0.f,box.top);
-            box.right=std::min(640.f,box.right);box.bottom=std::min(384.f,box.bottom);
-            if(box.right>box.left&&box.bottom>box.top)visibleCombatants->push_back(box);
-        }
+        if(visibleCombatants)*visibleCombatants=visibleBattleCombatants(render);
         image=std::move(render.pixels);
     }else image=display.presentation.fieldPerspective?renderFieldPerspective(*story,fieldConstants,area).pixels:renderFieldView(*story,fieldConstants,area).pixels;
     if(showingBattleArt&&!story->battleEnd.completed){
@@ -4609,6 +4591,17 @@ void presentationMatrix(const std::filesystem::path& directory) {
         auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(data.data());Gdiplus::GetImageEncoders(count,size,codecs);
         for(UINT i=0;i<count;++i)if(wcscmp(codecs[i].MimeType,L"image/png")==0){b.Save((directory/(name+".png")).c_str(),&codecs[i].Clsid,nullptr);return;}
     };
+    display.presentation=PresentationSettings{};display.expanded=true;display.debug=false;
+    if(battle){display.presentation.battleZoom=BattleZoomMode::manual;display.presentation.battleScale=2;}
+    for(const auto region:desktopParityRegions){
+        const auto name="parity-"+std::to_string(region.width)+"x"+std::to_string(region.height);
+        auto full=render(region.width,region.height);save(*full,name);
+        presentationSceneOnly=true;
+        auto only=render(region.width,region.height);
+        presentationSceneOnly=false;save(*only,name+"-scene");
+        std::ofstream geometry(directory/(name+".txt"));
+        writeDesktopLayoutProbe(geometry,*lastLayout,battle,story->frame,story->mapId);
+    }
     struct Config {std::string name;int w,h;std::vector<std::pair<std::string,std::string>> settings;bool expanded=true,debug=false;};
     const std::vector<Config> configs{
         {"original-640x384",640,384,{{"mode","original"}},false},

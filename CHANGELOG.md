@@ -5,6 +5,13 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.14 - 2026-12-13
+
+- Share adaptive viewport and classic battle crop geometry with Linux.
+  Add expanded field rendering, independent UI anchoring, and Linux aspect
+  and zoom settings. Compare Windows and SDL scene captures at 16:9, 4:3,
+  and 5:4.
+
 ## 0.2.13 - 2026-12-13
 
 - Capture and resume exact Linux sessions from ordinary native save anchors.

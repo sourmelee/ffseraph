@@ -3,6 +3,13 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.14 uses the Windows presentation geometry for Linux scene and UI
+placement, including expanded fields and classic battle crop protection.
+Run the Windows `presentation_matrix_*` and Linux `linux_presentation_matrix_*`
+tests on the archived field and battle fixtures and pass their common output
+directory to `tools/compare_desktop_layouts.py`. It compares viewport, clip,
+scene and UI transforms and exact scene RGB at 1280×720, 1280×960 and 1280×1024.
+
 Version 0.2.13 shares bounded session recording with Windows. Linux records
 the inputs after a native save load and verifies the replay before writing a
 session. Its stop history can restore a compatible captured prefix while

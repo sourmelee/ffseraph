@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.2.13 LANGUAGES CXX)
+project(FFSeraph VERSION 0.2.14 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -186,6 +186,15 @@ if(TARGET ffseraph_desktop)
     --save-dir "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-opening/saves")
   set_tests_properties(linux_desktop_opening PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 90)
+  foreach(pair field:pc_checkpoint_0_1_108_field.ffs battle:pc_checkpoint_0_1_100_attack.ffs)
+    string(REPLACE ":" ";" parts "${pair}")
+    list(GET parts 0 state)
+    list(GET parts 1 fixture)
+    seraph_test(NAME linux_presentation_matrix_${state} COMMAND ffseraph_desktop
+      "${SERAPH_ANDROID_ASSETS}" --no-audio --test-checkpoint "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/${fixture}"
+      --presentation-matrix "${CMAKE_CURRENT_BINARY_DIR}/presentation-matrix-linux-${state}")
+    set_tests_properties(linux_presentation_matrix_${state} PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy" TIMEOUT 240)
+  endforeach()
 endif()
 add_executable(seraph_map_name_tests tests/map_name_tests.cpp)
 target_link_libraries(seraph_map_name_tests PRIVATE seraph_core)
