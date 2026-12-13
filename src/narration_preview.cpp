@@ -23,6 +23,7 @@
 #include "preview_scale.h"
 #include "preview_display.h"
 #include "preview_controls.h"
+#include "desktop_save_files.h"
 #include "preview_clock.h"
 #include "presentation.h"
 #include "presentation_layers.h"
@@ -606,42 +607,9 @@ void selectBattleQuickRow() {
     heldKeys.fill(false);padKeys.fill(false);
 }
 std::string saveLocationName(int mapId,std::optional<int> savedName={},int storyBank=0) {
-    struct Locations {
-        std::filesystem::path assets;
-        std::vector<std::string> names;
-        std::map<int,std::vector<MapPackEntry>> indices;
-        std::map<std::pair<int,int>,int> headerNames;
-    };
-    static std::optional<Locations> locations;
-    if(!locations||locations->assets!=root) {
-        locations=Locations{root,fieldMapNames(Bytes::load(root/"system_message.msd"),1),{},{}};
-    }
-    auto& catalog=*locations;
-    if(const auto name=fieldMapName(catalog.names,savedName.value_or(0));!name.empty())return name;
-    const auto key=std::make_pair(storyBank,mapId);
-    auto header=catalog.headerNames.find(key);
-    if(header==catalog.headerNames.end()) {
-        int nameId=0;
-        const auto bank=std::to_string(storyBank);
-        auto index=catalog.indices.find(storyBank);
-        const auto indexPath=root/("mpkh"+bank+".dat");
-        if(index==catalog.indices.end()&&std::filesystem::is_regular_file(indexPath))
-            index=catalog.indices.emplace(storyBank,mapPackIndex(Bytes::load(indexPath))).first;
-        if(index!=catalog.indices.end()){
-            const auto& records=index->second;
-            const auto entry=std::find_if(records.begin(),records.end(),[=](const auto& row){return row.mapId==mapId;});
-            if(entry!=records.end()&&entry->size>=8) {
-                std::ifstream input(root/("mpk"+bank+"_"+std::to_string(entry->pack)+".dat"),std::ios::binary);
-                Bytes bytes;bytes.data.resize(8);
-                if(input.seekg(std::streamoff(entry->offset))&&
-                    input.read(reinterpret_cast<char*>(bytes.data.data()),std::streamsize(bytes.data.size())))
-                    nameId=fieldMapHeaderName(bytes);
-            }
-        }
-        header=catalog.headerNames.emplace(key,nameId).first;
-    }
-    if(const auto name=fieldMapName(catalog.names,header->second);!name.empty())return name;
-    return mapId==1?"World Map":"Unknown location";
+    static std::optional<SaveLocationNames> locations;
+    if(!locations||locations->root()!=root)locations.emplace(root);
+    return locations->name(mapId,savedName,storyBank);
 }
 void refreshNativeSlots() {
     for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
@@ -1347,44 +1315,6 @@ int saveSceneRowAt(float x,float y) {
     const int row=(front.slotList()?front.firstSaveRow(savePageSize()):0)+offset;
     return row<front.rows()?row:-1;
 }
-struct GameFileArt {
-    Bytes layout;
-    BattleMemberTables tables;
-    std::vector<std::vector<std::string>> jobs;
-    std::vector<std::string> messages;
-    std::shared_ptr<const BattleAnimation> animation;
-    std::map<std::tuple<int,int,bool>,ImagePixels> portraits;
-
-    std::filesystem::path root;
-    explicit GameFileArt(const std::filesystem::path& assets):layout(Bytes::load(assets/"layout.dat")),
-        tables(battleMemberTables(Bytes::load(assets/"boot_data.dat"))),root(assets){
-        const auto msd=Bytes::load(assets/"system_message.msd");
-        jobs=battleLocalizedSection(msd,0x20,2,1);messages=battleSystemMessages(msd,1);
-        animation=std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(assets/"btlanm_sp.dat"),0,9));
-    }
-    ImagePixels& portrait(const MemberStatusImage& member) {
-        const auto appearance=battlePlayerAppearance(member,tables,member.view().u32(0x120)&0x80,true,true);
-        const auto key=std::make_tuple(appearance.image,appearance.palette,artworkActive());
-        if(const auto it=portraits.find(key);it!=portraits.end())return it->second;
-        const auto stem="fldchr"+std::to_string(appearance.image)+"_"+std::to_string(appearance.palette)+"_1";
-        ImagePixels pixels;
-        for(const char* extension:{".png",".dat"}){
-            const auto path=root/(stem+extension);
-            if(!std::filesystem::is_regular_file(path))continue;
-            auto sheet=decodeFieldImage(Bytes::load(path));sheet.source=path;
-            BattlePlayerModel model;
-            model.data=animation;model.singleImage=false;model.textures={0};model.clock.sequence=0;
-            // Battle stand pose spans origin -24..+23 rows, -16..+16 columns (all party sheets);
-            // the old 48x56 raster with its origin at row 42 cut the feet off.
-            pixels={56,48,std::vector<std::uint8_t>(56*48*4)};
-            for(const auto& command:battleModelDraw(model,{28.f,24.f}))
-                drawBattleRectangle(pixels,artworkPixels(sheet),command);
-            for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
-            break;
-        }
-        return portraits.emplace(key,std::move(pixels)).first->second;
-    }
-};
 GameFileArt& gameFileArt(){
     static std::filesystem::path artRoot;
     static std::optional<GameFileArt> art;
@@ -1420,7 +1350,7 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY,cons
         for(unsigned i=0;i<slot.party.size();++i){
             if(!slot.party[i])continue;
             try{
-                auto& pixels=art.portrait(slot.party[i]->image);
+                auto& pixels=art.portrait(slot.party[i]->image,true);
                 if(pixels.rgba.empty())continue;
                 Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
                 const auto centerX=int(std::lround(placement.x(x+48*int(i))));
@@ -3140,7 +3070,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 const auto& entry=comparison->party[i];
                 const auto location=stock.portrait(i);
                 const std::array<int,2> p{int(std::lround(placement.x(location[0]))),int(std::lround(placement.y(location[1])))};
-                auto& pixels=art.portrait(story->battlePersistent.members.at(entry.member));
+                auto& pixels=art.portrait(story->battlePersistent.members.at(entry.member),true);
                 if(!pixels.rgba.empty()) {
                     Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
                     g.DrawImage(&bitmap,p[0]-21,p[1]-18,42,36);

@@ -62,8 +62,9 @@ require compatible game data.
 
 ## Controls
 
-Use the arrows, D-pad, or left stick to move and select. On Windows, the first
-mouse click enables mouse input. Keyboard or controller input takes focus back.
+Use the arrows, D-pad, or left stick to move and select. The first click enables
+mouse input. Keyboard or controller input takes focus back. Linux currently
+supports mouse input in the title and file screens.
 
 | Action | Keyboard | Xbox controller |
 | --- | --- | --- |

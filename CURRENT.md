@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.10**. Linux and Windows share bindings, controller chord
+- FFSeraph is **0.2.11**. Linux shares the desktop save presentation data and
+  shows named locations, play time, party portraits and leader stats.
+- In 0.2.10, Linux and Windows began sharing bindings, controller chord
   arbitration and window color preferences. Linux now exposes these from
   Options and the in-game Desktop Config tab.
 - 0.2.9 added the SDL desktop with shared ordinary native saves.

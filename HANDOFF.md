@@ -3,6 +3,11 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.11 extracts the save-location catalog and job portrait painter
+used by the Windows file cards. SDL uses the same source data for three-card
+pages and load confirmation. Pointer support begins at the title and file
+screens and follows the click-to-enable handoff.
+
 Version 0.2.10 shares control validation, two-button arbitration and color
 preferences across the desktop frontends. SDL translates keyboard and pad
 events into the existing binding format. The Linux smoke exercises remapped

@@ -2,6 +2,7 @@
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "desktop_controls.h"
+#include "desktop_save_files.h"
 #include "preview_window_colors.h"
 #include "battle_ailment_draw.h"
 #include "battle_hud.h"
@@ -279,12 +280,22 @@ class Desktop {
     FrontPage settingsParent_=FrontPage::options;
     int settingsParentRow_=0;
     std::set<Action> pending_;
-    std::array<std::pair<std::string,std::string>,totalSaveSlots> summaries_;
+    struct FileCard {
+        std::optional<NativeSaveSummary> save;
+        std::string location,notice;
+        bool exists=false;
+    };
+    std::array<FileCard,totalSaveSlots> summaries_;
+    std::optional<GameFileArt> fileArt_;
+    std::optional<SaveLocationNames> saveLocations_;
     FrontPage page_=FrontPage::title,returnPage_=FrontPage::title;
     FrontPage fileParent_=FrontPage::title;
+    bool confirmingLoad_=false;
     int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
     bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
     bool stopped_=false,optionsFromConfig_=false;
+    bool pointerEnabled_=false,ignoreClick_=false;
+    std::optional<int> pressedRow_;
     std::string notice_;
     Soundtrack soundtrack_=Soundtrack::original;
 
@@ -331,8 +342,9 @@ class Desktop {
         auto candidate=std::make_unique<FieldStoryRuntime>(settings_.root);
         configureStoryFixedWidth10(*candidate);game(std::move(candidate));
     }
-    void load(const fs::path& path){
+    void load(const fs::path& path,std::optional<int> slot={}){
         const auto saved=readNativeSave(path);
+        if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
         std::unique_ptr<FieldStoryRuntime> candidate;
         if(saved.suspend){
             StorySuspendReplay replay(storySuspendFromNativeSave(saved),settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
@@ -359,15 +371,26 @@ class Desktop {
     }
     void files(FrontPage page){
         for(int i=0;i<totalSaveSlots;++i){
-            auto& [status,detail]=summaries_[i];
-            status="Empty";detail.clear();
-            if(!fs::is_regular_file(slotPath(i)))continue;
+            auto& card=summaries_[i];
+            card={};
+            const auto path=slotPath(i);
+            card.exists=fs::exists(path);
+            if(!card.exists){
+                card.notice=i==debugSaveSlot?"Reserved for debug saves":"Empty";
+                continue;
+            }
             try{
-                const auto info=readNativeSaveSummary(slotPath(i));
-                status=info.leader;detail="Map "+std::to_string(info.map);
-                if(!nativeSaveGameDataCompatible(info.gameData,data()))detail="Different game data";
-                else if(info.suspended)detail+="   Suspended";
-            }catch(const std::exception&){status="Save could not be read";}
+                auto info=readNativeSaveSummary(path);
+                if(!saveSlotAcceptsProfile(i,info.debugProfile!=0)){card.notice="This game uses a different kind of save slot.";continue;}
+                if(!nativeSaveGameDataCompatible(info.gameData,data())){card.notice="This save needs different game data.";continue;}
+                card.save=std::move(info);
+            }catch(const std::exception&){card.notice="Save unavailable or incompatible.";continue;}
+            const auto& info=*card.save;
+            try{
+                if(!saveLocations_)saveLocations_.emplace(settings_.root);
+                card.location=saveLocations_->name(info.map,info.mapNameId,info.story);
+            }catch(const std::exception&){card.location="Unknown location";}
+            if(info.suspended)card.location="Session from "+card.location;
         }
         fileParent_=page_;notice_.clear();open(page);
     }
@@ -398,7 +421,7 @@ class Desktop {
                 "Red   "+std::to_string(windowChannel(value,0)),"Green   "+std::to_string(windowChannel(value,1)),
                 "Blue   "+std::to_string(windowChannel(value,2)),"Back"};
         }
-        if(page_==FrontPage::overwrite)return {"Cancel","Overwrite"};
+        if(page_==FrontPage::overwrite)return {"Yes","No"};
         if(stopped_)return {"Load Game","Return to Title","Quit"};
         return {"New Game","Load Game","Quick Save Resume","Options","Quit"};
     }
@@ -475,23 +498,26 @@ class Desktop {
         }
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
-            if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots-1:1))%totalSaveSlots;
-            if(action==Action::previous||action==Action::left)cursor_=std::max(0,cursor_-5);
-            if(action==Action::next||action==Action::right)cursor_=std::min(totalSaveSlots-1,cursor_+5);
+            if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots:1))%(totalSaveSlots+1);
+            if(action==Action::previous||action==Action::left)cursor_=std::max(0,(cursor_/gameFileRowsPerPage-1)*gameFileRowsPerPage);
+            if(action==Action::next||action==Action::right)cursor_=std::min(
+                (totalSaveSlots/gameFileRowsPerPage)*gameFileRowsPerPage,(cursor_/gameFileRowsPerPage+1)*gameFileRowsPerPage);
             if(action==Action::confirm){
+                if(cursor_==totalSaveSlots){open(fileParent_);clearSaveResult(false);return;}
                 if(page_==FrontPage::load){
-                    if(fs::is_regular_file(slotPath(cursor_)))load(slotPath(cursor_));
+                    if(!summaries_[cursor_].save){notice_=summaries_[cursor_].notice;return;}
+                    slot_=cursor_;confirmingLoad_=true;open(FrontPage::overwrite);
                 }else{
                     require(saveSlotAcceptsProfile(cursor_,story_->debugProfile!=0),"This game uses a different kind of save slot");
                     slot_=cursor_;
-                    if(fs::exists(slotPath(slot_)))open(FrontPage::overwrite);
+                    if(fs::exists(slotPath(slot_))){confirmingLoad_=false;open(FrontPage::overwrite);cursor_=1;}
                     else saveSelected();
                 }
             }
             return;
         }
         if(action==Action::cancel||action==Action::menu){
-            if(page_==FrontPage::overwrite){open(FrontPage::save);cursor_=slot_;}
+            if(page_==FrontPage::overwrite){open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
             else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
             else if(page_==FrontPage::display)closeSettings();
             return;
@@ -521,7 +547,9 @@ class Desktop {
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
             }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
-            if(cursor_==1)saveSelected();else{open(FrontPage::save);cursor_=slot_;}
+            if(cursor_==1){open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
+            else if(confirmingLoad_)load(slotPath(slot_),slot_);
+            else saveSelected();
         }else if(action==Action::confirm){
             if(stopped_){
                 if(cursor_==0)files(FrontPage::load);
@@ -678,8 +706,9 @@ class Desktop {
         }
         const auto sample=state.chords.sample(raw,controls_);
         state.held=sample.held;
-        if(sample.pressed||std::any_of(sample.shortcuts.begin(),sample.shortcuts.end(),[](bool active){return active;}))
-            padPrompt_=true;
+        if(sample.pressed||std::any_of(sample.shortcuts.begin(),sample.shortcuts.end(),[](bool active){return active;})){
+            padPrompt_=true;pointerEnabled_=false;pressedRow_.reset();
+        }
         const auto page=page_;
         for(int i=0;i<controlCount;++i){
             const auto action=desktopActions[i];
@@ -692,9 +721,44 @@ class Desktop {
             if(page_!=page||capturingBinding_)break;
         }
     }
+    std::optional<int> rowAt(int x,int y)const{
+        if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors)return {};
+        if(page_==FrontPage::load||page_==FrontPage::save){
+            if(x<8||x>=632||y<51||y>=326||(y-51)%92>=89)return {};
+            const int row=cursor_/gameFileRowsPerPage*gameFileRowsPerPage+(y-51)/92;
+            if(row<=totalSaveSlots)return row;
+            return {};
+        }
+        const Rect list=page_==FrontPage::overwrite?Rect{223,211,194,78}:
+            Rect{190,124,260,int(frontRows().size())*33+12};
+        if(x<list[0]||x>=list[0]+list[2]||y<list[1]+5||y>=list[1]+list[3]-7)return {};
+        return (y-list[1]-5)/33;
+    }
+    void pointer(const SDL_Event& e){
+        // SDL's logical canvas maps motion and button coordinates together.
+        if(e.type==SDL_MOUSEMOTION){
+            if(pointerEnabled_)if(const auto row=rowAt(e.motion.x,e.motion.y))cursor_=*row;
+            return;
+        }
+        if(e.type==SDL_MOUSEBUTTONDOWN){
+            if(!pointerEnabled_){pointerEnabled_=true;ignoreClick_=true;return;}
+            pressedRow_=rowAt(e.button.x,e.button.y);
+            if(pressedRow_)cursor_=*pressedRow_;
+            return;
+        }
+        if(ignoreClick_){ignoreClick_=false;return;}
+        const auto origin=pressedRow_;pressedRow_.reset();
+        if(!pointerEnabled_||page_==FrontPage::game)return;
+        if(e.button.button==SDL_BUTTON_RIGHT){input(Action::cancel);return;}
+        const auto target=rowAt(e.button.x,e.button.y);
+        if(e.button.button==SDL_BUTTON_LEFT&&origin&&origin==target){cursor_=*origin;input(Action::confirm);}
+    }
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT){live_=false;return;}
-        if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){keys_.clear();pad_.clear();pending_.clear();}
+        if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
+            keys_.clear();pad_.clear();pending_.clear();pointerEnabled_=false;ignoreClick_=false;pressedRow_.reset();
+        }
+        if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){pointer(e);return;}
         if(e.type==SDL_CONTROLLERDEVICEADDED)connect(e.cdevice.which);
         if(e.type==SDL_CONTROLLERDEVICEREMOVED){
             controllers_.erase(e.cdevice.which);
@@ -705,7 +769,7 @@ class Desktop {
             const auto code=e.key.keysym.scancode;
             if(e.type==SDL_KEYUP){keys_.erase(code);return;}
             const auto physical=portableKey(e.key.keysym.sym);
-            padPrompt_=false;
+            padPrompt_=false;pointerEnabled_=false;ignoreClick_=false;pressedRow_.reset();
             if(capturingBinding_){
                 if(e.key.repeat)return;
                 if(physical==desktop::keyEscape){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
@@ -1096,6 +1160,39 @@ class Desktop {
             listPanel({398,200,230,70},{"Interact",name},vehicleRow_,29);
         }
     }
+    void drawFileCard(int slot,int y,bool selected){
+        const Rect box{8,y,624,89};
+        canvas_.panel(box);
+        if(selected)canvas_.panel({16,y+6,107,21},true);
+        const auto label=slot==totalSaveSlots?"Back":slot==debugSaveSlot?"Debug File":"File "+std::to_string(slot+1);
+        canvas_.text(label,{23,y+6,105,21},14,selected?accent:ink,16);
+        if(slot==totalSaveSlots)return;
+        const auto& card=summaries_[slot];
+        if(!card.save){canvas_.text(card.notice,{138,y+24,464,42},14,muted,18);return;}
+        const auto& save=*card.save;
+        const auto minutes=std::min(5999U,save.frames/(30*60));
+        const auto playTime=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
+        canvas_.text(card.location,{138,y+7,391,22});
+        canvas_.text(playTime,{540,y+7,70,22},14,muted,4);
+        canvas_.text(save.leader,{23,y+30,290,22},14,ink);
+        try{
+            if(!fileArt_)fileArt_.emplace(settings_.root);
+            auto& art=*fileArt_;
+            const auto leader=std::find_if(save.party.begin(),save.party.end(),[](const auto& member){return member.has_value();});
+            if(leader!=save.party.end()){
+                const auto member=[&](int kind){
+                    return fieldMenuMemberText((*leader)->image.view(),art.tables,kind,art.jobs,[&](int id){return art.messages.at(id);});
+                };
+                canvas_.text("Lv "+member(2)+"   "+member(1)+"   JLv "+member(3),{23,y+50,302,18},12,muted);
+                canvas_.text("HP "+member(4)+" / "+member(5)+"     MP "+member(6)+" / "+member(7),{23,y+66,302,18},12,ink);
+            }
+            for(unsigned i=0;i<save.party.size();++i)if(save.party[i]){
+                const auto& image=art.portrait(save.party[i]->image);
+                canvas_.image(image,{334+54*int(i),y+31,image.width,image.height});
+            }
+        }catch(const Unsupported&){ /* A missing portrait cannot make a save unavailable. */ }
+        catch(const std::out_of_range&){ /* Save metadata may reference a newer job record. */ }
+    }
     void drawFront(){
         canvas_.fill({0,0,width,height},0x101b39ff);
         if(page_==FrontPage::controls){
@@ -1139,17 +1236,22 @@ class Desktop {
             canvas_.text(notice_,{30,316,578,28},12,accent,16);
             return;
         }
+        if(page_==FrontPage::overwrite){
+            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+            drawFileCard(slot_,57,false);
+            canvas_.text(confirmingLoad_?"Load this file?":"Overwrite this file?",{40,157,560,42},18,accent,18);
+            listPanel({223,211,194,78},frontRows(),cursor_,33);
+            canvas_.paragraph(notice_,{20,316,600,42},12,accent);
+            return;
+        }
         if(page_==FrontPage::load||page_==FrontPage::save){
+            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
             canvas_.panel({0,0,width,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,width-16,46},19,ink,18);
-            const int first=cursor_/5*5;
-            for(int i=first;i<std::min(totalSaveSlots,first+5);++i){
-                const Rect r{8,51+(i-first)*56,624,52};
-                canvas_.panel(r,cursor_==i);
-                canvas_.text(i==debugSaveSlot?"Debug File":"File "+std::to_string(i+1),{22,r[1]+4,120,22},14,i==cursor_?accent:ink);
-                const auto& [status,detail]=summaries_[i];
-                canvas_.text(status,{155,r[1]+4,300,22});
-                canvas_.text(detail,{155,r[1]+25,455,22},12,muted);
-            }
+            const int first=cursor_/gameFileRowsPerPage*gameFileRowsPerPage;
+            for(int i=first;i<std::min(totalSaveSlots+1,first+gameFileRowsPerPage);++i)
+                drawFileCard(i,51+(i-first)*92,cursor_==i);
+            canvas_.text(std::to_string(first/gameFileRowsPerPage+1)+" / "+std::to_string(totalSaveSlots/gameFileRowsPerPage+1),
+                {532,338,91,21},12,muted,4);
             canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,338,610,21},12);
         }else{
             const char* title=page_==FrontPage::display?"Display":page_==FrontPage::partyConfig?"Config  /  Desktop":
@@ -1239,6 +1341,20 @@ int Desktop::smoke(){
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
     };
     frame("title");
+    const auto point=[&](Uint32 type,int x,int y){
+        SDL_Event e{};e.type=type;
+        if(type==SDL_MOUSEMOTION){e.motion.x=x;e.motion.y=y;}
+        else{e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;}
+        event(e);
+    };
+    point(SDL_MOUSEMOTION,210,240);
+    require(cursor_==0,"Mouse drift moved keyboard focus before activation");
+    point(SDL_MOUSEBUTTONDOWN,210,240);point(SDL_MOUSEBUTTONUP,210,240);
+    require(page_==FrontPage::title&&cursor_==0,"First click activated an option");
+    point(SDL_MOUSEMOTION,210,240);require(cursor_==3,"Activated mouse could not focus an option");
+    key(SDLK_UP);point(SDL_MOUSEMOTION,210,240);
+    require(cursor_==2,"Mouse movement stole keyboard focus");
+    key(SDLK_UP);key(SDLK_UP);
     for(int i=0;i<3;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);
     require(page_==FrontPage::options,"Title options did not open");
@@ -1295,12 +1411,16 @@ int Desktop::smoke(){
         const int slot=story_->debugProfile?debugSaveSlot:0;
         key(SDLK_F5);
         if(page_!=FrontPage::save)throw std::runtime_error("Native Save list did not open. "+notice_);
-        if(slot==debugSaveSlot)key(SDLK_UP);
+        if(slot==debugSaveSlot){key(SDLK_UP);key(SDLK_UP);}
         frame("save-list");
         key(SDLK_RETURN);require(page_==FrontPage::game&&fs::is_regular_file(slotPath(slot)),"Native Save did not write the selected slot");
         key(SDLK_F6);require(page_==FrontPage::load,"Native Load list did not open");
-        if(slot==debugSaveSlot)key(SDLK_UP);
+        if(slot==debugSaveSlot){key(SDLK_UP);key(SDLK_UP);}
+        require(summaries_[slot].save.has_value()&&saveLocations_&&
+            saveLocations_->name(1005)=="Crystal Temple 5F","Native save file did not use the shared map catalog");
         frame("load-list");
+        key(SDLK_RETURN);require(page_==FrontPage::overwrite&&confirmingLoad_,"Native Load did not ask for confirmation");
+        frame("load-confirmation");
         key(SDLK_RETURN);require(page_==FrontPage::game,"Native Load could not open the selected slot");
         require(nativeRuntimeFingerprint(*story_)==saved,"Native save reload changed persistent state");
         std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';

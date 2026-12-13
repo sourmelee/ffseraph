@@ -5,6 +5,14 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.11 - 2026-12-13
+
+- Share the Windows game-file name and portrait readers with Linux. Linux now
+  shows retail locations, play time, party portraits and leader stats in the
+  three-card Save and Load lists.
+- Add Linux load confirmation and click-to-enable pointer focus in the title
+  and file screens. Keep incompatible and misplaced debug saves out of Load.
+
 ## 0.2.10 - 2026-12-13
 
 - Add Linux keyboard and controller remapping, two-button shortcuts, and
