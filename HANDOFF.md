@@ -3,6 +3,19 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.9 adds an SDL2 Linux desktop. Use the Linux build script to package
+the game and the existing Tk launcher with its pinned FFOracle converter.
+The frontend runs the original native save reader and writes the shared native
+save format. Its text layout allows fixed-width test suspends. Windows
+GDI-layout suspends still need their original layout. The Linux smoke test
+drives the retail opening through the actual SDL input and rendering paths.
+Ubuntu 24.04 x86-64 verification used WSL2 and a virtual display. The opening
+reached Map 300, frame 4509 with state fingerprint 7040249566117049311.
+An archived ordinary Map 200 save exercised the party menu and a fresh
+save/load round trip with persistent fingerprint 12392345509547152827.
+The Windows title frontend, live battle controls, native save and legacy
+checkpoint tests also passed.
+
 Version 0.2.8 centers related battle submenu panels together, shares
 their transforms with mouse hit tests, and uses the original roster-order
 inputs when moving a pointer across field target cards. The Status equipment

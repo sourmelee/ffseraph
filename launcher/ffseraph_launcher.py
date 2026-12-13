@@ -104,7 +104,7 @@ def check_save_data(executable, root, save):
 
 def convert_command(install, workspace, action, folder=None, recipes=None):
     if getattr(sys, "frozen", False):
-        executable = install / "FFOracleConverter.exe"
+        executable = install / ("FFOracleConverter.exe" if sys.platform == "win32" else "FFOracleConverter")
         if not executable.is_file():
             raise ValueError("FFOracleConverter.exe is missing. Keep it beside the launcher.")
         command = [str(executable)]
@@ -425,8 +425,11 @@ def gui(install, workspace, executable, smoke=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     install = installation()
-    default_game = (install / "FFSeraphGame.exe" if getattr(sys, "frozen", False) else
-                    REPO / "build" / "Release" / "ffseraph_narration.exe")
+    windows = sys.platform == "win32"
+    if getattr(sys, "frozen", False):
+        default_game = install / ("FFSeraphGame.exe" if windows else "FFSeraphGame")
+    else:
+        default_game = REPO / "build" / ("Release/ffseraph_narration.exe" if windows else "ffseraph_desktop")
     parser.add_argument("--workspace", type=Path, default=install / "launcher-data")
     parser.add_argument("--game", type=Path, default=default_game)
     parser.add_argument("--use-game-data", metavar="FOLDER", help="Select an extracted folder, 'auto', or 'imported'")

@@ -1,6 +1,6 @@
 # FFSeraph
 
-FFSeraph is an independent C++17 Windows engine for *Final Fantasy Dimensions*,
+FFSeraph is an independent C++17 desktop engine for *Final Fantasy Dimensions*,
 originally released in Japan as *Final Fantasy Legends: Hikari to Yami no
 Senshi*. It runs using retail game data supplied by the player. The engine is
 developed against documented behavior and test vectors from FFOracle.
@@ -11,6 +11,8 @@ the original releases are still being tested.
 [Campaign verification](reports/campaign-milestone-020.md) · [Current development](CURRENT.md)
 
 ## Play the campaign
+
+### Windows x64
 
 1. Download the Windows x64 portable ZIP from [GitHub Releases](../../releases).
 2. Extract the whole ZIP to a writable folder. Keep `FFSeraphLauncher.exe`,
@@ -29,10 +31,39 @@ those folders before changing installations. The tested Android 1.1.9 and
 
 [Launcher setup, artwork choices, and troubleshooting](launcher/README.md)
 
+### Linux x86-64
+
+The native desktop package was built for Ubuntu 24.04 x86-64. It uses SDL2
+for the game window, controller input, and audio. On Ubuntu, install the
+runtime libraries and extract the complete Linux archive.
+
+~~~sh
+sudo apt install libsdl2-2.0-0 libsdl2-ttf-2.0-0
+mkdir FFSeraph
+tar -xzf FFSeraph-v0.2.9-Linux-x86_64.tar.gz -C FFSeraph
+cd FFSeraph
+./FFSeraphLauncher
+~~~
+
+Use the launcher to import your Android OBB or choose your existing extracted
+Android data folder. Optional Mobile artwork can be imported through the same
+launcher. For a direct launch with already extracted data, run
+~~~sh
+./FFSeraphGame "/path/to/extracted Android game data"
+~~~
+
+The Linux frontend supports the normal field and battle controls below.
+**F3** opens sound options, **F5/F6** open the normal save and load lists,
+and **F11** switches fullscreen. It uses integer scaling, fixed default
+keyboard and controller bindings, and its own SDL menu presentation.
+Windows desktop debug tools, remapping, the window color editor, and Windows
+text-layout suspends remain Windows features. Ordinary field saves use the
+shared native format and still require compatible game data.
+
 ## Controls
 
-Use the arrows, D-pad, or left stick to move and select. The first mouse
-click enables mouse input. Keyboard or controller input takes focus back.
+Use the arrows, D-pad, or left stick to move and select. On Windows, the first
+mouse click enables mouse input. Keyboard or controller input takes focus back.
 
 | Action | Keyboard | Xbox controller |
 | --- | --- | --- |
@@ -46,7 +77,7 @@ click enables mouse input. Keyboard or controller input takes focus back.
 | Toggle the minimap | Tab | View / Back |
 | Switch between available artwork | F1 | LT + RT |
 
-**Party menu → Config → Desktop** opens Display, Controls, Window Colors,
+On Windows, **Party menu → Config → Desktop** opens Display, Controls, Window Colors,
 and soundtrack selection. Menu prompts follow the active device and remapped
 buttons. **F10** opens the desktop pause menu. **F4** opens Debug Tools with
 story inspection, recovery, bookmarks, and issue capture. **F5/F6** open
@@ -74,9 +105,24 @@ Tests that use retail data need a local asset directory. Configure
 [Build requirements and FFOracle checkout](launcher/README.md#build-locally) ·
 [Changelog](CHANGELOG.md) · [Development handoff](HANDOFF.md)
 
+On Linux, configure with `-DSERAPH_LINUX_DESKTOP=ON` and build the
+`ffseraph_desktop` target for a native game executable. To bundle the
+launcher and converter as well, use the Linux packaging script.
+
+~~~sh
+sudo apt install build-essential cmake pkg-config libsdl2-dev libsdl2-ttf-dev python3-venv python3-tk
+python3 -m venv build/linux-launcher-venv
+build/linux-launcher-venv/bin/pip install 'PyInstaller==6.16.0' Pillow NumPy
+PYTHON="$PWD/build/linux-launcher-venv/bin/python" bash build-launcher-linux.sh
+~~~
+
+The script uses the pinned FFOracle checkout at `../Python` by default.
+Set `FFORACLE_ROOT` to use another checkout and `OUTPUT_DIR` to choose
+the package directory. The default output is `build/portable-launcher-linux/`.
+
 ## Project boundaries
 
-- **FFSeraph** implements the Windows runtime and launcher.
+- **FFSeraph** implements the shared runtime and its desktop frontends and launcher.
 - **FFOracle** documents original behavior, decodes formats, and supplies
   reference models and conformance data.
 - **FFArchitect** provides tools for inspecting and playtesting game data.
@@ -96,6 +142,7 @@ Tests that use retail data need a local asset directory. Configure
   **Colmines92's FFDimensionsTool** supplied the reference Android extraction.
   [FFOracle research credits](https://github.com/sourmelee/ffl-ffd-analysis/blob/main/docs/reference/credits.md)
 - **itouhiro's PixelMplus** provides the pixel font. **Sean Barrett and the
-  stb contributors** provide image and Vorbis decoders. The Windows tools
-  also use Python, Tcl/Tk, Pillow, NumPy and PyInstaller.
+  stb contributors** provide image and Vorbis decoders. The launcher tools use
+  Python, Tcl/Tk, Pillow, NumPy and PyInstaller. The Linux frontend uses SDL and
+  SDL_ttf.
   [Font attribution and license](third_party/pixelmplus/README.md) · [stb source and notices](third_party/stb/)

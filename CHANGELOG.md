@@ -5,6 +5,13 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.9 - 2026-12-13
+
+- Add a native Linux x86-64 desktop frontend using SDL2 for rendering, audio
+  and controller input. It uses the shared story, battle and native-save engine.
+- Package the Linux game, launcher and pinned converter together. Retain
+  checkpoint compatibility with 0.2.8.
+
 ## 0.2.8 - 2026-12-13
 
 - Align battle item, spell and equipment lists with their headers, Back buttons

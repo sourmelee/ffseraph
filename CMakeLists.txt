@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.2.8 LANGUAGES CXX)
+project(FFSeraph VERSION 0.2.9 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -165,7 +165,27 @@ if(WIN32)
   endforeach()
   target_link_libraries(ffseraph_walk PRIVATE seraph_core gdiplus gdi32 user32)
 endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  option(SERAPH_LINUX_DESKTOP "Build the native SDL desktop frontend" OFF)
+  if(SERAPH_LINUX_DESKTOP)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SERAPH_SDL REQUIRED IMPORTED_TARGET sdl2 SDL2_ttf)
+    add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
+    target_link_libraries(ffseraph_desktop PRIVATE seraph_audio PkgConfig::SERAPH_SDL)
+    add_custom_command(TARGET ffseraph_desktop POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"
+        "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
+  endif()
+endif()
 enable_testing()
+if(TARGET ffseraph_desktop)
+  seraph_test(NAME linux_desktop_opening COMMAND ffseraph_desktop
+    "${SERAPH_ANDROID_ASSETS}" --smoke "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-opening"
+    --save-dir "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-opening/saves")
+  set_tests_properties(linux_desktop_opening PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 90)
+endif()
 add_executable(seraph_map_name_tests tests/map_name_tests.cpp)
 target_link_libraries(seraph_map_name_tests PRIVATE seraph_core)
 seraph_test(NAME map_name_native_contracts COMMAND seraph_map_name_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/map_name_arm.txt")

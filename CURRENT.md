@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.8**. The Windows menu checks cover 16:9, 4:3 and 5:4.
+- FFSeraph is **0.2.9**. The Linux desktop adds SDL2 presentation, audio
+  and gamepad input over the existing engine. It shares ordinary native saves.
+- The 0.2.8 Windows menu checks cover 16:9, 4:3 and 5:4.
   Field target cards use roster-order navigation and battle inventory
   layouts share the same centering for presentation and pointer input.
 - 0.2.7 added remapped prompts and consistent Back behavior.

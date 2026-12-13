@@ -1,0 +1,1070 @@
+#include "artwork_overlay.h"
+#include "audio_runtime.h"
+#include "audio_settings.h"
+#include "battle_ailment_draw.h"
+#include "battle_hud.h"
+#include "battle_item_result.h"
+#include "battle_message.h"
+#include "battle_victory.h"
+#include "field_dialog_control.h"
+#include "field_map_name.h"
+#include "field_minimap.h"
+#include "field_story_render.h"
+#include "story_save.h"
+#include "title_menu.h"
+#include <SDL.h>
+#include <SDL_ttf.h>
+#include <chrono>
+#include <cstring>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <tuple>
+
+namespace seraph {
+std::unique_ptr<AudioOutput> createLinuxAudioOutput();
+
+namespace {
+namespace fs=std::filesystem;
+using Rect=std::array<int,4>;
+constexpr int width=640,height=384;
+constexpr std::uint32_t ink=0xf0f5ffff,muted=0xa9bed4ff,accent=0xffe399ff;
+
+template<class T,void(*Release)(T*)> using Owned=std::unique_ptr<T,decltype(Release)>;
+template<class T> T* checked(T* value){if(!value)throw std::runtime_error(SDL_GetError());return value;}
+void check(int result){if(result<0)throw std::runtime_error(SDL_GetError());}
+SDL_Rect rect(Rect r){return {r[0],r[1],r[2],r[3]};}
+SDL_Color color(std::uint32_t c){return {Uint8(c>>24),Uint8(c>>16),Uint8(c>>8),Uint8(c)};}
+
+class Canvas {
+    using Font=Owned<TTF_Font,TTF_CloseFont>;
+    using Texture=Owned<SDL_Texture,SDL_DestroyTexture>;
+    struct Label {Texture texture;int width,height;};
+    SDL_Renderer* renderer_;
+    fs::path fontPath_;
+    std::map<int,Font> fonts_;
+    std::map<std::tuple<std::string,int,std::uint32_t>,Label> labels_;
+    Texture scene_{nullptr,SDL_DestroyTexture};
+    int sceneWidth_=0,sceneHeight_=0;
+public:
+    Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
+    void fill(Rect area,std::uint32_t rgb){
+        const auto c=color(rgb);const auto r=rect(area);
+        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
+        check(SDL_RenderFillRect(renderer_,&r));
+    }
+    void clear(){check(SDL_SetRenderDrawColor(renderer_,0,0,0,255));check(SDL_RenderClear(renderer_));}
+    void panel(Rect r,bool selected=false){
+        fill(r,selected?0x7fa3c9ff:0xb2c7daff);
+        fill({r[0]+1,r[1]+1,r[2]-2,r[3]-2},0x0d1830ff);
+        const auto top=selected?0x395f98ff:0x213963ff;
+        const auto bottom=selected?0x274571ff:0x101b39ff;
+        for(int y=2;y<r[3]-2;y+=3){
+            std::uint32_t c=255;
+            for(int shift:{24,16,8}){
+                const auto a=int((top>>shift)&255),b=int((bottom>>shift)&255);
+                c|=std::uint32_t(a+(b-a)*y/std::max(1,r[3]))<<shift;
+            }
+            fill({r[0]+2,r[1]+y,r[2]-4,std::min(3,r[3]-2-y)},c);
+        }
+    }
+    void text(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink,int flags=0){
+        if(value.empty()||r[2]<=0||r[3]<=0)return;
+        if(labels_.size()>=2048)labels_.clear();
+        const auto key=std::make_tuple(value,size,rgb);
+        auto found=labels_.find(key);
+        if(found==labels_.end()){
+            auto font=fonts_.find(size);
+            if(font==fonts_.end())font=fonts_.emplace(size,Font(checked(TTF_OpenFont(fontPath_.c_str(),size)),TTF_CloseFont)).first;
+            Owned<SDL_Surface,SDL_FreeSurface> surface(checked(TTF_RenderUTF8_Blended(font->second.get(),value.c_str(),color(rgb))),SDL_FreeSurface);
+            found=labels_.emplace(key,Label{Texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture),surface->w,surface->h}).first;
+        }
+        const auto& label=found->second;
+        int x=r[0],y=r[1];
+        if((flags&7)==2)x+=std::max(0,(r[2]-label.width)/2);
+        if((flags&7)==4)x+=std::max(0,r[2]-label.width);
+        if(flags&16)y+=std::max(0,(r[3]-label.height)/2);
+        const SDL_Rect src{0,0,std::min(label.width,r[0]+r[2]-x),std::min(label.height,r[1]+r[3]-y)};
+        const SDL_Rect dest{x,y,src.w,src.h};
+        check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
+    }
+    void paragraph(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink){
+        std::istringstream words(value);
+        std::string word,line;
+        const auto maxChars=std::size_t(std::max(1,r[2]*2/(size+2)));
+        const int bottom=r[1]+r[3],step=size+5;
+        while(words>>word){
+            if(!line.empty()&&line.size()+word.size()+1>maxChars){
+                text(line,{r[0],r[1],r[2],step},size,rgb);r[1]+=step;line.clear();
+                if(r[1]+step>bottom)return;
+            }
+            if(!line.empty())line+=' ';
+            line+=word;
+        }
+        text(line,{r[0],r[1],r[2],step},size,rgb);
+    }
+    void image(const ImagePixels& image,Rect dest,bool scene=false){
+        if(image.rgba.empty())return;
+        Texture local(nullptr,SDL_DestroyTexture);
+        auto& texture=scene?scene_:local;
+        if(!texture||sceneWidth_!=image.width||sceneHeight_!=image.height){
+            texture.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,image.width,image.height)));
+            check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_BLEND));
+            if(scene){sceneWidth_=image.width;sceneHeight_=image.height;}
+        }
+        check(SDL_UpdateTexture(texture.get(),nullptr,image.rgba.data(),image.width*4));
+        const auto r=rect(dest);check(SDL_RenderCopy(renderer_,texture.get(),nullptr,&r));
+    }
+    void capture(const fs::path& path){
+        int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
+        Owned<SDL_Surface,SDL_FreeSurface> surface(checked(SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
+        check(SDL_RenderReadPixels(renderer_,nullptr,SDL_PIXELFORMAT_RGBA32,surface->pixels,surface->pitch));
+        check(SDL_SaveBMP(surface.get(),path.c_str()));
+    }
+};
+
+enum class Action {up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,save,options,fullscreen,optimize,remove,sort,restore};
+std::optional<Action> keyboard(SDL_Keycode key){
+    switch(key){
+    case SDLK_UP:return Action::up;case SDLK_DOWN:return Action::down;
+    case SDLK_LEFT:return Action::left;case SDLK_RIGHT:return Action::right;
+    case SDLK_RETURN:case SDLK_SPACE:return Action::confirm;
+    case SDLK_LSHIFT:case SDLK_RSHIFT:case SDLK_BACKSPACE:return Action::cancel;
+    case SDLK_ESCAPE:return Action::menu;case SDLK_m:return Action::map;
+    case SDLK_q:return Action::previous;case SDLK_e:return Action::next;
+    case SDLK_p:return Action::pause;case SDLK_TAB:return Action::minimap;
+    case SDLK_F1:return Action::artwork;case SDLK_F5:return Action::save;
+    case SDLK_F6:return Action::load;case SDLK_F3:return Action::options;case SDLK_F11:return Action::fullscreen;
+    case SDLK_o:return Action::optimize;case SDLK_r:return Action::remove;case SDLK_s:return Action::sort;
+    case SDLK_DELETE:return Action::restore;
+    default:return {};
+    }
+}
+std::optional<Action> controller(Uint8 key){
+    switch(key){
+    case SDL_CONTROLLER_BUTTON_DPAD_UP:return Action::up;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return Action::down;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return Action::left;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return Action::right;
+    case SDL_CONTROLLER_BUTTON_A:return Action::confirm;case SDL_CONTROLLER_BUTTON_B:return Action::cancel;
+    case SDL_CONTROLLER_BUTTON_Y:return Action::menu;case SDL_CONTROLLER_BUTTON_X:return Action::map;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:return Action::previous;case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:return Action::next;
+    case SDL_CONTROLLER_BUTTON_START:return Action::pause;case SDL_CONTROLLER_BUTTON_BACK:return Action::minimap;
+    default:return {};
+    }
+}
+constexpr std::uint32_t actionMask(Action action){
+    switch(action){
+    case Action::up:return 0x20000U;case Action::down:return 0x80000U;
+    case Action::left:return 0x10000U;case Action::right:return 0x40000U;
+    case Action::confirm:return 0x100000U;case Action::cancel:case Action::menu:return 0x400000U;
+    case Action::previous:return 0x80U;case Action::next:return 0x200U;
+    default:return 0;
+    }
+}
+
+struct Options {
+    fs::path root,saveDir="saves",overlay,artworkOptions;
+    fs::path smoke,load;
+    bool mobileArt=false,noAudio=false;
+};
+Options parse(int argc,char** argv){
+    Options options;options.root=argv[1];
+    for(int i=2;i<argc;++i){
+        const std::string arg=argv[i];
+        const auto take=[&]()->std::string{
+            if(++i>=argc)throw std::runtime_error("Missing value for "+arg);
+            return argv[i];
+        };
+        if(arg=="--save-dir")options.saveDir=take();
+        else if(arg=="--artwork-overlay")options.overlay=take();
+        else if(arg=="--artwork-options")options.artworkOptions=take();
+        else if(arg=="--mobile-art")options.mobileArt=take()=="1";
+        else if(arg=="--smoke")options.smoke=take();
+        else if(arg=="--load-save")options.load=take();
+        else if(arg=="--no-audio")options.noAudio=true;
+        else throw std::runtime_error("Unknown option "+arg);
+    }
+    return options;
+}
+
+void require(bool condition,const char* why){if(!condition)throw std::runtime_error(why);}
+class Desktop {
+    Options settings_;
+    SDL_Window* window_;
+    SDL_Renderer* renderer_;
+    Canvas canvas_;
+    Bytes constants_;
+    std::optional<ArtworkOverlay> overlay_;
+    std::optional<BattleHudAssets> hud_;
+    std::optional<BattleRenderAssets> battleArt_;
+    std::unique_ptr<FieldStoryRuntime> story_;
+    std::unique_ptr<AudioRuntime> audio_;
+    std::optional<std::uint64_t> data_,assets_;
+    std::optional<FieldWorldMap> map_;
+    struct BattleBackRequest {std::uint64_t actor;int mode;bool targeting;};
+    std::optional<BattleBackRequest> battleBack_;
+    std::map<SDL_JoystickID,Owned<SDL_GameController,SDL_GameControllerClose>> controllers_;
+    std::map<int,Action> keys_;
+    std::map<std::pair<SDL_JoystickID,int>,Action> pad_;
+    std::map<SDL_JoystickID,unsigned> triggers_;
+    std::set<Action> pending_;
+    std::array<std::pair<std::string,std::string>,totalSaveSlots> summaries_;
+    FrontPage page_=FrontPage::title,returnPage_=FrontPage::title;
+    int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
+    bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
+    bool stopped_=false,optionsFromConfig_=false;
+    std::string notice_;
+    Soundtrack soundtrack_=Soundtrack::original;
+
+    bool battle()const{return story_&&story_->battleGame.current==4;}
+    bool dashAvailable()const{
+        if(!story_||story_->battleGame.current!=3)return false;
+        const auto& scene=story_->scene;
+        return scene.eventMode&&scene.eventMode->current==0x20000&&scene.eventMode->next==0x20000&&
+            story_->loop&&!story_->loop->synchronousActive()&&!story_->fieldMenu.active()&&!story_->fieldShopOpen()&&
+            !scene.message.active()&&!scene.sentences.awaitingInput()&&!scene.yesNo.active&&!scene.helpInput.active&&
+            !scene.nameInput.active&&!scene.fade.state&&!story_->chapterGateVisible()&&!story_->clearSave&&!story_->worldMap;
+    }
+    bool quickAvailable()const{
+        if(!battle())return false;
+        const auto state=story_->battle.view();
+        return state.i32(0x6de8)==2&&state.i32(0x6dfc)==2&&!state.u8(0x7d78);
+    }
+    std::uint64_t data(){if(!data_)data_=storyReplayDataFingerprint(settings_.root);return *data_;}
+    std::uint64_t assets(){if(!assets_)assets_=storyAssetFingerprint(settings_.root);return *assets_;}
+    fs::path slotPath(int i)const{
+        return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
+    }
+    fs::path quickPath()const{return settings_.saveDir/"quick-save.ffsave";}
+    std::string confirmHint()const{return padPrompt_?"A":"Enter";}
+    std::string backHint()const{return padPrompt_?"B":"Shift";}
+    void open(FrontPage page){
+        page_=page;cursor_=0;pending_.clear();battleBack_.reset();
+        if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
+    }
+    void game(std::unique_ptr<FieldStoryRuntime> next){
+        audio_.reset();story_=std::move(next);battleArt_.reset();map_.reset();
+        paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
+        if(!settings_.noAudio){
+            try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput());}
+            catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';}
+        }
+        if(audio_){audio_->setSoundtrack(soundtrack_);audio_->setVolume(volume_);audio_->setMuted(muted_);}
+        open(FrontPage::game);
+    }
+    void newGame(){
+        auto candidate=std::make_unique<FieldStoryRuntime>(settings_.root);
+        configureStoryFixedWidth10(*candidate);game(std::move(candidate));
+    }
+    void load(const fs::path& path){
+        const auto saved=readNativeSave(path);
+        std::unique_ptr<FieldStoryRuntime> candidate;
+        if(saved.suspend){
+            StorySuspendReplay replay(storySuspendFromNativeSave(saved),settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+            while(!replay.step(256)){}
+            candidate=replay.take();
+        }else candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,data());
+        game(std::move(candidate));
+    }
+    void save(const fs::path& path,NativeSaveKind kind){
+        require(story_&&!stopped_,"Saving needs a running game");
+        const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,data(),assets(),now):
+            captureNativeSave(*story_,kind,data(),assets(),now);
+        fs::create_directories(settings_.saveDir);
+        writeNativeSave(path,state);
+    }
+    void clearSaveResult(bool saved){
+        if(!story_||!story_->clearSaveAwaitingResult())return;
+        StoryInput input;input.kind=StoryInput::Kind::clearSaveResult;input.amount=saved;applyStoryInput(*story_,input);
+    }
+    void saveSelected(){
+        save(slotPath(slot_),NativeSaveKind::normal);
+        open(returnPage_);clearSaveResult(true);notice_="Game saved.";
+    }
+    void files(FrontPage page){
+        for(int i=0;i<totalSaveSlots;++i){
+            auto& [status,detail]=summaries_[i];
+            status="Empty";detail.clear();
+            if(!fs::is_regular_file(slotPath(i)))continue;
+            try{
+                const auto info=readNativeSaveSummary(slotPath(i));
+                status=info.leader;detail="Map "+std::to_string(info.map);
+                if(!nativeSaveGameDataCompatible(info.gameData,data()))detail="Different game data";
+                else if(info.suspended)detail+="   Suspended";
+            }catch(const std::exception&){status="Save could not be read";}
+        }
+        returnPage_=page_;notice_.clear();open(page);
+    }
+    void hostRequest(){
+        if(!story_->menuHostReady())return;
+        const auto action=story_->menuHostAction;
+        StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);
+        applyStoryInput(*story_,ack);
+        if(action==FieldMenuHostAction::save)files(FrontPage::save);
+        else{
+            try{save(quickPath(),NativeSaveKind::quick);story_.reset();audio_.reset();open(FrontPage::title);notice_="Quick Save complete.";}
+            catch(const std::exception& e){notice_=e.what();}
+        }
+    }
+    std::vector<std::string> frontRows()const{
+        if(page_==FrontPage::options)return {
+            "Soundtrack   "+std::string(soundtrack_==Soundtrack::original?"Original":"Chiptune"),
+            "Volume   "+std::to_string(volume_)+"%",
+            std::string("Sound   ")+(muted_?"Off":"On"),"Fullscreen","Back"};
+        if(page_==FrontPage::overwrite)return {"Cancel","Overwrite"};
+        if(stopped_)return {"Load Game","Return to Title","Quit"};
+        return {"New Game","Load Game","Quick Save Resume","Options","Quit"};
+    }
+    void fullscreen(){
+        const bool active=SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP;
+        check(SDL_SetWindowFullscreen(window_,active?0:SDL_WINDOW_FULLSCREEN_DESKTOP));
+    }
+    void option(int delta){
+        if(cursor_==0){
+            soundtrack_=soundtrack_==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original;
+            if(story_&&optionsFromConfig_){
+                StoryInput choice;choice.kind=StoryInput::Kind::menuSoundtrack;choice.amount=int(soundtrack_);
+                applyStoryInput(*story_,choice);
+            }
+            if(audio_)audio_->setSoundtrack(soundtrack_);
+        }else if(cursor_==1){volume_=std::clamp(volume_+10*delta,0,100);if(audio_)audio_->setVolume(volume_);}
+        else if(cursor_==2){muted_=!muted_;if(audio_)audio_->setMuted(muted_);}
+        else return;
+        saveAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt",{volume_,muted_,soundtrack_});
+    }
+    void frontAction(Action action){
+        if(action==Action::fullscreen){fullscreen();return;}
+        if(page_==FrontPage::load||page_==FrontPage::save){
+            if(action==Action::cancel||action==Action::menu){open(returnPage_);clearSaveResult(false);return;}
+            if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots-1:1))%totalSaveSlots;
+            if(action==Action::previous||action==Action::left)cursor_=std::max(0,cursor_-5);
+            if(action==Action::next||action==Action::right)cursor_=std::min(totalSaveSlots-1,cursor_+5);
+            if(action==Action::confirm){
+                if(page_==FrontPage::load){
+                    if(fs::is_regular_file(slotPath(cursor_)))load(slotPath(cursor_));
+                }else{
+                    require(saveSlotAcceptsProfile(cursor_,story_->debugProfile!=0),"This game uses a different kind of save slot");
+                    slot_=cursor_;
+                    if(fs::exists(slotPath(slot_)))open(FrontPage::overwrite);
+                    else saveSelected();
+                }
+            }
+            return;
+        }
+        if(action==Action::cancel||action==Action::menu){
+            if(page_==FrontPage::overwrite){open(FrontPage::save);cursor_=slot_;}
+            else if(page_==FrontPage::options)open(returnPage_);
+            return;
+        }
+        const int rows=int(frontRows().size());
+        if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
+        if(page_==FrontPage::options){
+            if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
+            if(action==Action::confirm){if(cursor_<3)option(1);else if(cursor_==3)fullscreen();else open(returnPage_);}
+        }else if(page_==FrontPage::overwrite&&action==Action::confirm){
+            if(cursor_==1)saveSelected();else{open(FrontPage::save);cursor_=slot_;}
+        }else if(action==Action::confirm){
+            if(stopped_){
+                if(cursor_==0)files(FrontPage::load);
+                else if(cursor_==1){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
+                else live_=false;
+            }else if(cursor_==0)newGame();
+            else if(cursor_==1)files(FrontPage::load);
+            else if(cursor_==2){if(fs::exists(quickPath()))load(quickPath());else notice_="No Quick Save found.";}
+            else if(cursor_==3){returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);}
+            else live_=false;
+        }
+    }
+    void scriptButton(int id){
+        StoryInput input;input.kind=StoryInput::Kind::scriptButton;input.amount=id;applyStoryInput(*story_,input);
+        StoryInput tick;tick.keys=fieldScriptButtonOnlyInput;step(tick);
+    }
+    void gameplayAction(Action action){
+        if(action==Action::fullscreen){fullscreen();return;}
+        if(action==Action::pause){
+            paused_=!paused_;pending_.clear();battleBack_.reset();
+            if(audio_){audio_->pause(paused_&&!battle());if(battle()&&quickAvailable())audio_->battlePauseCue();}
+            return;
+        }
+        if(paused_){if(action==Action::confirm&&battle())gameplayAction(Action::pause);return;}
+        if(action==Action::artwork&&overlay_){settings_.mobileArt=!settings_.mobileArt;return;}
+        if(action==Action::minimap){minimap_=!minimap_;return;}
+        if(action==Action::options){
+            returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);return;
+        }
+        if(map_){
+            const auto mask=action==Action::map?actionMask(Action::cancel):actionMask(action);
+            if(mask&&map_->step(mask,[](int){}))map_.reset();
+            return;
+        }
+        if(vehicleRow_>=0){
+            if(action==Action::cancel||action==Action::menu)vehicleRow_=-1;
+            if(action==Action::up||action==Action::down)vehicleRow_=1-vehicleRow_;
+            if(action==Action::confirm){
+                const bool vehicle=vehicleRow_==1;vehicleRow_=-1;
+                if(vehicle){if(const auto button=story_->confirmScriptButton())scriptButton(*button);}
+                else pending_.insert(Action::confirm);
+            }
+            return;
+        }
+        if(quick_>=0){
+            if(action==Action::up||action==Action::down)quick_=1-quick_;
+            if(action==Action::cancel||action==Action::menu||action==Action::map)quick_=-1;
+            if(action==Action::confirm){
+                if(quick_==0){StoryInput input;input.keys=battleAutoToggleInput;step(input);}
+                else if(quick_==1)run_=true;
+                quick_=-1;
+            }
+            return;
+        }
+        if(run_&&(action==Action::cancel||action==Action::menu)){run_=false;return;}
+        if((action==Action::cancel||action==Action::menu)&&story_->battleMenuPointable()){
+            const auto menu=story_->battle.view();
+            battleBack_=BattleBackRequest{menu.u64(0x6e20),menu.i32(0x6e18),bool(menu.u8(0x7c4c))};
+            return;
+        }
+        if(action==Action::save&&!battle()){
+            const auto why=nativeSaveBlocker(*story_);
+            if(why.empty())files(FrontPage::save);else notice_=why;
+            return;
+        }
+        if(action==Action::load){files(FrontPage::load);return;}
+        if(action==Action::restore&&story_->scene.nameInput.active){
+            StoryInput restore;restore.kind=StoryInput::Kind::restore;applyStoryInput(*story_,restore);return;
+        }
+        if(action==Action::menu&&story_->canOpenFieldMenu()){
+            StoryInput input;input.kind=StoryInput::Kind::fieldMenuRest;input.amount=int(soundtrack_);
+            applyStoryInput(*story_,input);return;
+        }
+        const auto menu=story_->fieldMenu.state.view();
+        if((action==Action::previous||action==Action::next)&&story_->fieldMenu.active()&&menu.i32(0x10)==8){
+            returnPage_=page_;optionsFromConfig_=true;open(FrontPage::options);return;
+        }
+        if(action==Action::map){
+            if(quickAvailable()){quick_=0;battleBack_.reset();return;}
+            if(story_->fieldShopOpen()){StoryInput input;input.keys=fieldShopTabKey;step(input);return;}
+            if(story_->scriptButtonsShown()){
+                for(const auto& b:*story_->scene.scriptButtons)if(b&&!b->select){scriptButton(b->id);return;}
+            }
+            if(story_->canOpenFieldMenu()&&story_->map.optionDc33&&story_->resources.miniMap())map_=story_->makeWorldMap();
+            return;
+        }
+        if(action==Action::confirm&&dashAvailable()){
+            if(const auto button=story_->confirmScriptButton()){
+                if(story_->fieldInteractionAvailable())vehicleRow_=0;
+                else scriptButton(*button);
+                return;
+            }
+        }
+        pending_.insert(action);
+    }
+    void input(Action action){
+        try{if(page_==FrontPage::game)gameplayAction(action);else frontAction(action);}
+        catch(const std::exception& e){notice_=e.what();std::cerr<<notice_<<'\n';}
+    }
+    void connect(int index){
+        if(!SDL_IsGameController(index))return;
+        Owned<SDL_GameController,SDL_GameControllerClose> pad(SDL_GameControllerOpen(index),SDL_GameControllerClose);
+        if(pad)controllers_.insert_or_assign(SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get())),std::move(pad));
+    }
+    void event(const SDL_Event& e){
+        if(e.type==SDL_QUIT){live_=false;return;}
+        if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){keys_.clear();pad_.clear();pending_.clear();triggers_.clear();}
+        if(e.type==SDL_CONTROLLERDEVICEADDED)connect(e.cdevice.which);
+        if(e.type==SDL_CONTROLLERDEVICEREMOVED){
+            controllers_.erase(e.cdevice.which);
+            triggers_.erase(e.cdevice.which);
+            for(auto it=pad_.begin();it!=pad_.end();)if(it->first.first==e.cdevice.which)it=pad_.erase(it);else ++it;
+        }
+        if(e.type==SDL_KEYDOWN||e.type==SDL_KEYUP){
+            const auto code=e.key.keysym.scancode;
+            if(e.type==SDL_KEYUP){keys_.erase(code);return;}
+            if(nameEditing_&&story_&&e.key.keysym.sym==SDLK_BACKSPACE&&!story_->scene.nameInput.text.empty()){
+                auto value=story_->scene.nameInput.text;value.pop_back();editName(value);return;
+            }
+            if(const auto a=keyboard(e.key.keysym.sym)){
+                padPrompt_=false;
+                if(!e.key.repeat){keys_[code]=*a;input(*a);}
+                else if(page_!=FrontPage::game&&*a<=Action::right)input(*a);
+            }
+        }
+        if(e.type==SDL_TEXTINPUT&&nameEditing_&&story_){
+            auto value=story_->scene.nameInput.text;
+            for(const unsigned char c:std::string(e.text.text))if(c>=32&&c<127&&value.size()<6)value+=char(c);
+            editName(value);
+        }
+        if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
+            const auto id=std::make_pair(e.cbutton.which,int(e.cbutton.button));
+            if(e.type==SDL_CONTROLLERBUTTONUP){pad_.erase(id);return;}
+            if(const auto a=controller(e.cbutton.button)){padPrompt_=true;pad_[id]=*a;input(*a);}
+        }
+        if(e.type==SDL_CONTROLLERAXISMOTION){
+            const auto axis=e.caxis.axis;
+            if(axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT||axis==SDL_CONTROLLER_AXIS_TRIGGERRIGHT){
+                auto& held=triggers_[e.caxis.which];
+                const auto before=held;
+                const unsigned bit=axis==SDL_CONTROLLER_AXIS_TRIGGERLEFT?1:2;
+                if(e.caxis.value>16000)held|=bit;
+                else if(e.caxis.value<10000)held&=~bit;
+                if(before!=3&&held==3){padPrompt_=true;input(Action::artwork);}
+            }
+            if(axis==SDL_CONTROLLER_AXIS_LEFTX||axis==SDL_CONTROLLER_AXIS_LEFTY){
+                const auto id=std::make_pair(e.caxis.which,32+axis);
+                if(std::abs(int(e.caxis.value))<10000){pad_.erase(id);return;}
+                if(std::abs(int(e.caxis.value))<16000)return;
+                const bool positive=e.caxis.value>0;
+                const auto a=axis==SDL_CONTROLLER_AXIS_LEFTX?(positive?Action::right:Action::left):(positive?Action::down:Action::up);
+                const auto old=pad_.find(id);
+                if(old==pad_.end()||old->second!=a){padPrompt_=true;pad_[id]=a;input(a);}
+            }
+        }
+    }
+    void editName(const std::string& value){
+        StoryInput input;input.kind=StoryInput::Kind::name;input.text=value;applyStoryInput(*story_,input);
+    }
+    void step(const StoryInput& input){
+        const auto dispatch=applyStoryInput(*story_,input);
+        if(dispatch.service)throw Unsupported("Pending field service "+std::to_string(dispatch.service->opcode));
+        if(story_->battleGame.current==1){
+            story_.reset();audio_.reset();open(FrontPage::title);return;
+        }
+        if(!battle())battleArt_.reset();
+        if(audio_){
+            const auto& config=story_->battlePersistent;
+            audio_->setCategoryVolumes(config.configBgmVolume,config.configSeVolume);
+            audio_->setSoundtrack(config.configSoundtrack>=0?Soundtrack(config.configSoundtrack):soundtrack_);
+            audio_->synchronize(story_->scene);
+        }
+        hostRequest();
+    }
+    void stop(const std::exception& error){
+        stopped_=true;notice_=error.what();
+        std::cerr<<"FFSeraph "<<checkpointRuntime<<" frame="<<story_->frame<<" map="<<story_->mapId<<" "<<notice_<<'\n';
+        const auto directory=settings_.saveDir.parent_path()/"reports"/"automatic-stops";
+        std::error_code ec;fs::create_directories(directory,ec);
+        if(!ec)std::ofstream(directory/"stop-history.log",std::ios::app)<<"FFSeraph "<<checkpointRuntime
+            <<" frame="<<story_->frame<<" map="<<story_->mapId<<" "<<notice_<<'\n';
+        open(FrontPage::title);
+    }
+    void tick(){
+        if(!story_||page_!=FrontPage::game||paused_||map_||vehicleRow_>=0)return;
+        if(quick_>=0&&!quickAvailable())quick_=-1;
+        StoryInput input;
+        const auto pressed=[&](Action a){
+            if(pending_.count(a))return true;
+            const auto match=[&](const auto& key){return key.second==a;};
+            return std::any_of(keys_.begin(),keys_.end(),match)||std::any_of(pad_.begin(),pad_.end(),match);
+        };
+        if(quick_<0){
+            for(auto a:{Action::up,Action::down,Action::left,Action::right})
+                if(pressed(a))input.keys|=actionMask(a);
+            input.confirm=pending_.count(Action::confirm)!=0;
+            if(input.confirm)input.keys|=actionMask(Action::confirm);
+            const auto menu=story_->fieldMenu.state.view();
+            const int screen=menu.i32(0x10),phase=menu.i32(0x40);
+            if(story_->fieldMenu.active()){
+                const bool equip=screen==5&&(phase==1||phase==10),ability=screen==2&&(phase==0||phase==0x14);
+                if(equip){
+                    if(pressed(Action::optimize))input.keys|=0x400U;
+                    if(pressed(Action::remove))input.keys|=0x800U;
+                }
+                if(pressed(Action::sort)&&((screen==5&&(equip||phase==2||phase==11))||
+                    (screen==2&&(ability||phase==1||phase==0x15))))input.keys|=0x200000U;
+                if(screen==0&&phase==1){
+                    if(pressed(Action::previous))input.keys|=actionMask(Action::up);
+                    if(pressed(Action::next))input.keys|=actionMask(Action::down);
+                }else if(screen==6||equip||ability||((screen==1||screen==4)&&phase<=1)){
+                    if(pressed(Action::previous))input.keys|=actionMask(Action::previous);
+                    if(pressed(Action::next))input.keys|=actionMask(Action::next);
+                }
+            }else if(story_->worldMap){
+                if(pressed(Action::previous))input.keys|=actionMask(Action::previous);
+                if(pressed(Action::next))input.keys|=actionMask(Action::next);
+            }
+            if(dashAvailable()){
+                input.keys|=fieldSafeDashMotorInput;
+                const bool dash=keys_.count(SDL_SCANCODE_LSHIFT)||keys_.count(SDL_SCANCODE_RSHIFT)||
+                    std::any_of(pad_.begin(),pad_.end(),[](const auto& key){return key.second==Action::cancel;});
+                if((input.keys&0xf0000U)&&dash)input.keys|=fieldDashInput;
+            }else if(pending_.count(Action::cancel)||pending_.count(Action::menu)){
+                if(!battle()&&(story_->scene.message.active()||story_->scene.sentences.awaitingInput())&&
+                    !story_->scene.yesNo.active&&!story_->fieldMenu.active())input.confirm=true;
+                else input.keys|=actionMask(Action::cancel);
+            }
+            if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+            if(story_->fieldMenu.active())input.keys|=fieldMenuConsoleInput|fieldItemsSortInput|fieldReserveInput;
+            if(run_&&quickAvailable())input.keys|=battleRunHeldInput;else run_=false;
+            if(battleBack_){
+                const auto menu=story_->battle.view();
+                if(!story_->battleMenuPointable()||menu.u64(0x6e20)!=battleBack_->actor||
+                    menu.i32(0x6e18)!=battleBack_->mode||bool(menu.u8(0x7c4c))!=battleBack_->targeting)battleBack_.reset();
+                else if(menu.i32(0x6e30)<=1){
+                    input.keys=actionMask(Action::cancel);input.confirm=false;battleBack_.reset();
+                }
+            }
+        }
+        pending_.clear();
+        try{step(input);}
+        catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+    }
+    void icon(int id,int x,int y){
+        if(id<0)return;
+        if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
+        BattleHudDraw draw;draw.kind=BattleHudKind::icon;draw.value=id;draw.rect={x,y,0,0};
+        auto command=battleHudIcon(*hud_,draw);
+        if(command.source[2]<=0||command.source[3]<=0)return;
+        ImagePixels pixels{command.source[2],command.source[3],std::vector<std::uint8_t>(std::size_t(command.source[2])*command.source[3]*4)};
+        const auto position=command.destination;command.destination[0]=command.destination[1]=0;
+        drawBattleRectangle(pixels,artworkPixels(hud_->images.at(command.texture)),command);
+        canvas_.image(pixels,{int(position[0]),int(position[1]),pixels.width,pixels.height});
+    }
+    void hud(const std::vector<BattleHudDraw>& draws){
+        for(const auto& d:draws){
+            const auto& r=d.rect;
+            switch(d.kind){
+            case BattleHudKind::window:canvas_.panel(r);break;
+            case BattleHudKind::border:if(d.value==2)canvas_.panel(r,true);break;
+            case BattleHudKind::icon:icon(d.value,r[0],r[1]);break;
+            case BattleHudKind::fill:canvas_.fill(r,d.color);break;
+            case BattleHudKind::text:{
+                const bool right=(d.flags&7)==4;
+                canvas_.text(d.text,{r[0]-(right?52:0),r[1],right?52:130,20},12,d.color,d.flags);
+                break;
+            }
+            }
+        }
+    }
+    void result(const BattleResultPresentation& view){
+        for(const auto& r:view.windows)canvas_.panel(r);
+        for(const auto& t:view.text)canvas_.text(t.text,{t.x-(t.flags==0x14?140:0),t.y-10,140,20},12,t.color,t.flags);
+    }
+    void battleMenu(){
+        if(!story_->battleMenuPointable())return;
+        const auto v=story_->battle.view();
+        const auto actor=battleActorSlot(v.u64(0x6e20));
+        if(!actor)return;
+        const int depth=story_->battle.actor(unsigned(*actor)).i32(0x478),mode=v.i32(0x6e18);
+        unsigned index=v.u8(0x7c4c)?depth+3:mode==2||mode==3?depth+1:mode==4||mode==5?5:0;
+        const auto& list=story_->battleScene.subLists.at(index);
+        const auto& rows=story_->battleControls.rows.at(index);
+        if(!list||list->buttons.empty())return;
+        const Rect box=index==0?Rect{168,275,140,109}:Rect{140,98,360,174};
+        canvas_.panel(box);
+        canvas_.text(rows.heading,{box[0]+10,box[1]+3,box[2]-20,18},12,accent);
+        if(!index)canvas_.text(padPrompt_?"X Menu":"M Menu",{box[0]+74,box[1]+3,58,18},10,muted,4);
+        const int count=index==0?4:7;
+        const int first=std::clamp(rows.cursor-count+1,0,std::max(0,int(list->buttons.size())-count));
+        for(int i=first;i<std::min(first+count,int(list->buttons.size()));++i){
+            const auto& button=*list->buttons[i];
+            const Rect row{box[0]+4,box[1]+23+20*(i-first),box[2]-8,20};
+            if(rows.cursor==i)canvas_.panel(row,true);
+            const int inset=button.image>=0?28:8;
+            if(button.image>=0)icon(button.image,row[0]+6,row[1]+2);
+            canvas_.text(button.text,{row[0]+inset,row[1],row[2]-inset-28,row[3]},12,button.active?ink:muted,16);
+            if(button.count>=0)canvas_.text(std::to_string(button.count),{row[0]+row[2]-30,row[1],24,row[3]},12,ink,20);
+        }
+    }
+    void drawBattle(){
+        if(!battleArt_)battleArt_=prepareBattleRenderAssets(*story_);
+        const auto& s=*story_;
+        const auto mode=s.battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection;
+        auto scene=renderBattleStory(s,*battleArt_,mode);
+        if(!s.battleEnd.completed){
+            if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
+            const bool mirrored=(s.battle.view().u32(0x7de8)&4U)!=0;
+            for(unsigned i=0;i<13;++i){
+                const auto actor=s.battle.actor(i);const auto handle=actor.u64(0x648);
+                if(!actor.u8(0)||!handle||handle>s.scene.effects->objects.size())continue;
+                const auto& object=s.scene.effects->objects[handle-1];const auto& model=s.battleModels[i];
+                const auto position=model.presentation.valid?std::array<float,2>{model.presentation.position[0],model.presentation.position[1]}:
+                    std::array<float,2>{object.x,object.y};
+                const auto flip=model.presentation.valid?model.presentation.flip:model.placement.flip;
+                const auto draw=battleBasicAilmentDraw(s.battle,i,model.visible,position,{0,model.statusOffsetY},flip);
+                if(draw)for(const auto& cmd:battleBasicAilmentSprites(*draw,hud_->statusAnimation,mirrored))
+                    drawBattleBasicAilmentSprite(scene.pixels,artworkPixels(hud_->images.at(unsigned(cmd.texture-1))),cmd);
+            }
+        }
+        canvas_.image(scene.pixels,{0,0,width,height},true);
+        if(s.battleEnd.completed)return;
+        if(battlePartyHudVisible(s.battle)){
+            if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
+            hud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}));
+            hud(battlePartyHud(s.battle,5,hud_->animation,s.battle.view().u8(0x7c4c),
+                [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,true));
+        }
+        battleMenu();
+        if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
+            [&](unsigned i){return s.battleResultMemberText(i);}))result(*v);
+        if(const auto caption=battleTopMessageText(s.battle)){
+            canvas_.panel({0,0,width,32});canvas_.text(*caption,{10,0,width-20,32},14,ink,18);
+        }
+        const auto v=s.battle.view();
+        if(v.u8(0x7d78)){
+            canvas_.panel({10,276,620,100});
+            const auto first=v.u32(0x7d8c);
+            const auto& lines=s.battleScene.bottomMessageLines;
+            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(lines[first+i],{20,282+22*int(i),600,22});
+        }
+        if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.fill({0,0,width,height},*rgba);
+        if(const auto prizes=battleItemResultPresentation(s.battle,[&](int id){return s.battleSystemMessage(id);},
+            [&](int id){return std::make_pair(s.battleControls.items.at(id)[0],int(s.battlePersistent.items.at(id).view().u8(0x10)));})){
+            for(const auto& r:prizes->windows)canvas_.panel(r);
+            canvas_.text(prizes->title,{6,0,width-12,32},14,ink,18);
+            for(const auto& item:prizes->rows){icon(item.icon,item.x,item.y);canvas_.text(item.name+"   "+std::to_string(item.count),{item.x+22,item.y,200,20});}
+            if(prizes->fade)canvas_.fill({0,0,width,height},prizes->fade);
+        }
+        if(quick_>=0)listPanel({174,198,130,74},{s.battle.autoOn()?"Auto Off":"Auto","Run"},quick_,30);
+        else if(run_){canvas_.panel({168,246,140,26});canvas_.text("Cancel   "+backHint(),{171,246,134,26},12,ink,18);}
+    }
+    void listPanel(Rect box,const std::vector<std::string>& rows,int selection,int line=28){
+        canvas_.panel(box);
+        for(int i=0;i<int(rows.size());++i){
+            const Rect r{box[0]+5,box[1]+5+i*line,box[2]-10,line};
+            if(i==selection)canvas_.panel(r,true);
+            canvas_.text(rows[i],{r[0]+11,r[1],r[2]-22,r[3]},14,i==selection?accent:ink,16);
+        }
+    }
+    void fieldMenu(){
+        auto& s=*story_;auto& scene=s.scene;
+        std::optional<FieldShopComparison> comparison;
+        const auto menu=[&]{
+            if(!s.fieldShopOpen())return s.fieldMenu.presentation(scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
+                scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},s.banks.inventory.get(),{width,height});
+            const auto& shop=*s.fieldShop;
+            if(const int id=shop.comparisonItem(s.battlePersistent))comparison=fieldShopCompareEquipment(id,scene.partyMembers->ids(),s.battlePersistent,s.memberTables);
+            return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,fieldShopLayout(width,shop.hasEquipmentOffers(s.battlePersistent)),
+                comparison?&*comparison:nullptr);
+        }();
+        canvas_.fill({0,0,width,height},0x0c183aff);
+        for(const auto& r:menu.windows)canvas_.panel(r);
+        for(const auto& r:menu.selections)canvas_.panel(r,true);
+        for(const auto& t:menu.icons)icon(t[0],t[1],t[2]);
+        canvas_.image(menu.sprites,{0,0,width,height});
+        for(const auto& arrow:menu.scrollArrows)canvas_.text(arrow.down?"v":"^",arrow.rect,12,accent,18);
+        for(const auto& t:menu.text)canvas_.text(prompts(t.text),{t.x,t.y,t.width,t.height},std::max(10,int(t.fontSize)),t.color,t.flags);
+    }
+    std::string prompts(std::string text)const{
+        const std::pair<const char*,std::string> replacements[]={
+            {"{confirm}",confirmHint()},{"{cancel}",backHint()},{"{menu}",padPrompt_?"Y":"Esc"},
+            {"{vertical}","Up / Down"},{"{horizontal}","Left / Right"},{"{arrows}","Arrows"},
+            {"{previous}",padPrompt_?"LB":"Q"},{"{next}",padPrompt_?"RB":"E"},
+            {"{previousMember}",padPrompt_?"LB":"Q"},{"{nextMember}",padPrompt_?"RB":"E"},
+            {"{members}",padPrompt_?"LB / RB":"Q / E"},{"{map}",padPrompt_?"X":"M"},
+            {"{shop}",padPrompt_?"X":"M"},{"{move}","Arrows"},
+            {"{optimize}","O"},{"{remove}","R"},{"{sort}","S"}
+        };
+        for(const auto& entry:replacements)for(auto at=text.find(entry.first);at!=std::string::npos;at=text.find(entry.first,at+entry.second.size()))
+            text.replace(at,std::strlen(entry.first),entry.second);
+        return text;
+    }
+    void dialogue(){
+        auto& s=*story_;const auto& scene=s.scene;
+        const auto& message=scene.message;
+        if(message.active()&&scene.messageConstants){
+            const int y=s.work.dialogueControlsScripted&&fieldMessageWindowY(message)!=292?0:276;
+            canvas_.panel({10,y,620,100});
+            const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
+            if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},14,accent);
+            const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
+            for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())canvas_.text(message.lines[first+i],{20,y+22+i*22,600,22});
+        }
+        const auto& choice=scene.yesNo;
+        if(choice.active){
+            std::vector<std::string> rows;
+            for(int i=0;i<choice.visibleRows();++i)rows.push_back(choice.labels.at(choice.first+i));
+            listPanel(choice.rect,rows,choice.cursor-choice.first,48);
+        }
+        if(scene.nameInput.active){
+            canvas_.panel({100,90,440,200});
+            canvas_.paragraph(scene.nameInput.caption,{120,109,400,91});
+            canvas_.panel({115,210,410,36});
+            canvas_.text(scene.nameInput.text,{125,210,390,36},16,ink,16);
+            canvas_.text("Type up to six characters. "+confirmHint()+" to accept.",{120,255,400,26},12);
+        }
+        if(scene.helpInput.active){
+            const auto& help=scene.helpInput;
+            canvas_.panel({0,0,width,height});
+            if(help.current==2){
+                const auto& topic=scene.helpCatalog.columns.at(help.column);
+                canvas_.text(topic.title,{16,8,600,29},18,accent);
+                for(int i=0;i<int(topic.lines.size());++i){
+                    const int y=36+i*24-help.scroll;
+                    if(y>=32&&y<=354)canvas_.text(topic.lines[i],{30,y,590,22});
+                }
+            }else for(int i=0;i<int(scene.helpCatalog.columns.size());++i){
+                const int y=30+i*44-help.scroll;
+                if(y>=0&&y<=350)canvas_.text(scene.helpCatalog.columns[i].title,{30,y,590,35},14,i==help.column?accent:ink);
+            }
+        }
+        if(s.chapterGateVisible()){
+            listPanel({350,190,278,84},{s.fieldSystemMessage(0x215),s.fieldSystemMessage(0x216)},scene.connect->selection,35);
+            if(scene.connect->current==7){canvas_.panel({81,90,478,92});canvas_.paragraph(s.chapterGateSaveNotice(),{96,105,448,64});}
+        }
+        if(s.clearSave&&!s.clearSaveAwaitingResult()&&s.clearSave->state!=1){
+            canvas_.panel({46,96,548,126});canvas_.paragraph(s.clearSavePrompt(),{62,110,516,100});
+            listPanel({245,235,150,79},{"Yes","No"},s.clearSave->selection,34);
+        }
+    }
+    void world(const FieldWorldMap& map){
+        canvas_.fill({0,0,width,height},0x101b39ff);
+        const auto center=map.point(0,0),scale=map.scale();
+        const SDL_Rect clip{0,0,384,384};
+        check(SDL_RenderSetClipRect(renderer_,&clip));
+        canvas_.image(map.image,{int(center[0]),int(center[1]),std::max(1,int(map.image.width*scale[0])),std::max(1,int(map.image.height*scale[1]))});
+        const auto player=map.point(map.player[0],map.player[1]);
+        icon(0xa5,int(player[0]),int(player[1]));
+        for(const auto& marker:map.vehicles){const auto p=map.point(marker.x,marker.y);icon(marker.icon,int(p[0]),int(p[1]));}
+        check(SDL_RenderSetClipRect(renderer_,nullptr));
+        canvas_.panel({385,0,255,384});
+        canvas_.text(map.tab?"Dungeon":"Town",{395,4,235,32},17,accent,18);
+        const auto first=std::max(0,map.selection-11);
+        for(int i=first;i<std::min(first+12,int(map.list.size()));++i){
+            const int y=40+(i-first)*25;
+            if(i==map.selection)canvas_.panel({391,y,243,25},true);
+            canvas_.text(story_->worldMapText(map.places.at(map.list[i]).message),{399,y,230,25},12,ink,16);
+        }
+    }
+    void drawField(){
+        auto& s=*story_;const auto& scene=s.scene;
+        if(map_||s.worldMap){world(map_?*map_:*s.worldMap);return;}
+        if(s.fieldMenu.active()||s.fieldShopOpen()){fieldMenu();return;}
+        const auto image=renderFieldView(s,constants_);
+        canvas_.image(image.pixels,{0,0,width,height},true);
+        if(minimap_&&s.map.optionDc33)
+            if(const auto mini=fieldMiniMapOverlay(s,constants_))canvas_.image(*mini,{514,52,mini->width,mini->height});
+        if(const auto name=fieldMapNamePresentation(s.work.mapNameEnabled,s.work.mapNameId,[&](int i){
+            return i>0&&std::size_t(i)<s.mapNames.size()?s.mapNames[i]:std::string{};})){
+            canvas_.panel({0,8,width,36});canvas_.text(name->text,{10,8,width-20,36},14,ink,18);
+        }
+        for(int i=0;i<16;++i){
+            const auto& slot=scene.sentences.slots().at(i);
+            if(!slot.state)continue;
+            for(const auto& line:scene.sentences.drawLines(i)){
+                const int left=line.alignment==0?line.anchorX-180:line.alignment==2?line.anchorX-360:line.anchorX;
+                canvas_.text(line.text,{left,line.y,360,22},12,(line.rgb<<8)|255,line.alignment==0?2:line.alignment==2?4:0);
+            }
+        }
+        for(const auto rgba:fieldFadeLayers(scene.fade,constants_))canvas_.fill({0,0,width,height},rgba);
+        dialogue();
+        if(s.scriptButtonsShown())for(const auto& b:*scene.scriptButtons)if(b){
+            canvas_.panel({b->x,b->y,b->width,b->height});
+            canvas_.text(s.scriptButtonLabel(*b),{b->x,b->y,b->width,b->height},12,ink,18);
+        }
+        if(vehicleRow_>=0){
+            std::string name="Vehicle";
+            for(const auto& b:*scene.scriptButtons)if(b&&b->select)name=s.scriptButtonLabel(*b);
+            listPanel({398,200,230,70},{"Interact",name},vehicleRow_,29);
+        }
+    }
+    void drawFront(){
+        canvas_.fill({0,0,width,height},0x101b39ff);
+        if(page_==FrontPage::load||page_==FrontPage::save){
+            canvas_.panel({0,0,width,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,width-16,46},19,ink,18);
+            const int first=cursor_/5*5;
+            for(int i=first;i<std::min(totalSaveSlots,first+5);++i){
+                const Rect r{8,51+(i-first)*56,624,52};
+                canvas_.panel(r,cursor_==i);
+                canvas_.text(i==debugSaveSlot?"Debug File":"File "+std::to_string(i+1),{22,r[1]+4,120,22},14,i==cursor_?accent:ink);
+                const auto& [status,detail]=summaries_[i];
+                canvas_.text(status,{155,r[1]+4,300,22});
+                canvas_.text(detail,{155,r[1]+25,455,22},12,muted);
+            }
+            canvas_.text(confirmHint()+" Select    "+backHint()+" Back    "+(padPrompt_?"LB / RB":"Q / E")+" Page",{16,338,610,21},12);
+        }else{
+            canvas_.text(stopped_?"Gameplay stopped":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":"FFSeraph",
+                {30,35,580,55},28,ink,18);
+            if(page_==FrontPage::title&&!stopped_)canvas_.text(checkpointRuntime,{30,90,580,24},14,muted,18);
+            const auto rows=frontRows();
+            listPanel({190,124,260,int(rows.size())*33+12},rows,cursor_,33);
+            canvas_.text(confirmHint()+" Select    "+backHint()+" Back",{30,309,580,24},12,ink,18);
+        }
+        canvas_.paragraph(notice_,{16,stopped_?279:359,608,stopped_?105:25},12,accent);
+    }
+    void draw(){
+        canvas_.clear();
+        if(page_!=FrontPage::game){drawFront();return;}
+        ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+        if(battle())drawBattle();else drawField();
+        if(paused_){canvas_.panel({242,161,156,54});canvas_.text("Pause",{242,161,156,54},18,ink,18);}
+        if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
+    }
+public:
+    Desktop(Options options,SDL_Window* window,SDL_Renderer* renderer,const fs::path& font)
+        :settings_(std::move(options)),window_(window),renderer_(renderer),canvas_(renderer,font),
+         constants_(Bytes::load(settings_.root/"field_constant.dat")){
+        if(!settings_.overlay.empty()){
+            const auto excluded=settings_.artworkOptions.empty()?std::set<fs::path>{}:excludedArtwork(settings_.artworkOptions);
+            overlay_.emplace(settings_.overlay,excluded);
+        }
+        const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
+        volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
+        for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
+    }
+    int run(){
+        if(!settings_.smoke.empty())return smoke();
+        if(!settings_.load.empty())load(settings_.load);
+        using Clock=std::chrono::steady_clock;
+        constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
+        auto next=Clock::now();
+        while(live_){
+            const auto wait=std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now());
+            SDL_Event e;
+            if(SDL_WaitEventTimeout(&e,int(std::clamp<std::int64_t>(wait.count(),0,34)))){
+                event(e);while(SDL_PollEvent(&e))event(e);
+            }
+            if(!live_)break;
+            if(Clock::now()<next)continue;
+            if(Clock::now()-next>4*tickLength)next=Clock::now();
+            next+=tickLength;
+            tick();
+            const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
+            if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
+            try{if(audio_)audio_->pump(story_?&story_->scene:nullptr);draw();}
+            catch(const std::exception& e){if(!story_||stopped_)throw;stop(e);draw();}
+            SDL_RenderPresent(renderer_);
+        }
+        return 0;
+    }
+    int smoke();
+};
+
+int Desktop::smoke(){
+    fs::create_directories(settings_.smoke);
+    const auto frame=[&](const char* name){
+        const auto before=story_?storyStateFingerprint(*story_):0;
+        draw();canvas_.capture(settings_.smoke/(std::string(name)+".bmp"));SDL_RenderPresent(renderer_);
+        require(!story_||before==storyStateFingerprint(*story_),"Presentation mutated gameplay");
+    };
+    const auto key=[&](SDL_Keycode code){
+        SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=code;e.key.keysym.scancode=SDL_GetScancodeFromKey(code);event(e);
+        e.type=SDL_KEYUP;event(e);
+    };
+    const auto button=[&](Uint8 code){
+        SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=code;event(e);
+        e.type=SDL_CONTROLLERBUTTONUP;event(e);
+    };
+    frame("title");
+    key(SDLK_RETURN);
+    require(story_&&page_==FrontPage::game,"Keyboard could not start New Game");
+    frame("opening");
+    if(!settings_.load.empty()){
+        load(settings_.load);
+        for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
+        const auto block=nativeSaveBlocker(*story_);
+        if(!block.empty())throw std::runtime_error(block);
+        const auto before=nativeRuntimeFingerprint(*story_);
+        frame("field");
+        key(SDLK_q);tick();
+        button(SDL_CONTROLLER_BUTTON_Y);tick();
+        const auto menuReady=[&]{return story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;};
+        for(int i=0;i<35&&!menuReady();++i)tick();
+        require(menuReady(),"Controller did not open the party menu");
+        frame("party");
+        button(SDL_CONTROLLER_BUTTON_B);tick();
+        for(int i=0;i<35&&story_->fieldMenu.active();++i)tick();
+        require(!story_->fieldMenu.active(),"Controller did not close the party menu");
+        for(int i=0;i<60&&!nativeSaveBlocker(*story_).empty();++i)tick();
+        const auto afterMenu=nativeSaveBlocker(*story_);
+        if(!afterMenu.empty())throw std::runtime_error(afterMenu);
+        const auto saved=nativeRuntimeFingerprint(*story_);
+        settings_.saveDir=settings_.smoke/("saves-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        const int slot=story_->debugProfile?debugSaveSlot:0;
+        key(SDLK_F5);
+        if(page_!=FrontPage::save)throw std::runtime_error("Native Save list did not open. "+notice_);
+        if(slot==debugSaveSlot)key(SDLK_UP);
+        frame("save-list");
+        key(SDLK_RETURN);require(page_==FrontPage::game&&fs::is_regular_file(slotPath(slot)),"Native Save did not write the selected slot");
+        key(SDLK_F6);require(page_==FrontPage::load,"Native Load list did not open");
+        if(slot==debugSaveSlot)key(SDLK_UP);
+        frame("load-list");
+        key(SDLK_RETURN);require(page_==FrontPage::game,"Native Load could not open the selected slot");
+        require(nativeRuntimeFingerprint(*story_)==saved,"Native save reload changed persistent state");
+        std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';
+        return 0;
+    }else{
+        const std::set<unsigned> confirm{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
+        for(unsigned i=0;i<4498;++i){
+            if(confirm.count(i))key(SDLK_RETURN);
+            tick();
+        }
+    }
+    for(int i=0;i<600&&(!battle()||!story_->battleMenuPointable());++i)tick();
+    require(battle()&&story_->battleMenuPointable(),"Retail battle never opened its command menu");
+    for(int i=0;i<5;++i)tick();
+    frame("battle");
+    if(overlay_&&!overlay_->empty()){
+        const bool initial=settings_.mobileArt;
+        key(SDLK_F1);require(settings_.mobileArt!=initial,"Artwork switch did not activate the imported profile");
+        frame("battle-artwork");
+        key(SDLK_F1);require(settings_.mobileArt==initial,"Artwork switch did not restore the initial profile");
+    }
+    require(quickAvailable(),"Battle commands unavailable for the quick menu");
+    button(SDL_CONTROLLER_BUTTON_X);require(quick_==0,"Controller did not open Auto / Run");
+    frame("battle-quick");
+    button(SDL_CONTROLLER_BUTTON_B);require(quick_==-1,"Controller did not close Auto / Run");
+    key(SDLK_RETURN);tick();
+    for(int i=0;i<30&&!story_->battle.view().u8(0x7c4c);++i)tick();
+    require(story_->battle.view().u8(0x7c4c),"Attack did not open targeting");
+    frame("battle-target");
+    button(SDL_CONTROLLER_BUTTON_B);tick();
+    for(int i=0;i<60&&story_->battle.view().u8(0x7c4c);++i)tick();
+    require(!story_->battle.view().u8(0x7c4c),"Controller Back did not cancel targeting");
+    key(SDLK_p);const auto paused=story_->frame;tick();
+    require(story_->frame==paused,"Pause did not hold the story clock");
+    button(SDL_CONTROLLER_BUTTON_START);tick();
+    require(story_->frame>paused,"Controller Start did not resume the story clock");
+    const auto autoBefore=story_->battle.autoOn();
+    key(SDLK_m);key(SDLK_RETURN);
+    require(story_->battle.autoOn()!=autoBefore,"Keyboard Auto did not reach the battle scheduler");
+    key(SDLK_m);key(SDLK_RETURN);
+    require(story_->battle.autoOn()==autoBefore,"Auto could not be turned off again");
+    std::cout<<"desktop_smoke frame="<<story_->frame<<" map="<<story_->mapId<<" state="<<storyStateFingerprint(*story_)<<'\n';
+    return 0;
+}
+}
+}
+
+int main(int argc,char** argv){
+    using namespace seraph;
+    try{
+        if(argc==2&&std::string(argv[1])=="--version"){std::cout<<checkpointRuntime<<'\n';return 0;}
+        if(argc==4&&std::string(argv[1])=="--check-native-save-data"){
+            const auto save=readNativeSave(argv[3]);const auto data=storyReplayDataFingerprint(argv[2]);
+            std::cout<<std::hex<<std::setfill('0')<<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
+                <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save.gameData,data)?"true":"false")
+                <<",\"exact\":"<<(save.gameData==data?"true":"false")<<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
+            return 0;
+        }
+        if(argc<2||std::string(argv[1])=="--help"){
+            std::cout<<"FFSeraphGame GAME_DATA [--save-dir DIR] [--load-save FILE] [--no-audio]\n";
+            return argc<2?1:0;
+        }
+        auto options=parse(argc,argv);
+        check(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER));
+        const std::unique_ptr<void,void(*)(void*)> sdl(reinterpret_cast<void*>(1),[](void*){SDL_Quit();});
+        if(!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';
+        check(TTF_Init());
+        const std::unique_ptr<void,void(*)(void*)> ttf(reinterpret_cast<void*>(1),[](void*){TTF_Quit();});
+        const std::unique_ptr<char,void(*)(void*)> base(checked(SDL_GetBasePath()),SDL_free);
+        const auto title=std::string("FFSeraph ")+checkpointRuntime;
+        Owned<SDL_Window,SDL_DestroyWindow> window(checked(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
+            1280,768,SDL_WINDOW_RESIZABLE|(options.smoke.empty()?0:SDL_WINDOW_HIDDEN))),SDL_DestroyWindow);
+        SDL_SetWindowMinimumSize(window.get(),width,height);
+        auto* renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED);
+        if(!renderer)renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_SOFTWARE);
+        Owned<SDL_Renderer,SDL_DestroyRenderer> render(checked(renderer),SDL_DestroyRenderer);
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"nearest");
+        check(SDL_RenderSetLogicalSize(render.get(),width,height));
+        check(SDL_RenderSetIntegerScale(render.get(),SDL_TRUE));
+        check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
+        Desktop desktop(std::move(options),window.get(),render.get(),std::filesystem::path(base.get())/"PixelMplus12-Regular.ttf");
+        return desktop.run();
+    }catch(const std::exception& error){
+        std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;
+    }
+}
