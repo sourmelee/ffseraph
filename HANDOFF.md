@@ -3,6 +3,12 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.13 shares bounded session recording with Windows. Linux records
+the inputs after a native save load and verifies the replay before writing a
+session. Its stop history can restore a compatible captured prefix while
+paused. SDL also exposes the shared story and battle inspectors. Windows
+GDI sessions still require their original layout.
+
 Version 0.2.12 adds the shared rolling field recovery and stop-history writer
 to the SDL frontend. Its F4 menu reads completed bundles and offers recovery
 from compatible ordinary field checkpoints. The Linux build script bundles

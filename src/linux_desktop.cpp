@@ -4,6 +4,8 @@
 #include "desktop_controls.h"
 #include "desktop_save_files.h"
 #include "debug_stop_history.h"
+#include "debug_story_inspector.h"
+#include "debug_battle_inspector.h"
 #include "preview_window_colors.h"
 #include "battle_ailment_draw.h"
 #include "battle_hud.h"
@@ -262,6 +264,7 @@ class Desktop {
     std::unique_ptr<FieldStoryRuntime> story_;
     std::unique_ptr<AudioRuntime> audio_;
     std::unique_ptr<StoryCapture> capture_;
+    std::optional<SuspendRecording> recording_;
     std::vector<DebugStopBundle> stops_;
     FrontPage debugParent_=FrontPage::title;
     std::optional<std::uint64_t> data_,assets_;
@@ -296,9 +299,11 @@ class Desktop {
     FrontPage page_=FrontPage::title,returnPage_=FrontPage::title;
     FrontPage fileParent_=FrontPage::title;
     bool confirmingLoad_=false;
+    bool replacingSession_=false;
     int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
     bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
     bool stopped_=false,optionsFromConfig_=false;
+    bool revealEnemies_=false;
     bool pointerEnabled_=false,ignoreClick_=false;
     std::optional<int> pressedRow_;
     std::string notice_;
@@ -324,6 +329,7 @@ class Desktop {
         return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
     }
     fs::path quickPath()const{return settings_.saveDir/"quick-save.ffsave";}
+    fs::path sessionPath()const{return settings_.saveDir/"desktop-session.ffsave";}
     fs::path reports()const{
         const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
         return home/"reports"/"automatic-stops";
@@ -350,6 +356,7 @@ class Desktop {
     }
     void game(std::unique_ptr<FieldStoryRuntime> next){
         audio_.reset();story_=std::move(next);battleArt_.reset();map_.reset();
+        recording_.reset();
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
         if(capture_)capture_->startNativeSession();
         if(!settings_.noAudio){
@@ -363,16 +370,43 @@ class Desktop {
         auto candidate=std::make_unique<FieldStoryRuntime>(settings_.root);
         configureStoryFixedWidth10(*candidate);game(std::move(candidate));
     }
-    void load(const fs::path& path,std::optional<int> slot={}){
-        const auto saved=readNativeSave(path);
-        if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
-        std::unique_ptr<FieldStoryRuntime> candidate;
-        if(saved.suspend){
-            StorySuspendReplay replay(storySuspendFromNativeSave(saved),settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
-            while(!replay.step(256)){}
-            candidate=replay.take();
-        }else candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,data());
+    void beginRecording(StorySuspend anchor){
+        unsigned count=0;
+        for(const auto& entry:anchor.journal.inputs)count+=entry.repeat;
+        recording_=SuspendRecording{std::move(anchor),count};
+        if(capture_)capture_->startNativeSession(*story_,recording_->save);
+    }
+    void installSuspend(StorySuspend saved){
+        StorySuspendReplay replay(std::move(saved),settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+        while(!replay.step(256)){}
+        auto candidate=replay.take();
+        auto anchor=replay.releaseSave();
         game(std::move(candidate));
+        beginRecording(std::move(anchor));
+        paused_=true;
+        if(audio_)audio_->pause(true);
+    }
+    void load(const fs::path& path,std::optional<int> slot={}){
+        auto saved=readNativeSave(path);
+        if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
+        if(saved.suspend){installSuspend(storySuspendFromNativeSave(std::move(saved)));return;}
+        auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,data());
+        game(std::move(candidate));
+        StorySuspend anchor;
+        anchor.anchor=std::move(saved);anchor.layout=storyFixedWidth10Layout;
+        beginRecording(std::move(anchor));
+    }
+    void saveSession(){
+        require(story_&&!stopped_&&recording_.has_value(),"Load a native save before capturing a session.");
+        require(recording_->actions<=StorySuspend::maxInputs,"The session is too far from its anchor. Save and reload at a field safe point.");
+        auto session=recording_->save;
+        session.frame=story_->frame;session.map=story_->mapId;session.state=storyStateFingerprint(*story_);
+        StorySuspendReplay validator(session,settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+        while(!validator.step(256)){}
+        validator.take();
+        fs::create_directories(settings_.saveDir);
+        writeNativeStorySuspend(sessionPath(),session);
+        open(FrontPage::debug);cursor_=1;notice_="Session saved.";
     }
     void save(const fs::path& path,NativeSaveKind kind){
         require(story_&&!stopped_,"Saving needs a running game");
@@ -435,7 +469,8 @@ class Desktop {
         if(page_==FrontPage::display)return {
             std::string("Fullscreen   ")+(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP?"On":"Off"),"Back"};
         if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
-        if(page_==FrontPage::debug)return {"Stop History","Recover Field Checkpoint","Back"};
+        if(page_==FrontPage::debug)return {"Stop History","Save Session","Resume Session","Recover Field Checkpoint",
+            "Story Inspector","Battle Inspector","Back"};
         if(page_==FrontPage::windowColors){
             const auto value=windowColors.corners()[windowCorner_];
             constexpr const char* corners[]{"Top left","Top right","Bottom left","Bottom right"};
@@ -529,27 +564,40 @@ class Desktop {
                 if(cursor_==totalSaveSlots){open(fileParent_);clearSaveResult(false);return;}
                 if(page_==FrontPage::load){
                     if(!summaries_[cursor_].save){notice_=summaries_[cursor_].notice;return;}
-                    slot_=cursor_;confirmingLoad_=true;open(FrontPage::overwrite);
+                    slot_=cursor_;confirmingLoad_=true;replacingSession_=false;open(FrontPage::overwrite);
                 }else{
                     require(saveSlotAcceptsProfile(cursor_,story_->debugProfile!=0),"This game uses a different kind of save slot");
                     slot_=cursor_;
-                    if(fs::exists(slotPath(slot_))){confirmingLoad_=false;open(FrontPage::overwrite);cursor_=1;}
+                    if(fs::exists(slotPath(slot_))){confirmingLoad_=false;replacingSession_=false;open(FrontPage::overwrite);cursor_=1;}
                     else saveSelected();
                 }
             }
             return;
         }
         if(action==Action::cancel||action==Action::menu){
-            if(page_==FrontPage::overwrite){open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
+            if(page_==FrontPage::overwrite)cancelFilePrompt();
             else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
             else if(page_==FrontPage::display)closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
+            else if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
+                const int from=page_==FrontPage::storyInspector?4:5;
+                open(FrontPage::debug);cursor_=from;
+            }
+            return;
+        }
+        if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
+            if(page_==FrontPage::battleInspector&&action==Action::confirm)revealEnemies_=!revealEnemies_;
             return;
         }
         if(page_==FrontPage::stopHistory){
             if(action==Action::up)cursor_=std::max(0,cursor_-1);
             if(action==Action::down)cursor_=std::min(cursor_+1,std::max(0,int(stops_.size())-1));
+            if(action==Action::confirm&&cursor_<int(stops_.size())){
+                const auto& stop=stops_[cursor_];
+                require(stop.prefix==DebugStopBundle::Prefix::native,"This stop has no native session to resume.");
+                installSuspend(std::get<StorySuspend>(readDebugStopPrefix(stop)));
+            }
             return;
         }
         const int rows=int(frontRows().size());
@@ -565,7 +613,15 @@ class Desktop {
         }else if(page_==FrontPage::debug){
             if(action==Action::confirm){
                 if(cursor_==0)open(FrontPage::stopHistory);
-                else if(cursor_==1)recover();
+                else if(cursor_==1){
+                    if(fs::exists(sessionPath())){replacingSession_=true;open(FrontPage::overwrite);cursor_=1;}
+                    else saveSession();
+                }else if(cursor_==2){
+                    if(fs::exists(sessionPath()))load(sessionPath());
+                    else notice_="No saved session found.";
+                }else if(cursor_==3)recover();
+                else if(cursor_==4)open(FrontPage::storyInspector);
+                else if(cursor_==5){revealEnemies_=false;open(FrontPage::battleInspector);}
                 else open(debugParent_);
             }
         }else if(page_==FrontPage::pause){
@@ -584,7 +640,8 @@ class Desktop {
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
             }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
-            if(cursor_==1){open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
+            if(cursor_==1)cancelFilePrompt();
+            else if(replacingSession_){saveSession();replacingSession_=false;}
             else if(confirmingLoad_)load(slotPath(slot_),slot_);
             else saveSelected();
         }else if(action==Action::confirm){
@@ -602,6 +659,10 @@ class Desktop {
             else if(cursor_==(story_?5:4))recover();
             else live_=false;
         }
+    }
+    void cancelFilePrompt(){
+        if(replacingSession_){open(FrontPage::debug);cursor_=1;replacingSession_=false;}
+        else{open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
     }
     void scriptButton(int id){
         StoryInput input;input.kind=StoryInput::Kind::scriptButton;input.amount=id;recordInput(input);
@@ -768,7 +829,8 @@ class Desktop {
         }
     }
     std::optional<int> rowAt(int x,int y)const{
-        if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||page_==FrontPage::stopHistory)return {};
+        if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||
+            page_==FrontPage::stopHistory||page_==FrontPage::storyInspector||page_==FrontPage::battleInspector)return {};
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(x<8||x>=632||y<51||y>=326||(y-51)%92>=89)return {};
             const int row=cursor_/gameFileRowsPerPage*gameFileRowsPerPage+(y-51)/92;
@@ -880,7 +942,15 @@ class Desktop {
                 std::to_string(service.location.event)+" block "+std::to_string(service.location.block)+
                 " offset "+std::to_string(service.location.sourceOffset));
         }
-        if(capture_&&!story_->debugProfile)capture_->succeeded(*story_,{});
+        if(recording_){
+            const bool expire=recording_->actions==StorySuspend::maxInputs;
+            recording_->append(input);
+            if(expire&&capture_)capture_->startNativeSession();
+        }
+        if(capture_&&!story_->debugProfile){
+            if(recording_&&recording_->actions<=StorySuspend::maxInputs)capture_->succeeded(*story_,recording_->save.journal);
+            else capture_->succeeded(*story_,{});
+        }
     }
     void step(const StoryInput& input){
         recordInput(input);
@@ -905,7 +975,9 @@ class Desktop {
         if(capture_&&!story_->debugProfile){
             if(story_->pendingService)kind=StoryStopKind::pendingService;
             else if(story_->retainedBoundary&&*story_->retainedBoundary==notice_)kind=StoryStopKind::runtime;
-            capture_->stopped(*story_,{},notice_,kind,diagnostic.str());
+            if(recording_&&recording_->actions<=StorySuspend::maxInputs)
+                capture_->stopped(*story_,recording_->save.journal,notice_,kind,diagnostic.str());
+            else capture_->stopped(*story_,{},notice_,kind,diagnostic.str());
         }else if(!capture_){
             std::error_code ec;fs::create_directories(reports(),ec);
             if(!ec)std::ofstream(reports()/"stop-history.log",std::ios::app)<<diagnostic.str();
@@ -1258,6 +1330,28 @@ class Desktop {
     }
     void drawFront(){
         canvas_.fill({0,0,width,height},0x101b39ff);
+        if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
+            const bool inBattle=page_==FrontPage::battleInspector;
+            canvas_.panel({0,0,width,height});
+            canvas_.text(inBattle?"Battle Inspector":"Story Inspector",{18,9,600,31},19);
+            if(!story_)canvas_.text("Open a game to inspect it.",{18,50,600,27});
+            else if(inBattle){
+                const auto view=inspectDebugBattle(*story_,revealEnemies_,stopped_?notice_:std::string{});
+                canvas_.paragraph(view.location+"   "+view.wait,{18,48,602,42},12);
+                canvas_.paragraph(view.queue,{18,96,602,40},12,muted);
+                for(int i=0;i<std::min(9,int(view.roster.size()));++i)
+                    canvas_.text(view.roster[i],{22,140+20*i,596,18},12);
+            }else{
+                const auto view=inspectDebugStory(*story_,stopped_?notice_:std::string{});
+                canvas_.paragraph(view.location+"   "+view.wait,{18,48,602,42},12);
+                canvas_.paragraph(view.recent,{18,96,602,40},12,muted);
+                for(int i=0;i<std::min(9,int(view.nearby.size()));++i)
+                    canvas_.text(debugStoryTriggerLabel(view.nearby[i]),{22,140+20*i,596,18},12);
+            }
+            const auto hint=inBattle?"{confirm} Toggle enemy details    {cancel} Back":"{cancel} Back";
+            canvas_.text(prompts(hint),{18,347,602,26},12,accent,16);
+            return;
+        }
         if(page_==FrontPage::stopHistory){
             canvas_.panel({0,0,width,height});
             canvas_.text("Stop History",{20,10,600,32},20,ink,16);
@@ -1271,7 +1365,8 @@ class Desktop {
                     "   Frame "+std::to_string(stop.frame),{24,row[1]+4,592,19},12,accent);
                 canvas_.text(stop.reason,{24,row[1]+24,592,17},12);
             }
-            canvas_.text(prompts("{vertical} Select    {cancel} Back"),{24,350,590,24},12);
+            canvas_.text(prompts("{vertical} Select    {confirm} Resume session    {cancel} Back"),{24,350,590,24},12);
+            canvas_.text(notice_,{24,373,590,11},10,accent);
             return;
         }
         if(page_==FrontPage::controls){
@@ -1317,8 +1412,9 @@ class Desktop {
         }
         if(page_==FrontPage::overwrite){
             ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
-            drawFileCard(slot_,57,false);
-            canvas_.text(confirmingLoad_?"Load this file?":"Overwrite this file?",{40,157,560,42},18,accent,18);
+            if(!replacingSession_)drawFileCard(slot_,57,false);
+            canvas_.text(replacingSession_?"Replace the saved session?":confirmingLoad_?"Load this file?":"Overwrite this file?",
+                {40,157,560,42},18,accent,18);
             listPanel({223,211,194,78},frontRows(),cursor_,33);
             canvas_.paragraph(notice_,{20,316,600,42},12,accent);
             return;
@@ -1490,12 +1586,29 @@ int Desktop::smoke(){
         if(!block.empty())throw std::runtime_error(block);
         const auto before=nativeRuntimeFingerprint(*story_);
         frame("field");
+        const auto inspectedField=storyStateFingerprint(*story_);
+        key(SDLK_F4);for(int i=0;i<4;++i)key(SDLK_DOWN);key(SDLK_RETURN);
+        require(page_==FrontPage::storyInspector,"Story Inspector did not open");
+        frame("story-inspector");
+        key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+        require(page_==FrontPage::game&&storyStateFingerprint(*story_)==inspectedField,"Story inspection changed the game");
         key(SDLK_q);tick();
         button(SDL_CONTROLLER_BUTTON_Y);tick();
         const auto menuReady=[&]{return story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;};
         for(int i=0;i<35&&!menuReady();++i)tick();
         require(menuReady(),"Controller did not open the party menu");
         frame("party");
+        const auto exactMenu=storyStateFingerprint(*story_);
+        key(SDLK_F4);key(SDLK_DOWN);key(SDLK_RETURN);
+        require(fs::is_regular_file(sessionPath())&&readNativeSave(sessionPath()).suspend.has_value(),"Exact session was not saved");
+        key(SDLK_ESCAPE);
+        button(SDL_CONTROLLER_BUTTON_B);tick();
+        for(int i=0;i<35&&story_->fieldMenu.active();++i)tick();
+        require(!story_->fieldMenu.active(),"Controller did not close the party menu before resuming");
+        key(SDLK_F4);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
+        require(page_==FrontPage::game&&paused_&&story_->fieldMenu.active()&&storyStateFingerprint(*story_)==exactMenu,
+            "Exact session did not restore the open party menu");
+        key(SDLK_p);
         button(SDL_CONTROLLER_BUTTON_B);tick();
         for(int i=0;i<35&&story_->fieldMenu.active();++i)tick();
         require(!story_->fieldMenu.active(),"Controller did not close the party menu");
@@ -1527,6 +1640,7 @@ int Desktop::smoke(){
         require(recovery.has_value(),"No safe field recovery checkpoint was produced");
         const auto recoveryMap=readNativeSave(*recovery).map;
         const std::string stopReason="SDL smoke display stop";
+        const auto beforeStop=storyStateFingerprint(*story_);
         stop(Unsupported(stopReason),StoryStopKind::display);
         capture_->flush();
         key(SDLK_F4);require(page_==FrontPage::debug,"Debug Tools did not open from the stopped session");
@@ -1534,7 +1648,10 @@ int Desktop::smoke(){
         require(std::any_of(stops_.begin(),stops_.end(),[&](const auto& entry){return entry.reason==stopReason;}),
             "Stop History did not show the shared capture bundle");
         frame("stop-history");
-        key(SDLK_ESCAPE);key(SDLK_DOWN);key(SDLK_RETURN);
+        key(SDLK_RETURN);
+        require(page_==FrontPage::game&&paused_&&storyStateFingerprint(*story_)==beforeStop,
+            "Stop History did not restore the exact native prefix");
+        key(SDLK_F4);for(int i=0;i<3;++i)key(SDLK_DOWN);key(SDLK_RETURN);
         require(page_==FrontPage::game&&!stopped_&&story_->mapId==recoveryMap,"Debug recovery did not restore the saved field");
         std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';
         return 0;
@@ -1549,6 +1666,13 @@ int Desktop::smoke(){
     require(battle()&&story_->battleMenuPointable(),"Retail battle never opened its command menu");
     for(int i=0;i<5;++i)tick();
     frame("battle");
+    const auto inspectedBattle=storyStateFingerprint(*story_);
+    key(SDLK_F4);for(int i=0;i<5;++i)key(SDLK_DOWN);key(SDLK_RETURN);
+    require(page_==FrontPage::battleInspector&&!revealEnemies_,"Battle Inspector did not open with enemy details hidden");
+    frame("battle-inspector");
+    key(SDLK_RETURN);require(revealEnemies_,"Battle Inspector could not reveal enemy details");
+    key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+    require(page_==FrontPage::game&&storyStateFingerprint(*story_)==inspectedBattle,"Battle inspection changed the game");
     if(overlay_&&!overlay_->empty()){
         const bool initial=settings_.mobileArt;
         key(SDLK_F1);require(settings_.mobileArt!=initial,"Artwork switch did not activate the imported profile");

@@ -6,7 +6,7 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.2.12";
+inline constexpr const char* checkpointRuntime="0.2.13";
 // Archived runtimes a checkpoint may carry besides the current one: 0.1.97 through this
 // patch, without 0.1.176 (absent from the per-version lists this range replaces). Raise the
 // last patch to the outgoing version whenever checkpointRuntime changes.
@@ -48,6 +48,15 @@ struct StorySuspend {
     std::uint64_t layout=0,state=0;
     unsigned frame=0;
     int map=-1;
+};
+struct SuspendRecording {
+    StorySuspend save;
+    unsigned actions=0;
+
+    void append(const StoryInput& input) {
+        if(actions<StorySuspend::maxInputs){save.journal.append(input);++actions;}
+        else actions=StorySuspend::maxInputs+1;
+    }
 };
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend&,const std::filesystem::path&,
     const std::function<void(FieldStoryRuntime&)>&,std::uint64_t gameData);

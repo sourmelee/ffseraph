@@ -5,6 +5,15 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.13 - 2026-12-13
+
+- Capture and resume exact Linux sessions from ordinary native save anchors.
+  Verify the replay and its endpoint before writing a session file.
+- Resume compatible native prefixes from Linux Stop History at the last
+  successful frame.
+- Add read-only story and battle inspectors to Linux Debug Tools. Enemy
+  details stay hidden until requested.
+
 ## 0.2.12 - 2026-12-13
 
 - Use the shared automatic-stop bundles and field recovery checkpoints on

@@ -176,15 +176,6 @@ constexpr std::array<DebugField,17> debugFields{{
     {L"Formation ID", &DebugScenario::formation,-1,32767,L"Field only"},
     {L"Battle background", &DebugScenario::background,0,255}
 }};
-struct SuspendRecording {
-    StorySuspend save;
-    unsigned actions=0;
-
-    void append(const StoryInput& input) {
-        if(actions<StorySuspend::maxInputs){save.journal.append(input);++actions;}
-        else actions=StorySuspend::maxInputs+1;
-    }
-};
 std::optional<SuspendRecording> suspendRecording;
 std::unique_ptr<StorySuspendReplay> suspendReplay;
 struct ParkedGame {

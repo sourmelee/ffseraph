@@ -41,7 +41,7 @@ install `libsdl2-2.0-0` and `libsdl2-ttf-2.0-0` on Ubuntu first.
 
 ~~~sh
 mkdir FFSeraph
-tar -xzf FFSeraph-v0.2.9-Linux-x86_64.tar.gz -C FFSeraph
+tar -xzf FFSeraph-v0.2.13-Linux-x86_64.tar.gz -C FFSeraph
 cd FFSeraph
 ./FFSeraphLauncher
 ~~~
@@ -57,10 +57,14 @@ The Linux frontend supports the normal field and battle controls below.
 **F3** opens options, **F5/F6** open the normal save and load lists, **F10**
 opens the desktop pause menu, **F11** switches fullscreen, and **F12** saves
 a screenshot. Linux uses integer scaling and SDL menu presentation.
-**F4** opens Debug Tools with Stop History and field recovery. Windows
-text-layout suspends and advanced debug tools such as battle inspection and
-retry bookmarks use the Windows frontend. Ordinary field saves use the shared native format and
-require compatible game data.
+**F4** opens Debug Tools with Stop History, field recovery, and read-only
+story and battle inspectors. After loading
+an ordinary save, **Save Session** records a bounded continuation from that
+save. **Resume Session** restores it, including an open menu. Stop History
+can also resume a compatible captured session. Windows text-layout sessions,
+debug scenario controls, and retry bookmarks use
+the Windows frontend. Ordinary field saves use the shared native format
+and require compatible game data.
 
 ## Controls
 
