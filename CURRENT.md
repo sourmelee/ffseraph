@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.328**. Field effects bind and release the held
+- FFSeraph main is **0.1.329**. Rotated field animation parts render in
+  both camera modes. [World of Nil stop and File 24](reports/nil-rotated-parts-329.md)
+- In 0.1.328, field effects bind and release the held
   fullscreen tint used in Castle Avalon's ice wing.
   [Original draw and campaign replay](reports/avalon-ice-tint-328.md)
 - In 0.1.327, party member selection and Row gained reserve navigation.
@@ -69,6 +71,10 @@ The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
 compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
+
+**Portable File 24** starts just before Elgo's first final encounter at
+Map 1699, tile (12,13), frame 2704944, from a copy of the player's
+automatic recovery. [Reproduction and route](reports/nil-rotated-parts-329.md)
 
 **Portable File 22** continues the player's File 1 at the Dark Gate save
 point, Map 300, tile (18,41), frame 2545154 in story bank 12. Castle

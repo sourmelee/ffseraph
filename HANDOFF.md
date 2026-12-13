@@ -3,6 +3,9 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.1.329 clears stop #1468 in the World of Nil. Portable File 24 is
+just before Elgo's final encounter. [Render and replay evidence](reports/nil-rotated-parts-329.md).
+
 Version 0.1.328 fixes the held ice tint in Castle Avalon and six other
 retail sites. The copied File 1 route opened the inner gate and entered
 the west wing. [ARM and route evidence](reports/avalon-ice-tint-328.md).

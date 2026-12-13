@@ -5,6 +5,10 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.1.329 - 2026-12-13
+
+- Render rotated field animation parts in the flat and perspective views. This clears the World of Nil stop before Elgo's final battle.
+
 ## 0.1.328 - 2026-12-12
 
 - Bind fullscreen rectangle effects that include an unbound control layer. This fixes entry into Castle Avalon’s ice wing.

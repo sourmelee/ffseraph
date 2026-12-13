@@ -150,6 +150,19 @@ void spriteOrientations(const std::filesystem::path& root) {
     animation->sequences[0].keys[0].parts[0].flip=4;
     const auto clipped=renderFieldStoryArea(s,c,{321,193,2,1}).pixels;
     require(clipped.rgba[0]==30&&clipped.rgba[4]==50,"Clipped rotated sprite has incorrect source pixels");
+    auto& part=animation->sequences[0].keys[0].parts[0];
+    part.flip=1;
+    part.rotation=90;
+    part.x=5;
+    part.y=-3;
+    const auto rotated=renderFieldStoryArea(s,c,{322,189,3,2}).pixels;
+    const auto projected=renderFieldPerspective(s,c,{322,189,3,2}).pixels;
+    const std::array<int,6> rotatedExpected{60,40,20,50,30,10};
+    for(unsigned i=0;i<rotatedExpected.size();++i) {
+        require(rotated.rgba[i*4]==rotatedExpected[i],"Rotation must pivot at the part offset and preserve its flip");
+        require(projected.rgba[i*4]==rotated.rgba[i*4],"Rotated billboard must match the flat view at unit scale");
+    }
+
 }
 void live(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto c=Bytes::load(root/"field_constant.dat");const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);

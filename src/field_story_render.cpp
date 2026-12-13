@@ -108,27 +108,40 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
     bool drawn=false;
     for(const auto& part:key.parts) if(part.sprite>=0) {
         if(std::size_t(part.sprite)>=b.data->frames.size()) continue; // MtxAnm's invalid sprite guard.
-        if(part.rotation!=0) throw Unsupported("Live field presentation needs rotated animation parts");
         const auto& rect=b.data->frames.at(std::size_t(part.sprite));
         if(rect.texture>=b.textures.size()) throw Unsupported("Field draw sprite "+std::to_string(part.sprite)+" texture "+std::to_string(rect.texture)+" outside "+std::to_string(b.textures.size())+" bindings");
         const auto slot=b.textures.at(rect.texture);const auto* image=texture(s,slot);if(!image) continue;
         try {
             const auto& color=s.resources.palette.controllers.texture(slot).color;
-            if(!billboard) {
+            if(!billboard && part.rotation==0) {
                 blit(dst,*image,int(rect.x),int(rect.y),int(rect.width),int(rect.height),x+part.x,y+part.y,part.flip,
                     color,part.color,opacity,true,waterline);
                 drawn|=rect.width>0 && rect.height>0;
             } else {
                 if(!rect.width||!rect.height||!image->width||!image->height)continue;
                 const int flip=part.flip>=0&&part.flip<=7?part.flip:0;
-                const double sxScale=billboard->scaleX,syScale=billboard->scaleY;
-                const double left=billboard->x+part.x*sxScale,top=billboard->y+part.y*syScale;
+                const FieldBillboard placement=billboard?*billboard:FieldBillboard{double(x),double(y)};
+                const double sxScale=placement.scaleX,syScale=placement.scaleY;
+                const double anchorX=placement.x+part.x*sxScale,anchorY=placement.y+part.y*syScale;
                 const int destWidth=flip&4?rect.height:rect.width,destHeight=flip&4?rect.width:rect.height;
-                const int x0=std::max(0,int(std::ceil(left-0.5))),x1=std::min(dst.width,int(std::ceil(left+destWidth*sxScale-0.5)));
-                const int y0=std::max(0,int(std::ceil(top-0.5))),y1=std::min(dst.height,int(std::ceil(top+destHeight*syScale-0.5)));
+                // MtxAnmData::Draw translates by the part offset, then rotates around its origin.
+                const float angle=float(part.rotation)*0.017453292f;
+                const double cosine=std::cos(angle),sine=std::sin(angle);
+                const double ax=destWidth*cosine,bx=-destHeight*sine;
+                const double ay=destWidth*sine,by=destHeight*cosine;
+                const auto minPixel=[](double origin,double scale,double a,double b,int limit){
+                    return int(std::clamp(std::ceil(origin+(std::min(0.0,a)+std::min(0.0,b))*scale-0.5),0.0,double(limit)));
+                };
+                const auto maxPixel=[](double origin,double scale,double a,double b,int limit){
+                    return int(std::clamp(std::ceil(origin+(std::max(0.0,a)+std::max(0.0,b))*scale-0.5),0.0,double(limit)));
+                };
+                const int x0=minPixel(anchorX,sxScale,ax,bx,dst.width),x1=maxPixel(anchorX,sxScale,ax,bx,dst.width);
+                const int y0=minPixel(anchorY,syScale,ay,by,dst.height),y1=maxPixel(anchorY,syScale,ay,by,dst.height);
                 for(int j=y0;j<y1;++j)for(int i=x0;i<x1;++i) {
-                    const int u=int((i+0.5-left)/sxScale),v=int((j+0.5-top)/syScale);
-                    const auto sample=spriteSample(u,v,rect.width,rect.height,flip);
+                    const double dx=(i+0.5-anchorX)/sxScale,dy=(j+0.5-anchorY)/syScale;
+                    const double u=cosine*dx+sine*dy,v=-sine*dx+cosine*dy;
+                    if(u<0||v<0||u>=destWidth||v>=destHeight)continue;
+                    const auto sample=spriteSample(int(u),int(v),rect.width,rect.height,flip);
                     const int sx=std::clamp(int(rect.x)+sample[0],0,image->width-1);
                     const int sy=std::clamp(int(rect.y)+sample[1],0,image->height-1);
                     mixPixel(dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
