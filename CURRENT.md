@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.2** with the M/X Auto and Run battle menu.
+- FFSeraph main is **0.2.3** with window color presets and a four-corner RGB
+  picker accessible from Options and party Config.
+- 0.2.2 added the M/X Auto and Run battle menu.
 - The 0.2.1 controls milestone added console defaults, a gameplay pause,
   world-map and minimap shortcuts, and LT + RT artwork switching.
   See [the control reference](README.md#play-the-campaign).
@@ -570,8 +572,7 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Add window color presets and a live four-corner RGB editor.
-2. Extend direct runtime snapshots with explicit owner schemas and
+1. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 
 Original #670 snapshot, continuous normal-difficulty campaign proof, complete

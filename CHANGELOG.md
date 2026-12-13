@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.3 - 2026-12-13
+
+- Add live four-corner window colors in title Options and party Config,
+  with FFSeraph, Android, Mobile, Charcoal, and Forest presets.
+- Save window colors as desktop preferences outside game files and replays.
+
 ## 0.2.2 - 2026-12-13
 
 - Add the M/X battle menu for Auto and Run. Auto uses command memory and

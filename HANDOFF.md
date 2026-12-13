@@ -3,13 +3,20 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.3 adds a shared window color preference and live editor under
+title Options and party Config (Q/LB). Android uses the two native gradient
+segments (decompile 136353), and Mobile uses the eight bands specified in
+FFOracle `ffd.mobile.text_layout.draw_window`. Custom colors are bilinear
+and stored outside gameplay saves. Windows tests verified title and Config
+entry, keyboard, simulated controller and mouse edits, settings reload,
+shared window rendering, and archived checkpoint compatibility.
+
 Version 0.2.2 connects M/X Auto and Run to the battle menu owner and phase-5
 escape. CheckEscape matched 44 Android ARM frames across 11 input cases.
 Auto selection and command state matched 16 frozen ARM vectors. The
 Windows test completed a live Auto Attack, blocked Run and successful
 Run back to the field. The blocked fixture sets the retail no-escape flag
 on its disposable battle.
-Next presentation milestone is window colors.
 
 Version 0.2.1 applies new console controls and migrates older control
 preferences once. The Windows frontend test exercises keyboard messages and

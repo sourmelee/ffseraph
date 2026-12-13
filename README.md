@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.2.2**.
+Started 2026-09-19. Current version **0.2.3**.
 
 The mandatory campaign has been verified through Chaos Elgo, the ending,
 the credits and a cold reload of the completion save from the late-game
@@ -55,6 +55,13 @@ Version 0.2.1 applies the new bindings once to older control settings and keeps
 the controller enabled/disabled preference. Use Config → Controls to remap
 gameplay, independent Dash and Cancel bindings, F-key actions, and two-button
 controller shortcuts.
+
+Open **Options → Window Colors** at the title screen, or press **Q/LB** in
+the party **Config** screen. Choose FFSeraph, Android, Mobile, Charcoal or
+Forest, then edit any corner RGB value in the live preview. Left/Right
+changes a channel by eight, Q/E or LB/RB adjusts it by one, and clicking a
+slider sets the value directly. Colors apply to shared windows throughout
+the game and are saved in `window-colors.cfg` beside the executable.
 
 **Options → Display → Battle layout** switches between Classic and Adaptive.
 Classic groups enemy names, commands, and party status at the bottom of the

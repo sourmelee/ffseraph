@@ -66,6 +66,7 @@ int main(int argc,char** argv) {
             require(storyCheckpointRuntimeSupported(name)==(archived||name==checkpointRuntime),"Checkpoint runtime range");
         }
         require(storyCheckpointRuntimeSupported("0.1.333"),"The final 0.1.x release remains supported");
+        require(storyCheckpointRuntimeSupported("0.2.1")&&storyCheckpointRuntimeSupported("0.2.2"),"Previous console and battle releases remain supported");
         require(storyCheckpointRuntimeSupported("0.2.0"),"Campaign milestone checkpoints remain supported");
         require(storyCheckpointRuntimeSupported(checkpointRuntime),"The current release remains supported across version branches");
         {   // The profile is explicit journal state and has a boolean payload.
@@ -97,7 +98,7 @@ int main(int argc,char** argv) {
             menu.moveSavePage(1);require(menu.row==debugSaveSlot,"Debug save is separate from the numbered pages");
             menu.moveSavePage(1);require(menu.row==debugSaveSlot,"Last save page does not wrap");
         }
-        menu.open(FrontPage::options);require(menu.rows()==6,"Options include Soundtrack, Volume, Sound, Display, Controls and Back");
+        menu.open(FrontPage::options);require(menu.rows()==7,"Options include Window Colors and Back");
         menu.open(FrontPage::display);require(menu.rows()==17,"Display options list every presentation setting and Back");
         for(int slot=-1;slot<=totalSaveSlots;++slot){require(saveSlotAcceptsProfile(slot,false)==(slot>=0&&slot<normalSaveSlots),"Normal session must only accept story slots");require(saveSlotAcceptsProfile(slot,true)==(slot==debugSaveSlot),"Debug session must only accept the reserved slot");}
         const auto assets=storyAssetFingerprint(root);route(root,dir,assets,true);route(root,dir,assets,false);

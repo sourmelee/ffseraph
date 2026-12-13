@@ -144,6 +144,35 @@ void layers() {
     check((b[std::size_t(156)*1920+320]&0xffffffU)==0x00ff00U && (b[std::size_t(155)*1920+320]&0xffffffU)==0 && (b[std::size_t(923)*1920+1599]&0xffffffU)==0x00ff00U,
         "150% UI: a full 640x384 panel stays completely visible (2x at 1080p)");
 }
+void windowColorRendering() {
+    const auto saved=windowColors;
+    const auto paint=[&](WindowPreset preset){
+        windowColors.preset=preset;
+        Gdiplus::Bitmap image(72,72,PixelFormat32bppARGB);
+        {Gdiplus::Graphics g(&image);previewWindow(g,0,0,72,72);}
+        return read(image);
+    };
+    windowColors.custom={0xff0000,0x00ff00,0x0000ff,0xffffff};
+    const auto custom=paint(WindowPreset::custom);
+    const auto pixel=[&](const auto& image,int x,int y){return image[y*72+x]&0xffffffU;};
+    check(windowGradientColor(windowColors.custom,0,0,8)==0xff0000&&
+        windowGradientColor(windowColors.custom,8,0,8)==0x00ff00&&
+        windowGradientColor(windowColors.custom,0,8,8)==0x0000ff&&
+        windowGradientColor(windowColors.custom,8,8,8)==0xffffff&&
+        windowGradientColor(windowColors.custom,4,4,8)==0x808080,"Bilinear gradient preserves four independent RGB corners and the center");
+    check(windowChannel(pixel(custom,8,8),0)>220&&windowChannel(pixel(custom,63,8),1)>220&&
+        windowChannel(pixel(custom,8,63),2)>220&&pixel(custom,63,63)>0xd0d0d0,
+        "Shared window skin renders the four gradient corners in the correct orientation");
+    const auto android=paint(WindowPreset::android),mobile=paint(WindowPreset::mobile),seraph=paint(WindowPreset::seraph);
+    check(pixel(android,36,36)<pixel(android,36,8)&&pixel(android,36,36)<pixel(android,36,63),
+        "Android window uses the original darker midpoint");
+    check(pixel(mobile,36,4)==0x3838a0&&pixel(mobile,36,11)==0x3838a0&&
+        pixel(mobile,36,12)!=0x3838a0&&pixel(mobile,36,67)==0x101058,
+        "Mobile window uses the original eight color bands");
+    check(pixel(seraph,1,1)==pixel(custom,1,1)&&pixel(seraph,36,36)!=pixel(mobile,36,36),
+        "Changing window colors preserves the frame and changes the body");
+    windowColors=saved;
+}
 void original() {
     // Compatibility: a fade on the expanded logical surface covers all of it.
     const ExpandedViewport area{-160,-78,960,540};
@@ -163,7 +192,7 @@ void original() {
 int main() {
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok){std::cout<<"GDI+ unavailable\n";return 1;}
-    battleComposition();fieldComposition();layers();original();
+    battleComposition();fieldComposition();layers();original();windowColorRendering();
     Gdiplus::GdiplusShutdown(token);
     std::cout<<checks-failures<<'/'<<checks<<" presentation rendering checks passed\n";
     return failures?1:0;

@@ -105,7 +105,8 @@ ControllerChords controllerChords;
 bool waitForPadRelease=false;
 unsigned capturedChord=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
-FrontPage controlsBack=FrontPage::options;
+FrontPage controlsBack=FrontPage::options,windowColorsBack=FrontPage::options;
+unsigned windowColorCorner=0;
 FrontPage debugBack=FrontPage::game;
 int debugBackRow=0;
 DebugScenario debugScenario;
@@ -225,6 +226,7 @@ void refreshQuickSave();
 void refreshRecovery();
 void setHostSoundtrack(Soundtrack);
 void openControls(FrontPage);
+void openWindowColors(FrontPage);
 void openDebugTools();
 void captureManualIssue();
 std::uint64_t checkedAssets();
@@ -670,6 +672,14 @@ void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
     if(page==FrontPage::pause||page==FrontPage::title)refreshRecovery();
     updateAudioPause();
 }
+bool fieldConfigActive() {
+    return story&&story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==8;
+}
+void openWindowColors(FrontPage back) {
+    windowColorsBack=back;windowColorCorner=0;
+    front.open(FrontPage::windowColors);frontNotice.clear();
+    heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
 void openControls(FrontPage back) {
     controlsBack=back;bindingRow=0;capturingBinding=false;
     front.open(FrontPage::controls);frontNotice.clear();
@@ -696,6 +706,10 @@ void reportClearSave() {
 }
 void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
+    else if(front.page==FrontPage::windowColors){
+        front.open(windowColorsBack);if(windowColorsBack==FrontPage::options)front.row=5;
+        frontNotice.clear();
+    }
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
     else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
     else if(front.page==FrontPage::storyInspector){front.open(FrontPage::debug);front.row=front.rows()-storyInspectorFromEnd;frontNotice.clear();}
@@ -1115,7 +1129,8 @@ void activateMenu(HWND window) {
         }else if(page==FrontPage::options) {
             if(row==3){front.page=FrontPage::display;front.row=0;frontNotice.clear();}
             else if(row==4)openControls(FrontPage::options);
-            else if(row==5)returnFromMenu();
+            else if(row==5)openWindowColors(FrontPage::options);
+            else if(row==6)returnFromMenu();
             else if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
             else if(row==1){audioVolume=std::min(100,audioVolume+10);if(audio)audio->setVolume(audioVolume);saveAudioOptions();}
             else {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);saveAudioOptions();}
@@ -1237,7 +1252,7 @@ std::vector<std::wstring> menuLabels() {
     switch(front.page) {
     case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
-    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Back"};
+    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Back"};
     case FrontPage::display:return displayLabels();
     case FrontPage::debug:{
         std::vector<std::wstring> rows{debugScenarioActive()?L"Capture Scenario Checkpoint":L"Capture Field Checkpoint",
@@ -1622,10 +1637,98 @@ void drawControls(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     paint.text(hint,-1,font.get(),PointF(194,636),&accent);
     if(!frontNotice.empty())draw(wide(frontNotice),194,659,font.get());
 }
+constexpr int colorRowX=520,colorRowY=168,colorRowWidth=348,colorRowHeight=58;
+constexpr int colorSliderX=600,colorSliderWidth=202,swatchX=76,swatchWidth=96,swatchY=457;
+constexpr std::array<const wchar_t*,4> windowCornerLabels{L"Top left",L"Top right",L"Bottom left",L"Bottom right"};
+void saveWindowColors(){
+    frontNotice=windowColors.save()?"":"Window color preferences could not be saved.";
+}
+void windowColorsKey(unsigned key) {
+    if(key==VK_BACK||key==VK_ESCAPE){returnFromMenu();return;}
+    if(key==VK_UP||key==VK_DOWN){front.move(key==VK_UP?-1:1);return;}
+    const bool confirm=key==VK_RETURN||key==VK_SPACE;
+    if(front.row==5){if(confirm)returnFromMenu();return;}
+    const bool fine=key=='Q'||key=='E';
+    if(!confirm&&!fine&&key!=VK_LEFT&&key!=VK_RIGHT)return;
+    const int direction=(key==VK_LEFT||key=='Q')?-1:1;
+    if(front.row==0)windowColors.select(direction);
+    else if(front.row==1){windowColorCorner=unsigned((int(windowColorCorner)+direction+4)%4);return;}
+    else {
+        const unsigned channel=unsigned(front.row-2);
+        const int value=windowChannel(windowColors.corners()[windowColorCorner],channel);
+        windowColors.setChannel(windowColorCorner,channel,value+direction*(fine?1:8));
+    }
+    saveWindowColors();
+}
+bool windowColorsPointer(double x,double y,bool click) {
+    if(y>=swatchY&&y<swatchY+63&&x>=swatchX&&x<swatchX+4*swatchWidth){
+        if(click){windowColorCorner=unsigned((x-swatchX)/swatchWidth);front.row=1;}
+        return true;
+    }
+    if(x<colorRowX||x>=colorRowX+colorRowWidth||y<colorRowY||y>=colorRowY+6*colorRowHeight)return false;
+    front.row=int((y-colorRowY)/colorRowHeight);
+    if(click){
+        if(front.row>=2&&front.row<=4&&x>=colorSliderX&&x<=colorSliderX+colorSliderWidth){
+            windowColors.setChannel(windowColorCorner,unsigned(front.row-2),int(std::lround(255*(x-colorSliderX)/colorSliderWidth)));
+            saveWindowColors();
+        }else windowColorsKey(x<colorRowX+colorRowWidth/2&&front.row<=1?VK_LEFT:VK_RETURN);
+    }
+    return true;
+}
+void drawWindowColors(Gdiplus::Graphics& g,const MenuCanvas& placement) {
+    using namespace Gdiplus;
+    const MenuPaint paint{g,placement};
+    Font title(pixelFamily.get(),24,FontStyleRegular,UnitPixel),label(pixelFamily.get(),17,FontStyleRegular,UnitPixel),
+        caption(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    SolidBrush ink(Color(255,245,249,255)),dim(Color(255,180,199,225)),accent(Color(255,255,232,169)),
+        editor(Color(255,15,24,43)),track(Color(255,4,10,22));
+    const auto text=[&](const wchar_t* value,int x,int y,const Font& face,const Brush& brush){
+        paint.text(value,-1,&face,PointF(float(x),float(y)),&brush);
+    };
+    paint.window(52,79,856,552);
+    // Keep the editor legible when the preview itself is set to a very light color.
+    paint.fill(&editor,56,83,848,544);
+    text(L"Window Colors",76,102,title,ink);
+    text(L"Live preview",76,176,label,ink);
+    paint.window(76,212,382,218);
+    text(L"The party is ready.",102,250,label,ink);
+    text(L"Confirm",102,345,label,ink);
+    const auto& corners=windowColors.corners();
+    for(unsigned i=0;i<corners.size();++i){
+        const int x=swatchX+int(i)*swatchWidth;
+        if(i==windowColorCorner)paint.selection(x,swatchY,swatchWidth-4,39);
+        SolidBrush swatch(Color(0xff000000U|corners[i]));paint.fill(&swatch,x+8,swatchY+6,swatchWidth-20,27);
+        text(windowCornerLabels[i],x+2,swatchY+44,caption,i==windowColorCorner?accent:dim);
+    }
+    constexpr const wchar_t* labels[]{L"Preset",L"Corner",L"Red",L"Green",L"Blue",L"Back"};
+    constexpr std::array<ARGB,3> channelColors{0xffe27077,0xff71bd87,0xff78a8f3};
+    for(int row=0;row<6;++row){
+        const int y=colorRowY+row*colorRowHeight;
+        if(row==front.row)paint.selection(colorRowX,y,colorRowWidth,50);
+        text(labels[row],colorRowX+18,y+15,label,row==front.row?accent:ink);
+        if(row<2){
+            const auto name=row==0?windowPresetNames[unsigned(windowColors.preset)]:windowCornerLabels[windowColorCorner];
+            const std::wstring value=L"<  "+std::wstring(name)+L"  >";
+            text(value.c_str(),colorRowX+116,y+16,label,ink);
+        }else if(row<5){
+            const unsigned channel=unsigned(row-2);
+            const int value=windowChannel(corners[windowColorCorner],channel);
+            paint.fill(&track,colorSliderX,y+20,colorSliderWidth,11);
+            SolidBrush fill{Color(channelColors[channel])};
+            const int length=colorSliderWidth*value/255;
+            if(length)paint.fill(&fill,colorSliderX,y+20,length,11);
+            paint.fill(&ink,colorSliderX+std::min(length,colorSliderWidth-3),y+17,3,17);
+            text(std::to_wstring(value).c_str(),821,y+16,label,ink);
+        }
+    }
+    text(L"Left / Right adjust   Q / E or LB / RB fine tune RGB   Shift / B back",76,560,caption,dim);
+    if(!frontNotice.empty())text(wide(frontNotice).c_str(),76,592,caption,accent);
+}
 void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
     if(front.page==FrontPage::controls){drawControls(g,placement);return;}
+    if(front.page==FrontPage::windowColors){drawWindowColors(g,placement);return;}
     if(front.page==FrontPage::loading&&(pendingRetryCapture||compareReading)){
         if(expandedFrontMenu())paint.window(0,0,canvasWidth,canvasHeight);
         paint.window(230,260,500,175);
@@ -1879,6 +1982,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
 }
 void menuKey(HWND window,WPARAM key) {
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
+    if(front.page==FrontPage::windowColors){windowColorsKey(unsigned(key));return;}
     if(front.page==FrontPage::checkpointCompare){
         if(key==VK_BACK){returnFromMenu();return;}
         if(key==VK_F3)return;
@@ -2032,7 +2136,7 @@ void handleController(HWND window,unsigned buttons) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
-        if(!game||desktopWorldMap||battleQuickRow>=0||key==VK_ESCAPE||key==VK_RETURN||key==VK_BACK||key=='M'||key=='P'||key==VK_TAB||key==VK_F2)
+        if(!game||desktopWorldMap||battleQuickRow>=0||key==VK_ESCAPE||key==VK_RETURN||key==VK_BACK||key=='M'||key=='P'||key==VK_TAB||key==VK_F2||(key=='Q'&&fieldConfigActive()))
             SendMessageW(window,WM_KEYDOWN,key,logicalControllerInput);
         if(!game||!front.playing())break;
     }
@@ -3315,6 +3419,10 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 const auto localX=(px-menu.left())/menu.scale,localY=(py-menu.top())/menu.scale;
                 const auto point=menu.placement.toSource(localX,localY);
                 const auto x=point[0],y=point[1];
+                if(front.page==FrontPage::windowColors){
+                    if(windowColorsPointer(x,y,message==WM_LBUTTONUP))InvalidateRect(window,nullptr,FALSE);
+                    return 0;
+                }
                 if(front.page==FrontPage::retryBookmarks){
                     if(retryName){
                         if(message==WM_LBUTTONUP&&x>=522&&x<887&&y>=310&&y<352){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
@@ -3442,9 +3550,13 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
             if(!front.playing()){if(wp)menuKey(window,wp==VK_BACK?VK_ESCAPE:wp);InvalidateRect(window,nullptr,FALSE);return 0;}
-            if(!gameplayPaused&&!desktopWorldMap&&((physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000))||wp=='M')&&story->fieldMenu.active()&&
-                story->fieldMenu.state.view().i32(0x10)==8){
-                openControls(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
+            if(!gameplayPaused&&!desktopWorldMap&&!audioOptionsOpen&&fieldConfigActive()){
+                if(wp=='Q'){
+                    openWindowColors(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
+                }
+                if(wp=='M'||(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000))){
+                    openControls(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
+                }
             }
             if(!wp)return 0;
             if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
@@ -3594,6 +3706,26 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto preferences=loadAudioPreferences(audioSettingsFile);
     check(preferences.soundtrack==Soundtrack::chiptune && preferences.volume==40 && preferences.muted,"Title options did not persist");
     snapshot(directory/"options.png",960,736);
+    front.row=5;key(VK_RETURN);check(front.page==FrontPage::windowColors,"Title Options did not open Window Colors");
+    key(VK_RIGHT);check(windowColors.preset==WindowPreset::android,"Android window preset missing");
+    snapshot(directory/"window-colors-android.png",960,736);
+    handleController(window,XINPUT_GAMEPAD_DPAD_RIGHT);handleController(window,0);
+    check(windowColors.preset==WindowPreset::mobile,"Controller did not select the Mobile window preset");
+    snapshot(directory/"window-colors-mobile.png",960,736);
+    key(VK_DOWN);key(VK_LEFT);key(VK_DOWN);key('E');
+    check(windowColors.preset==WindowPreset::custom&&windowColorCorner==3&&windowColors.corners()[3]==0x111058&&
+        windowColors.corners()[2]==0x101058,"Editing a corner changed the preset or a neighboring corner");
+    mouseAction(MAKELPARAM(colorSliderX+colorSliderWidth,colorRowY+3*colorRowHeight+24));
+    check(windowColors.corners()[3]==0x11ff58,"Mouse did not set the green slider's exact upper bound");
+    snapshot(directory/"window-colors-custom.png",960,736);
+    snapshot(directory/"window-colors-custom-wide.png",1280,720);
+    snapshot(directory/"window-colors-custom-4x3.png",1280,960);
+    snapshot(directory/"window-colors-custom-5x4.png",1280,1024);
+    WindowColors restoredColors;restoredColors.file=windowColors.file;
+    check(restoredColors.load()&&restoredColors.preset==WindowPreset::custom&&restoredColors.custom==windowColors.custom,
+        "Window colors did not persist independently of the save");
+    key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==5,"Window Colors did not return to its Options row");
+    windowColors.preset=WindowPreset::seraph;saveWindowColors();
     const int optionsRow=front.row;
     const auto footerPoint=MAKELPARAM(560,frontRowsBottom()+10);
     check(!mouseInputEnabled,"Keyboard navigation did not disable the mouse");
@@ -3809,6 +3941,25 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         check(desktopWorldMap->tab==1,"Controller did not choose the Dungeon tab");
         key(VK_SHIFT);check(!desktopWorldMap&&journal.ticks==mapTicks&&storyStateFingerprint(*story)==mapState,
             "World map shortcuts changed gameplay or recorded input");
+        key(VK_ESCAPE);for(int i=0;i<15;++i)tick();
+        check(story->fieldMenu.active(),"Party menu did not open for the Config test");
+        const auto focus=[&]{return story->fieldMenu.state.view().i32(0x20);};
+        if(focus()%2==0){key(VK_RIGHT);tick();}
+        for(int i=0;i<5&&focus()!=7;++i){key(VK_DOWN);tick();}
+        check(focus()==7,"Party menu did not focus Config");
+        key(VK_RETURN);
+        for(int i=0;i<15&&!fieldConfigActive();++i)tick();
+        check(fieldConfigActive(),"Could not open the party's Config screen");
+        const auto configState=storyStateFingerprint(*story);
+        const auto configTicks=journal.ticks;
+        handleController(window,XINPUT_GAMEPAD_LEFT_SHOULDER);handleController(window,0);
+        check(front.page==FrontPage::windowColors,"Config did not open Window Colors on LB");
+        key(VK_RIGHT);tick();key(VK_SHIFT);
+        check(front.playing()&&fieldConfigActive()&&storyStateFingerprint(*story)==configState&&journal.ticks==configTicks,
+            "Window color settings changed gameplay or lost the Config page");
+        snapshot(directory/"field-config-android-colors.png",960,736);
+        key(VK_SHIFT);for(int i=0;i<15;++i)tick();key(VK_SHIFT);for(int i=0;i<15;++i)tick();
+        check(fieldDashAvailable(),"Could not return from Config to the live field");
         // Formation 1 is an ordinary encounter in the debug checkpoint's retail bank.
         story->startDebugEncounter(1,0);
         for(int i=0;i<250&&(!inBattle()||story->battle.view().i32(0x6de8)!=2);++i)tick();
@@ -4177,6 +4328,8 @@ int wmain(int argc,wchar_t** argv) {
             if(count && count<32768) {audioSettingsFile=std::filesystem::path(executable).parent_path()/"opening-audio.cfg";saveDirectory=std::filesystem::path(executable).parent_path()/"saves";
             const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;
             controls.file=audioSettingsFile.parent_path()/"controls.cfg";
+            windowColors.file=audioSettingsFile.parent_path()/"window-colors.cfg";
+            if(!windowColors.load())std::cerr<<"Window color preferences could not be read. Using defaults.\n";
             if(!controls.load())std::cerr<<"Control preferences could not be read. Using defaults.\n";
             else if(controls.migrated&&!controls.save())std::cerr<<"New control defaults could not be persisted.\n";
             }
@@ -4185,6 +4338,7 @@ int wmain(int argc,wchar_t** argv) {
             *frontendDirectory/="run-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
             std::filesystem::create_directories(*frontendDirectory);audioSettingsFile=*frontendDirectory/"audio.cfg";saveDirectory=*frontendDirectory/"saves";testDiagnosticDirectory=*frontendDirectory;
             controls.file=*frontendDirectory/"controls.cfg";
+            windowColors.file=*frontendDirectory/"window-colors.cfg";
         }
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
