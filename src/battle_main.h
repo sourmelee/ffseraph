@@ -6,14 +6,21 @@
 namespace seraph {
 // Original touch bytes4/6/10/14 and confirm key. Physical touch dispatch remains
 // an explicit boundary. Desktop keys feed the wait gate and command adapter.
+inline constexpr std::uint32_t battleAutoToggleInput=0x40000000U;
+inline constexpr std::uint32_t battleRunHeldInput=0x80000000U;
 struct BattleMainInput {
     bool down=false,move=false,up=false,tap=false,confirm=false;
+    bool toggleAuto=false,runHeld=false;
 };
 struct BattleMainGateServices {
     std::function<bool()> objectsMoving,effectsPlaying;
     std::function<void(int)> reserveSE;
     std::function<void(std::uint32_t)> writeGameWord1c;
     std::function<void(const char*)> record;
+    unsigned activePartyCount=0;
+    int configActive=0;
+    std::function<void(unsigned)> waitAnimation;
+    std::function<std::string(int)> systemMessage;
 };
 // These queries inspect the original manager owners without ticking them.
 bool battleMainObjectsMoving(const BattleState&,const FieldEffects&,
@@ -22,9 +29,9 @@ bool battleMainEffectsPlaying(const FieldEffects&);
 void updateBattleMainNeutralControls(BattleState&,BattleSceneWork&,FieldBattleGame&,
     const BattleMainInput&,const std::function<void(const char*)>& record={},
     const std::function<void(std::uint32_t)>& writeGameWord1c={});
-// Phase2 reads the real ESCAPE control. Its inactive path is a pure query;
-// active escape/cancel remains an explicit boundary.
-bool checkBattleMainEscape(const BattleState&,const BattleSceneWork* scene=nullptr);
+// The phase-2 Run button is sampled before wait checks and scheduling.
+bool checkBattleMainEscape(BattleState&,BattleSceneWork* = nullptr,const BattleMainGateServices& = {});
+bool battleEscapeAllowed(const BattleState&,unsigned activePartyCount);
 // Original Main menu branch: disabled/nonphase2 or an empty inactive queue
 // needs no callee. Nonempty command selection and active menus remain pending.
 void checkBattleMainCommandMenuIdle(const BattleState&);

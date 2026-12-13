@@ -1,0 +1,13 @@
+# ARM SHA256 4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e
+# name start_flags status state debt monitor wait_menu active_config seq bottom followed by four frames of result flags count phase message (inputs 1 1 1 0)
+clear 0 0 0 0 0 0 0 -1 0 0 1 0 2 0 0 1 1 2 0 0 1 2 5 0 0 1 2 5 0
+forbidden 16 0 0 0 0 0 0 -1 0 0 1 0 2 0 0 3 0 2 1 0 3 0 2 1 1 0 0 2 0
+ko 0 128 0 0 0 0 0 -1 0 0 1 0 2 0 0 3 0 2 1 0 3 0 2 1 1 0 0 2 0
+off-field 0 0 1024 0 0 0 0 -1 0 0 1 0 2 0 0 3 0 2 1 0 3 0 2 1 1 0 0 2 0
+stopped 0 0 2 0 0 0 0 -1 0 0 1 0 2 0 0 3 0 2 1 0 3 0 2 1 1 0 0 2 0
+debt 0 0 0 1 0 0 0 -1 0 0 1 0 2 0 0 1 0 2 0 0 1 0 2 0 1 0 0 2 0
+monitor 0 0 0 0 4 0 0 -1 0 0 1 0 2 0 0 1 0 2 0 0 1 0 2 0 1 0 0 2 0
+wait-menu 0 0 0 0 0 1 0 -1 0 0 1 0 2 0 0 1 0 2 0 0 1 0 2 0 1 0 0 2 0
+active-menu 0 0 0 0 0 1 1 -1 0 0 1 0 2 0 0 1 1 2 0 0 1 2 5 0 0 1 2 5 0
+busy 0 0 0 0 0 0 0 0 0 0 1 0 2 0 0 1 0 2 0 0 1 0 2 0 1 0 0 2 0
+dialogue 0 0 0 0 0 0 0 -1 1 0 1 0 2 0 1 0 0 2 0 0 0 0 2 0 0 0 0 2 0

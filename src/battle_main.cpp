@@ -1,4 +1,5 @@
 #include "battle_main.h"
+#include "battle_message.h"
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -84,7 +85,8 @@ void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,Field
     if(v.u64(0x6e38)!=BattleSceneWork::widgetHandle || v.u64(0x6e40)!=BattleSceneWork::listHandle ||
         v.u64(0x6e48)!=BattleSceneWork::autoModeHandle)
         throw Unsupported("BattleMain control handles differ from their native owners");
-    const bool automatic=scene.list->buttons[1]->selected;
+    auto& autoButton=*scene.list->buttons[1];
+    const bool automatic=autoButton.selected!=input.toggleAuto;
     if(automatic && !writeGameWord1c)
         throw Unsupported("BattleMain Auto requires the original GameClass word1c store");
     const auto listStep=scene.list->enabled?neutralListStep(*scene.list):ListStep{scene.list->scroll,scene.list->velocity};
@@ -99,6 +101,7 @@ void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,Field
         scene.list->scroll=listStep.scroll;scene.list->velocity=listStep.velocity;
     }
     note(record,"BattleMain.MenuWidget.Update");
+    autoButton.selected=automatic;
     b.setAutoOn(automatic);
     if(automatic) writeGameWord1c(2);
     scene.autoMode->active=scene.autoMode->visible=automatic;
@@ -107,14 +110,56 @@ void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,Field
     // soft reservation and all field handover state survive this controls pass.
     (void)game;
 }
-bool checkBattleMainEscape(const BattleState& b,const BattleSceneWork* scene) {
-    const auto v=b.view();if(v.i32(0x6dfc)!=2) return false;
+bool battleEscapeAllowed(const BattleState& b,unsigned count) {
+    if(b.view().u8(0x7de8)&0x10U)return false;
+    for(unsigned slot=0;slot<count;++slot) {
+        const auto a=b.actor(slot);
+        if(a.u8(0)&&!(a.u32(0xb4)&0x1ec0U)&&!(a.u32(0xb8)&0x20402U))return true;
+    }
+    return false;
+}
+bool checkBattleMainEscape(BattleState& b,BattleSceneWork* scene,const BattleMainGateServices& s) {
+    auto v=b.view();if(v.i32(0x6dfc)!=2)return false;
     if(!scene || !scene->initialized || !scene->list || !scene->list->initialized ||
         scene->list->buttons.size()!=4 || !scene->list->buttons[3] ||
         v.u64(0x6e40)!=BattleSceneWork::listHandle)
         throw Unsupported("BattleMain phase2 CheckEscape requires the original ESCAPE control owner");
-    if((!scene->list->buttons[3]->selected || v.u8(0x7d78)) && !(v.u32(0x7dec)&1U)) return false;
-    throw Unsupported("BattleMain active escape/cancel lifecycle is not implemented");
+    auto& button=*scene->list->buttons[3];
+    const auto flags=v.u32(0x7dec);
+    const auto poses=[&]{
+        for(unsigned slot=0;slot<s.activePartyCount;++slot){
+            const auto a=b.actor(slot);
+            if(a.u8(0)&&!a.u8(0x504)&&!(a.u8(0xb4)&0xc0U))s.waitAnimation(slot);
+        }
+    };
+    if(!button.selected||v.u8(0x7d78)){
+        if(!(flags&1U))return false;
+        if(flags&2U)v.put8(0x7c6c,0);
+        v.put32(0x7dec,flags&~3U);button.selected=false;poses();return true;
+    }
+    if(!(flags&1U)){
+        v.put32(0x7e84,0);v.put32(0x7dec,flags|1U);poses();return false;
+    }
+    if(v.u8(0x7db0)||v.u8(0x7db2)||v.i32(0x8130)>=(v.i32(0x8bc0)>0?1:0))return false;
+    for(unsigned n=0;n<13;++n){
+        const int slot=v.i32(0x8138+4*n);
+        if(slot>=0&&b.actor(unsigned(slot)).u8(0x504))return false;
+    }
+    if(!battleEscapeAllowed(b,s.activePartyCount)){
+        if(!v.u8(0x7c6c)&&!(flags&2U)){
+            if(!s.systemMessage)throw Unsupported("Run requires the original system message provider");
+            startBattleTopMessage(b,s.systemMessage(0xff),-1);
+            v.put32(0x7dec,flags|2U);
+        }
+        return false;
+    }
+    if(v.i32(0x7e80)>0||(v.u8(0x7df0)&4U)||
+        (s.configActive==0&&(v.u8(0x7c4c)||(v.u8(0x6e0d)&&v.i32(0x6e18)>1))))return false;
+    v.put32(0x7e84,v.u32(0x7e84)+1U);
+    if(v.i32(0x7e84)>=v.i32(0x7e88)){
+        v.put32(0x6dfc,5);v.put32(0x6e00,0);v.put64(0x6e04,0);
+    }
+    return false;
 }
 void checkBattleMainCommandMenuIdle(const BattleState& b) {
     const auto v=b.view();if(!v.u8(0x6e0c) || v.i32(0x6dfc)!=2) return;
@@ -171,7 +216,8 @@ bool stepBattleMainGate(BattleState& b,BattleSceneWork& scene,FieldBattleGame& g
     const BattleMainInput& input,const BattleMainGateServices& services) {
     updateBattleMainNeutralControls(b,scene,game,input,services.record,services.writeGameWord1c);
     note(services.record,"BattleMain.CheckEscape");
-    if(checkBattleMainEscape(b,&scene)) return true;
+    if(scene.list->buttons[3])scene.list->buttons[3]->selected=input.runHeld;
+    if(checkBattleMainEscape(b,&scene,services)) return true;
     note(services.record,"BattleMain.IsBtlWait");
     return pollBattleMainWait(b,input,services);
 }

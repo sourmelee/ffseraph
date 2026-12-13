@@ -1,5 +1,7 @@
 #include "battle_menu.h"
 #include "battle_scheduler_main.h"
+#include "battle_spells.h"
+#include <algorithm>
 
 namespace seraph {
 namespace {
@@ -168,6 +170,70 @@ bool switchBattleMenuActor(BattleState& b,const BattleMenuServices& s) {
     if(a.u32(0xb8)&0x2000000U) {a.put32(0x638,1);call(s.waitAnimation,"SetChrWaitAnim",current);}
     battleAddMenuQueue(b,current);note(s,"BattleMenuMain.switchActor");return true;
 }
+void setBattleAutoModeCommand(BattleState& b,BattlePersistentState& game,unsigned slot,const BattleMenuServices& s) {
+    if(!b.autoOn())return;
+    auto a=b.actor(slot);
+    if(!a.u64(8))throw Unsupported("Auto-battle requires the persistent member owner");
+    const auto m=game.members.at(int(a.u64(8)-1)).view();
+    const int remembered=m.i16(0x494),passes=m.i32(0x49c);
+    if(passes>4)throw Unsupported("Auto-battle command memory exceeds the original four passes");
+    bool restore=false;
+    if(remembered>=0){
+        const int count=a.i32(0x2b0);
+        for(int i=0;i<count;++i)if(a.i32(0x2b4+4*i)==remembered){
+            restore=battleAbilityUsable(game,a,remembered);break;
+        }
+    }
+    if(restore){
+        const auto command=game.commands.at(remembered).view();
+        if(command.u8(0x1e)&1U)for(int i=0;i<passes&&restore;++i){
+            const int id=m.i16(0x4a0+2*i);
+            if(command.u8(0x20)&1U){
+                restore=(!game.items.count(id)||battleItemSelectable(game,remembered,id))&&
+                    (m.u8(0x4a8+i)?(m.i16(0x4e)==id||m.i16(0x50)==id):(s.itemCount&&s.itemCount(id)>0));
+            }else{
+                const auto spell=game.magic.find(id);
+                if(id<1||spell==game.magic.end()||
+                    (!(a.u32(0xc0)&0x40000000U)&&!(m.u8(0x2b4+id/8)&(1U<<(id&7))))){
+                    restore=false;continue;
+                }
+                const auto data=spell->second.view();const auto cost=data.u8(0x18);
+                restore=battleMagicSealedOK(a,data)&&(cost==0||((cost==1||cost==2)&&battleMagicCost(game,a,data)<=a.i32(0x38)));
+            }
+        }
+    }
+    const auto targets=[&](int mode,unsigned flags){
+        if(mode==9)return std::vector<int>{int(slot)};
+        if(!s.autoTargets)throw Unsupported("Auto-battle requires its original target list");
+        return s.autoTargets(mode,flags);
+    };
+    if(restore){
+        for(int i=0;i<passes;++i){
+            a.put32(0x47c+4*i,m.i16(0x4a0+2*i));a.put8(0x48c+i,m.u8(0x4a8+i));
+            const int mode=m.i16(0x4ac+2*i);a.put32(0x490+4*i,mode);a.put32(0x4c0+4*i,m.i16(0x4bc+2*i));
+            const auto ids=targets(mode,5);
+            const int target=m.u16(0x4b4+2*i);
+            if(target<13&&std::find(ids.begin(),ids.end(),target)!=ids.end())
+                a.put64(0x4a0+8*i,battleActorHandle(target));
+            // Retail restores a missing target into pass zero even on later passes.
+            else a.put64(0x4a0,battleActorHandle(ids.empty()?-1:ids.front()));
+        }
+        a.put32(0x478,passes);a.put32(0x4d0,m.i32(0x498));
+        call(s.commitAutoCommand,"SetCommand",slot,remembered);return;
+    }
+    int command=3,mode=9,target=int(slot);
+    for(unsigned i=0;i<64;++i){
+        const int id=a.i32(0x2b4+4*i);if(id<0)break;
+        const auto data=game.commands.at(id).view();
+        if(data.u8(0x26)!=1)continue;
+        const bool all=data.u8(0x1c)&8U;
+        mode=all?5:4;command=1;
+        const auto ids=targets(mode,all?8:4);if(!ids.empty())target=ids.front();
+        break;
+    }
+    a.put32(0x4d0,0);a.put32(0x478,1);a.put32(0x490,mode);a.put64(0x4a0,battleActorHandle(target));
+    call(s.commitAutoCommand,"SetCommand",slot,command);
+}
 void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
     const std::vector<PassiveRecord>& defs,const BattleMenuServices& s) {
     auto v=b.view();if(v.u8(0x7d78) || !v.u8(0x6e0c) || v.i32(0x6dfc)!=2) return;
@@ -188,7 +254,11 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
         call(s.reserveSE,"ReserveSE",1);call(s.endMenu,"EndBattleMenu",false);return;
     }
     const unsigned slot=actorSlot(v.u64(0x6e20));
-    if(v.u8(0x6e35)) throw Unsupported("BattleMenuExec requires SetAutoModeCommand");
+    if(v.u8(0x6e35)){
+        call(s.endMenu,"EndBattleMenu",false);
+        setBattlePlayerAbility(game,defs,b.actor(slot));
+        setBattleAutoModeCommand(b,game,slot,s);note(s,"BattleMenuExec.SetAutoModeCommand");return;
+    }
     if(s.actorSwitch && v.u8(0x6e34) && v.i32(0x6e18)>0 && s.actorSwitch() && switchBattleMenuActor(b,s)) return;
     if(v.u8(0x7c4c) || (v.i32(0x6e18)>1 && v.i32(0x6e18)<6)) {
         const int cmd=v.i32(0x6e28);if(cmd<0 || cmd>=64) throw Unsupported("BattleMenuExec selected command range");

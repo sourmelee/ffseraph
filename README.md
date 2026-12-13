@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.2.1**.
+Started 2026-09-19. Current version **0.2.2**.
 
 The mandatory campaign has been verified through Chaos Elgo, the ending,
 the credits and a cold reload of the completion save from the late-game
@@ -35,7 +35,7 @@ Use the arrows, D-pad or left stick to move and select.
 | Cancel or dismiss a field prompt | Shift or Backspace | B |
 | Dash in the field | Hold Shift while moving | Hold B while moving |
 | Open the party menu | Esc | Y |
-| World map or context action | M | X |
+| World map or context action, Auto/Run in battle | M | X |
 | Previous or next member, page or tab | Q / E | LB / RB |
 | Pause or resume gameplay | P | Start |
 | Show or hide the minimap | Tab | View / Back |
@@ -45,6 +45,11 @@ In battle, Enter/A or a click also resumes from the pause window. Battle music k
 F10 opens the desktop pause menu. Release Dash to return to ordinary
 walking or riding speed from the next tile. M/X also operates field vehicle
 buttons, switches Buy/Sell in shops, and opens Controls from in-game Config.
+
+In battle, M/X opens **Auto** and **Run**. Auto repeats a usable remembered
+command or falls back to Attack or Defend. Run holds the original escape
+button until the party flees, the player presses Shift/B, or dialogue
+interrupts the attempt. A forbidden escape displays the retail message.
 
 Version 0.2.1 applies the new bindings once to older control settings and keeps
 the controller enabled/disabled preference. Use Config → Controls to remap

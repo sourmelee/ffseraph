@@ -5,6 +5,12 @@
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 
+## 0.2.2 - 2026-12-13
+
+- Add the M/X battle menu for Auto and Run. Auto uses command memory and
+  retail fallbacks. Run uses the original hold timer, restrictions and field return.
+- Continue reading older controls and replay checkpoints.
+
 ## 0.2.1 - 2026-12-13
 
 - Apply console-style keyboard and XInput defaults to existing installations.

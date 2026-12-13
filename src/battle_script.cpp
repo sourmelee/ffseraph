@@ -486,6 +486,10 @@ Step ScriptMachine::step(State& s) {
         if(s.queueAction(type,id)) { s.actionQueued=true; out.outcome=Outcome::yielded; }
         out.detail="original action selection delegated to queue service"; break;
     }
+    case 0xf3:
+        require(out.next,1);
+        if(!s.disableBattleAuto)throw Unsupported("AUTO_OFF requires the battle Auto button");
+        s.disableBattleAuto();break;
     case 0xf0: case 0xf2:
         if(op==0xf2&&!s.escapePhaseOwned)throw Unsupported("Opcode 242 has not been reconstructed");
         require(out.next,1);

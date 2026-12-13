@@ -1356,6 +1356,11 @@ bool FieldStoryRuntime::executeBattleScript() {
     visuals.retainScalarBoundary=battleScriptScalarLegacyBoundary(legacyBoundaryValidation_);
     visuals.formulaAttack=!visuals.retainScalarBoundary&&!battleScriptFormulaLegacyBoundary(legacyBoundaryValidation_);
     visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
+    visuals.disableBattleAuto=[this]{
+        if(!battleScene.list||battleScene.list->buttons.size()<2||!battleScene.list->buttons[1])
+            throw Unsupported("AUTO_OFF requires the battle Auto button");
+        battleScene.list->buttons[1]->selected=false;
+    };
     visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
     visuals.startFlags=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&
         !battleScriptStartFlagsLegacyBoundary(legacyBoundaryValidation_);
@@ -1627,7 +1632,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const bool itemsSort=fieldMenu.active()&&(keys&fieldItemsSortInput);
     const bool dash=(keys&fieldDashInput)!=0;
     const bool safeShortWalk=(keys&fieldSafeDashMotorInput)!=0;
-    keys&=~(fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput|fieldReserveInput);
+    const bool toggleBattleAuto=keys&battleAutoToggleInput,holdBattleRun=keys&battleRunHeldInput;
+    keys&=~(battleAutoToggleInput|battleRunHeldInput|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput|fieldReserveInput);
     scriptKeys_.advance(keys,(keys&~scriptKeys_.held)|(confirm?0x100000U:0U));
     if(fieldShop&&fieldShop->active) {
         const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
@@ -1732,10 +1738,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 gates.effectsPlaying=[this] {return battleMainEffectsPlaying(*scene.effects);};
                 gates.reserveSE=[this](int id) {scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
                 gates.record=[this](const char* phase) {record(phase);};
-                // Neutral widget execution is the implemented path. Retain any
-                // actual desktop key input until its original dispatch is ported.
+                gates.activePartyCount=unsigned(scene.battlePartyCount());
+                gates.configActive=battlePersistent.configActive;
+                gates.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
+                gates.systemMessage=[this](int id){return battleSystemMessage(id);};
+                gates.writeGameWord1c=[this](std::uint32_t value){battleGame.controlMode=value;};
                 const auto pressed=keys&~previousBattleKeys_;previousBattleKeys_=keys;
                 BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;
+                input.toggleAuto=toggleBattleAuto;
+                input.runHeld=holdBattleRun;
                 BattleMenuInput menuInput{bool(pressed&0x20000U),bool(pressed&0x80000U),
                     bool(pressed&0x10000U),bool(pressed&0x40000U),input.confirm,bool(pressed&0x400000U)};
                 if(battlePointer_){menuInput.list=battlePointer_->list;menuInput.row=battlePointer_->row;menuInput.pick=battlePointer_->pick;battlePointer_.reset();}
@@ -2315,6 +2326,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
                 commit.retainMemorandomBoundary=legacyBoundaryValidation_=="EndBattleMenu Memorandom memory source/model discrepancy";
                 menu.endMenu=[&](bool accepted){endBattleMenu(battle,battlePersistent,accepted,commit);record("BattleMenuExec.EndBattleMenu");};
+                menu.autoTargets=[this,&gates](int mode,unsigned flags){return battleTargetIDs(battle,gates.activePartyCount,mode,flags,battleModels);};
+                menu.commitAutoCommand=[&](unsigned slot,int command){setBattleCommand(battle,battlePersistent,slot,command,commit);};
                 if(bottomMessage)execBattleBottomMessage(battle,input.confirm);
                 else stepBattleCommandMenu(battle,battlePersistent,memberTables.initial.passives,menu);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");

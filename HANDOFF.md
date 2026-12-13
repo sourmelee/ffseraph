@@ -3,6 +3,14 @@
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 
+Version 0.2.2 connects M/X Auto and Run to the battle menu owner and phase-5
+escape. CheckEscape matched 44 Android ARM frames across 11 input cases.
+Auto selection and command state matched 16 frozen ARM vectors. The
+Windows test completed a live Auto Attack, blocked Run and successful
+Run back to the field. The blocked fixture sets the retail no-escape flag
+on its disposable battle.
+Next presentation milestone is window colors.
+
 Version 0.2.1 applies new console controls and migrates older control
 preferences once. The Windows frontend test exercises keyboard messages and
 simulated XInput for field menus, map shortcuts and a live battle pause.

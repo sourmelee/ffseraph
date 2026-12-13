@@ -607,6 +607,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         // Bank-5 low keys read and write the word owned by BattleInitiative.
         if(visuals.startFlags||visuals.scriptEscape||visuals.sharedAction)work.state.battleStartFlags=v.u32(0x7de8);
         if(visuals.scriptEscape)work.state.escapePhaseOwned=true;
+        work.state.disableBattleAuto=visuals.disableBattleAuto;
         // Screen fade and fade wait are ordinary BattleScript family operations,
         // not exclusive to escape/shared-action scripts. The live BattleState
         // owns the 0x50/0xa8 fade words in all bank 0/1 script frames.

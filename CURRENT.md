@@ -2,7 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.2.1** with console defaults, a gameplay pause,
+- FFSeraph main is **0.2.2** with the M/X Auto and Run battle menu.
+- The 0.2.1 controls milestone added console defaults, a gameplay pause,
   world-map and minimap shortcuts, and LT + RT artwork switching.
   See [the control reference](README.md#play-the-campaign).
 - The 0.2.0 campaign milestone remains verified. The
@@ -569,8 +570,7 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Add the compact battle Auto/Run menu on M/X, using the retail
-   escape restrictions and automatic action behavior.
+1. Add window color presets and a live four-corner RGB editor.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

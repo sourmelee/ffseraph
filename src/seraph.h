@@ -321,6 +321,7 @@ struct State {
     int scriptMode=100;
     bool actionQueued=false;
     bool escapePhaseOwned=false;
+    std::function<void()> disableBattleAuto;
 };
 enum class Outcome { running, yielded, finished, transition };
 struct Step { std::size_t pc, next; unsigned opcode; Outcome outcome; std::string detail; };

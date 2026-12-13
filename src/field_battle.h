@@ -28,6 +28,7 @@ struct FieldBattleGame {
     std::uint8_t requestFlag=0,encounterBusy=0;
     std::optional<std::array<int,2>> softReservation; // GameClass+0xa4/+0xa8.
     int previous=0;
+    std::uint32_t controlMode=0; // GameClass+0x1c, written by the battle Auto widget.
 };
 // Native effect manager supplies the controller lifetime, execution and release.
 // A null EffectPlay leaves the previously configured duration untouched.

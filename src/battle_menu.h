@@ -27,6 +27,8 @@ struct BattleMenuServices {
     std::function<void(const char*)> record;
     // Desktop stand-in for the original switch key KeyTrigger(0x82).
     std::function<bool()> actorSwitch;
+    std::function<std::vector<int>(int,unsigned)> autoTargets;
+    std::function<void(unsigned,int)> commitAutoCommand;
 };
 bool battleAbilityUsable(const BattlePersistentState&,ConstBattleImageView,int command);
 // Copies the original sentinel-terminated list and updates native menu flags.
@@ -44,6 +46,8 @@ std::vector<int> battleItemCommandList(const BattlePersistentState&,int command,
 void checkBattleItemMenu(BattleState&,const BattleMenuServices&);
 void startBattleItemMenu(BattleState&,const BattlePersistentState&,const BattleMenuServices&,bool build,bool keep);
 bool selectBattleItem(BattleState&,const BattlePersistentState&,const BattleMenuServices&,int item,bool keep=false);
+// SetAutoModeCommand's selection and commit after closing the current menu and rebuilding abilities.
+void setBattleAutoModeCommand(BattleState&,BattlePersistentState&,unsigned,const BattleMenuServices&);
 // Original BattleMain queue and BattleMenuExec protocol, including command and
 // target results. Automatic/skill/item/equipment paths retain explicit callees.
 void stepBattleCommandMenu(BattleState&,BattlePersistentState&,

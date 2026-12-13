@@ -1,4 +1,7 @@
 #include "battle_main.h"
+#include "battle_message.h"
+#include <fstream>
+#include <sstream>
 #include <iostream>
 #include <limits>
 #include <random>
@@ -152,14 +155,53 @@ void inactiveEscape() {
     auto b=image();auto scene=controls(b);auto v=b.view();v.put32(0x6dfc,2);
     for(bool selected:{false,true}) for(bool bottom:{false,true}) for(bool cancelling:{false,true}) {
         scene.list->buttons[3]->selected=selected;v.put8(0x7d78,bottom);
+        v.put32(0x8130,UINT32_MAX);
         v.put32(0x7dec,0x80000000U|unsigned(cancelling));v.put32(0x6e18,99);
         const auto before=b.words;
-        if((!selected || bottom) && !cancelling) require(!checkBattleMainEscape(b,&scene),"Inactive original escape branch must return0");
-        else unsupported([&] {checkBattleMainEscape(b,&scene);});
-        require(b.words==before,"Escape query changed unrelated state or guessed active escape work");
+        if((!selected||bottom)&&!cancelling){
+            require(!checkBattleMainEscape(b,&scene)&&b.words==before,"Idle escape must preserve the image");
+        }else if(!selected||bottom){
+            require(checkBattleMainEscape(b,&scene)&&v.u32(0x7dec)==0x80000000U,
+                "Release must clear the escape flag and skip the scheduler");
+        }else{
+            require(!checkBattleMainEscape(b,&scene)&&(v.u32(0x7dec)&1U),"First press must start holding Run");
+        }
     }
     v.put32(0x6dfc,0);scene.list.reset();require(!checkBattleMainEscape(b,&scene),"Nonphase2 must return before owner access");
     v.put32(0x6dfc,2);unsupported([&] {checkBattleMainEscape(b,&scene);});
+}
+void runArm(const char* path) {
+    std::ifstream file(path);require(bool(file),"Missing CheckEscape ARM vectors");
+    unsigned frames=0;
+    for(std::string line;std::getline(file,line);){
+        if(line.empty()||line[0]=='#')continue;
+        std::istringstream row(line);std::string name;
+        int flags,status,state,debt,monitor,menu,active,seq,bottom;
+        require(bool(row>>name>>flags>>status>>state>>debt>>monitor>>menu>>active>>seq>>bottom),"Malformed CheckEscape case");
+        BattleState b;auto scene=controls(b);auto v=b.view();auto a=b.actor(0);
+        a.put8(0,1);a.put32(0xb4,status);a.put32(0xb8,state);
+        v.put32(0x6dfc,2);v.put32(0x6e04,19);v.put32(0x6e08,20);
+        v.put32(0x7e84,7);v.put32(0x7e88,2);v.put32(0x7de8,flags);
+        v.put32(0x7e80,debt);v.put32(0x7df0,monitor);v.put8(0x6e0d,menu);
+        v.put32(0x6e18,2);v.put32(0x8130,seq);
+        for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,UINT32_MAX);
+        BattleMainGateServices services;services.activePartyCount=1;services.configActive=active;
+        services.waitAnimation=[](unsigned){};services.systemMessage=[](int id){require(id==0xff,"Run failure ID");return "Can't escape!";};
+        for(int frame=0;frame<4;++frame){
+            unsigned result,outFlags,count,phase,message;
+            require(bool(row>>result>>outFlags>>count>>phase>>message),"Missing ARM frame");
+            scene.list->buttons[3]->selected=frame!=3;v.put8(0x7d78,frame?bottom:0);
+            const bool skip=checkBattleMainEscape(b,&scene,services);
+            if(skip!=bool(result)||(v.u32(0x7dec)&3U)!=outFlags||v.u32(0x7e84)!=count||
+                v.u32(0x6dfc)!=phase||v.u8(0x7c6c)!=message)
+                throw std::runtime_error("CheckEscape ARM mismatch in "+name+" frame "+std::to_string(frame));
+            if(message)require(v.i32(0x7d70)==-1&&v.i32(0x7d74)==-1,"Blocked Run message must be untimed");
+            if(phase==5)require(!v.u64(0x6e04),"Run completion did not reset both phase timers");
+            ++frames;
+        }
+    }
+    require(frames==44,"Missing ARM CheckEscape inputs");
+    std::cout<<frames<<" CheckEscape frames matched original ARM\n";
 }
 void emptyCommandQueue() {
     auto b=image();auto v=b.view();
@@ -198,8 +240,9 @@ void managerOwnerQueries() {
     effects.controllerPool.used.push_back(0);effects.active.push_back(0);require(battleMainEffectsPlaying(effects),"Active original effect must block without advancing its clock");
 }
 }
-int main() {
+int main(int argc,char** argv) {
     try {
+        require(argc==2,"Expected frozen Run vectors");runArm(argv[1]);
         neutralControls();listClampDecay();startupGate();waitFlags();managerOwnerQueries();inactiveEscape();emptyCommandQueue();
         std::cout<<"7 grouped neutral controls/list/wait/order/owner/escape/menu contracts, 0 failures; no new ARM vectors\n";
         return 0;

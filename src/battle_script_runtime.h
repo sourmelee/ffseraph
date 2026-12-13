@@ -194,6 +194,7 @@ struct BattleScriptVisualServices {
     bool retainEffectRoleBoundary=false;
     bool formulaAttack=false; // Scoped owner for ATTACK sub-op 4.
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
+    std::function<void()> disableBattleAuto;
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool startFlags=false; // BSC bank 5 low selectors reference BattleInitiative's word.
     bool sharedAction=false;

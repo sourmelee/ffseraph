@@ -80,6 +80,8 @@ std::filesystem::path loadedLogo;
 std::unique_ptr<Gdiplus::Image> titleLogo;
 unsigned frame=0;
 bool paused=false,gameplayPaused=false,minimapShown=true;
+int battleQuickRow=-1;
+bool battleRunRequested=false,battleAutoRequested=false;
 std::optional<FieldWorldMap> desktopWorldMap;
 bool startBattleArt=true,battleArt=true;
 std::optional<BattleRenderAssets> battleArtAssets;
@@ -276,6 +278,12 @@ void saveAudioOptions() {
 }
 bool inGameFiles();
 bool inBattle(){return story&&story->battleGame.current==4;}
+bool battleQuickAvailable(){
+    if(!inBattle()||!stopped.empty())return false;
+    const auto v=story->battle.view();
+    return v.i32(0x6de8)==2&&v.i32(0x6dfc)==2&&!v.u8(0x7d78);
+}
+void resetBattleQuickMenu(){battleQuickRow=-1;battleRunRequested=battleAutoRequested=false;}
 void updateAudioPause(){if(audio)audio->pause(paused || (gameplayPaused&&!inBattle()) || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
 void setGameplayPaused(bool value) {
     gameplayPaused=value;heldKeys.fill(false);padKeys.fill(false);
@@ -364,14 +372,14 @@ void reset() {
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
     debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
     storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
-    frame=0;paused=false;gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
+    frame=0;paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
 }
 bool showTitleAfterDefeat() {
     if(!story || story->battleGame.current!=1)return false;
     audio.reset();scene=nullptr;story.reset();journal.clear();suspendRecording.reset();
     issueInputs.clear();presentedGameFrame.reset();
-    heldKeys.fill(false);paused=false;gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();
+    heldKeys.fill(false);paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
     if(debugReturn){
@@ -510,7 +518,8 @@ bool fieldDashAvailable() {
 void advance(bool confirm=false,bool sortItems=false) {
     if(!story || gameplayPaused || desktopWorldMap || !stopped.empty()) return;
     try {
-        const auto pressed=[](unsigned key){return heldKeys[key]||padKeys[key];};
+        if(!battleQuickAvailable())resetBattleQuickMenu();
+        const auto pressed=[](unsigned key){return battleQuickRow<0&&(heldKeys[key]||padKeys[key]);};
         scene->heldKeys=(confirm || pressed(VK_RETURN) || pressed(VK_SPACE) ? 0x100000U : 0U)
             |(pressed(VK_UP) ? 0x20000U : 0U)|(pressed(VK_DOWN) ? 0x80000U : 0U)
             |(pressed(VK_LEFT) ? 0x10000U : 0U)|(pressed(VK_RIGHT) ? 0x40000U : 0U)
@@ -533,6 +542,9 @@ void advance(bool confirm=false,bool sortItems=false) {
             *scene->heldKeys|=(pressed('O')?0x400U:0U)|(pressed('R')?0x800U:0U);
         if(story->fieldShopOpen()&&pressed('M'))*scene->heldKeys|=fieldShopTabKey;
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
+        if(battleRunRequested)input.keys|=battleRunHeldInput;
+        if(battleAutoRequested)input.keys|=battleAutoToggleInput;
+        battleAutoRequested=false;
         if(story->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
         if(pressed(VK_SHIFT)&&(input.keys&0xf0000U)&&fieldDashAvailable())
             input.keys|=fieldDashInput;
@@ -541,6 +553,7 @@ void advance(bool confirm=false,bool sortItems=false) {
         if(story->fieldMenu.active())input.keys|=fieldReserveInput;
         const auto result=recordedInput(input);frame=story->frame;
         if(showTitleAfterDefeat())return;
+        if(!battleQuickAvailable())resetBattleQuickMenu();
         prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
         if(result.service) {
             stopped="Pending field service "+std::to_string(result.service->opcode)+": event "+std::to_string(result.service->location.event)
@@ -553,6 +566,14 @@ void advance(bool confirm=false,bool sortItems=false) {
         }
         if(audio)try {audio->synchronize(*scene);pollMusic();}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();if(scene)scene->playingBgm.reset();}
     } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
+}
+constexpr int battleQuickX=12,battleQuickY=10,battleQuickWidth=142,battleQuickRowHeight=24;
+void selectBattleQuickRow() {
+    if(battleQuickRow==0)battleAutoRequested=true;
+    if(battleQuickRow==1)battleRunRequested=!battleRunRequested;
+    advance();
+    battleQuickRow=-1;
+    heldKeys.fill(false);padKeys.fill(false);
 }
 std::string saveLocationName(int mapId,std::optional<int> savedName={},int storyBank=0) {
     struct Locations {
@@ -718,7 +739,7 @@ void saveNativeSlot(int slot) {
     if(clearSavePage)clearSaveWritten=true;
 }
 void beginNativeLoad(const std::filesystem::path& path,FrontPage returnPage,int row) {
-    pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+    resetBattleQuickMenu();pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
 }
 bool copyDebugText(HWND window,const std::wstring& value) {
     if(!OpenClipboard(window))return false;
@@ -1136,7 +1157,7 @@ void pumpLoad() {
             battleRecent.clear();
             issueInputs.clear();presentedGameFrame.reset();
             suspendRecording=std::move(recording);
-            journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory||loadingReturn==FrontPage::retryBookmarks;nativeSession=true;
+            resetBattleQuickMenu();journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory||loadingReturn==FrontPage::retryBookmarks;nativeSession=true;
             if(!debugScenarioActive()){
                 debugReturn.reset();parkedScenario.reset();
                 if(automaticCapture){
@@ -1157,7 +1178,7 @@ void pumpLoad() {
         battleRecent.clear();
         issueInputs.clear();presentedGameFrame.reset();
         debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
-        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=loadingReturn==FrontPage::stopHistory;storySeed=loadedSeed;nativeSession=false;
+        resetBattleQuickMenu();journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=loadingReturn==FrontPage::stopHistory;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
         replay.reset();
@@ -2011,7 +2032,7 @@ void handleController(HWND window,unsigned buttons) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
-        if(!game||desktopWorldMap||key==VK_ESCAPE||key==VK_RETURN||key==VK_BACK||key=='M'||key=='P'||key==VK_TAB||key==VK_F2)
+        if(!game||desktopWorldMap||battleQuickRow>=0||key==VK_ESCAPE||key==VK_RETURN||key==VK_BACK||key=='M'||key=='P'||key==VK_TAB||key==VK_F2)
             SendMessageW(window,WM_KEYDOWN,key,logicalControllerInput);
         if(!game||!front.playing())break;
     }
@@ -2882,6 +2903,25 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
         drawGameFiles(g,0,0,MenuCanvas{{0,0,640,384},menuPanelBounds(layers.adaptive()?&layers.space(1):nullptr)});
     }
+    if(battleQuickRow>=0||battleRunRequested||(battleQuickAvailable()&&story->battle.autoOn())){
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::topLeft);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255));
+        Gdiplus::Font label(pixelFamily.get(),14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        const auto row=[&](int i,const wchar_t* text){
+            const int y=battleQuickY+4+i*battleQuickRowHeight;
+            if(battleQuickRow==i)previewSelection(g,battleQuickX+4,y,battleQuickWidth-8,battleQuickRowHeight);
+            g.DrawString(text,-1,&label,Gdiplus::RectF(battleQuickX+17,y,battleQuickWidth-22,battleQuickRowHeight),&middle,&ink);
+        };
+        if(battleQuickRow>=0){
+            previewWindow(g,battleQuickX,battleQuickY,battleQuickWidth,2*battleQuickRowHeight+8);
+            row(0,story->battle.autoOn()?L"Auto  On":L"Auto  Off");
+            row(1,battleRunRequested?L"Stop running":L"Run");
+        }else if(!battleTopMessageText(story->battle)){
+            previewWindow(g,battleQuickX,battleQuickY,battleQuickWidth,battleQuickRowHeight+8);
+            row(0,battleRunRequested?L"Running   B: Stop":L"Auto Mode");
+        }
+    }
     if(gameplayPaused&&!audioOptionsOpen) {
         // BattleSceneDraw state 5 uses the frozen battle view with a dimmed
         // canvas and a compact PAUSE window. This desktop overlay never ticks
@@ -3121,7 +3161,7 @@ void draw(HDC dc,int w,int h) {
     }
     auto controls=story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==7?L"Up/Down select   Enter/Space pick/swap   Left/Right front/back   Esc/Backspace back":story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==8?L"Up/Down select   Left/Right change   Esc/Backspace back   F5 save":story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==9?L"Up/Down choose   Enter/Space confirm   Esc/Backspace back":story->fieldMenu.active()?(story->fieldMenu.state.view().i32(0x10)==4?(story->fieldMenu.state.view().i32(0x40)>=2?L"Up/Down target   Enter/Space cast   Esc/Backspace back   F5 save":L"Arrows select   Enter/Space confirm   Q/E member   Esc/Backspace back   F5 save"):story->fieldMenu.state.view().i32(0x10)==5?L"Up/Down select   Enter/Space confirm   Q/E member (slots)   S sort   Esc/Backspace back   F5 save":story->fieldMenu.state.view().i32(0x10)==3?L"Arrows select   Enter/Space use   Esc/Backspace back   F5 save   F10 pause":L"Up/Down select   Enter/Space confirm   Left/Right Status page   Esc/Backspace back   F5 save   F10 pause")
         :story->battleGame.current==4&&story->battle.view().i32(0x6de8)==3?L"Enter/Space continue   F5 save   P/Start pause   F3 audio"
-        :story->battleGame.current==4?L"Arrows select   Enter/A confirm   Shift/B cancel   P/Start pause   F3 audio"
+        :story->battleGame.current==4?L"Arrows select   Enter/A confirm   Shift/B cancel   M/X Auto / Run   P/Start pause"
         :fieldInput?L"Arrows move   Enter/A interact   Shift/B dash   Esc/Y menu   P/Start pause"
         :L"Enter/A continue   Shift/B dismiss   P/Start pause   N step   F5 save";
     if(story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==0&&story->fieldMenu.state.view().i32(0x40)==0)
@@ -3224,6 +3264,15 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(message==WM_MOUSEMOVE||message==WM_MOUSEWHEEL)return 0;
         }
+        if((message==WM_LBUTTONUP||message==WM_MOUSEMOVE)&&battleQuickRow>=0&&gameMouseReady()){
+            const auto pt=gameUiPoint(short(LOWORD(lp)),short(HIWORD(lp)),UiFamily::panel,UiAnchor::topLeft);
+            if(pt&&(*pt)[0]>=battleQuickX&&(*pt)[0]<battleQuickX+battleQuickWidth&&
+                (*pt)[1]>=battleQuickY+4&&(*pt)[1]<battleQuickY+4+2*battleQuickRowHeight){
+                battleQuickRow=int((*pt)[1]-battleQuickY-4)/battleQuickRowHeight;
+                if(message==WM_LBUTTONUP)selectBattleQuickRow();
+            }
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
         if(message==WM_MOUSEMOVE && front.playing()) {
             // Debug readout of the inverse scene/UI transforms, and the battle list hover.
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};
@@ -3240,6 +3289,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_RBUTTONUP && front.playing()) {
+            if(battleQuickRow>=0){battleQuickRow=-1;InvalidateRect(window,nullptr,FALSE);return 0;}
             // Back, where Escape/Backspace is Back: the battle command menu, the field menu, shops, yes/no.
             if(gameMouseReady()&&(story->battleMenuPointable()||story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active))
                 pulseKey(VK_ESCAPE);
@@ -3421,6 +3471,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(battleQuickRow>=0&&(wp=='M'||wp==VK_UP||wp==VK_DOWN||wp==VK_BACK||wp==VK_ESCAPE||wp==VK_RETURN||wp==VK_SPACE)){
+                if(wp==VK_UP||wp==VK_DOWN)battleQuickRow=1-battleQuickRow;
+                else if(wp==VK_RETURN||wp==VK_SPACE){
+                    if(fromController)suppressPadConfirm=true;
+                    selectBattleQuickRow();
+                }else battleQuickRow=-1;
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_ESCAPE){
                 if(story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active||story->worldMap||scene->helpInput.active)
                     pulseKey(VK_ESCAPE);
@@ -3428,7 +3486,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp=='M'){
-                if(story->fieldShopOpen())pulseKey('M');
+                if(battleQuickAvailable()){battleQuickRow=0;heldKeys.fill(false);padKeys.fill(false);}
+                else if(story->fieldShopOpen())pulseKey('M');
                 else if(story->scriptButtonsShown()){
                     for(const auto& b:*story->scene.scriptButtons)if(b){pressScriptButton(b->id);break;}
                 }else if(stopped.empty()&&story->canOpenFieldMenu()&&story->map.optionDc33&&story->resources.miniMap()){
@@ -3442,7 +3501,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp==VK_BACK){
-                if(fieldTextWaiting()&&(scene->message.active()||scene->sentences.awaitingInput()))advance(true);
+                if(battleRunRequested){battleRunRequested=false;advance();}
+                else if(fieldTextWaiting()&&(scene->message.active()||scene->sentences.awaitingInput()))advance(true);
                 else if(story->battleGame.current==4||story->fieldMenu.active()||story->fieldShopOpen()||
                     story->worldMap||story->clearSave||scene->yesNo.active||scene->helpInput.active||story->chapterGateVisible())pulseKey(VK_BACK);
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -3762,6 +3822,34 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         handleController(window,XINPUT_GAMEPAD_A);
         check(!padKeys[VK_RETURN],"Holding the resume button leaked a battle confirmation");
         handleController(window,0);
+        for(int i=0;i<180&&!battleQuickAvailable()&&stopped.empty();++i)tick();
+        check(battleQuickAvailable(),"Ordinary encounter did not reach phase 2");
+        key('M');check(battleQuickRow==0,"M did not open the Auto/Run menu");
+        snapshot(directory/"battle-quick-menu.png",960,736);
+        key(VK_RETURN);check(story->battle.autoOn()&&story->battleGame.controlMode==2,"Auto did not reach the retail toggle owner");
+        const auto submitted=[&]{return story->battle.actor(0).i32(0x474)==1||story->battle.actor(1).i32(0x474)==1;};
+        for(int i=0;i<480&&!submitted()&&stopped.empty();++i)tick();
+        check(submitted()&&stopped.empty(),"Auto did not submit its fallback Attack through the normal menu");
+        handleController(window,XINPUT_GAMEPAD_X);handleController(window,0);
+        check(battleQuickRow==0,"X did not open the Auto/Run menu");
+        handleController(window,XINPUT_GAMEPAD_A);handleController(window,0);
+        check(!story->battle.autoOn(),"Controller did not turn Auto off");
+        // This disposable battle uses the same start flag as a retail no-escape event.
+        auto battle=story->battle.view();const auto startFlags=battle.u32(0x7de8);
+        battle.put32(0x7de8,startFlags|0x10U);
+        key('M');key(VK_DOWN);key(VK_RETURN);
+        for(int i=0;i<240&&!(battle.u32(0x7dec)&2U)&&stopped.empty();++i)tick();
+        check(battleRunRequested&&(battle.u32(0x7dec)&2U)&&battle.i32(0x7e84)==0&&battle.i32(0x6dfc)==2&&
+            battleTopMessageText(story->battle)==story->battleSystemMessage(0xff),"Retail no-escape restriction or message differs");
+        snapshot(directory/"battle-run-blocked.png",960,736);
+        key(VK_SHIFT);check(!battleRunRequested&&!(battle.u32(0x7dec)&3U)&&!battleTopMessageText(story->battle),
+            "Cancelling Run did not release the native button or clear the message");
+        battle.put32(0x7de8,startFlags);
+        handleController(window,XINPUT_GAMEPAD_X);handleController(window,0);
+        handleController(window,XINPUT_GAMEPAD_DPAD_DOWN);handleController(window,0);
+        handleController(window,XINPUT_GAMEPAD_A);handleController(window,0);
+        for(int i=0;i<600&&inBattle()&&stopped.empty();++i)tick();
+        check(!inBattle()&&stopped.empty()&&(battle.u32(0x7dec)&0x400U),"Run did not reach the original phase-5 escape and field return");
         openLoad();front.row=2;key(VK_RETURN);loaded();check(!story->debugProfile&&storyStateFingerprint(*story)==savedState,"Normal-slot load retained debug grants or profile");unchanged();
         openLoad();front.row=0;
         std::cout<<"FRONTEND_DEBUG: genuine Slot4 load, Sol/Nacht ownership, protected normal slots, save/reload and clean ordinary-session restore pass\n";
