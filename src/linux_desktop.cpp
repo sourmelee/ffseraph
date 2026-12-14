@@ -216,14 +216,14 @@ public:
 
 enum class Action {
     up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
-    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,unavailable
+    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,speed,unavailable
 };
 constexpr std::array<Action,controlCount> desktopActions{
     Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
     Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::restore,
     Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::debug,
     Action::save,Action::load,Action::aspect,Action::expanded,Action::unavailable,
-    Action::pauseMenu,Action::fullscreen,Action::screenshot
+    Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed
 };
 constexpr int bindingFor(Action action){
     for(int i=0;i<controlCount;++i)if(desktopActions[i]==action)return i;
@@ -803,6 +803,10 @@ class Desktop {
     }
     void gameplayAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+        if(action==Action::speed){
+            if(nameEditing_)return;
+            gameplay_.gameSpeed=stepGameSpeed(gameplay_.gameSpeed,1);saveGameplay();return;
+        }
         if(action==Action::pauseMenu){returnPage_=FrontPage::game;open(FrontPage::pause);return;}
         if(action==Action::debug){openDebug();return;}
         if(action==Action::pause){
@@ -2139,6 +2143,9 @@ class Desktop {
         if(battle())drawBattle();else drawField();
         ui();
         if(paused_){canvas_.panel({242,161,156,54});canvas_.text("Pause",{242,161,156,54},18,ink,18);}
+        if(gameplay_.gameSpeed>1&&!sceneOnly_){ // Speed indicator; never in scene-only captures.
+            canvas_.panel({586,4,50,22});canvas_.text(std::to_string(gameplay_.gameSpeed)+"x",{586,4,50,22},14,accent,18);
+        }
         if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
     }
 public:
@@ -2401,6 +2408,14 @@ int Desktop::smoke(){
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);require(page_==FrontPage::game&&storyStateFingerprint(*story_)==beforeTitle,"Title Resume changed the running session");
     frame("opening");
+    {
+        // Game speed key: cycles 1x/2x/4x during play and shows the indicator.
+        const auto keep=gameplay_.gameSpeed;const auto state=storyStateFingerprint(*story_);
+        key(SDLK_g);require(gameplay_.gameSpeed==stepGameSpeed(keep,1),"Game speed key did not cycle");
+        if(gameplay_.gameSpeed>1)frame("opening-speed");
+        gameplay_.gameSpeed=keep;saveGameplay();
+        require(storyStateFingerprint(*story_)==state,"Game speed key changed the game");
+    }
     if(!settings_.load.empty()){
         load(settings_.load);
         for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();

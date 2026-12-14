@@ -59,8 +59,10 @@ platform behaviour.
     once; page waits and Confirm handling are original. Battle messages keep
     the original Config → Message Speed;
   - fast-forward of scenes already seen (stops at every choice) — not yet;
-  - on-screen speed indicator and a quick toggle button for game speed — not
-    yet.
+  - on-screen speed indicator (top-right "2x" / "4x") and a remappable Game
+    speed control (default G, no controller default) that cycles 1x / 2x / 4x
+    during play — **done**. Control files written before it load unchanged and
+    gain G, or the first free letter when a player already bound G.
 - Rules for those options:
   - each is off unless the player turns it on;
   - none of them forks gameplay code per platform;

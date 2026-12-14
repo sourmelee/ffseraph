@@ -3216,6 +3216,15 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             row(0,battleRunRequested?(L"Run   "+actionPrompt(cancelControl)+L" Stop").c_str():L"Auto Mode");
         }
     }
+    if(gameplayOptions.gameSpeed>1) {
+        // Game speed indicator (Options -> Gameplay or the Game speed key).
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::topRight);
+        Gdiplus::SolidBrush accentInk(Gdiplus::Color(255,255,230,140));
+        Gdiplus::StringFormat center;
+        center.SetAlignment(Gdiplus::StringAlignmentCenter);center.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        previewWindow(g,586,4,50,22);
+        g.DrawString((std::to_wstring(gameplayOptions.gameSpeed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(586,4,50,22),&center,&accentInk);
+    }
     if(gameplayPaused&&!audioOptionsOpen) {
         // BattleSceneDraw state 5 uses the frozen battle view with a dimmed
         // canvas and a compact PAUSE window. This desktop overlay never ticks
@@ -3846,6 +3855,10 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                     try{desktopWorldMap=story->makeWorldMap();heldKeys.fill(false);padKeys.fill(false);}
                     catch(const std::exception& e){showArtworkNotice(L"World map unavailable. "+wide(e.what()));}
                 }
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
+            if(wp=='G'&&!(scene&&scene->nameInput.active)){
+                gameplayOptions.gameSpeed=stepGameSpeed(gameplayOptions.gameSpeed,1);saveGameplayOptions();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp==VK_TAB){

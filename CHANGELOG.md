@@ -54,6 +54,10 @@
   (`StoryInput::Kind::assists`). The session is then marked assisted for good:
   native saves carry a required `ASST` chunk and show "Assisted", and Replay
   States refuse such sessions.
+- Show the game speed in the top-right corner while it is above 1x, and add a
+  remappable Game speed control (default G) that cycles 1x / 2x / 4x during
+  play on Windows and Linux. Older control files load unchanged and gain the
+  new control on a free key.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

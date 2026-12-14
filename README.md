@@ -86,6 +86,7 @@ combatant while choosing a target.
 | Pause gameplay | P | Start |
 | Toggle the minimap | Tab | View / Back |
 | Switch between available artwork | F1 | LT + RT |
+| Game speed 1x / 2x / 4x | G | (bind under Controls) |
 
 **Party menu → Config → Desktop** opens Display, Controls, Window Colors,
 and soundtrack selection. Switch tabs with Q/E or LB/RB. Configure remappable

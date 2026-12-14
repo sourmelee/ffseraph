@@ -88,7 +88,8 @@ inline constexpr std::array controlActions{
     ControlAction{L"Debug panels",desktop::keyF9,0,0},
     ControlAction{L"Pause menu",desktop::keyF10,0,0},
     ControlAction{L"Fullscreen",desktop::keyF11,0,0},
-    ControlAction{L"Screenshot",desktop::keyF12,0,0}
+    ControlAction{L"Screenshot",desktop::keyF12,0,0},
+    ControlAction{L"Game speed (1x / 2x / 4x)",'G',0,0}
 };
 inline constexpr int controlCount=int(controlActions.size());
 inline constexpr int dashControl=14,gameplayControlCount=dashControl+3;
@@ -100,7 +101,11 @@ inline bool sharesSecondaryMenuButton(int a,int b){return (std::min)(a,b)==sortC
 inline constexpr std::array<const char*,controlCount> controlIds{
     "up","down","left","right","confirm","cancel","party_menu","previous_member","next_member",
     "sort","context","optimize","remove_equipment","restore_name","field_dash",
-    "gameplay_pause","minimap","artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot"};
+    "gameplay_pause","minimap","artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot",
+    "game_speed"};
+// Controls added after FFSERAPH_CONTROLS_6 files existed; such files load with
+// these at their default key, or the first free letter if a player took it.
+inline constexpr int gameSpeedControl=28,firstAddedControl=gameSpeedControl;
 inline constexpr unsigned supportedPadButtons=0xffffU;
 inline constexpr int controllerStickDeadZone=7849,controllerTriggerPress=31;
 inline bool onePadButton(unsigned code){return code&&!(code&(code-1));}
@@ -185,13 +190,20 @@ struct DesktopControls {
         const bool swapFaces=tag=="FFSERAPH_CONTROLS_5";
         if(!swapFaces&&tag!="FFSERAPH_CONTROLS_6")return false;
         std::array<bool,controlCount> seen{};
-        for(int row=0;row<controlCount;++row){
-            std::string id;if(!(in>>id))return false;
+        for(std::string id;in>>id;){
             const auto index=std::find(controlIds.begin(),controlIds.end(),id)-controlIds.begin();
             if(index==controlCount||seen[index]||!(in>>nextKeys[index]>>nextPad[index]))return false;
             seen[index]=true;
         }
-        if((in>>tag)||!validBindings(nextKeys,nextPad))return false;
+        for(int i=0;i<controlCount;++i){
+            if(seen[i])continue;
+            if(i<firstAddedControl)return false;
+            nextPad[i]=0;
+            const auto taken=[&](unsigned key){for(int other=0;other<controlCount;++other)if(other!=i&&(seen[other]||other<i)&&nextKeys[other]==key)return true;return false;};
+            nextKeys[i]=controlActions[i].key;
+            for(unsigned key='A';taken(nextKeys[i])&&key<='Z';++key)if(bindableControlKey(key))nextKeys[i]=key;
+        }
+        if(!validBindings(nextKeys,nextPad))return false;
         if(swapFaces)for(auto& mask:nextPad){
             using namespace desktop;
             mask=(mask&~(padX|padY))|((mask&padX)<<1)|((mask&padY)>>1);
