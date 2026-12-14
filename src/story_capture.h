@@ -38,5 +38,7 @@ public:
     void flush(); // Tests/shutdown only; live input never waits for disk I/O.
 };
 // Only completed recovery bundles are offered by the launcher.
-std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path&,std::uint64_t gameData);
+// Accepts recoveries whose content identity matches, or whose original
+// fingerprint is compatible (see nativeSaveGameDataCompatible).
+std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path&,const GameDataIdentity& gameData);
 }

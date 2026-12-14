@@ -145,6 +145,11 @@ bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected);
 // builds), or its byte-level identity is compatible (older saves and builds).
 bool nativeSaveGameDataCompatible(const NativeSaveState& saved,const GameDataIdentity& selected);
 bool nativeSaveGameDataCompatible(const NativeSaveSummary& saved,const GameDataIdentity& selected);
+// "Resume on launch": the most recently saved file among the candidates that
+// reads intact, belongs to the selected game data and is not a debug save.
+// Missing or unreadable candidates are skipped. Ties keep the earlier path.
+std::optional<std::filesystem::path> newestResumableNativeSave(
+    const std::vector<std::filesystem::path>& candidates,const GameDataIdentity& selected);
 // Temporary file plus atomic replacement; a failed write keeps the old file.
 void writeNativeSave(const std::filesystem::path&,const NativeSaveState&);
 // Canonical persistent-gameplay fingerprint: FNV-1a over the encoded

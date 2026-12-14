@@ -148,7 +148,8 @@ public:
 #endif
     }
     ~Files(){unlock();}
-    std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData){
+    std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData,
+        std::optional<std::uint64_t> content={}){
         require(sequence_!=UINT64_MAX,"Automatic capture sequence is exhausted");const auto id=++sequence_;
         const char* kind=job.recovery?"recovery":job.stop?"stop":"recent";
         auto& cursor=job.recovery?recovery_:job.stop?stop_:recent_;
@@ -157,7 +158,7 @@ public:
         textFile(base+".meta",header+" 0\n"); // Invalidate the old bundle before replacing any member.
         if(job.recovery) {
             require(replayData.has_value()&&job.native.has_value(),"Recovery is missing its game data identity");
-            job.native->gameData=*replayData;job.native->artwork=assets;
+            job.native->gameData=*replayData;job.native->gameDataContent=content;job.native->artwork=assets;
             const auto path=root_/(base+".ffsave");check(path);writeNativeSave(path,*job.native);
             textFile(base+".meta",header+" 1\n");
             return {};
@@ -220,12 +221,16 @@ struct StoryCapture::Impl {
             queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;}));
         queue.push_back(std::move(job));status.queued=unsigned(queue.size());wake.notify_one();
     }
-    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;std::optional<std::uint64_t> replayData;
+    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;std::optional<std::uint64_t> replayData,content;
         for(;;){Job job;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
                 job=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
             try{if(!files)files=std::make_unique<Files>(config);if(!assets)assets=storyAssetFingerprint(config.assets);
                 if((config.portable||config.nativeRecovery) && !replayData)replayData=storyReplayDataFingerprint(config.assets);
-                const auto report=files->write(job,*assets,job.recovery||config.portable?replayData:std::nullopt);
+                // Recovery saves also carry the content identity (GDID) so they
+                // survive repackaging the same game data, like player saves.
+                if(job.recovery && !content)content=storyGameDataContent(config.assets);
+                const auto report=files->write(job,*assets,job.recovery||config.portable?replayData:std::nullopt,
+                    job.recovery?content:std::nullopt);
                 std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
             }catch(const std::exception& e){warning(e);}
             {std::lock_guard<std::mutex> lock(mutex);status.busy=false;if(queue.empty())idle.notify_all();}
@@ -291,7 +296,7 @@ void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,cons
         impl_->push(std::move(job));impl_->lastStop=key.str();
     }catch(const std::exception& e){impl_->warning(e);}
 }
-std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path& directory,std::uint64_t data) {
+std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path& directory,const GameDataIdentity& data) {
     std::optional<std::filesystem::path> latest;std::uint64_t newest=0;
     for(unsigned i=1;i<=2;++i) {
         const auto base=slotName("recovery",i);const auto path=directory/(base+".ffsave");
@@ -301,7 +306,7 @@ std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem:
         try {
             const auto s=readNativeSave(path);
             if(s.kind==NativeSaveKind::normal&&!s.suspend&&!s.debugProfile&&
-               nativeSaveGameDataCompatible(s.gameData,data)){latest=path;newest=id;}
+               nativeSaveGameDataCompatible(s,data)){latest=path;newest=id;}
         }catch(const std::exception&){}
     }
     return latest;

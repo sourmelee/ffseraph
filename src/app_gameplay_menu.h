@@ -7,6 +7,10 @@
 // step still records its input, so journals, suspends and replays stay exact
 // and saves need no marker: the game itself is unchanged, only how fast it
 // is shown. Music keeps its normal tempo.
+//
+// Resume on launch opens the newest usable save at startup: a game file, the
+// Quick Save or the automatic map-entry/idle checkpoint (the field recovery
+// that both desktop frontends already write). Debug saves are never resumed.
 #include "file_replace.h"
 #include <array>
 #include <filesystem>
@@ -19,10 +23,11 @@
 namespace seraph {
 struct GameplayPreferences {
     int gameSpeed=1; // simulation steps per displayed frame: 1, 2 or 4
+    bool resumeOnLaunch=false;
 };
 inline constexpr std::array<int,3> gameplaySpeeds{1,2,4};
 
-enum class GameplayMenuRow {gameSpeed,back,count};
+enum class GameplayMenuRow {gameSpeed,resumeOnLaunch,back,count};
 
 inline int stepGameSpeed(int speed,int delta) {
     int index=0;
@@ -36,18 +41,20 @@ inline bool validGameSpeed(int speed) {
 }
 
 inline std::vector<std::string> gameplayMenuLabels(const GameplayPreferences& p) {
-    return {"Game speed    "+std::to_string(p.gameSpeed)+"x","Back"};
+    return {"Game speed    "+std::to_string(p.gameSpeed)+"x",
+        "Resume on launch    "+std::string(p.resumeOnLaunch?"On":"Off"),"Back"};
 }
 // Returns false for Back; the frontend closes the page.
 inline bool adjustGameplayMenu(GameplayPreferences& p,int row,int delta) {
     switch(GameplayMenuRow(row)) {
     case GameplayMenuRow::gameSpeed:p.gameSpeed=stepGameSpeed(p.gameSpeed,delta);return true;
+    case GameplayMenuRow::resumeOnLaunch:p.resumeOnLaunch=!p.resumeOnLaunch;return true;
     default:return false;
     }
 }
 
 inline std::string serializeGameplayPreferences(const GameplayPreferences& p) {
-    return "FFSeraph gameplay 1\nspeed="+std::to_string(p.gameSpeed)+"\n";
+    return "FFSeraph gameplay 1\nspeed="+std::to_string(p.gameSpeed)+"\nresume="+(p.resumeOnLaunch?"1":"0")+"\n";
 }
 // Unknown keys and bad values fall back to the defaults.
 inline GameplayPreferences parseGameplayPreferences(const std::string& text) {
@@ -59,6 +66,7 @@ inline GameplayPreferences parseGameplayPreferences(const std::string& text) {
         const auto equals=line.find('=');if(equals==std::string::npos)continue;
         const auto key=line.substr(0,equals),value=line.substr(equals+1);
         if(key=="speed"&&value.size()==1&&value[0]>='0'&&value[0]<='9'&&validGameSpeed(value[0]-'0'))p.gameSpeed=value[0]-'0';
+        else if(key=="resume"&&(value=="0"||value=="1"))p.resumeOnLaunch=value=="1";
     }
     return p;
 }

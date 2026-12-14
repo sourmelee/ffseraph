@@ -42,7 +42,13 @@ platform behaviour.
   (`src/app_gameplay_menu.h`):
   - game speed 1x / 2x / 4x — **done**;
   - encounter control (off, half, normal) — not yet;
-  - autosave on map change, and resume on launch — not yet;
+  - autosave on map change, and resume on launch — **done**. Both desktop
+    frontends already wrote automatic checkpoints (field recovery) on every map
+    entry and after 30 seconds of safe idle; those are the autosaves. They now
+    carry the content identity (GDID) like player saves. *Resume on launch*
+    (default off) opens the newest of the game files, Quick Save and latest
+    checkpoint at startup; debug saves and saves for other game data are
+    skipped;
   - faster text, and skipping scenes already seen — not yet.
 - Rules for those options:
   - each is off unless the player turns it on;
@@ -50,7 +56,7 @@ platform behaviour.
   - an option that only changes how the game is shown or stored needs no
     marker. Game speed is one: it runs extra 30 Hz steps per displayed frame
     and records every step's input, so journals, suspends and replays are
-    unchanged. Autosave will be another;
+    unchanged. Autosave and resume on launch are others;
   - an option that changes what happens in the game (encounters, text timing
     if it alters step counts) is recorded in the save, so the session is never
     presented as original-exact, and exact replays and suspend journals refuse

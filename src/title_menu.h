@@ -22,7 +22,7 @@ struct TitleMenu {
         case FrontPage::partyConfig:return 4;
         case FrontPage::windowColors:return 6; // Preset, Corner, R, G, B, Back
         case FrontPage::display:return 17;
-        case FrontPage::gameplay:return 2; // Game speed, Back
+        case FrontPage::gameplay:return 3; // Game speed, Resume on launch, Back
         case FrontPage::debug:return 14+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;
         case FrontPage::storyInspector:return 2;

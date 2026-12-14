@@ -506,6 +506,19 @@ std::vector<std::uint8_t> readSaveBytes(const std::filesystem::path& path) {
 NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readSaveBytes(path));}
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readSaveBytes(path));}
 bool nativeSaveExists(const std::filesystem::path& path){return restoreInterruptedReplace(path);}
+std::optional<std::filesystem::path> newestResumableNativeSave(
+    const std::vector<std::filesystem::path>& candidates,const GameDataIdentity& selected) {
+    std::optional<std::filesystem::path> newest;std::uint64_t newestAt=0;
+    for(const auto& path:candidates) {
+        try {
+            if(!nativeSaveExists(path))continue;
+            const auto summary=readNativeSaveSummary(path);
+            if(summary.debugProfile||!nativeSaveGameDataCompatible(summary,selected))continue;
+            if(!newest||summary.savedAt>newestAt){newest=path;newestAt=summary.savedAt;}
+        }catch(const std::exception&){}
+    }
+    return newest;
+}
 void writeNativeSave(const std::filesystem::path& path,const NativeSaveState& s) {
     const auto bytes=encodeNativeSave(s);decodeNativeSave(bytes); // Never write what this build cannot read back.
     replaceFileContents(path,bytes,ReplaceOptions{true},"Save");

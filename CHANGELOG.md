@@ -40,6 +40,13 @@
   `gameplay-options.txt` (Linux). Faster speeds run extra 30 Hz steps per
   displayed frame; every step records its input, so saves, suspends and
   replays are unchanged. Options now has eight rows.
+- Add *Resume on launch* to Options → Gameplay (default off): at startup,
+  open the newest of the game files, Quick Save and latest automatic
+  checkpoint, skipping debug saves and saves for other game data
+  (`newestResumableNativeSave`).
+- Store the content identity (`GDID`) in automatic field-recovery checkpoints
+  too, and accept them by content, so they survive repackaging the same game
+  data like player saves.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

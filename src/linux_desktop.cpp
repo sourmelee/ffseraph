@@ -402,8 +402,22 @@ class Desktop {
         const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
         return home/"reports"/"automatic-stops";
     }
+    // Resume on launch: newest game file, Quick Save or automatic checkpoint.
+    std::optional<fs::path> resumeTarget(){
+        std::vector<fs::path> candidates;
+        if(const auto recovery=latestNativeRecovery(reports(),identity()))candidates.push_back(*recovery);
+        candidates.push_back(quickPath());
+        for(int i=0;i<normalSaveSlots;++i)candidates.push_back(slotPath(i));
+        return newestResumableNativeSave(candidates,identity());
+    }
+    void resumeLatest(){
+        const auto path=resumeTarget();
+        if(!path)return;
+        try{load(*path);}
+        catch(const std::exception& e){story_.reset();audio_.reset();open(FrontPage::title);notice_=std::string("Could not resume: ")+e.what();}
+    }
     void recover(){
-        if(const auto path=latestNativeRecovery(reports(),data()))load(*path);
+        if(const auto path=latestNativeRecovery(reports(),identity()))load(*path);
         else notice_="No compatible recovery checkpoint is ready.";
     }
     void openDebug(){
@@ -2162,6 +2176,7 @@ public:
         }
         if(!settings_.smoke.empty())return smoke();
         if(!settings_.load.empty())load(settings_.load);
+        else if(gameplay_.resumeOnLaunch)resumeLatest();
         using Clock=std::chrono::steady_clock;
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
         auto next=Clock::now();
@@ -2347,6 +2362,9 @@ int Desktop::smoke(){
         require(gameplay_.gameSpeed==2&&loadGameplayPreferences(gameplayFile()).gameSpeed==2,"Game speed did not persist");
         frame("gameplay");
         key(SDLK_RIGHT);key(SDLK_RIGHT);require(gameplay_.gameSpeed==1,"Game speed did not wrap to normal");
+        key(SDLK_DOWN);key(SDLK_RIGHT);
+        require(gameplay_.resumeOnLaunch&&loadGameplayPreferences(gameplayFile()).resumeOnLaunch,"Resume on launch did not persist");
+        key(SDLK_LEFT);require(!gameplay_.resumeOnLaunch,"Resume on launch did not turn off");
         key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
     }
     key(SDLK_ESCAPE);
@@ -2453,9 +2471,10 @@ int Desktop::smoke(){
         for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
         for(int i=0;i<3;++i)tick();
         capture_->flush();
-        const auto recovery=latestNativeRecovery(reports(),data());
+        const auto recovery=latestNativeRecovery(reports(),identity());
         require(recovery.has_value(),"No safe field recovery checkpoint was produced");
         const auto recoveryMap=readNativeSave(*recovery).map;
+        require(resumeTarget()==recovery,"Resume on launch did not choose the newest checkpoint over older game files");
         const std::string stopReason="SDL smoke display stop";
         const auto beforeStop=storyStateFingerprint(*story_);
         stop(Unsupported(stopReason),StoryStopKind::display);

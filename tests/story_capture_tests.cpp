@@ -104,6 +104,11 @@ int main(int argc,char** argv){try{
         check(path.has_value()&&!latestNativeRecovery(cfg.directory,data^1),"Recovery is selected only for matching data");
         const auto saved=readNativeSave(*path);
         check(saved.mapEntry&&saved.mapEntry->request==*live.scene.mapChange->load,"Recovery stores the pending destination");
+        const auto content=storyGameDataContent(root);
+        check(saved.gameDataContent==content,"Recovery stores the content identity (GDID)");
+        check(latestNativeRecovery(cfg.directory,GameDataIdentity(data^1,content))==path&&
+            !latestNativeRecovery(cfg.directory,GameDataIdentity(data^1,content^1)),
+            "Recovery follows repackaged game data by content, not by folder fingerprint");
         auto loaded=loadNativeSave(saved,root,[](auto& s){s.setFieldTextLayout([](const auto& t){return int(t.size())*10;});},data);
         check(live.tick().outcome==FieldOutcome::transition&&loaded->mapId==2011&&live.mapId==2011,"Both transitions load Map 2011");
         check(nativeRuntimeFingerprint(*loaded)==nativeRuntimeFingerprint(live)&&loaded->mapGeneration==live.mapGeneration&&

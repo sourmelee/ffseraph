@@ -15,14 +15,18 @@ int main(int argc,char** argv) {
         check(argc==2,"usage: seraph_app_gameplay_menu_tests WORK_DIR");
         GameplayPreferences p;
         check(p.gameSpeed==1,"normal speed is the default");
-        check(gameplayMenuLabels(p)==std::vector<std::string>{"Game speed    1x","Back"},"labels");
+        check(!p.resumeOnLaunch,"resume on launch is off by default");
+        check(gameplayMenuLabels(p)==std::vector<std::string>{"Game speed    1x","Resume on launch    Off","Back"},"labels");
+        check(adjustGameplayMenu(p,int(GameplayMenuRow::resumeOnLaunch),-1)&&p.resumeOnLaunch,"resume toggles");
         check(adjustGameplayMenu(p,0,1)&&p.gameSpeed==2,"right steps to 2x");
         check(adjustGameplayMenu(p,0,1)&&p.gameSpeed==4,"right steps to 4x");
         check(adjustGameplayMenu(p,0,1)&&p.gameSpeed==1,"right wraps to 1x");
         check(adjustGameplayMenu(p,0,-1)&&p.gameSpeed==4,"left wraps to 4x");
         check(!adjustGameplayMenu(p,int(GameplayMenuRow::back),1),"Back closes the page");
 
-        check(parseGameplayPreferences(serializeGameplayPreferences(p)).gameSpeed==4,"round trip");
+        check(parseGameplayPreferences(serializeGameplayPreferences(p)).gameSpeed==4&&
+            parseGameplayPreferences(serializeGameplayPreferences(p)).resumeOnLaunch,"round trip");
+        check(!parseGameplayPreferences("FFSeraph gameplay 1\nresume=yes\n").resumeOnLaunch,"bad resume value is off");
         check(parseGameplayPreferences("FFSeraph gameplay 1\r\nspeed=2\r\n").gameSpeed==2,"CRLF files");
         for(const char* bad:{"","speed=2\n","FFSeraph gameplay 1\nspeed=3\n","FFSeraph gameplay 1\nspeed=22\n",
             "FFSeraph gameplay 1\nspeed=-1\n"})
@@ -33,7 +37,7 @@ int main(int argc,char** argv) {
         std::filesystem::remove(file);
         check(loadGameplayPreferences(file).gameSpeed==1,"missing file gives defaults");
         saveGameplayPreferences(file,p);
-        check(loadGameplayPreferences(file).gameSpeed==4,"saved preferences load");
+        check(loadGameplayPreferences(file).gameSpeed==4&&loadGameplayPreferences(file).resumeOnLaunch,"saved preferences load");
         std::filesystem::remove(file);
         std::cout<<"app gameplay menu OK\n";
         return 0;

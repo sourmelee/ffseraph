@@ -666,7 +666,7 @@ void refreshRecovery() {
     front.hasRecovery=false;
     if(recoveryDirectory.empty())return;
     const bool exists=std::filesystem::exists(recoveryDirectory/"recovery-01.meta")||std::filesystem::exists(recoveryDirectory/"recovery-02.meta");
-    if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedReplayData()).has_value();
+    if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedIdentity()).has_value();
 }
 void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
     fieldConfirmChoice.reset();battleBack.reset();
@@ -933,8 +933,20 @@ void pumpCheckpointComparison(){
     }catch(const std::exception& e){frontNotice=std::string("Could not compare checkpoints: ")+e.what();}
     compareReading.reset();front.open(FrontPage::checkpointCompare);front.row=loadingRow;updateAudioPause();
 }
+// Resume on launch: newest game file, Quick Save or automatic checkpoint.
+void resumeLatest() {
+    try {
+        std::vector<std::filesystem::path> candidates;
+        if(!recoveryDirectory.empty())if(const auto recovery=latestNativeRecovery(recoveryDirectory,checkedIdentity()))candidates.push_back(*recovery);
+        if(!saveDirectory.empty()){
+            candidates.push_back(nativeQuickSavePath());
+            for(int slot=0;slot<normalSaveSlots;++slot)candidates.push_back(nativeSlotPath(slot));
+        }
+        if(const auto path=newestResumableNativeSave(candidates,checkedIdentity()))beginNativeLoad(*path,FrontPage::title,0);
+    }catch(const std::exception& e){frontNotice=std::string("Could not resume: ")+e.what();}
+}
 void beginRecovery(FrontPage page,int row) {
-    const auto path=latestNativeRecovery(recoveryDirectory,checkedReplayData());
+    const auto path=latestNativeRecovery(recoveryDirectory,checkedIdentity());
     if(!path){frontNotice="No completed field recovery is available.";return;}
     beginNativeLoad(*path,page,row);
 }
@@ -3985,6 +3997,8 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_RIGHT);check(gameplayOptions.gameSpeed==2&&loadGameplayPreferences(gameplaySettingsFile).gameSpeed==2,"Game speed did not persist");
     snapshot(directory/"gameplay.png",960,736);
     key(VK_LEFT);check(gameplayOptions.gameSpeed==1,"Game speed did not return to normal");
+    key(VK_DOWN);key(VK_RIGHT);check(gameplayOptions.resumeOnLaunch&&loadGameplayPreferences(gameplaySettingsFile).resumeOnLaunch,"Resume on launch did not persist");
+    key(VK_LEFT);check(!gameplayOptions.resumeOnLaunch,"Resume on launch did not turn off");
     key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==6,"Gameplay did not return to its Options row");
     windowColors.preset=WindowPreset::seraph;saveWindowColors();
     const int optionsRow=front.row;
@@ -4899,6 +4913,7 @@ int wmain(int argc,wchar_t** argv) {
             recoveryDirectory=*captureDirectory;
             automaticCapture=std::make_unique<StoryCapture>(std::move(config));}catch(const std::exception& e){std::cerr<<"Automatic capture: "<<e.what()<<'\n';}
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();refreshQuickSave();refreshRecovery();}
+        if(!output && !frontendDirectory && gameplayOptions.resumeOnLaunch)resumeLatest();
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
             if(testCheckpoint.extension()==L".ffsave") {

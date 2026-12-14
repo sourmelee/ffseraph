@@ -100,7 +100,9 @@ the separate Replay State screens on Windows.
 
 The Display list is the same on Windows and Linux. **Options → Gameplay** sets
 game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
-and replays are unaffected.
+and replays are unaffected. **Resume on launch** opens your newest game file,
+Quick Save or automatic checkpoint when the game starts. Automatic checkpoints
+are written on every map entry and after 30 seconds of safe idle.
 
 [Presentation options](docs/PRESENTATION.md) · [Issue capture and recovery](docs/AUTOMATIC_CAPTURE.md)
 
