@@ -2,13 +2,11 @@
 # saves are available here; tests that need them are disabled and listed.
 name: CI
 
-# Full builds take a while and private-repository minutes are limited, so
-# pushes run only on main and portability branches; any branch can be run
-# by hand from the Actions tab.
+# Manual runs only for now: the account's Actions minutes are reserved until
+# the January reset. Restore the push and pull_request triggers then:
+#   push: {branches: [main, 'portability/**']}
+#   pull_request:
 on:
-  push:
-    branches: [main, 'portability/**']
-  pull_request:
   workflow_dispatch:
 
 permissions:
