@@ -609,7 +609,7 @@ void refreshNativeSlots() {
     for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
         if(saveDirectory.empty())continue;
         try {
-            slot.exists=std::filesystem::exists(nativeSlotPath(i));if(!slot.exists)continue;
+            slot.exists=nativeSaveExists(nativeSlotPath(i));if(!slot.exists)continue;
             const auto s=readNativeSaveSummary(nativeSlotPath(i));slot.debug=s.debugProfile!=0;
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
             if(!nativeSaveGameDataCompatible(s.gameData,checkedReplayData())){slot.label="This save needs different game data";continue;}
@@ -643,7 +643,7 @@ std::filesystem::path nativeQuickSavePath(){return saveDirectory/"quick-save.ffs
 void refreshQuickSave(){
     front.hasQuickSave=false;quickSaveValid=false;if(saveDirectory.empty())return;
     // A native Quick Save takes precedence; an older quick-save.ffs still replays.
-    try{if(std::filesystem::exists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()).gameData,checkedReplayData());return;}}catch(const std::exception&){return;}
+    try{if(nativeSaveExists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()).gameData,checkedReplayData());return;}}catch(const std::exception&){return;}
     try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.layout==layoutFingerprint()&&storyReplayAssetsMatch(c,checkedAssets(),checkedReplayData());}}catch(const std::exception&){}
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}

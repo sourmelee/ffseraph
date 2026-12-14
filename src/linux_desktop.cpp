@@ -493,7 +493,7 @@ class Desktop {
             auto& card=summaries_[i];
             card={};
             const auto path=slotPath(i);
-            card.exists=fs::exists(path);
+            card.exists=nativeSaveExists(path);
             if(!card.exists){
                 card.notice=i==debugSaveSlot?"Reserved for debug saves":"Empty";
                 continue;
@@ -678,7 +678,7 @@ class Desktop {
                 }else{
                     require(saveSlotAcceptsProfile(cursor_,story_->debugProfile!=0),"This game uses a different kind of save slot");
                     slot_=cursor_;
-                    if(fs::exists(slotPath(slot_))){confirmingLoad_=false;replacingSession_=false;open(FrontPage::overwrite);cursor_=1;}
+                    if(nativeSaveExists(slotPath(slot_))){confirmingLoad_=false;replacingSession_=false;open(FrontPage::overwrite);cursor_=1;}
                     else saveSelected();
                 }
             }
@@ -725,10 +725,10 @@ class Desktop {
             if(action==Action::confirm){
                 if(cursor_==0)open(FrontPage::stopHistory);
                 else if(cursor_==1){
-                    if(fs::exists(sessionPath())){replacingSession_=true;open(FrontPage::overwrite);cursor_=1;}
+                    if(nativeSaveExists(sessionPath())){replacingSession_=true;open(FrontPage::overwrite);cursor_=1;}
                     else saveSession();
                 }else if(cursor_==2){
-                    if(fs::exists(sessionPath()))load(sessionPath());
+                    if(nativeSaveExists(sessionPath()))load(sessionPath());
                     else notice_="No saved session found.";
                 }else if(cursor_==3)recover();
                 else if(cursor_==4)open(FrontPage::storyInspector);
@@ -764,7 +764,7 @@ class Desktop {
                 else live_=false;
             }else if(cursor_==0)newGame();
             else if(cursor_==1)files(FrontPage::load);
-            else if(cursor_==2){if(fs::exists(quickPath()))load(quickPath());else notice_="No Quick Save found.";}
+            else if(cursor_==2){if(nativeSaveExists(quickPath()))load(quickPath());else notice_="No Quick Save found.";}
             else if(cursor_==3){returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);}
             else if(cursor_==4&&story_)open(FrontPage::game);
             else if(cursor_==(story_?5:4))recover();

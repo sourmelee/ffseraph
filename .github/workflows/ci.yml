@@ -1,0 +1,82 @@
+# Asset-free builds and tests. No retail game data, retail libraries or player
+# saves are available here; tests that need them are disabled and listed.
+name: CI
+
+# Full builds take a while and private-repository minutes are limited, so
+# pushes run only on main and portability branches; any branch can be run
+# by hand from the Actions tab.
+on:
+  push:
+    branches: [main, 'portability/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  no-retail-files:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse retail containers, libraries and audio
+        run: |
+          found=$(git ls-files | grep -iE '\.(obb|apk|jar|jam|sp|so|dat|ogg|msd|mld)$' || true)
+          if [ -n "$found" ]; then echo "Retail-type files are tracked:"; echo "$found"; exit 1; fi
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ffseraph
+      # FFOracle pinned evidence is read from its git history (full clone).
+      - uses: actions/checkout@v4
+        with:
+          repository: sourmelee/ffl-ffd-analysis
+          path: Python
+          fetch-depth: 0
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libsdl2-dev libsdl2-ttf-dev
+      - name: Configure
+        working-directory: ffseraph
+        run: cmake --preset linux-desktop
+      - name: Build
+        working-directory: ffseraph
+        run: cmake --build --preset linux-desktop --parallel
+      - name: Asset-free tests
+        working-directory: ffseraph
+        run: ctest --preset contract-linux --parallel 4
+      - name: List disabled tests
+        if: always()
+        working-directory: ffseraph
+        run: ctest --test-dir build --show-only=json-v1 | python3 -c "import json,sys; t=json.load(sys.stdin)['tests']; d=[x['name'] for x in t if any(p['name']=='DISABLED' and p['value'] for p in x.get('properties',[]))]; print(len(d),'of',len(t),'tests disabled here:'); print('\n'.join(d))"
+
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ffseraph
+      - uses: actions/checkout@v4
+        with:
+          repository: sourmelee/ffl-ffd-analysis
+          path: Python
+          fetch-depth: 0
+      - name: Configure
+        working-directory: ffseraph
+        run: cmake --preset windows-x64
+      - name: Build
+        working-directory: ffseraph
+        run: cmake --build --preset windows-x64 --parallel
+      - name: Asset-free tests
+        working-directory: ffseraph
+        run: ctest --preset contract-windows --parallel 4

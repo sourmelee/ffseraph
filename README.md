@@ -135,6 +135,21 @@ The script uses the pinned FFOracle checkout at `../Python` by default.
 Set `FFORACLE_ROOT` to use another checkout and `OUTPUT_DIR` to choose
 the package directory. The default output is `build/portable-launcher-linux/`.
 
+### Tests without retail data
+
+CMake presets build into `build/` and run only the tests that need no retail
+data. FFOracle evidence is read from the history of the `../Python` checkout,
+so clone it in full (not shallow). Imports whose pinned inputs are absent are
+skipped, and their tests are reported as disabled with the label `provenance`.
+
+~~~sh
+cmake --preset linux-desktop && cmake --build --preset linux-desktop
+ctest --preset contract-linux
+~~~
+
+On Windows use the `windows-x64` and `contract-windows` presets. The same
+checks run in GitHub Actions on Linux x64, Linux ARM64 and Windows x64.
+
 ## Project boundaries
 
 - **FFSeraph** implements the shared runtime and its desktop frontends and launcher.

@@ -7,6 +7,7 @@
 #include <unistd.h>
 #endif
 #include "story_capture.h"
+#include "file_replace.h"
 #include "native_save.h"
 #include <algorithm>
 #include <chrono>
@@ -72,13 +73,8 @@ class Files {
     }
     void remove(const std::string& name){const auto p=root_/name;check(p);std::filesystem::remove(p);}
     void textFile(const std::string& name,const std::string& text){
-        const auto p=root_/name,tmp=root_/(name+".tmp");check(p);check(tmp);
-        {std::ofstream out(tmp,std::ios::binary|std::ios::trunc);out<<text;out.close();require(bool(out),"Automatic report could not be written");}
-#ifdef _WIN32
-        require(MoveFileExW(tmp.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Automatic report could not be replaced");
-#else
-        std::filesystem::rename(tmp,p);
-#endif
+        const auto p=root_/name;check(p);
+        replaceFileContents(p,text,{},"Automatic report");
     }
     void checkpoint(const std::string& name,const StoryCheckpoint& c){check(root_/name);writeStoryCheckpoint(root_/name,c);}
     void logStop(const Job& job,std::uint64_t assets,std::uint64_t id,const std::string& bundle) {

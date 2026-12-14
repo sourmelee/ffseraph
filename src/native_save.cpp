@@ -1,8 +1,5 @@
-#ifdef _WIN32
-#define NOMINMAX
-#include <windows.h>
-#endif
 #include "native_save.h"
+#include "file_replace.h"
 #include "story_save.h"
 #include "field_actors.h"
 #include <algorithm>
@@ -477,20 +474,35 @@ NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file)
     }
     return out;
 }
-NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readFile(path));}
-NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readFile(path));}
+namespace {
+// Header, length and checksum only: an intact file may still be from a newer
+// FFSeraph or for other game data, and must then be reported, not replaced.
+bool intactSaveFile(const std::vector<std::uint8_t>& file) {
+    if(file.size()<headerSize||file.size()>maxFile||std::memcmp(file.data(),"FFSV",4)!=0)return false;
+    In h(file.data(),headerSize);h.u32();h.u16();h.u16();h.u32();h.u32();const auto length=h.u64(),checksum=h.u64();
+    if(length!=file.size()-headerSize)return false;
+    Fnv f;f.bytes(file.data(),24);f.bytes(file.data()+headerSize,file.size()-headerSize);return f.value==checksum;
+}
+// The newest intact copy: the file itself, else the backup kept by its last
+// replacement (interrupted write, torn file or storage error).
+std::vector<std::uint8_t> readSaveBytes(const std::filesystem::path& path) {
+    restoreInterruptedReplace(path);
+    std::vector<std::uint8_t> bytes;bool readable=true;
+    try{bytes=readFile(path);}catch(const std::exception&){readable=false;}
+    if(readable&&intactSaveFile(bytes))return bytes;
+    std::error_code error;const auto backup=replaceBackupPath(path);
+    if(std::filesystem::is_regular_file(backup,error)) {
+        try{auto older=readFile(backup);if(intactSaveFile(older))return older;}catch(const std::exception&){}
+    }
+    return readable?bytes:readFile(path); // Report the original problem.
+}
+}
+NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readSaveBytes(path));}
+NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readSaveBytes(path));}
+bool nativeSaveExists(const std::filesystem::path& path){return restoreInterruptedReplace(path);}
 void writeNativeSave(const std::filesystem::path& path,const NativeSaveState& s) {
     const auto bytes=encodeNativeSave(s);decodeNativeSave(bytes); // Never write what this build cannot read back.
-    if(path.has_parent_path())std::filesystem::create_directories(path.parent_path());
-    auto temporary=path;temporary+=".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    try {
-        {std::ofstream out(temporary,std::ios::binary|std::ios::trunc);out.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size()));out.close();require(bool(out),"Save could not be written");}
-#ifdef _WIN32
-        require(MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Save could not be replaced");
-#else
-        std::filesystem::rename(temporary,path);
-#endif
-    }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
+    replaceFileContents(path,bytes,ReplaceOptions{true},"Save");
 }
 std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     Fnv f;

@@ -4,6 +4,23 @@
 
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
+- Write saves, recovery reports and settings through one crash-safe replace:
+  temporary file, flush to storage, `.bak` copy of the previous save, then
+  install. Where rename cannot overwrite (Switch), move the old file aside
+  first. Saves that are missing, torn or damaged load from their `.bak`.
+  Intact saves from a newer FFSeraph are still reported, never replaced.
+- Add fault-injection tests for every replace step, with and without
+  replace-on-rename, and a golden `.ffsave` that must encode identically on
+  every architecture (checked on x86-64, ARM64 and 32-bit ARM).
+- Build from a clean clone: skip FFOracle imports whose pinned commits or
+  frozen folders are absent and disable their tests (label `provenance`).
+  Rebuild the 0.13.0 field-runtime snapshot from FFOracle history when missing.
+- Label `effect_contracts` as retail; it reads the retail native library.
+- Expect `AUTO_OFF` (0xF3) to be interpreted, as it has been since 0.2.2.
+- Add CMake presets and a GitHub Actions workflow for asset-free tests on
+  Linux x64, Linux ARM64 and Windows x64.
+- Propose a content-based game-data identity for saves
+  ([docs/NATIVE_SAVE_IDENTITY.md](docs/NATIVE_SAVE_IDENTITY.md)); not implemented.
 
 ## 0.2.18 - 2026-12-14
 

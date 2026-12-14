@@ -124,6 +124,9 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>&);
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>&);
 NativeSaveState readNativeSave(const std::filesystem::path&);
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path&);
+// Reads fall back to "<name>.bak" when the file is missing, torn or damaged.
+// Saves are written with that backup; see file_replace.h.
+bool nativeSaveExists(const std::filesystem::path&);
 bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected);
 // Temporary file plus atomic replacement; a failed write keeps the old file.
 void writeNativeSave(const std::filesystem::path&,const NativeSaveState&);
