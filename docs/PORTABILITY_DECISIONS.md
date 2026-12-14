@@ -41,7 +41,12 @@ platform behaviour.
 - Wanted quality-of-life options, on the shared **Options → Gameplay** page
   (`src/app_gameplay_menu.h`):
   - game speed 1x / 2x / 4x — **done**;
-  - encounter control (off, half, normal) — not yet;
+  - encounter control (Normal / Half / Off) — **done**. It scales the map's
+    encount ratio, the value common event 262 rolls against (FFOracle
+    `formats/battles.md`, "Random-encounter roll"): Half = ratio / 2 (at least
+    1), Off = 0, so the script ends before its step counter. Area weights and
+    formations are untouched. Checked on the archived Counter route: original
+    play rolls formation 4 at frame 8028, Off does not;
   - autosave on map change, and resume on launch — **done**. Both desktop
     frontends already wrote automatic checkpoints (field recovery) on every map
     entry and after 30 seconds of safe idle; those are the autosaves. They now
@@ -49,7 +54,13 @@ platform behaviour.
     (default off) opens the newest of the game files, Quick Save and latest
     checkpoint at startup; debug saves and saves for other game data are
     skipped;
-  - faster text, and skipping scenes already seen — not yet.
+  - field text speed (Normal / Fast / Instant) — **done**. Fast types each
+    dialogue line at twice its original rate, Instant shows the whole line at
+    once; page waits and Confirm handling are original. Battle messages keep
+    the original Config → Message Speed;
+  - fast-forward of scenes already seen (stops at every choice) — not yet;
+  - on-screen speed indicator and a quick toggle button for game speed — not
+    yet.
 - Rules for those options:
   - each is off unless the player turns it on;
   - none of them forks gameplay code per platform;
@@ -57,10 +68,18 @@ platform behaviour.
     marker. Game speed is one: it runs extra 30 Hz steps per displayed frame
     and records every step's input, so journals, suspends and replays are
     unchanged. Autosave and resume on launch are others;
-  - an option that changes what happens in the game (encounters, text timing
-    if it alters step counts) is recorded in the save, so the session is never
-    presented as original-exact, and exact replays and suspend journals refuse
-    it rather than replaying it approximately.
+  - an option that changes what happens in the game (encounters, text speed)
+    is an **assist**, decided 2026-12-14:
+    - the frontend applies it only through a recorded input
+      (`StoryInput::Kind::assists`), so native suspends replay it exactly;
+    - the runtime marks the session as assisted for good, even after
+      switching back to Normal; the mark joins the story fingerprint, so
+      original-play fingerprints are unchanged;
+    - native saves carry a required `ASST` chunk (older builds refuse the save
+      instead of silently dropping the mark) and save cards say "Assisted";
+    - legacy Replay States (`.ffs`), which are original-play regression
+      evidence, refuse assisted sessions, and automatic rolling Replay
+      States stop for them.
 
 ## Screens that are not 16:9
 

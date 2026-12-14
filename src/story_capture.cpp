@@ -273,6 +273,9 @@ void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
                 impl_->push(std::move(job));impl_->recoveredAt=s.frame;
             }
         }
+        // Rolling Replay States are original-play evidence; assisted sessions
+        // keep native recovery and stop logs only.
+        if(s.assists.used)impl_->replayable=false;
         if(!impl_->replayable&&!impl_->nativeAnchor)return;
         impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);
         if(impl_->replayable&&s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}

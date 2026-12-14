@@ -539,8 +539,15 @@ bool choosingFieldMember() {
     const auto menu=story->fieldMenu.state.view();
     return menu.i32(0x10)==0&&menu.i32(0x40)==1;
 }
+// Gameplay assists reach the game only as a recorded input (exact replays).
+void syncAssists() {
+    if(!story||!stopped.empty()||story->retainedBoundary)return;
+    if(story->assists.encounters==gameplayOptions.encounters&&story->assists.text==gameplayOptions.textSpeed)return;
+    StoryInput a;a.kind=StoryInput::Kind::assists;a.amount=gameplayAssistAmount(gameplayOptions);recordedInput(a);
+}
 void advance(bool confirm=false,bool sortItems=false,bool scriptButtonOnly=false) {
     if(!story || gameplayPaused || desktopWorldMap || fieldConfirmChoice || !stopped.empty()) return;
+    syncAssists();
     try {
         if(!battleQuickAvailable())resetBattleQuickMenu();
         const auto pressed=[](unsigned key){return battleQuickRow<0&&(heldKeys[key]||padKeys[key]);};
@@ -624,7 +631,7 @@ void refreshNativeSlots() {
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
             if(!nativeSaveGameDataCompatible(s,checkedIdentity())){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
-            slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story);
+            slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story)+(s.assisted?"  (Assisted)":"");
             const auto minutes=std::min(5999U,s.frames/(30*60));
             const auto partial=minutes%60;
             slot.playTime=std::to_string(minutes/60)+":"+(partial<10?"0":"")+std::to_string(partial);
@@ -2008,7 +2015,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     }
     if(gameplayPage) {
         paint.text(gameplayPromptText("{horizontal}: change    {confirm}: next    {cancel}: back").c_str(),-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap)),&muted);
-        paint.text(settingsError.empty()?L"Off by default. Speed changes only how fast the game is shown.":L"Gameplay options could not be saved.",-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap+20)),&muted);
+        paint.text(settingsError.empty()?wide(gameplayMenuHint(front.row)).c_str():L"Gameplay options could not be saved.",-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap+20)),&muted);
     }
     if(optionsPage) {
         const float y=float(frontRowsBottom()+footerGap);
@@ -3999,6 +4006,8 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_LEFT);check(gameplayOptions.gameSpeed==1,"Game speed did not return to normal");
     key(VK_DOWN);key(VK_RIGHT);check(gameplayOptions.resumeOnLaunch&&loadGameplayPreferences(gameplaySettingsFile).resumeOnLaunch,"Resume on launch did not persist");
     key(VK_LEFT);check(!gameplayOptions.resumeOnLaunch,"Resume on launch did not turn off");
+    key(VK_DOWN);key(VK_LEFT);check(gameplayOptions.encounters==2&&loadGameplayPreferences(gameplaySettingsFile).encounters==2,"Encounters Off did not persist");
+    key(VK_RIGHT);check(gameplayOptions.encounters==0,"Encounters did not return to Normal");
     key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==6,"Gameplay did not return to its Options row");
     windowColors.preset=WindowPreset::seraph;saveWindowColors();
     const int optionsRow=front.row;

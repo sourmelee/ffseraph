@@ -1443,6 +1443,13 @@ class Desktop {
             else capture_->succeeded(*story_,{});
         }
     }
+    // Gameplay assists reach the game only as a recorded input (exact replays).
+    void syncAssists(){
+        if(!story_||stopped_||story_->retainedBoundary)return;
+        if(story_->assists.encounters==gameplay_.encounters&&story_->assists.text==gameplay_.textSpeed)return;
+        StoryInput a;a.kind=StoryInput::Kind::assists;a.amount=gameplayAssistAmount(gameplay_);
+        try{recordInput(a);}catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+    }
     void step(const StoryInput& input){
         recordInput(input);
         if(story_->battleGame.current==1){
@@ -1478,6 +1485,7 @@ class Desktop {
         for(auto& [id,state]:pad_)samplePad(id,state);
         if(!story_||page_!=FrontPage::game||paused_||map_||vehicleRow_>=0)return;
         if(quick_>=0&&!quickAvailable())quick_=-1;
+        syncAssists();
         StoryInput input;
         const auto pressed=[&](Action a){
             if(pending_.count(a))return true;
@@ -1972,6 +1980,7 @@ class Desktop {
         const auto playTime=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
         canvas_.text(card.location,{138,y+7,391,22});
         canvas_.text(playTime,{540,y+7,70,22},14,muted,4);
+        if(save.assisted)canvas_.text("Assisted",{460,y+7,76,22},12,muted,4);
         canvas_.text(save.leader,{23,y+30,290,22},14,ink);
         try{
             if(!fileArt_)fileArt_.emplace(settings_.root);
@@ -2110,7 +2119,7 @@ class Desktop {
             if(page_==FrontPage::display&&notice_.empty())
                 canvas_.text("Applies immediately; not part of saves or replays.",{30,349,580,20},12,muted,18);
             if(page_==FrontPage::gameplay&&notice_.empty())
-                canvas_.text("Off by default. Speed changes only how fast the game is shown.",{30,349,580,20},12,muted,18);
+                canvas_.text(gameplayMenuHint(cursor_),{30,349,580,20},12,muted,18);
             canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
         }
         const bool stopTitle=stopped_&&page_==FrontPage::title;
@@ -2365,6 +2374,11 @@ int Desktop::smoke(){
         key(SDLK_DOWN);key(SDLK_RIGHT);
         require(gameplay_.resumeOnLaunch&&loadGameplayPreferences(gameplayFile()).resumeOnLaunch,"Resume on launch did not persist");
         key(SDLK_LEFT);require(!gameplay_.resumeOnLaunch,"Resume on launch did not turn off");
+        key(SDLK_DOWN);key(SDLK_LEFT);
+        require(gameplay_.encounters==2&&loadGameplayPreferences(gameplayFile()).encounters==2,"Encounters Off did not persist");
+        frame("gameplay-assists");
+        key(SDLK_RIGHT);key(SDLK_DOWN);key(SDLK_RIGHT);key(SDLK_LEFT);
+        require(gameplay_.encounters==0&&gameplay_.textSpeed==0,"Assists did not return to Normal");
         key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
     }
     key(SDLK_ESCAPE);

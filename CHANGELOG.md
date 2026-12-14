@@ -47,6 +47,13 @@
 - Store the content identity (`GDID`) in automatic field-recovery checkpoints
   too, and accept them by content, so they survive repackaging the same game
   data like player saves.
+- Add gameplay assists to Options → Gameplay: Encounters (Normal / Half /
+  Off) scales the map's encounter ratio that common event 262 rolls against,
+  and Text speed (Normal / Fast / Instant) speeds up field dialogue typing.
+  Assists are off by default and reach the game only as a recorded input
+  (`StoryInput::Kind::assists`). The session is then marked assisted for good:
+  native saves carry a required `ASST` chunk and show "Assisted", and Replay
+  States refuse such sessions.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

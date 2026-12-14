@@ -16,7 +16,9 @@ int main(int argc,char** argv) {
         GameplayPreferences p;
         check(p.gameSpeed==1,"normal speed is the default");
         check(!p.resumeOnLaunch,"resume on launch is off by default");
-        check(gameplayMenuLabels(p)==std::vector<std::string>{"Game speed    1x","Resume on launch    Off","Back"},"labels");
+        check(gameplayMenuLabels(p)==std::vector<std::string>{"Game speed    1x","Resume on launch    Off",
+            "Encounters    Normal","Text speed    Normal","Back"},"labels");
+        check(gameplayAssistAmount(p)==0,"no assists by default");
         check(adjustGameplayMenu(p,int(GameplayMenuRow::resumeOnLaunch),-1)&&p.resumeOnLaunch,"resume toggles");
         check(adjustGameplayMenu(p,0,1)&&p.gameSpeed==2,"right steps to 2x");
         check(adjustGameplayMenu(p,0,1)&&p.gameSpeed==4,"right steps to 4x");
@@ -27,6 +29,16 @@ int main(int argc,char** argv) {
         check(parseGameplayPreferences(serializeGameplayPreferences(p)).gameSpeed==4&&
             parseGameplayPreferences(serializeGameplayPreferences(p)).resumeOnLaunch,"round trip");
         check(!parseGameplayPreferences("FFSeraph gameplay 1\nresume=yes\n").resumeOnLaunch,"bad resume value is off");
+        {
+            GameplayPreferences a;
+            check(adjustGameplayMenu(a,int(GameplayMenuRow::encounters),-1)&&a.encounters==2,"encounters wrap to Off");
+            check(adjustGameplayMenu(a,int(GameplayMenuRow::textSpeed),1)&&a.textSpeed==1,"text speed steps to Fast");
+            check(gameplayAssistAmount(a)==(2|(1<<4)),"assist amount packs encounters and text");
+            const auto b=parseGameplayPreferences(serializeGameplayPreferences(a));
+            check(b.encounters==2&&b.textSpeed==1,"assists round trip");
+            check(parseGameplayPreferences("FFSeraph gameplay 1\nencounters=3\ntext=9\n").encounters==0&&
+                parseGameplayPreferences("FFSeraph gameplay 1\nencounters=3\ntext=9\n").textSpeed==0,"bad assist values are normal");
+        }
         check(parseGameplayPreferences("FFSeraph gameplay 1\r\nspeed=2\r\n").gameSpeed==2,"CRLF files");
         for(const char* bad:{"","speed=2\n","FFSeraph gameplay 1\nspeed=3\n","FFSeraph gameplay 1\nspeed=22\n",
             "FFSeraph gameplay 1\nspeed=-1\n"})

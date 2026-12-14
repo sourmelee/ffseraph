@@ -102,7 +102,10 @@ The Display list is the same on Windows and Linux. **Options → Gameplay** sets
 game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
 and replays are unaffected. **Resume on launch** opens your newest game file,
 Quick Save or automatic checkpoint when the game starts. Automatic checkpoints
-are written on every map entry and after 30 seconds of safe idle.
+are written on every map entry and after 30 seconds of safe idle. The assists
+**Encounters** (Normal, Half, Off) and **Text speed** (Normal, Fast, Instant)
+do change the game: once used, saves are marked "Assisted" and older FFSeraph
+builds will not load them.
 
 [Presentation options](docs/PRESENTATION.md) · [Issue capture and recovery](docs/AUTOMATIC_CAPTURE.md)
 

@@ -61,13 +61,19 @@ void FieldMessage::advance(const Bytes& c,FieldMessageInput& input,std::vector<F
     const int index=std::max(wrap(std::min(wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n),w[count])-1LL),0);
     if(std::size_t(index)>=lines.size()) throw Unsupported("Message typing has no original line owner");
     const auto nul=lines[std::size_t(index)].find('\0');const auto length=int(nul==std::string::npos?lines[std::size_t(index)].size():nul);
-    switch(w[style]) {
-    case 1:w[chars]=length;break;
-    case 2:w[chars]=std::min(wrap(std::int64_t(w[chars])+2),length);break;
-    case 3:w[chars]=wrap(std::int64_t(w[chars])+1);break;
-    case 4:if(w[timer]>=1 && !(w[timer]&1)) w[chars]=wrap(std::int64_t(w[chars])+1);break;
-    default:break;
-    }
+    const auto type=[&](int timer){
+        switch(w[style]) {
+        case 1:w[chars]=length;break;
+        case 2:w[chars]=std::min(wrap(std::int64_t(w[chars])+2),length);break;
+        case 3:w[chars]=wrap(std::int64_t(w[chars])+1);break;
+        case 4:if(timer>=1 && !(timer&1)) w[chars]=wrap(std::int64_t(w[chars])+1);break;
+        default:break;
+        }
+    };
+    type(w[timer]);
+    // Opt-in assist; original play keeps typingAssist 0.
+    if(typingAssist==1 && w[chars]!=length){type(w[timer]+1);if(w[chars]>length)w[chars]=length;}
+    if(typingAssist==2) w[chars]=length;
     if(input.key || input.pressed || w[style]==c6e) w[chars]=length;
     if(w[chars]!=length) return;
     w[shown]=wrap(std::int64_t(w[shown])+1);

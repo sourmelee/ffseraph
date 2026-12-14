@@ -136,6 +136,14 @@ Optional `GDID` (since the portability work, 2026-12) holds u32 identity
 version (2) and u64 content identity (`storyGameDataContent`). Readers ignore
 other versions. Older builds keep it as an unknown optional chunk.
 
+`ASST` (2026-12, required when present) marks a session that used gameplay
+assists: u32 version (1), u8 encounters (0 normal, 1 half, 2 off), u8 text
+speed (0 normal, 1 fast, 2 instant), u16 zero. It is written once a session
+used any assist, even if the current settings are back to Normal, and it
+joins the persistent fingerprint only when present. Being required, older
+builds refuse the save rather than load it as original play. Save summaries
+report it as `assisted`. See [PORTABILITY_DECISIONS.md](PORTABILITY_DECISIONS.md).
+
 Optional `MPNM` is a signed 32-bit little-endian retail map-name ID for the
 slot label. It is excluded from the persistent gameplay fingerprint. Slots
 without it use the map header and the same localized table as the field banner.

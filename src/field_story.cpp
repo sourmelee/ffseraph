@@ -329,6 +329,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         if(bound<0)throw Unsupported("Field random reference requires a nonnegative scaled range");
         return drawGameRandom(bound);
     };
+    banks.encounterRatioReference=[this](std::int32_t ratio) {
+        if(assists.encounters==2||ratio<=0)return assists.encounters==2?0:ratio;
+        return assists.encounters==1?std::max(1,ratio/2):ratio;
+    };
     banks.encounterReference=[this](int area,int element) {
         if(legacyBoundaryValidation_=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469")
             throw Unsupported("Field reference target 18 requires an unimplemented service");
@@ -1101,6 +1105,11 @@ bool FieldStoryRuntime::canUseFieldTeleport()const {
     if(battleGame.current!=3||!banks.map||!banks.map->flags[1]||!scene.dungeon)return false;
     const int destination=scene.dungeon->at(0);
     return destination>=0&&std::any_of(index_.begin(),index_.end(),[&](const auto& entry){return entry.mapId==destination;});
+}
+void FieldStoryRuntime::setAssists(int encounters,int text) {
+    if(encounters<0||encounters>2||text<0||text>2)throw Unsupported("Invalid assist setting");
+    assists.encounters=encounters;assists.text=text;
+    if(encounters||text)assists.used=true;
 }
 void FieldStoryRuntime::startDebugEncounter(int formationId,int backgroundId) {
     if(!debugProfile||!canOpenFieldMenu())
@@ -2592,6 +2601,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(name=="FieldClass::IsMessageActive")return int(scene.message.scriptActive());
         if(name=="SoundCtrlClass::IsPlayBGM")return int(scene.musicPlaying());
         if(name=="FieldClass::MoveMessage") {
+            scene.message.typingAssist=assists.text;
             scene.message.advance(constants_,scene.messageInput,scene.nextFrameTriggers);
             scene.heldKeys=scene.messageInput.keys;return 0;
         }

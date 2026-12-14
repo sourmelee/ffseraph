@@ -68,6 +68,10 @@ struct NativeSaveState {
     std::uint32_t debugProfile=0;
     std::string leader;                      // Display only.
     std::optional<int> mapNameId;             // Optional MPNM chunk, display only.
+    // ASST (required when present): opt-in gameplay assists {encounters, text}
+    // that were active; present once a session used any, so the save is never
+    // shown or replayed as original-exact. Older builds refuse it.
+    std::optional<std::array<std::int32_t,2>> assists;
     std::optional<NativeMapEntry> mapEntry;   // Recovery before a fresh field transition.
     std::optional<NativeFieldResume> fieldResume; // Idle suspend, with logical actor ownership.
     // Required SUSP chunk: a versioned bounded session continuation owned by
@@ -120,6 +124,7 @@ struct NativeSaveSummary {
     std::uint64_t gameData=0,savedAt=0;
     std::optional<std::uint64_t> gameDataContent;
     std::uint32_t frames=0,debugProfile=0;
+    bool assisted=false; // ASST present: shown on save cards.
     int map=-1;
     std::optional<int> mapNameId;
     std::array<std::optional<NativeSaveMember>,5> party;
