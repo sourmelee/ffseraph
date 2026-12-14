@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 
 namespace seraph {
 namespace {
 class SdlAudio final : public AudioOutput {
     struct Voice {
         std::shared_ptr<const AudioClip> clip;
+        std::optional<AudioStreamCursor> cursor; // Reads decoded and streamed clips alike.
         std::uint64_t samplePosition=0,played=0;
         bool loop=false;
         float gain=1;
@@ -37,15 +39,15 @@ class SdlAudio final : public AudioOutput {
                 const auto end=interval?std::size_t(interval->start)+interval->length:frames;
                 auto frame=voice.samplePosition/outputRate;
                 if(frame>=end){
-                    if(!voice.loop){voice.clip.reset();continue;}
+                    if(!voice.loop){voice.clip.reset();voice.cursor.reset();continue;}
                     const std::uint64_t start=interval?interval->start:0;
                     const std::uint64_t length=(end-start)*outputRate;
                     voice.samplePosition=start*outputRate+(voice.samplePosition-end*outputRate)%length;
                     frame=voice.samplePosition/outputRate;
                 }
-                const auto at=frame*clip.channels;
-                left+=clip.samples[at]*voice.gain;
-                right+=clip.samples[at+(clip.channels==2)]*voice.gain;
+                const auto* sample=voice.cursor->frame(frame);
+                left+=sample[0]*voice.gain;
+                right+=sample[clip.channels==2]*voice.gain;
                 voice.samplePosition+=clip.rate;
                 voice.played+=clip.rate;
             }
@@ -68,11 +70,13 @@ public:
             throw std::runtime_error("Unsupported PCM format for SDL audio");
         if(clip->loop&&(!clip->loop->length||std::uint64_t(clip->loop->start)+clip->loop->length>clip->frames()))
             throw std::runtime_error("Music loop exceeds its decoded samples");
+        // Open the decoder before taking the device lock.
+        AudioStreamCursor cursor(clip);
         Lock lock(device_);
         auto& voice=voices_.at(channel);
-        voice.clip=std::move(clip);voice.samplePosition=voice.played=0;voice.loop=loop;
+        voice.clip=std::move(clip);voice.cursor.emplace(std::move(cursor));voice.samplePosition=voice.played=0;voice.loop=loop;
     }
-    void stop(unsigned channel)override{Lock lock(device_);voices_.at(channel).clip.reset();}
+    void stop(unsigned channel)override{Lock lock(device_);voices_.at(channel).clip.reset();voices_.at(channel).cursor.reset();}
     void gain(unsigned channel,float value)override{Lock lock(device_);voices_.at(channel).gain=value;}
     bool playing(unsigned channel)const override{Lock lock(device_);return bool(voices_.at(channel).clip);}
     std::uint64_t framesPlayed(unsigned channel)const override{Lock lock(device_);return voices_.at(channel).played/outputRate;}

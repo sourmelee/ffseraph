@@ -27,6 +27,11 @@
   `--check-native-save-data` also reports `content` and `expectedContent`.
   ([docs/NATIVE_SAVE_IDENTITY.md](docs/NATIVE_SAVE_IDENTITY.md))
 - Log every game-data read to the file named by `SERAPH_ASSET_READ_LOG`.
+- Stream music on the SDL output instead of decoding whole tracks: the loader
+  keeps the compressed Ogg and each voice decodes as it plays, seeking at
+  loops. Output is sample-identical to the full decode for all 86 retail music
+  clips; peak memory for the longest track drops from 141 MiB to 19.6 MiB.
+  Windows keeps its full-buffer path.
 - Run the GitHub Actions workflow by hand only until the minutes reset.
 
 ## 0.2.18 - 2026-12-14

@@ -23,7 +23,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Refuse retail containers, libraries and audio
         run: |
-          found=$(git ls-files | grep -iE '\.(obb|apk|jar|jam|sp|so|dat|ogg|msd|mld)$' || true)
+          # Synthetic audio fixtures (tests/fixtures/audio_stream_*.ogg) are generated, not retail.
+          found=$(git ls-files | grep -iE '\.(obb|apk|jar|jam|sp|so|dat|ogg|msd|mld)$' | grep -v '^tests/fixtures/audio_stream_' || true)
           if [ -n "$found" ]; then echo "Retail-type files are tracked:"; echo "$found"; exit 1; fi
 
   linux:

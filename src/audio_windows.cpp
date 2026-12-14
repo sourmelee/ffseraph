@@ -28,6 +28,7 @@ public:
     }
     void play(unsigned n,std::shared_ptr<const AudioClip> clip,bool loop) override {
         if(n>=3 || !clip || !clip->frames() || clip->samples.size()>UINT32_MAX/2)throw Unsupported("Invalid Windows audio clip");
+        if(clip->streamed())throw Unsupported("Windows audio plays decoded PCM; use the decoding music loader");
         WAVEFORMATEX format{};format.wFormatTag=WAVE_FORMAT_PCM;format.nChannels=WORD(clip->channels);format.nSamplesPerSec=clip->rate;
         format.wBitsPerSample=16;format.nBlockAlign=WORD(2*clip->channels);format.nAvgBytesPerSec=format.nSamplesPerSec*format.nBlockAlign;
         XAUDIO2_BUFFER buffer{};buffer.AudioBytes=UINT32(clip->samples.size()*2);buffer.pAudioData=reinterpret_cast<const BYTE*>(clip->samples.data());

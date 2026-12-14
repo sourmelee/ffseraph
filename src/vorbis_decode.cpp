@@ -5,6 +5,7 @@
 #include <fstream>
 #include <limits>
 #include <string_view>
+#include <array>
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API
 #include "../third_party/stb/stb_vorbis.c"
@@ -81,6 +82,57 @@ std::optional<AudioClip> decode(const Bytes& b,const std::atomic<bool>& cancelle
 AudioClip decodeVorbis(const Bytes& b) {
     const std::atomic<bool> cancelled{false};
     return std::move(*decode(b,cancelled));
+}
+std::shared_ptr<const AudioClip> openVorbisStreamFile(const std::filesystem::path& path,const std::atomic<bool>& cancelled) {
+    if(cancelled.load())return {};
+    auto bytes=Bytes::load(path);
+    if(bytes.data.size()>std::size_t(INT_MAX))throw Unsupported("Compressed audio exceeds decoder input limit");
+    int error=0;std::unique_ptr<stb_vorbis,decltype(&stb_vorbis_close)> decoder(
+        stb_vorbis_open_memory(bytes.data.data(),int(bytes.data.size()),&error,nullptr),&stb_vorbis_close);
+    if(!decoder)throw Unsupported("Original Ogg audio could not be opened");
+    const auto info=stb_vorbis_get_info(decoder.get());
+    if((info.channels!=1 && info.channels!=2) || info.sample_rate<8000 || info.sample_rate>192000)throw Unsupported("Unsupported Ogg channel/rate");
+    const auto length=stb_vorbis_stream_length_in_samples(decoder.get());
+    if(!length)throw Unsupported("Original Ogg audio has no length");
+    AudioClip clip;clip.rate=info.sample_rate;clip.channels=unsigned(info.channels);clip.streamFrames=length;
+    clip.loop=readLoop(decoder.get(),clip.streamFrames);
+    if(!clip.loop)clip.loop=readImportedLoop(path,bytes,clip.streamFrames);
+    clip.encoded=std::make_shared<const std::vector<std::uint8_t>>(std::move(bytes.data));
+    return std::make_shared<AudioClip>(std::move(clip));
+}
+struct AudioStreamCursor::Decoder {
+    std::unique_ptr<stb_vorbis,decltype(&stb_vorbis_close)> vorbis{nullptr,&stb_vorbis_close};
+    std::vector<std::int16_t> block;
+    std::uint64_t start=0,next=0; // block holds frames [start, next)
+    std::array<std::int16_t,2> silence{};
+};
+AudioStreamCursor::AudioStreamCursor(std::shared_ptr<const AudioClip> clip):clip_(std::move(clip)) {
+    if(!clip_ || !clip_->streamed())return;
+    decoder_=std::make_unique<Decoder>();
+    int error=0;
+    decoder_->vorbis.reset(stb_vorbis_open_memory(clip_->encoded->data(),int(clip_->encoded->size()),&error,nullptr));
+    if(!decoder_->vorbis)throw Unsupported("Original Ogg audio could not be opened");
+    decoder_->block.resize(4096*std::size_t(clip_->channels));
+}
+AudioStreamCursor::~AudioStreamCursor()=default;
+AudioStreamCursor::AudioStreamCursor(AudioStreamCursor&&) noexcept=default;
+AudioStreamCursor& AudioStreamCursor::operator=(AudioStreamCursor&&) noexcept=default;
+const std::int16_t* AudioStreamCursor::frame(std::uint64_t index) {
+    const auto& clip=*clip_;
+    if(!decoder_)return clip.samples.data()+index*clip.channels;
+    auto& d=*decoder_;
+    if(index>=d.start && index<d.next)return d.block.data()+(index-d.start)*clip.channels;
+    // Within one block ahead: keep decoding in order. Otherwise seek.
+    if(index<d.start || index>=d.next+d.block.size()/clip.channels) {
+        if(!stb_vorbis_seek(d.vorbis.get(),unsigned(index)))return d.silence.data();
+        d.start=d.next=index;
+    }
+    while(index>=d.next) {
+        const int count=stb_vorbis_get_samples_short_interleaved(d.vorbis.get(),int(clip.channels),d.block.data(),int(d.block.size()));
+        if(count<=0){d.start=d.next;return d.silence.data();}
+        d.start=d.next;d.next+=unsigned(count);
+    }
+    return d.block.data()+(index-d.start)*clip.channels;
 }
 std::shared_ptr<const AudioClip> decodeVorbisFile(const std::filesystem::path& path,const std::atomic<bool>& cancelled) {
     if(cancelled.load())return {};

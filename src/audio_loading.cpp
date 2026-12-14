@@ -35,11 +35,11 @@ class BackgroundMusic final:public MusicLoader {
                 if(stopping_)return;
                 if(cancel->load()){++stats_.cancelled;continue;}
                 if(!error.empty()){errors_[path]=std::move(error);continue;}
-                ++stats_.decoded;const auto bytes=clip->samples.capacity()*sizeof(std::int16_t);
+                ++stats_.decoded;const auto bytes=clip->bytes();
                 if(bytes>budget_){transientPath_=path;transient_=std::move(clip);continue;}
                 while(stats_.bytes+bytes>budget_ && !cache_.empty()) {
                     const auto old=std::min_element(cache_.begin(),cache_.end(),[](const auto& a,const auto& b){return a.second.used<b.second.used;});
-                    stats_.bytes-=old->second.clip->samples.capacity()*sizeof(std::int16_t);cache_.erase(old);
+                    stats_.bytes-=old->second.clip->bytes();cache_.erase(old);
                 }
                 cache_[path]={std::move(clip),++clock_};stats_.bytes+=bytes;stats_.entries=cache_.size();
             }

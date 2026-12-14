@@ -42,8 +42,25 @@ paused advances no gameplay/fade clock. Small effects retain their existing cach
 
 The pinned stb_vorbis source is unchanged. A cancellable pull-API wrapper matches
 four complete Original/Chiptune decoder outputs byte for byte (IDs 1 and 31).
-This remains full-buffer PC playback, not Android streaming/mixing parity. Cold
-tracks may start shortly after a request; warm variants use cached PCM.
+Cold tracks may start shortly after a request; warm variants use cached clips.
+
+## Streamed music (SDL output)
+
+Since 2026-12-14 the SDL output (Linux, and later the SDL ports) plays music
+streamed. `openVorbisStreamFile` validates the Ogg, reads its length and loop
+tags, and keeps only the compressed bytes; the cache then counts those bytes.
+Each voice owns an `AudioStreamCursor` that decodes about 4,096 frames at a
+time in the audio callback and seeks with `stb_vorbis_seek` at a loop or jump.
+The mixing arithmetic is unchanged.
+
+| Evidence | Result |
+| --- | --- |
+| `audio_stream_contracts` (synthetic clips) | Every frame equal to the full decode, sequentially, across three loop passes and after 64 random seeks |
+| `audio_stream_retail` (all 86 Original and Chiptune music clips) | Same checks, every 7th frame; all equal |
+| Longest track, `snd0_43` (567 s) | Peak process memory 141 MiB decoded, 19.6 MiB streamed |
+
+Windows keeps the full-buffer XAudio2 path and the decoding loader; its output
+refuses streamed clips. Effects stay fully decoded and cached.
 
 ## Existing contracts and inspection
 

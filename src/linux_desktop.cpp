@@ -426,7 +426,7 @@ class Desktop {
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
         if(capture_)capture_->startNativeSession();
         if(!settings_.noAudio){
-            try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput());}
+            try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput(),createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));}
             catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';}
         }
         if(audio_){audio_->setSoundtrack(soundtrack_);audio_->setVolume(volume_);audio_->setMuted(muted_);}
