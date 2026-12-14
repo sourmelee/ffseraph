@@ -1,5 +1,6 @@
 #include "artwork_overlay.h"
 #include "app_display_menu.h"
+#include "app_gameplay_menu.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "desktop_controls.h"
@@ -314,6 +315,7 @@ class Desktop {
     SDL_Renderer* renderer_;
     Canvas canvas_;
     DisplayFileState display_;
+    GameplayPreferences gameplay_;
     PresentationLayout layout_;
     PixelRect region_;
     bool sceneOnly_=false;
@@ -531,9 +533,10 @@ class Desktop {
         if(page_==FrontPage::options)return {
             "Soundtrack   "+std::string(soundtrack_==Soundtrack::original?"Original":"Chiptune"),
             "Volume   "+std::to_string(volume_)+"%",
-            std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Back"};
+            std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Gameplay","Back"};
         if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
+        if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
         if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
         if(page_==FrontPage::debug)return {"Stop History","Save Session","Resume Session","Recover Field Checkpoint",
             "Story Inspector","Battle Inspector","Back"};
@@ -564,6 +567,14 @@ class Desktop {
         SDL_GetRendererOutputSize(renderer_,&drawable,&drawableHeight);
         const double ratio=width>0&&drawable>0?double(drawable)/width:1.0;
         SDL_SetWindowSize(window_,int(p.windowWidth/ratio),int(p.windowHeight/ratio));
+    }
+    fs::path gameplayFile()const{
+        return settings_.smoke.empty()?settings_.saveDir.parent_path()/"gameplay-options.txt":settings_.smoke/"gameplay-options.txt";
+    }
+    void saveGameplay(){
+        if(!settings_.matrix.empty())return;
+        try{saveGameplayPreferences(gameplayFile(),gameplay_);}
+        catch(const std::exception&){notice_="Gameplay options could not be saved.";}
     }
     void saveDisplay(){
         if(!settings_.smoke.empty()||!settings_.matrix.empty())return;
@@ -677,7 +688,7 @@ class Desktop {
         if(action==Action::cancel||action==Action::menu){
             if(page_==FrontPage::overwrite)cancelFilePrompt();
             else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
-            else if(page_==FrontPage::display)closeSettings();
+            else if(page_==FrontPage::display||page_==FrontPage::gameplay)closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
             else if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
@@ -707,6 +718,11 @@ class Desktop {
             if(cursor_<back&&(action==Action::left||action==Action::right||action==Action::confirm))
                 displayAdjust(cursor_,action==Action::left?-1:1);
             else if(cursor_==back&&action==Action::confirm)closeSettings();
+        }else if(page_==FrontPage::gameplay){
+            if(action==Action::left||action==Action::right||action==Action::confirm){
+                if(adjustGameplayMenu(gameplay_,cursor_,action==Action::left?-1:1))saveGameplay();
+                else if(action==Action::confirm)closeSettings();
+            }
         }else if(page_==FrontPage::partyConfig){
             if(action==Action::confirm){
                 if(cursor_==3){const int row=cursor_;cursor_=0;option(1);cursor_=row;}
@@ -738,7 +754,8 @@ class Desktop {
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
             if(action==Action::confirm){
                 if(cursor_<3)option(1);
-                else if(cursor_==6)open(returnPage_);
+                else if(cursor_==7)open(returnPage_);
+                else if(cursor_==6)openSettings(FrontPage::gameplay);
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
             }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
@@ -2061,7 +2078,7 @@ class Desktop {
                 {532,338,91,21},12,muted,4);
             canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,338,610,21},12);
         }else{
-            const char* title=page_==FrontPage::debug?"Debug Tools":page_==FrontPage::display?"Display":page_==FrontPage::partyConfig?"Config  /  Desktop":
+            const char* title=page_==FrontPage::debug?"Debug Tools":page_==FrontPage::display?"Display":page_==FrontPage::gameplay?"Gameplay":page_==FrontPage::partyConfig?"Config  /  Desktop":
                 page_==FrontPage::pause?"Pause":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":
                 stopped_&&page_==FrontPage::title?"Gameplay stopped":"FFSeraph";
             canvas_.text(title,
@@ -2074,9 +2091,12 @@ class Desktop {
             if(frontShown()<int(rows.size()))canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(rows.size()),
                 {frontList()[0],104,frontList()[2],16},12,muted,4);
             const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":
-                page_==FrontPage::display?"{horizontal} Change    {confirm} Next    {cancel} Back":"{confirm} Select    {cancel} Back";
+                page_==FrontPage::display||page_==FrontPage::gameplay?"{horizontal} Change    {confirm} Next    {cancel} Back":
+                "{confirm} Select    {cancel} Back";
             if(page_==FrontPage::display&&notice_.empty())
                 canvas_.text("Applies immediately; not part of saves or replays.",{30,349,580,20},12,muted,18);
+            if(page_==FrontPage::gameplay&&notice_.empty())
+                canvas_.text("Off by default. Speed changes only how fast the game is shown.",{30,349,580,20},12,muted,18);
             canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
         }
         const bool stopTitle=stopped_&&page_==FrontPage::title;
@@ -2108,6 +2128,7 @@ public:
         }
         const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
+        gameplay_=loadGameplayPreferences(gameplayFile());
         controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
         windowColors.file=settings_.saveDir.parent_path()/"window-colors.cfg";
         if(settings_.smoke.empty()&&settings_.matrix.empty()){
@@ -2154,7 +2175,11 @@ public:
             if(Clock::now()<next)continue;
             if(Clock::now()-next>4*tickLength)next=Clock::now();
             next+=tickLength;
-            tick();
+            // Game speed: extra simulation steps, each with its own recorded input.
+            for(int step=0;step<gameplay_.gameSpeed;++step){
+                tick();
+                if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
+            }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
             if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
             try{if(audio_)audio_->pump(story_?&story_->scene:nullptr);draw();}
@@ -2313,6 +2338,16 @@ int Desktop::smoke(){
         for(int i=int(DisplayMenuRow::safeMargin)-1;i<int(DisplayMenuRow::back);++i)key(SDLK_DOWN);
         key(SDLK_j);require(page_==FrontPage::options&&cursor_==3,"Display Back did not restore Options");
         display_=keep;
+    }
+    {
+        // Gameplay options: off by default, saved outside the game save.
+        key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_j);
+        require(page_==FrontPage::gameplay&&gameplay_.gameSpeed==1,"Gameplay options did not open at normal speed");
+        key(SDLK_RIGHT);
+        require(gameplay_.gameSpeed==2&&loadGameplayPreferences(gameplayFile()).gameSpeed==2,"Game speed did not persist");
+        frame("gameplay");
+        key(SDLK_RIGHT);key(SDLK_RIGHT);require(gameplay_.gameSpeed==1,"Game speed did not wrap to normal");
+        key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
     }
     key(SDLK_ESCAPE);
     require(page_==FrontPage::title,"Back did not restore the title options parent");

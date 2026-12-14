@@ -23,6 +23,7 @@
 #include "preview_scale.h"
 #include "preview_display.h"
 #include "app_display_menu.h"
+#include "app_gameplay_menu.h"
 #include "preview_controls.h"
 #include "desktop_save_files.h"
 #include "desktop_battle_layout.h"
@@ -68,7 +69,8 @@ std::unique_ptr<AudioRuntime> audio;
 bool audioEnabled=true,audioMuted=false;int audioVolume=50;
 std::string audioError;
 Soundtrack audioSoundtrack=Soundtrack::original;
-std::filesystem::path audioSettingsFile;
+std::filesystem::path audioSettingsFile,gameplaySettingsFile;
+GameplayPreferences gameplayOptions;
 std::string settingsError;
 bool audioOptionsOpen=false;
 FieldSceneServices* scene=nullptr;
@@ -117,7 +119,7 @@ unsigned capturedChord=0;
 unsigned capturedPadHeld=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options,windowColorsBack=FrontPage::options,displayBack=FrontPage::options;
-int controlsBackRow=4,windowColorsBackRow=5,displayBackRow=3,partyConfigRow=0;
+int controlsBackRow=4,windowColorsBackRow=5,displayBackRow=3,gameplayBackRow=6,partyConfigRow=0;
 bool controllerPrompts=false;
 std::wstring actionPrompt(int action);
 std::wstring menuPrompts();
@@ -282,6 +284,11 @@ std::wstring wideSaveLabel(const std::string& text) {
 }
 const std::string previewTitle=std::string("FFSeraph ")+checkpointRuntime;
 const std::wstring previewWindowTitle=wide(previewTitle);
+void saveGameplayOptions() {
+    if(gameplaySettingsFile.empty())return;
+    try{saveGameplayPreferences(gameplaySettingsFile,gameplayOptions);settingsError.clear();}
+    catch(const std::exception& e){settingsError=e.what();std::cerr<<"Gameplay options: "<<settingsError<<'\n';}
+}
 void saveAudioOptions() {
     if(audioSettingsFile.empty())return;
     try{saveAudioPreferences(audioSettingsFile,{audioVolume,audioMuted,audioSoundtrack});settingsError.clear();}
@@ -295,7 +302,7 @@ bool battleQuickAvailable(){
     return v.i32(0x6de8)==2&&v.i32(0x6dfc)==2&&!v.u8(0x7d78);
 }
 void resetBattleQuickMenu(){battleQuickRow=-1;battleRunRequested=battleAutoRequested=false;battleBack.reset();}
-void updateAudioPause(){if(audio)audio->pause(paused || (gameplayPaused&&!inBattle()) || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
+void updateAudioPause(){if(audio)audio->pause(paused || (gameplayPaused&&!inBattle()) || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display&&front.page!=FrontPage::gameplay) || front.back==FrontPage::title)));}
 void setGameplayPaused(bool value) {
     gameplayPaused=value;battleBack.reset();heldKeys.fill(false);padKeys.fill(false);
     updateAudioPause();
@@ -683,6 +690,10 @@ void openDisplay() {
     displayBack=front.page;displayBackRow=front.row;
     front.open(FrontPage::display);frontNotice.clear();heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
+void openGameplay() {
+    gameplayBackRow=front.row;
+    front.open(FrontPage::gameplay);frontNotice.clear();heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
 void openWindowColors(FrontPage back) {
     windowColorsBack=back;windowColorsBackRow=front.row;windowColorCorner=0;
     front.open(FrontPage::windowColors);frontNotice.clear();
@@ -736,6 +747,7 @@ void returnFromMenu() {
         front.row=front.slot;confirmingGameLoad=false;
     }
     else if(front.page==FrontPage::display){front.open(displayBack);front.row=displayBackRow;}
+    else if(front.page==FrontPage::gameplay){front.open(FrontPage::options);front.row=gameplayBackRow;}
     else if(front.page==FrontPage::partyConfig)switchPartyConfig(false);
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
     else if(front.page==FrontPage::pause){front.open(FrontPage::game);}
@@ -1136,6 +1148,8 @@ void activateMenu(HWND window) {
             frontNotice=copyDebugText(window,wide(text.str()))?"Comparison copied.":"Clipboard is unavailable.";
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
+        }else if(page==FrontPage::gameplay) {
+            if(adjustGameplayMenu(gameplayOptions,row,1))saveGameplayOptions();else returnFromMenu();
         }else if(page==FrontPage::partyConfig) {
             if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
             else if(row==1)openDisplay();
@@ -1145,7 +1159,8 @@ void activateMenu(HWND window) {
             if(row==3)openDisplay();
             else if(row==4)openControls(FrontPage::options);
             else if(row==5)openWindowColors(FrontPage::options);
-            else if(row==6)returnFromMenu();
+            else if(row==6)openGameplay();
+            else if(row==7)returnFromMenu();
             else if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
             else if(row==1){audioVolume=std::min(100,audioVolume+10);if(audio)audio->setVolume(audioVolume);saveAudioOptions();}
             else {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);saveAudioOptions();}
@@ -1239,8 +1254,9 @@ std::vector<std::wstring> menuLabels() {
     switch(front.page) {
     case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
-    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Back"};
+    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Gameplay",L"Back"};
     case FrontPage::display:return displayLabels();
+    case FrontPage::gameplay:{std::vector<std::wstring> labels;for(const auto& label:gameplayMenuLabels(gameplayOptions))labels.push_back(wide(label));return labels;}
     case FrontPage::partyConfig:return {effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original",L"Display",L"Controls",L"Window Colors"};
     case FrontPage::debug:{
         std::vector<std::wstring> rows{debugScenarioActive()?L"Capture Scenario Checkpoint":L"Capture Field Checkpoint",
@@ -1964,7 +1980,8 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         g.DrawImage(titleLogo.get(),RectF(float(placement.x(237))-width/2,float(placement.y(293))-height/2,width,height));
     }else paint.text(L"FFSeraph",-1,&logo,PointF(160,280),&ink);
     const bool displayPage=front.page==FrontPage::display,optionsPage=front.page==FrontPage::options;
-    const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":L"Options";
+    const bool gameplayPage=front.page==FrontPage::gameplay;
+    const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":gameplayPage?L"Gameplay":L"Options";
     paint.text(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
     const auto rows=menuLabels();Font compact(pixelFamily.get(),14,FontStyleRegular,UnitPixel);
     constexpr int footerStep=20,footerGap=6;
@@ -1976,6 +1993,10 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     if(displayPage) {
         paint.text(gameplayPromptText("{horizontal}: change    {confirm}: next    {cancel}: back").c_str(),-1,&captionFont,PointF(540,562),&muted);
         paint.text(display.saveError.empty()?L"Applies immediately; not part of saves or replays.":L"Display preferences could not be saved.",-1,&captionFont,PointF(540,582),&muted);
+    }
+    if(gameplayPage) {
+        paint.text(gameplayPromptText("{horizontal}: change    {confirm}: next    {cancel}: back").c_str(),-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap)),&muted);
+        paint.text(settingsError.empty()?L"Off by default. Speed changes only how fast the game is shown.":L"Gameplay options could not be saved.",-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap+20)),&muted);
     }
     if(optionsPage) {
         const float y=float(frontRowsBottom()+footerGap);
@@ -2084,6 +2105,10 @@ void menuKey(HWND window,WPARAM key) {
     }
     else if(front.page==FrontPage::display) {
         if(key==VK_LEFT||key==VK_RIGHT)displayAdjust(window,front.row,key==VK_LEFT?-1:1);
+        else if(key==VK_BACK)returnFromMenu();
+    }
+    else if(front.page==FrontPage::gameplay) {
+        if((key==VK_LEFT||key==VK_RIGHT)&&adjustGameplayMenu(gameplayOptions,front.row,key==VK_LEFT?-1:1))saveGameplayOptions();
         else if(key==VK_BACK)returnFromMenu();
     }
     else if(front.page==FrontPage::options) {
@@ -3690,7 +3715,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             pollController(window);
             const bool loading=audio && audio->loading();pollMusic();
             if(front.playing()&&desktopWorldMap&&!gameplayPaused){desktopWorldMap->step(0,[](int){});InvalidateRect(window,nullptr,FALSE);}
-            else if(front.playing()&&!paused&&!gameplayPaused&&!audioOptionsOpen&&stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
+            else if(front.playing()&&!paused&&!gameplayPaused&&!audioOptionsOpen&&stopped.empty()) {
+                // Game speed: extra simulation steps, each with its own recorded input.
+                for(int step=0;step<gameplayOptions.gameSpeed&&front.playing()&&!paused&&!gameplayPaused&&stopped.empty();++step)advance();
+                InvalidateRect(window,nullptr,FALSE);
+            }
             else if(audioOptionsOpen || loading || front.page==FrontPage::controls)InvalidateRect(window,nullptr,FALSE);
             return 0;
         }
@@ -3952,6 +3981,11 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(restoredColors.load()&&restoredColors.preset==WindowPreset::custom&&restoredColors.custom==windowColors.custom,
         "Window colors did not persist independently of the save");
     key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==5,"Window Colors did not return to its Options row");
+    front.row=6;key(VK_RETURN);check(front.page==FrontPage::gameplay&&gameplayOptions.gameSpeed==1,"Options did not open Gameplay at normal speed");
+    key(VK_RIGHT);check(gameplayOptions.gameSpeed==2&&loadGameplayPreferences(gameplaySettingsFile).gameSpeed==2,"Game speed did not persist");
+    snapshot(directory/"gameplay.png",960,736);
+    key(VK_LEFT);check(gameplayOptions.gameSpeed==1,"Game speed did not return to normal");
+    key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==6,"Gameplay did not return to its Options row");
     windowColors.preset=WindowPreset::seraph;saveWindowColors();
     const int optionsRow=front.row;
     const auto footerPoint=MAKELPARAM(560,frontRowsBottom()+10);
@@ -4831,6 +4865,7 @@ int wmain(int argc,wchar_t** argv) {
             const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;
             controls.file=audioSettingsFile.parent_path()/"controls.cfg";
             windowColors.file=audioSettingsFile.parent_path()/"window-colors.cfg";
+            gameplaySettingsFile=audioSettingsFile.parent_path()/"gameplay.cfg";gameplayOptions=loadGameplayPreferences(gameplaySettingsFile);
             if(!windowColors.load())std::cerr<<"Window color preferences could not be read. Using defaults.\n";
             if(!controls.load())std::cerr<<"Control preferences could not be read. Using defaults.\n";
             else if(controls.migrated&&!controls.save())std::cerr<<"New control defaults could not be persisted.\n";
@@ -4841,6 +4876,7 @@ int wmain(int argc,wchar_t** argv) {
             std::filesystem::create_directories(*frontendDirectory);audioSettingsFile=*frontendDirectory/"audio.cfg";saveDirectory=*frontendDirectory/"saves";testDiagnosticDirectory=*frontendDirectory;
             controls.file=*frontendDirectory/"controls.cfg";
             windowColors.file=*frontendDirectory/"window-colors.cfg";
+            gameplaySettingsFile=*frontendDirectory/"gameplay.cfg";
         }
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);

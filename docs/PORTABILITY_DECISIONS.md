@@ -38,18 +38,23 @@ platform behaviour.
 
 - **Original-exact by default; extras opt-in.** Defaults reproduce the
   original behaviour that FFOracle verified. Nothing below changes a default.
-- Wanted quality-of-life options (not yet implemented):
-  - game speed 2x / 4x;
-  - encounter control (off, half, normal);
-  - autosave on map change, and resume on launch;
-  - faster text, and skipping scenes already seen.
+- Wanted quality-of-life options, on the shared **Options → Gameplay** page
+  (`src/app_gameplay_menu.h`):
+  - game speed 1x / 2x / 4x — **done**;
+  - encounter control (off, half, normal) — not yet;
+  - autosave on map change, and resume on launch — not yet;
+  - faster text, and skipping scenes already seen — not yet.
 - Rules for those options:
   - each is off unless the player turns it on;
-  - a save records which options were active, so a session that used them is
-    never presented as original-exact;
-  - exact replays and suspend journals refuse sessions that used them, rather
-    than replaying them approximately;
-  - none of them forks gameplay code per platform.
+  - none of them forks gameplay code per platform;
+  - an option that only changes how the game is shown or stored needs no
+    marker. Game speed is one: it runs extra 30 Hz steps per displayed frame
+    and records every step's input, so journals, suspends and replays are
+    unchanged. Autosave will be another;
+  - an option that changes what happens in the game (encounters, text timing
+    if it alters step counts) is recorded in the save, so the session is never
+    presented as original-exact, and exact replays and suspend journals refuse
+    it rather than replaying it approximately.
 
 ## Screens that are not 16:9
 

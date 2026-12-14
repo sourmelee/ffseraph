@@ -1,0 +1,75 @@
+#pragma once
+// Shared Gameplay options page (app shell). Player conveniences that are off
+// by default; the original-exact behaviour is what you get untouched. See
+// docs/PORTABILITY_DECISIONS.md.
+//
+// Game speed runs extra 30 Hz simulation steps per displayed frame. Every
+// step still records its input, so journals, suspends and replays stay exact
+// and saves need no marker: the game itself is unchanged, only how fast it
+// is shown. Music keeps its normal tempo.
+#include "file_replace.h"
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace seraph {
+struct GameplayPreferences {
+    int gameSpeed=1; // simulation steps per displayed frame: 1, 2 or 4
+};
+inline constexpr std::array<int,3> gameplaySpeeds{1,2,4};
+
+enum class GameplayMenuRow {gameSpeed,back,count};
+
+inline int stepGameSpeed(int speed,int delta) {
+    int index=0;
+    for(int i=0;i<int(gameplaySpeeds.size());++i)if(gameplaySpeeds[i]==speed)index=i;
+    const int n=int(gameplaySpeeds.size());
+    return gameplaySpeeds[std::size_t(((index+delta)%n+n)%n)];
+}
+inline bool validGameSpeed(int speed) {
+    for(const int value:gameplaySpeeds)if(value==speed)return true;
+    return false;
+}
+
+inline std::vector<std::string> gameplayMenuLabels(const GameplayPreferences& p) {
+    return {"Game speed    "+std::to_string(p.gameSpeed)+"x","Back"};
+}
+// Returns false for Back; the frontend closes the page.
+inline bool adjustGameplayMenu(GameplayPreferences& p,int row,int delta) {
+    switch(GameplayMenuRow(row)) {
+    case GameplayMenuRow::gameSpeed:p.gameSpeed=stepGameSpeed(p.gameSpeed,delta);return true;
+    default:return false;
+    }
+}
+
+inline std::string serializeGameplayPreferences(const GameplayPreferences& p) {
+    return "FFSeraph gameplay 1\nspeed="+std::to_string(p.gameSpeed)+"\n";
+}
+// Unknown keys and bad values fall back to the defaults.
+inline GameplayPreferences parseGameplayPreferences(const std::string& text) {
+    GameplayPreferences p;
+    std::istringstream in(text);std::string line;
+    if(!std::getline(in,line)||line.rfind("FFSeraph gameplay ",0)!=0)return p;
+    while(std::getline(in,line)) {
+        if(!line.empty()&&line.back()=='\r')line.pop_back();
+        const auto equals=line.find('=');if(equals==std::string::npos)continue;
+        const auto key=line.substr(0,equals),value=line.substr(equals+1);
+        if(key=="speed"&&value.size()==1&&value[0]>='0'&&value[0]<='9'&&validGameSpeed(value[0]-'0'))p.gameSpeed=value[0]-'0';
+    }
+    return p;
+}
+inline GameplayPreferences loadGameplayPreferences(const std::filesystem::path& file) {
+    std::ifstream in(file,std::ios::binary);if(!in)return {};
+    std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+    if(text.size()>4096)return {};
+    return parseGameplayPreferences(text);
+}
+// Throws when the file cannot be written; callers report it.
+inline void saveGameplayPreferences(const std::filesystem::path& file,const GameplayPreferences& p) {
+    replaceFileContents(file,serializeGameplayPreferences(p),ReplaceOptions{},"Gameplay options");
+}
+}

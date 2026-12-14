@@ -98,7 +98,9 @@ On Windows, **F4** opens Debug Tools with
 story inspection, recovery, bookmarks, and issue capture. **F5/F6** open
 the separate Replay State screens on Windows.
 
-The Display list is the same on Windows and Linux.
+The Display list is the same on Windows and Linux. **Options → Gameplay** sets
+game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
+and replays are unaffected.
 
 [Presentation options](docs/PRESENTATION.md) · [Issue capture and recovery](docs/AUTOMATIC_CAPTURE.md)
 

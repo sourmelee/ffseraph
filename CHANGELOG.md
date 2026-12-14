@@ -35,6 +35,11 @@
   in a list that scrolls six rows at a time. Both frontends keep their own
   window code; row order is checked by `app_display_menu_contracts` and the
   Linux desktop smoke test.
+- Add an Options → Gameplay page on Windows and Linux with game speed 1x, 2x
+  or 4x (default 1x), saved in `gameplay.cfg` (Windows) or
+  `gameplay-options.txt` (Linux). Faster speeds run extra 30 Hz steps per
+  displayed frame; every step records its input, so saves, suspends and
+  replays are unchanged. Options now has eight rows.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

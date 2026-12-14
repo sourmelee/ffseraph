@@ -5,7 +5,7 @@ inline constexpr int normalSaveSlots=30,debugSaveSlot=normalSaveSlots,totalSaveS
 inline constexpr int saveRowsPerPage=5,gameFileRowsPerPage=3;
 constexpr bool saveSlotAcceptsProfile(int slot,bool debug){return slot>=0&&slot<totalSaveSlots&&((slot==debugSaveSlot)==debug);}
 
-enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory,battleInspector,retryBookmarks,checkpointCompare,windowColors,partyConfig};
+enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory,battleInspector,retryBookmarks,checkpointCompare,windowColors,partyConfig,gameplay};
 // The same controller drives keyboard, mouse and the presentation tests.
 struct TitleMenu {
     FrontPage page=FrontPage::title,back=FrontPage::title;
@@ -18,10 +18,11 @@ struct TitleMenu {
     int rows()const {
         switch(page){case FrontPage::title:return (hasGame?6:5)+int(hasQuickSave)+int(hasRecovery);case FrontPage::pause:return 6+int(hasRecovery);
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
-        case FrontPage::options:return 7; // Soundtrack, Volume, Sound, Display, Controls, Window Colors, Back
+        case FrontPage::options:return 8; // Soundtrack, Volume, Sound, Display, Controls, Window Colors, Gameplay, Back
         case FrontPage::partyConfig:return 4;
         case FrontPage::windowColors:return 6; // Preset, Corner, R, G, B, Back
         case FrontPage::display:return 17;
+        case FrontPage::gameplay:return 2; // Game speed, Back
         case FrontPage::debug:return 14+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;
         case FrontPage::storyInspector:return 2;
