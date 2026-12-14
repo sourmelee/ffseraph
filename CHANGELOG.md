@@ -27,6 +27,17 @@
   `--check-native-save-data` also reports `content` and `expectedContent`.
   ([docs/NATIVE_SAVE_IDENTITY.md](docs/NATIVE_SAVE_IDENTITY.md))
 - Log every game-data read to the file named by `SERAPH_ASSET_READ_LOG`.
+- Share one Display menu between Windows and Linux
+  (`src/app_display_menu.h`). Linux now offers all 16 Windows display
+  settings — presentation mode, aspect, window size, full screen, battle and
+  field zoom modes and levels, combatant visibility, expanded field, UI layout,
+  scale and fractional UI, safe margin, field perspective and battle layout —
+  in a list that scrolls six rows at a time. Both frontends keep their own
+  window code; row order is checked by `app_display_menu_contracts` and the
+  Linux desktop smoke test.
+- Record the owner's portability decisions (saves, packaging, feature parity,
+  opt-in quality-of-life rules, non-16:9 screens).
+  ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))
 - Stream music on the SDL output instead of decoding whole tracks: the loader
   keeps the compressed Ogg and each voice decodes as it plays, seeking at
   loops. Output is sample-identical to the full decode for all 86 retail music

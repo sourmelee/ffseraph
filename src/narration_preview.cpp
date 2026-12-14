@@ -22,6 +22,7 @@
 #include "preview_buffer.h"
 #include "preview_scale.h"
 #include "preview_display.h"
+#include "app_display_menu.h"
 #include "preview_controls.h"
 #include "desktop_save_files.h"
 #include "desktop_battle_layout.h"
@@ -1222,45 +1223,17 @@ int frontRowsBottom(){return frontRowTop()+front.rows()*frontRowStep();}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
 void displayAdjust(HWND window,int row,int d) {
-    auto& p=display.presentation;
-    switch(row) {
-    case 0:p.mode=p.mode==PresentationMode::adaptive?PresentationMode::original:PresentationMode::adaptive;break;
-    case 1:cycleAspect(p,d);break;
-    case 2:cycleWindowPreset(p,d);break;
-    case 3:display.fullscreen=!display.fullscreen;if(window)display.applyFullscreen(window);break;
-    case 4:cycleBattleZoomMode(p,d);break;
-    case 5:if(p.battleZoom==BattleZoomMode::fractional)p.battleFraction+=d*presentationFractionStep;else{p.battleZoom=BattleZoomMode::manual;p.battleScale+=d;}break;
-    case 6:p.battleVisibilitySafe=!p.battleVisibilitySafe;break;
-    case 7:cycleFieldZoomMode(p,d);break;
-    case 8:if(p.fieldZoom==FieldZoomMode::fractional)p.fieldFraction+=d*presentationFractionStep;else{p.fieldZoom=FieldZoomMode::manual;p.fieldScale+=d;}break;
-    case 9:display.expanded=!display.expanded;break;
-    case 10:p.uiLayout=p.uiLayout==UiLayoutMode::adaptive?UiLayoutMode::original:UiLayoutMode::adaptive;break;
-    case 11:stepUiScale(p,d);break;
-    case 12:p.uiFractional=!p.uiFractional;break;
-    case 13:p.safeMargin=std::clamp(p.safeMargin+d*8,0,presentationMaxSafeMargin);break;
-    case 14:p.fieldPerspective=!p.fieldPerspective;break;
-    case 15:p.classicBattleLayout=!p.classicBattleLayout;break;
-    default:returnFromMenu();return;
-    }
+    // Shared with every frontend: app_display_menu.h.
+    const auto effect=adjustDisplayMenu(display.presentation,display.fullscreen,display.expanded,row,d);
+    if(effect==DisplayMenuEffect::back){returnFromMenu();return;}
+    if(effect==DisplayMenuEffect::fullscreen&&window)display.applyFullscreen(window);
     display.changed(window);
-    if(window&&row==2&&!display.fullscreen)display.applyWindowSize(window);
+    if(window&&effect==DisplayMenuEffect::windowSize&&!display.fullscreen)display.applyWindowSize(window);
 }
 std::vector<std::wstring> displayLabels() {
-    const auto& p=display.presentation;const auto on=[](bool b){return std::wstring(b?L"On":L"Off");};
-    const std::wstring window=p.windowWidth?std::to_wstring(p.windowWidth)+L" x "+std::to_wstring(p.windowHeight):L"Current";
-    const std::wstring battleLevel=p.battleZoom==BattleZoomMode::fractional?wide(presentationFractionText(p.battleFraction))+L"x":std::to_wstring(p.battleScale)+L"x";
-    const std::wstring fieldLevel=p.fieldZoom==FieldZoomMode::fractional?wide(presentationFractionText(p.fieldFraction))+L"x":std::to_wstring(p.fieldScale)+L"x";
-    const auto aspect=p.aspect==AspectPreset::automatic?std::wstring(L"Auto (window)"):p.aspect==AspectPreset::original5x3?std::wstring(L"5:3 (Original)"):wide(aspectName(p));
-    return {L"Presentation    "+std::wstring(p.mode==PresentationMode::adaptive?L"Adaptive":L"Original"),
-        L"Aspect ratio    "+aspect,L"Window size    "+window,L"Full screen    "+on(display.fullscreen),
-        L"Battle zoom    "+wide(p.battleZoom==BattleZoomMode::autoCover?"Auto Cover":p.battleZoom==BattleZoomMode::autoFit?"Auto Fit":p.battleZoom==BattleZoomMode::manual?"Manual":"Fractional"),
-        L"Battle zoom level    "+battleLevel,L"Keep combatants visible    "+on(p.battleVisibilitySafe),
-        L"Field zoom    "+wide(p.fieldZoom==FieldZoomMode::automatic?"Auto":p.fieldZoom==FieldZoomMode::manual?"Manual":"Fractional"),
-        L"Field zoom level    "+fieldLevel,L"Expanded field view    "+on(display.expanded),
-        L"UI layout    "+std::wstring(p.uiLayout==UiLayoutMode::adaptive?L"Adaptive":L"Original"),
-        L"UI scale    "+std::to_wstring(p.uiScalePercent)+L"%",L"Fractional UI    "+on(p.uiFractional),
-        L"Safe margin    "+std::to_wstring(p.safeMargin)+L" px",L"Experimental field perspective    "+on(p.fieldPerspective),
-        L"Battle layout    "+std::wstring(p.classicBattleLayout?L"Classic":L"Adaptive"),L"Back"};
+    std::vector<std::wstring> labels;
+    for(const auto& label:displayMenuLabels(display.presentation,display.fullscreen,display.expanded))labels.push_back(wide(label));
+    return labels;
 }
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {

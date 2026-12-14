@@ -1,4 +1,5 @@
 #include "artwork_overlay.h"
+#include "app_display_menu.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "desktop_controls.h"
@@ -532,14 +533,7 @@ class Desktop {
             "Volume   "+std::to_string(volume_)+"%",
             std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Back"};
         if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
-        if(page_==FrontPage::display){
-            const auto& p=display_.presentation;
-            return {display_.fullscreen?"Fullscreen   On":"Fullscreen   Off","Aspect   "+aspectName(p),
-                display_.expanded?"Expanded field   On":"Expanded field   Off",
-                "Field zoom   "+(p.fieldZoom==FieldZoomMode::automatic?std::string("Auto"):std::to_string(p.fieldScale)+"x"),
-                "Battle zoom   "+(p.battleZoom==BattleZoomMode::manual?std::to_string(p.battleScale)+"x":battleZoomName(p.battleZoom)),
-                p.classicBattleLayout?"Classic battle HUD   On":"Classic battle HUD   Off","Back"};
-        }
+        if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
         if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
         if(page_==FrontPage::debug)return {"Stop History","Save Session","Resume Session","Recover Field Checkpoint",
             "Story Inspector","Battle Inspector","Back"};
@@ -556,10 +550,20 @@ class Desktop {
         return {"New Game","Load Game","Quick Save Resume","Options","Recover Field Checkpoint","Quit"};
     }
     void fullscreen(){
-        const bool active=SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP;
-        check(SDL_SetWindowFullscreen(window_,active?0:SDL_WINDOW_FULLSCREEN_DESKTOP));
-        display_.fullscreen=!active;
-        saveDisplay();
+        display_.fullscreen=!(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP);
+        applyFullscreen();saveDisplay();
+    }
+    void applyFullscreen(){
+        check(SDL_SetWindowFullscreen(window_,display_.fullscreen?SDL_WINDOW_FULLSCREEN_DESKTOP:0));
+    }
+    // Windowed size from the Window size preset, in device pixels.
+    void applyWindowSize(){
+        const auto& p=display_.presentation;
+        if(display_.fullscreen||!p.windowWidth||!p.windowHeight||(SDL_GetWindowFlags(window_)&SDL_WINDOW_MAXIMIZED))return;
+        int width=0,height=0,drawable=0,drawableHeight=0;SDL_GetWindowSize(window_,&width,&height);
+        SDL_GetRendererOutputSize(renderer_,&drawable,&drawableHeight);
+        const double ratio=width>0&&drawable>0?double(drawable)/width:1.0;
+        SDL_SetWindowSize(window_,int(p.windowWidth/ratio),int(p.windowHeight/ratio));
     }
     void saveDisplay(){
         if(!settings_.smoke.empty()||!settings_.matrix.empty())return;
@@ -575,29 +579,13 @@ class Desktop {
         canvas_.ui(family==UiFamily::panel?layout_.panel:layout_.overlay,anchor);
     }
     Rect band(int y,int h,UiAnchor anchor)const{return rect(layout_.overlay.band(anchor,y,h));}
+    // Shared with every frontend: app_display_menu.h.
     void displayAdjust(int row,int delta){
-        auto& p=display_.presentation;
-        if(row==0)fullscreen();
-        if(row==1){
-            static constexpr const char* aspects[]{"auto","16:9","4:3","5:4","5:3"};
-            auto current=std::find(std::begin(aspects),std::end(aspects),aspectName(p));
-            const auto index=current==std::end(aspects)?0:int(current-std::begin(aspects));
-            parseAspect(aspects[(index+delta+5)%5],p);
-        }
-        if(row==2)display_.expanded=!display_.expanded;
-        if(row==3){
-            const int level=p.fieldZoom==FieldZoomMode::automatic?0:p.fieldScale;
-            p.fieldScale=(level+delta+5)%5;
-            p.fieldZoom=p.fieldScale?FieldZoomMode::manual:FieldZoomMode::automatic;
-        }
-        if(row==4){
-            const int level=p.battleZoom==BattleZoomMode::autoCover?0:p.battleZoom==BattleZoomMode::autoFit?1:p.battleScale+1;
-            const int next=(level+delta+6)%6;
-            p.battleZoom=next==0?BattleZoomMode::autoCover:next==1?BattleZoomMode::autoFit:BattleZoomMode::manual;
-            p.battleScale=std::max(1,next-1);
-        }
-        if(row==5)p.classicBattleLayout=!p.classicBattleLayout;
-        p.sanitize();saveDisplay();
+        const auto effect=adjustDisplayMenu(display_.presentation,display_.fullscreen,display_.expanded,row,delta);
+        if(effect==DisplayMenuEffect::back){closeSettings();return;}
+        if(effect==DisplayMenuEffect::fullscreen)applyFullscreen();
+        if(effect==DisplayMenuEffect::windowSize)applyWindowSize();
+        saveDisplay();
     }
     static std::string asText(std::wstring_view value){return {value.begin(),value.end()};}
     void openSettings(FrontPage page){
@@ -715,9 +703,10 @@ class Desktop {
         const int rows=int(frontRows().size());
         if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
         if(page_==FrontPage::display){
-            if(cursor_<6&&(action==Action::left||action==Action::right||action==Action::confirm))
+            const int back=int(DisplayMenuRow::back);
+            if(cursor_<back&&(action==Action::left||action==Action::right||action==Action::confirm))
                 displayAdjust(cursor_,action==Action::left?-1:1);
-            else if(cursor_==6&&action==Action::confirm)closeSettings();
+            else if(cursor_==back&&action==Action::confirm)closeSettings();
         }else if(page_==FrontPage::partyConfig){
             if(action==Action::confirm){
                 if(cursor_==3){const int row=cursor_;cursor_=0;option(1);cursor_=row;}
@@ -864,8 +853,8 @@ class Desktop {
     }
     void input(Action action){
         try{
-            if(action==Action::aspect)displayAdjust(1,1);
-            else if(action==Action::expanded)displayAdjust(2,1);
+            if(action==Action::aspect)displayAdjust(int(DisplayMenuRow::aspect),1);
+            else if(action==Action::expanded)displayAdjust(int(DisplayMenuRow::expandedField),1);
             else if(action==Action::screenshot){
                 const auto directory=settings_.saveDir.parent_path()/"screenshots";
                 fs::create_directories(directory);
@@ -957,6 +946,15 @@ class Desktop {
             if(page_!=page||capturingBinding_)break;
         }
     }
+    // The Display list (17 rows) shows six at a time, clear of the footer
+    // notice, and scrolls with the cursor; other front pages are unchanged.
+    static constexpr int displayVisibleRows=6;
+    int frontShown()const{
+        const int rows=int(frontRows().size());
+        return page_==FrontPage::display?std::min(rows,displayVisibleRows):rows;
+    }
+    int frontFirst()const{return std::clamp(cursor_-frontShown()/2,0,int(frontRows().size())-frontShown());}
+    Rect frontList()const{const int width=page_==FrontPage::display?400:260;return {320-width/2,124,width,frontShown()*33+12};}
     std::optional<int> rowAt(int x,int y)const{
         if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||
             page_==FrontPage::stopHistory||page_==FrontPage::storyInspector||page_==FrontPage::battleInspector)return {};
@@ -966,10 +964,9 @@ class Desktop {
             if(row<=totalSaveSlots)return row;
             return {};
         }
-        const Rect list=page_==FrontPage::overwrite?Rect{223,211,194,78}:
-            Rect{190,124,260,int(frontRows().size())*33+12};
+        const Rect list=page_==FrontPage::overwrite?Rect{223,211,194,78}:frontList();
         if(x<list[0]||x>=list[0]+list[2]||y<list[1]+5||y>=list[1]+list[3]-7)return {};
-        return (y-list[1]-5)/33;
+        return (y-list[1]-5)/33+(page_==FrontPage::overwrite?0:frontFirst());
     }
     using Point=std::array<double,2>;
     static bool inside(Point p,Rect r){return p[0]>=r[0]&&p[0]<r[0]+r[2]&&p[1]>=r[1]&&p[1]<r[1]+r[3];}
@@ -1737,10 +1734,11 @@ class Desktop {
             canvas_.text(prompts("{confirm} Select    {cancel} Back"),{20,64,126,14},10,muted,18);
         }else if(run_){canvas_.panel({12,10,142,32});canvas_.text("Cancel   "+backHint(),{12,10,142,32},12,ink,18);}
     }
-    void listPanel(Rect box,const std::vector<std::string>& rows,int selection,int line=28){
+    void listPanel(Rect box,const std::vector<std::string>& rows,int selection,int line=28,int first=0,int shown=-1){
         canvas_.panel(box);
-        for(int i=0;i<int(rows.size());++i){
-            const Rect r{box[0]+5,box[1]+5+i*line,box[2]-10,line};
+        if(shown<0)shown=int(rows.size());
+        for(int i=first;i<std::min(int(rows.size()),first+shown);++i){
+            const Rect r{box[0]+5,box[1]+5+(i-first)*line,box[2]-10,line};
             if(i==selection)canvas_.panel(r,true);
             canvas_.text(rows[i],{r[0]+11,r[1],r[2]-22,r[3]},14,i==selection?accent:ink,16);
         }
@@ -2072,8 +2070,13 @@ class Desktop {
             if(page_==FrontPage::debug&&story_)canvas_.text("Map "+std::to_string(story_->mapId)+"   Frame "+std::to_string(story_->frame),
                 {30,90,580,24},14,muted,18);
             const auto rows=frontRows();
-            listPanel({190,124,260,int(rows.size())*33+12},rows,cursor_,33);
-            const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":"{confirm} Select    {cancel} Back";
+            listPanel(frontList(),rows,cursor_,33,frontFirst(),frontShown());
+            if(frontShown()<int(rows.size()))canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(rows.size()),
+                {frontList()[0],104,frontList()[2],16},12,muted,4);
+            const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":
+                page_==FrontPage::display?"{horizontal} Change    {confirm} Next    {cancel} Back":"{confirm} Select    {cancel} Back";
+            if(page_==FrontPage::display&&notice_.empty())
+                canvas_.text("Applies immediately; not part of saves or replays.",{30,349,580,20},12,muted,18);
             canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
         }
         const bool stopTitle=stopped_&&page_==FrontPage::title;
@@ -2290,7 +2293,28 @@ int Desktop::smoke(){
         persistedColors.corners()[1]==0x404586&&persistedColors.corners()[0]==0x3f4586,
         "Four-corner RGB edit did not persist correctly");
     frame("window-colors");
-    key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+    key(SDLK_ESCAPE);
+    require(page_==FrontPage::options,"Back did not restore Options");
+    {
+        // Display is the shared app_display_menu.h list; it scrolls on the
+        // 640x384 design page and changes presentation only. Confirm is
+        // still remapped to J here.
+        const auto keep=display_;
+        require(cursor_==5,"Window Colors Back did not restore its Options row");
+        key(SDLK_UP);key(SDLK_UP);key(SDLK_j);
+        require(page_==FrontPage::display&&int(frontRows().size())==int(DisplayMenuRow::count),"Display did not list every setting");
+        frame("display");
+        key(SDLK_DOWN);key(SDLK_RIGHT);
+        require(display_.presentation.aspect!=keep.presentation.aspect,"Display aspect did not change");
+        for(int i=1;i<int(DisplayMenuRow::safeMargin);++i)key(SDLK_DOWN);
+        key(SDLK_RIGHT);require(display_.presentation.safeMargin==keep.presentation.safeMargin+8,"Display safe margin did not change");
+        frame("display-scrolled");
+        key(SDLK_UP);
+        for(int i=int(DisplayMenuRow::safeMargin)-1;i<int(DisplayMenuRow::back);++i)key(SDLK_DOWN);
+        key(SDLK_j);require(page_==FrontPage::options&&cursor_==3,"Display Back did not restore Options");
+        display_=keep;
+    }
+    key(SDLK_ESCAPE);
     require(page_==FrontPage::title,"Back did not restore the title options parent");
     controls_.reset();saveBindings();pad_.clear();
     axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone);
