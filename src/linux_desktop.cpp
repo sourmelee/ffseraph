@@ -326,7 +326,8 @@ class Desktop {
     std::optional<SuspendRecording> recording_;
     std::vector<DebugStopBundle> stops_;
     FrontPage debugParent_=FrontPage::title;
-    std::optional<std::uint64_t> data_,assets_;
+    std::optional<std::uint64_t> assets_;
+    std::optional<GameDataIdentity> identity_;
     std::optional<FieldWorldMap> map_;
     struct BattleBackRequest {std::uint64_t actor;int mode;bool targeting;};
     std::optional<BattleBackRequest> battleBack_;
@@ -386,7 +387,8 @@ class Desktop {
         const auto state=story_->battle.view();
         return state.i32(0x6de8)==2&&state.i32(0x6dfc)==2&&!state.u8(0x7d78);
     }
-    std::uint64_t data(){if(!data_)data_=storyReplayDataFingerprint(settings_.root);return *data_;}
+    const GameDataIdentity& identity(){if(!identity_)identity_=storyGameDataIdentity(settings_.root);return *identity_;}
+    std::uint64_t data(){return identity().replay;}
     std::uint64_t assets(){if(!assets_)assets_=storyAssetFingerprint(settings_.root);return *assets_;}
     fs::path slotPath(int i)const{
         return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
@@ -441,7 +443,7 @@ class Desktop {
         if(capture_)capture_->startNativeSession(*story_,recording_->save);
     }
     void installSuspend(StorySuspend saved){
-        StorySuspendReplay replay(std::move(saved),settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+        StorySuspendReplay replay(std::move(saved),settings_.root,configureStoryFixedWidth10,identity(),storyFixedWidth10Layout);
         while(!replay.step(256)){}
         auto candidate=replay.take();
         auto anchor=replay.releaseSave();
@@ -454,7 +456,7 @@ class Desktop {
         auto saved=readNativeSave(path);
         if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
         if(saved.suspend){installSuspend(storySuspendFromNativeSave(std::move(saved)));return;}
-        auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,data());
+        auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,identity());
         game(std::move(candidate));
         StorySuspend anchor;
         anchor.anchor=std::move(saved);anchor.layout=storyFixedWidth10Layout;
@@ -465,7 +467,7 @@ class Desktop {
         require(recording_->actions<=StorySuspend::maxInputs,"The session is too far from its anchor. Save and reload at a field safe point.");
         auto session=recording_->save;
         session.frame=story_->frame;session.map=story_->mapId;session.state=storyStateFingerprint(*story_);
-        StorySuspendReplay validator(session,settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+        StorySuspendReplay validator(session,settings_.root,configureStoryFixedWidth10,identity(),storyFixedWidth10Layout);
         while(!validator.step(256)){}
         validator.take();
         fs::create_directories(settings_.saveDir);
@@ -475,8 +477,8 @@ class Desktop {
     void save(const fs::path& path,NativeSaveKind kind){
         require(story_&&!stopped_,"Saving needs a running game");
         const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,data(),assets(),now):
-            captureNativeSave(*story_,kind,data(),assets(),now);
+        const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,identity(),assets(),now):
+            captureNativeSave(*story_,kind,identity(),assets(),now);
         fs::create_directories(settings_.saveDir);
         writeNativeSave(path,state);
     }
@@ -501,7 +503,7 @@ class Desktop {
             try{
                 auto info=readNativeSaveSummary(path);
                 if(!saveSlotAcceptsProfile(i,info.debugProfile!=0)){card.notice="This game uses a different kind of save slot.";continue;}
-                if(!nativeSaveGameDataCompatible(info.gameData,data())){card.notice="This save needs different game data.";continue;}
+                if(!nativeSaveGameDataCompatible(info,identity())){card.notice="This save needs different game data.";continue;}
                 card.save=std::move(info);
             }catch(const std::exception&){card.notice="Save unavailable or incompatible.";continue;}
             const auto& info=*card.save;
@@ -2519,9 +2521,10 @@ int main(int argc,char** argv){
     try{
         if(argc==2&&std::string(argv[1])=="--version"){std::cout<<checkpointRuntime<<'\n';return 0;}
         if(argc==4&&std::string(argv[1])=="--check-native-save-data"){
-            const auto save=readNativeSave(argv[3]);const auto data=storyReplayDataFingerprint(argv[2]);
+            const auto save=readNativeSave(argv[3]);const auto identity=storyGameDataIdentity(argv[2]);const auto data=identity.replay;
             std::cout<<std::hex<<std::setfill('0')<<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
-                <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save.gameData,data)?"true":"false")
+                <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)
+                <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save,identity)?"true":"false")
                 <<",\"exact\":"<<(save.gameData==data?"true":"false")<<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
             return 0;
         }

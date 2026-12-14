@@ -212,6 +212,7 @@ std::filesystem::path testDiagnosticDirectory;
 std::filesystem::path recoveryDirectory;
 std::filesystem::path legacyTestCheckpoint,testCheckpoint,debugTestCheckpoint;
 std::optional<std::uint64_t> assetFingerprint,replayDataFingerprint;
+std::optional<GameDataIdentity> gameDataIdentity;
 std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
 bool quickSaveValid=false;
@@ -237,6 +238,7 @@ void openDebugTools();
 void captureManualIssue();
 std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
+const GameDataIdentity& checkedIdentity();
 Soundtrack effectiveSoundtrack(){return story&&story->battlePersistent.configSoundtrack>=0?Soundtrack(story->battlePersistent.configSoundtrack):audioSoundtrack;}
 bool debugScenarioActive(){return story&&story->debugProfile==scenarioDebugProfile;}
 void synchronizeConfigAudio(){if(audio&&story){audio->setCategoryVolumes(story->battlePersistent.configBgmVolume,story->battlePersistent.configSeVolume);audio->setSoundtrack(effectiveSoundtrack());}}
@@ -332,9 +334,9 @@ std::unique_ptr<StorySuspendReplay> desktopSuspendReplay(StorySuspend save) {
     // including any later inputs added to its bounded journal.
     if(save.layout==storyFixedWidth10Layout)
         return std::make_unique<StorySuspendReplay>(std::move(save),root,configureStoryFixedWidth10,
-            checkedReplayData(),storyFixedWidth10Layout);
+            checkedIdentity(),storyFixedWidth10Layout);
     return std::make_unique<StorySuspendReplay>(std::move(save),root,configureStory,
-        checkedReplayData(),layoutFingerprint());
+        checkedIdentity(),layoutFingerprint());
 }
 void startAudio(bool restore=false) {
     audio.reset();audioError.clear();
@@ -612,7 +614,7 @@ void refreshNativeSlots() {
             slot.exists=nativeSaveExists(nativeSlotPath(i));if(!slot.exists)continue;
             const auto s=readNativeSaveSummary(nativeSlotPath(i));slot.debug=s.debugProfile!=0;
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
-            if(!nativeSaveGameDataCompatible(s.gameData,checkedReplayData())){slot.label="This save needs different game data";continue;}
+            if(!nativeSaveGameDataCompatible(s,checkedIdentity())){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
             slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story);
             const auto minutes=std::min(5999U,s.frames/(30*60));
@@ -643,11 +645,15 @@ std::filesystem::path nativeQuickSavePath(){return saveDirectory/"quick-save.ffs
 void refreshQuickSave(){
     front.hasQuickSave=false;quickSaveValid=false;if(saveDirectory.empty())return;
     // A native Quick Save takes precedence; an older quick-save.ffs still replays.
-    try{if(nativeSaveExists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()).gameData,checkedReplayData());return;}}catch(const std::exception&){return;}
+    try{if(nativeSaveExists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()),checkedIdentity());return;}}catch(const std::exception&){return;}
     try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.layout==layoutFingerprint()&&storyReplayAssetsMatch(c,checkedAssets(),checkedReplayData());}}catch(const std::exception&){}
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}
 std::uint64_t checkedReplayData(){if(!replayDataFingerprint)replayDataFingerprint=storyReplayDataFingerprint(root);return *replayDataFingerprint;}
+const GameDataIdentity& checkedIdentity(){
+    if(!gameDataIdentity)gameDataIdentity=GameDataIdentity{checkedReplayData(),storyGameDataContent(root)};
+    return *gameDataIdentity;
+}
 void refreshRecovery() {
     front.hasRecovery=false;
     if(recoveryDirectory.empty())return;
@@ -744,8 +750,8 @@ NativeSaveState captureCurrentGame(NativeSaveKind kind) {
     if(!stopped.empty())throw std::runtime_error("Saving is unavailable while a display error is active.");
     const auto savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if(kind==NativeSaveKind::quick)
-        return captureNativeFieldResume(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
-    return captureNativeSave(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
+        return captureNativeFieldResume(*story,kind,checkedIdentity(),checkedAssets(),std::uint64_t(savedAt));
+    return captureNativeSave(*story,kind,checkedIdentity(),checkedAssets(),std::uint64_t(savedAt));
 }
 void saveNativeSlot(int slot) {
     if(!story)throw std::runtime_error("Save location is unavailable.");
@@ -852,7 +858,7 @@ void openCheckpointComparison(){
             if(!std::filesystem::is_regular_file(std::filesystem::symlink_status(path)))return;
             try{
                 const auto save=readNativeSaveSummary(path);
-                if(!save.suspended&&nativeSaveGameDataCompatible(save.gameData,checkedReplayData()))label+=" / "+saveLocationName(save.map,save.mapNameId,save.story);
+                if(!save.suspended&&nativeSaveGameDataCompatible(save,checkedIdentity()))label+=" / "+saveLocationName(save.map,save.mapNameId,save.story);
                 compareSources.push_back({std::move(label),path});
             }catch(const std::exception&){}
         };
@@ -964,7 +970,7 @@ void playDebugScenario() {
     StorySuspend save;
     save.anchor=prepareDebugScenario(*story,captureCurrentGame(NativeSaveKind::normal),debugScenario);
     save.formation=debugScenario.formation;save.background=debugScenario.background;save.layout=layoutFingerprint();
-    auto candidate=loadStorySuspendAnchor(save,root,configureStory,checkedReplayData());
+    auto candidate=loadStorySuspendAnchor(save,root,configureStory,checkedIdentity());
     retainDebugReturn();
     parkedScenario.reset();
     audio.reset();
@@ -1173,7 +1179,7 @@ void pumpLoad() {
                     suspendReplay=desktopSuspendReplay(storySuspendFromNativeSave(std::move(recording.save.anchor)));
                     return;
                 }
-                candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedReplayData());
+                candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedIdentity());
             }
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
@@ -4529,7 +4535,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         legacy.runtime="0.1.179";legacy.replayData.reset();writeStoryCheckpoint(sourceSlot,legacy);
         const auto sourceBytes=Bytes::load(sourceSlot).data;
         const auto selectAssets=[&](const std::filesystem::path& assets) {
-            root=assets;assetFingerprint.reset();replayDataFingerprint.reset();
+            root=assets;assetFingerprint.reset();replayDataFingerprint.reset();gameDataIdentity.reset();
             fieldConstants=Bytes::load(root/"field_constant.dat");
         };
         const auto finishLoad=[&] {
@@ -4723,10 +4729,11 @@ void presentationMatrix(const std::filesystem::path& directory) {
 
 void checkNativeSaveData(const std::filesystem::path& assets,const std::filesystem::path& path) {
     const auto save=readNativeSave(path);
-    const auto data=storyReplayDataFingerprint(assets);
+    const auto identity=storyGameDataIdentity(assets);const auto data=identity.replay;
     std::cout<<std::hex<<std::setfill('0')
         <<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
-        <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save.gameData,data)?"true":"false")
+        <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)
+        <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save,identity)?"true":"false")
         <<",\"exact\":"<<(save.gameData==data?"true":"false")
         <<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
 }

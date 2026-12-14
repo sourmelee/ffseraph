@@ -1,6 +1,6 @@
 # Native saves (`*.ffsave`)
 
-Audit snapshot: 2026-11-19.
+Audit snapshot: 2026-12-14.
 
 Current extensions include required `SUSP` continuations and `ACTR` idle
 field resumes. The
@@ -132,6 +132,10 @@ bit 0 set makes the file unloadable ("needs a newer FFSeraph"); an unknown
 optional chunk is ignored by the engine and preserved by tools. Files are at
 most 4 MiB; every count and length is bounded before use.
 
+Optional `GDID` (since the portability work, 2026-12) holds u32 identity
+version (2) and u64 content identity (`storyGameDataContent`). Readers ignore
+other versions. Older builds keep it as an unknown optional chunk.
+
 Optional `MPNM` is a signed 32-bit little-endian retail map-name ID for the
 slot label. It is excluded from the persistent gameplay fingerprint. Slots
 without it use the map header and the same localized table as the field banner.
@@ -238,6 +242,15 @@ of the audited Android 1.1.9 and 1.2.0 pair for native saves. The persistent
 tables and scripts are byte-identical and the changed clips have equal
 gameplay durations. The raw fingerprints and recorded session layout checks
 remain intact. [Release comparison](../reports/android-save-compatibility-285.md)
+
+Saves written since the content identity also carry `GDID`. A save is
+compatible when its `GDID` equals the selected data's content identity, or
+when its `META` fingerprint is compatible as above. The content identity
+covers the gameplay files in `src/gameplay_files.h` by lower-case name,
+original music by its 30 Hz duration only, and ignores artwork, the chiptune
+soundtrack, `.txt` notes, stray files and folder layout. Ordinary saves can
+therefore load from repackaged or re-encoded data with the same gameplay.
+[Design and evidence](NATIVE_SAVE_IDENTITY.md)
 
 The artwork fingerprint is stored for information only. A future
 schema change adds chunks or bumps the format version with a reader that

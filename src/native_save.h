@@ -44,11 +44,23 @@ struct NativeFieldResume {
     int lookActorSlot=0,controlMember=-1;
     std::vector<NativeFieldActorResume> actors;
 };
+// The game data a save was made with, or that is selected now.
+// replay:  storyReplayDataFingerprint, the original byte-level identity (META).
+// content: storyGameDataContent, the layout- and audio-encoding-independent
+//          identity of docs/NATIVE_SAVE_IDENTITY.md (optional GDID chunk).
+struct GameDataIdentity {
+    std::uint64_t replay=0;
+    std::optional<std::uint64_t> content;
+    GameDataIdentity()=default;
+    GameDataIdentity(std::uint64_t replayFingerprint):replay(replayFingerprint){}
+    GameDataIdentity(std::uint64_t replayFingerprint,std::uint64_t contentIdentity):replay(replayFingerprint),content(contentIdentity){}
+};
 struct NativeSaveState {
     // META
     NativeSaveKind kind=NativeSaveKind::normal;
     std::string engine;                      // Creating FFSeraph version (informational).
     std::uint64_t gameData=0;                // storyReplayDataFingerprint: gameplay-data compatibility.
+    std::optional<std::uint64_t> gameDataContent; // Optional GDID: content identity (GameDataIdentity).
     std::uint64_t artwork=0;                 // storyAssetFingerprint: informational artwork identity.
     std::uint64_t savedAt=0;                 // Unix seconds.
     std::uint32_t frames=0;                  // FieldStoryRuntime::frame (30 Hz play counter).
@@ -106,6 +118,7 @@ struct NativeSaveSummary {
     NativeSaveKind kind=NativeSaveKind::normal;
     std::string engine,leader;
     std::uint64_t gameData=0,savedAt=0;
+    std::optional<std::uint64_t> gameDataContent;
     std::uint32_t frames=0,debugProfile=0;
     int map=-1;
     std::optional<int> mapNameId;
@@ -115,8 +128,8 @@ struct NativeSaveSummary {
 // Safe-point predicate. Empty when the runtime is at a stable field state that
 // a native save can represent; otherwise the reason it cannot be saved now.
 std::string nativeSaveBlocker(const FieldStoryRuntime&);
-NativeSaveState captureNativeSave(const FieldStoryRuntime&,NativeSaveKind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt);
-NativeSaveState captureNativeFieldResume(const FieldStoryRuntime&,NativeSaveKind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt);
+NativeSaveState captureNativeSave(const FieldStoryRuntime&,NativeSaveKind,const GameDataIdentity& gameData,std::uint64_t artwork,std::uint64_t savedAt);
+NativeSaveState captureNativeFieldResume(const FieldStoryRuntime&,NativeSaveKind,const GameDataIdentity& gameData,std::uint64_t artwork,std::uint64_t savedAt);
 bool nativeMapEntryReady(const FieldStoryRuntime&);
 NativeSaveState captureNativeMapEntry(const FieldStoryRuntime&,std::uint64_t savedAt);
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState&);
@@ -128,6 +141,10 @@ NativeSaveSummary readNativeSaveSummary(const std::filesystem::path&);
 // Saves are written with that backup; see file_replace.h.
 bool nativeSaveExists(const std::filesystem::path&);
 bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected);
+// A save loads when its content identity equals the selected one (both new
+// builds), or its byte-level identity is compatible (older saves and builds).
+bool nativeSaveGameDataCompatible(const NativeSaveState& saved,const GameDataIdentity& selected);
+bool nativeSaveGameDataCompatible(const NativeSaveSummary& saved,const GameDataIdentity& selected);
 // Temporary file plus atomic replacement; a failed write keeps the old file.
 void writeNativeSave(const std::filesystem::path&,const NativeSaveState&);
 // Canonical persistent-gameplay fingerprint: FNV-1a over the encoded
@@ -142,5 +159,5 @@ NativeSaveState inspectNativeRuntime(const FieldStoryRuntime&,std::uint64_t game
 // Builds and verifies a fresh candidate. Never touches any live runtime: the
 // caller publishes the result only after this returns.
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState&,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData);
+    const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData);
 }

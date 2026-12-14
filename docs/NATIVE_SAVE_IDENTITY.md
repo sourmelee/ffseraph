@@ -1,86 +1,83 @@
-# Native save game-data identity (proposal)
+# Native save game-data identity
 
-Status: **proposed, not implemented.** Needs the owner's approval before code.
-Written 2026-12-14 for the portability work (audit finding C2).
+Status: **implemented** (2026-12-14, portability work, audit finding C2).
+Decisions approved by the owner: text stays in the identity; artwork never
+affects it; it is stored in an optional `GDID` chunk with no format bump.
 
 ## Problem
 
-A native save records `gameData`, the replay-data fingerprint of the game-data
-folder it was made with (`storyReplayDataFingerprint`, `src/story_save.cpp`).
-That value is FNV-1a over the relative path, size and every byte of **every
-file** in the folder except preview artwork (`.png`, `sysanm.dat` and the
-numbered art `.dat` families). Loading requires an exact match, apart from one
-hard-coded Android 1.1.9 / 1.2.0 pair (`nativeSaveGameDataCompatible`).
+A native save records `gameData`, the replay-data fingerprint of the
+game-data folder it was made with (`storyReplayDataFingerprint`). That value
+covers the path, size and every byte of every file except preview artwork,
+including all audio. Before this change, loading required an exact match,
+apart from one hard-coded Android 1.1.9 / 1.2.0 pair.
 
-So the identity changes when anything outside gameplay changes:
+Re-encoded audio, a packed archive for a console, a stray file or a
+different file-name case therefore made every existing save refuse to load.
 
-- audio is re-encoded or dropped (all `.ogg` files are hashed);
-- files are packed into one archive for a console;
-- a stray file is added to the folder;
-- file names change case on another file system.
+## Design
 
-Any of these makes every existing save refuse to load. Packaging game data for
-consoles is therefore blocked until the identity describes gameplay content
-rather than a folder's bytes.
+### Content identity
 
-## Proposal
+`storyGameDataContent(root)` (`src/story_save.cpp`) is FNV-1a 64 over the tag
+`ffseraph.gamedata/2`, then for each entry of `src/gameplay_files.h`, in order:
+the lower-case name, a presence byte, and then either the file's size and bytes,
+or, for original music, its duration in 30 Hz frames.
 
-### 1. A second, content-based identity
+| Included | Treatment | Why |
+| --- | --- | --- |
+| Tables, maps, scripts, layouts, animation data, `.msd` text, `bgm_loop.dat`, `se_setting.dat` | Size and bytes | Read by the simulation, or small and unchanged by packaging |
+| `snd*_*.ogg` (original soundtrack) | `fieldVorbisFrames` duration only | Field music waits depend on the duration (`FieldMusicClock::playing`), not on the encoding |
 
-`gameDataV2` = FNV-1a 64 over a tag `ffseraph.gamedata/2`, then, for each file
-in a fixed, sorted list of **gameplay inputs**: the lower-case relative name,
-the size and the bytes.
+| Excluded | Why |
+| --- | --- |
+| Preview artwork (`.png`, numbered art `.dat`, `sysanm.dat`) | Owner decision: artwork never changes compatibility |
+| `sndc*_*.ogg` (chiptune soundtrack) | Never read by gameplay timing |
+| `.txt` notes, unknown files | Not game data |
 
-- The list is the set of files the simulation reads (scripts, maps, tables,
-  formations, constants, text used for names). It excludes the renderer's and
-  audio's inputs.
-- The list is generated, not hand-written: a test mode records every file the
-  core opens while the retail suite runs, minus files opened only by drawing
-  or audio code. The result is committed as `data/gameplay-files.txt` and
-  checked by a test, so a new reader cannot silently fall outside it.
-- Text (`system_message.msd`) stays in, because saves validate stored names
-  against it. See question 1.
+Files are looked up by lower-case name in the folder root, so layout and case
+do not matter. A missing listed file changes the identity.
 
-### 2. Save format: an optional chunk, no format bump
+**How the list was made.** Every `Bytes::load` path was logged
+(`SERAPH_ASSET_READ_LOG`) during the full retail suite: 336 non-artwork files
+were read, including all three classes above. The suite does not visit every
+map, so the list is by family over the whole 1.1.9 extract (347 entries), not
+only the files a test happened to read.
 
-New saves keep writing today's `gameData` in `META`, and add an **optional**
-chunk `GDID` holding `gameDataV2` and the identity version.
+### Save format
 
-- Older FFSeraph builds ignore `GDID` (unknown optional chunks are already
-  preserved) and still match on `gameData`.
-- Loading compares `GDID` when both sides have it; otherwise it falls back to
-  today's comparison, including the 1.1.9 / 1.2.0 pair. Existing saves keep
-  loading on the desktop exactly as now.
+New saves add the optional chunk `GDID`: u32 version (2) and u64 identity.
+`META` keeps the original fingerprint, so older builds still load new saves.
 
-### 3. Packaged data carries both values
+A save loads when:
 
-The launcher's device export computes both identities from the extracted
-folder and writes them into the package manifest. A console reads them from
-the manifest instead of hashing the package, so:
+- both it and the selected data have a content identity and they are equal; or
+- its `META` fingerprint is compatible as before (exact, or the 1.1.9 / 1.2.0
+  pair).
 
-- a desktop save (which carries `gameData` and, once written by a new build,
-  `GDID`) loads on the console;
-- a console save carries both values and loads back on the desktop.
+Since `META` alone still decides older saves, nothing that loaded before is
+refused now. The 1.2.0 extract differs from 1.1.9 in one `.msd` entry, so their
+content identities differ and the pair still relies on `META`.
 
-The engine verifies the manifest's per-file hashes when it opens the package,
-so a manifest cannot claim an identity its contents do not have.
+### Packaged data (next step)
 
-## Acceptance tests
+The launcher's device export (milestone G4) will write both identities into
+the package manifest, so a console need not hash the package. The engine will
+verify the manifest's per-file hashes when it opens the package.
 
-1. Every existing `.ffsave` in the save folder loads unchanged.
-2. Re-encoded or removed audio, an added stray file, and the same data packed
-   into one package all keep `gameDataV2`, and saves load.
-3. Changing one byte of any listed gameplay file changes `gameDataV2`, and
-   saves are refused with the existing "needs compatible game data" message.
-4. A save written with `GDID` loads in the current release (it ignores the
-   chunk) and in the new build.
-5. Android 1.1.9 and 1.2.0 either share `gameDataV2` (expected, per
-   `reports/android-save-compatibility-285.md`) or keep the explicit pair.
+## Evidence (2026-12-14)
 
-## Questions for the owner
+| Check | Result |
+| --- | --- |
+| Synthetic contracts (`game_data_identity_contracts`) | Stray files, case, artwork, chiptune changes and equal-duration re-encoding keep the identity; table, text, map removal, loop-table and duration changes alter it; `GDID` round-trips; compatibility rule |
+| 1.1.9 extract | Original fingerprint `6dc8a8b544445e17`, content `f554322a83a2c42e` |
+| Same data with art and chiptune removed, two files upper-cased, two stray files | Original fingerprint changed to `fd273ec864fc7274`; content unchanged |
+| 25 existing player and debug saves (copies) | All load under old and new rules; the exact suspend in File 22 replayed and verified; 24 ordinary saves reload to the same state when only `GDID` can match |
+| Cost on the test VM | Content 0.34 s, original 0.18 s |
+| Full retail suite | 339 pass; 1 disabled (provenance); `blue_live_story` exceeds the VM's 3-minute call limit |
 
-1. Should text stay in the identity? Keeping it is safe today; a translation
-   or text fix would then need its own compatibility rule.
-2. Should a Mobile-artwork profile ever change identity? This proposal says no:
-   artwork never does.
-3. Is an optional `GDID` chunk acceptable, rather than a format version bump?
+## Not covered
+
+- No device has run this yet; consoles depend on the G4 package manifest.
+- A translation or text fix changes the content identity; it would need its
+  own compatibility rule.

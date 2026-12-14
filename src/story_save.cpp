@@ -14,7 +14,10 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "gameplay_files.h"
+#include "field_modes.h"
 #include <cstring>
+#include <map>
 #include "field_party_reference.h"
 #include "field_sentence.h"
 #include "field_auto.h"
@@ -370,6 +373,39 @@ std::uint64_t assetFingerprint(const std::filesystem::path& root,bool replayData
     require(!files.empty(),"No game data found");return h.value;
 }
 }
+namespace {
+// Content identity v2 (docs/NATIVE_SAVE_IDENTITY.md): the listed gameplay
+// files by lower-case name, independent of folder layout, file-name case,
+// stray files, artwork and audio encoding.
+std::uint64_t gameDataContent(const std::filesystem::path& root) {
+    std::map<std::string,std::filesystem::path> present;
+    for(const auto& e:std::filesystem::directory_iterator(root)) {
+        if(!e.is_regular_file())continue;
+        auto name=e.path().filename().string();
+        for(auto& c:name)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
+        present.emplace(std::move(name),e.path());
+    }
+    Fingerprint h;h.text("ffseraph.gamedata/2");std::size_t found=0;
+    for(const auto& entry:gameplay_files::entries) {
+        h.text(entry.name);
+        const auto file=present.find(entry.name);
+        if(file==present.end()){h.byte(0);continue;}
+        ++found;h.byte(1);
+        const auto data=Bytes::load(file->second);
+        if(entry.use==gameplay_files::Use::duration) {
+            std::uint64_t frames=~0ULL;
+            try{frames=fieldVorbisFrames(data);}catch(const std::exception&){}
+            h.number(frames);
+        }else{h.number(data.data.size());for(const auto b:data.data)h.byte(b);}
+    }
+    require(found!=0,"No game data found");
+    return h.value;
+}
+}
+std::uint64_t storyGameDataContent(const std::filesystem::path& root) {return gameDataContent(root);}
+GameDataIdentity storyGameDataIdentity(const std::filesystem::path& root) {
+    return GameDataIdentity{assetFingerprint(root,true),gameDataContent(root)};
+}
 std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,false);}
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,true);}
 bool storyReplayAssetsMatch(const StoryCheckpoint& saved,std::uint64_t selected,std::optional<std::uint64_t> replayData) {
@@ -519,7 +555,7 @@ void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) 
     writeCheckedPayload(path,data.str());
 }
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
+    const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData) {
     auto candidate=loadNativeSave(s.anchor,root,configure,gameData);
     const int patch=checkpointCompatibilityPatch(s.runtime);
     candidate->battlePersistent.legacyWeaponPriceFlags=patch<251;
@@ -533,7 +569,7 @@ std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,
     return candidate;
 }
 StorySuspendReplay::StorySuspendReplay(StorySuspend s,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData,std::uint64_t layout):save_(std::move(s)) {
+    const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData,std::uint64_t layout):save_(std::move(s)) {
     validateSuspend(save_);
     require(save_.layout==layout,"Suspend needs compatible text layout.");
     candidate_=loadStorySuspendAnchor(save_,root,configure,gameData);

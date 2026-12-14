@@ -3,9 +3,26 @@
 #include <iterator>
 #include <limits>
 #include <cstring>
+#include <cstdlib>
+#include <mutex>
 
 namespace seraph {
+namespace {
+std::mutex assetReadMutex;
+std::function<void(const std::filesystem::path&)> assetReadObserver;
+}
+void setAssetReadObserver(std::function<void(const std::filesystem::path&)> observer) {
+    std::lock_guard<std::mutex> lock(assetReadMutex);assetReadObserver=std::move(observer);
+}
 Bytes Bytes::load(const std::filesystem::path& path) {
+    {
+        // Audit aid: list every game-data file the engine reads (see
+        // docs/NATIVE_SAVE_IDENTITY.md). Costs nothing unless enabled.
+        static const char* const log=std::getenv("SERAPH_ASSET_READ_LOG");
+        std::lock_guard<std::mutex> lock(assetReadMutex);
+        if(assetReadObserver)assetReadObserver(path);
+        if(log)std::ofstream(log,std::ios::app)<<path.string()<<'\n';
+    }
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("Cannot open " + path.string());
     Bytes bytes;

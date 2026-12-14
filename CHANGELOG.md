@@ -19,8 +19,15 @@
 - Expect `AUTO_OFF` (0xF3) to be interpreted, as it has been since 0.2.2.
 - Add CMake presets and a GitHub Actions workflow for asset-free tests on
   Linux x64, Linux ARM64 and Windows x64.
-- Propose a content-based game-data identity for saves
-  ([docs/NATIVE_SAVE_IDENTITY.md](docs/NATIVE_SAVE_IDENTITY.md)); not implemented.
+- Add a content-based game-data identity for saves, stored in a new optional
+  `GDID` chunk. It covers the gameplay files by lower-case name and original
+  music by duration, and ignores artwork, the chiptune soundtrack, stray files
+  and folder layout. Saves load when this identity matches or the original
+  fingerprint is compatible, so every save that loaded before still loads.
+  `--check-native-save-data` also reports `content` and `expectedContent`.
+  ([docs/NATIVE_SAVE_IDENTITY.md](docs/NATIVE_SAVE_IDENTITY.md))
+- Log every game-data read to the file named by `SERAPH_ASSET_READ_LOG`.
+- Run the GitHub Actions workflow by hand only until the minutes reset.
 
 ## 0.2.18 - 2026-12-14
 
