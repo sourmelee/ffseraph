@@ -85,3 +85,33 @@ deletes them. If the data is missing, a message box shows that path.
 - The Retroid Dual Screen layout.
 - An app icon.
 - Placing the pad in the side bars of wide phone screens.
+
+## Touch and layout plan (owner decisions, 15 December)
+
+These follow the first run on a Samsung A26 (2340x1080).
+
+**Bugs to fix:**
+- The app rotates even though the manifest asks for landscape. SDL's orientation hint overrides the manifest.
+- Keyboard hints ("Enter Select / Shift Back") and Debug Tools appear on Android. Debug tools are for desktop only.
+- In landscape the pad overlaps the game frame and the dialogue box.
+
+**Decided:**
+- **Orientation:** both are supported.
+  - Landscape keeps the 16:9 game in the middle.
+  - Portrait is Game Boy style: the game is on top at the largest whole scale, with the pad below.
+  - In portrait, dialogue and battle menus move into the space between the game and the pad, with a UI laid out for portrait.
+- **Wide screens:** the player picks per screen in Options → Display:
+  - the pad in the side bars around a 16:9 game, or
+  - the field expanded to fill the screen at a whole scale, under a translucent pad.
+  - Battles stay 16:9 in both cases.
+- **Pad look:** a retro pixel-art controller by default, scaled by whole pixels, with a minimal translucent style as an option.
+- **Pad options:** size (S/M/L in whole-pixel steps), opacity, a left-handed swap, and vibrate on press.
+- **Extra pad buttons:**
+  - game speed (1x/2x/4x)
+  - fast-forward for a seen scene (the "Seen scene" badge can also be tapped)
+  - dash, held
+- **Menus on touch:**
+  - Rows are bigger, finger-sized, and a tap picks a row.
+  - The pad stays, and B is Back.
+  - Hints read "Tap / A Select, B Back".
+- **Controller use:** any controller input hides every on-screen control, and menus go back to the normal PC/console look until the screen is touched again.
