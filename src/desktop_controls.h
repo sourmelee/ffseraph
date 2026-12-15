@@ -89,7 +89,8 @@ inline constexpr std::array controlActions{
     ControlAction{L"Pause menu",desktop::keyF10,0,0},
     ControlAction{L"Fullscreen",desktop::keyF11,0,0},
     ControlAction{L"Screenshot",desktop::keyF12,0,0},
-    ControlAction{L"Game speed (1x / 2x / 4x)",'G',0,0}
+    ControlAction{L"Game speed (1x / 2x / 4x)",'G',0,0},
+    ControlAction{L"Fast-forward seen scene",'F',0,0}
 };
 inline constexpr int controlCount=int(controlActions.size());
 inline constexpr int dashControl=14,gameplayControlCount=dashControl+3;
@@ -102,10 +103,10 @@ inline constexpr std::array<const char*,controlCount> controlIds{
     "up","down","left","right","confirm","cancel","party_menu","previous_member","next_member",
     "sort","context","optimize","remove_equipment","restore_name","field_dash",
     "gameplay_pause","minimap","artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot",
-    "game_speed"};
+    "game_speed","fast_forward"};
 // Controls added after FFSERAPH_CONTROLS_6 files existed; such files load with
 // these at their default key, or the first free letter if a player took it.
-inline constexpr int gameSpeedControl=28,firstAddedControl=gameSpeedControl;
+inline constexpr int gameSpeedControl=28,fastForwardControl=29,firstAddedControl=gameSpeedControl;
 inline constexpr unsigned supportedPadButtons=0xffffU;
 inline constexpr int controllerStickDeadZone=7849,controllerTriggerPress=31;
 inline bool onePadButton(unsigned code){return code&&!(code&(code-1));}

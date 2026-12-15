@@ -24,6 +24,7 @@
 #include "preview_display.h"
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
+#include "scene_fast_forward.h"
 #include "preview_controls.h"
 #include "desktop_save_files.h"
 #include "desktop_battle_layout.h"
@@ -71,6 +72,10 @@ std::string audioError;
 Soundtrack audioSoundtrack=Soundtrack::original;
 std::filesystem::path audioSettingsFile,gameplaySettingsFile;
 GameplayPreferences gameplayOptions;
+SceneFastForward fastForward;
+void flushSeen() {
+    try{fastForward.flush();}catch(const std::exception& e){std::cerr<<"Seen scenes: "<<e.what()<<'\n';}
+}
 std::string settingsError;
 bool audioOptionsOpen=false;
 FieldSceneServices* scene=nullptr;
@@ -391,14 +396,14 @@ void reset() {
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
     debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
     storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
-    frame=0;paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
+    frame=0;paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();fastForward.stop();audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
 }
 bool showTitleAfterDefeat() {
     if(!story || story->battleGame.current!=1)return false;
     audio.reset();scene=nullptr;story.reset();journal.clear();suspendRecording.reset();
     issueInputs.clear();presentedGameFrame.reset();
-    heldKeys.fill(false);paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();
+    heldKeys.fill(false);paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();fastForward.stop();audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
     if(debugReturn){
@@ -593,7 +598,18 @@ void advance(bool confirm=false,bool sortItems=false,bool scriptButtonOnly=false
         if(story->fieldMenu.active()&&*scene->heldKeys)input.keys|=fieldMenuConsoleInput;
         if(itemSortScreen()&&*scene->heldKeys)input.keys|=fieldItemsSortInput;
         if(story->fieldMenu.active())input.keys|=fieldReserveInput;
+        {
+            // Fast-forward replaces player input with auto-advance (recorded as usual).
+            const auto skip=fastForward.advance(*story);
+            if(fastForward.active()){
+                input=StoryInput{};
+                if(skip.confirm){input.confirm=true;input.keys=0x100000U;}
+                if(story->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+                *scene->heldKeys=input.keys&0x100000U;
+            }
+        }
         const auto result=recordedInput(input);frame=story->frame;
+        if(fastForward.dirty()&&!SceneFastForward::sceneRunning(*story))flushSeen();
         if(showTitleAfterDefeat())return;
         if(!battleQuickAvailable())resetBattleQuickMenu();
         prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
@@ -3216,14 +3232,22 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             row(0,battleRunRequested?(L"Run   "+actionPrompt(cancelControl)+L" Stop").c_str():L"Auto Mode");
         }
     }
-    if(gameplayOptions.gameSpeed>1) {
-        // Game speed indicator (Options -> Gameplay or the Game speed key).
+    if(story&&(fastForward.active()||gameplayOptions.gameSpeed>1||(!gameplayPaused&&fastForward.available(*story)))) {
+        // Fast-forward / seen-scene hint / game speed indicator, top right.
         auto& g=layers.ui(UiFamily::panel,UiAnchor::topRight);
-        Gdiplus::SolidBrush accentInk(Gdiplus::Color(255,255,230,140));
+        Gdiplus::SolidBrush accentInk(Gdiplus::Color(255,255,230,140)),mutedInk(Gdiplus::Color(255,200,205,220));
         Gdiplus::StringFormat center;
         center.SetAlignment(Gdiplus::StringAlignmentCenter);center.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-        previewWindow(g,586,4,50,22);
-        g.DrawString((std::to_wstring(gameplayOptions.gameSpeed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(586,4,50,22),&center,&accentInk);
+        if(fastForward.active()){
+            previewWindow(g,566,4,70,22);
+            g.DrawString((L">> "+std::to_wstring(SceneFastForward::speed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(566,4,70,22),&center,&accentInk);
+        }else if(!gameplayPaused&&fastForward.available(*story)){
+            previewWindow(g,526,4,110,22);
+            g.DrawString(L"Seen scene  >>",-1,font.get(),Gdiplus::RectF(526,4,110,22),&center,&mutedInk);
+        }else{
+            previewWindow(g,586,4,50,22);
+            g.DrawString((std::to_wstring(gameplayOptions.gameSpeed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(586,4,50,22),&center,&accentInk);
+        }
     }
     if(gameplayPaused&&!audioOptionsOpen) {
         // BattleSceneDraw state 5 uses the frozen battle view with a dimmed
@@ -3745,7 +3769,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(front.playing()&&desktopWorldMap&&!gameplayPaused){desktopWorldMap->step(0,[](int){});InvalidateRect(window,nullptr,FALSE);}
             else if(front.playing()&&!paused&&!gameplayPaused&&!audioOptionsOpen&&stopped.empty()) {
                 // Game speed: extra simulation steps, each with its own recorded input.
-                for(int step=0;step<gameplayOptions.gameSpeed&&front.playing()&&!paused&&!gameplayPaused&&stopped.empty();++step)advance();
+                for(int step=0;step<(fastForward.active()?std::max(SceneFastForward::speed,gameplayOptions.gameSpeed):gameplayOptions.gameSpeed)&&front.playing()&&!paused&&!gameplayPaused&&stopped.empty();++step)advance();
                 InvalidateRect(window,nullptr,FALSE);
             }
             else if(audioOptionsOpen || loading || front.page==FrontPage::controls)InvalidateRect(window,nullptr,FALSE);
@@ -3857,6 +3881,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
+            if(wp=='F'&&story&&!(scene&&scene->nameInput.active)){
+                if(fastForward.active())fastForward.stop();
+                else if(!fastForward.start(*story))frontNotice="Fast-forward works in scenes whose dialogue you have already seen.";
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp=='G'&&!(scene&&scene->nameInput.active)){
                 gameplayOptions.gameSpeed=stepGameSpeed(gameplayOptions.gameSpeed,1);saveGameplayOptions();
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -3912,7 +3941,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             else if(wp==VK_RETURN || wp==VK_SPACE) advance(true);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
-        if(message==WM_DESTROY) {audio.reset();windowBuffer.reset();gameFrameBuffer.reset();PostQuitMessage(0);return 0;}
+        if(message==WM_DESTROY) {flushSeen();audio.reset();windowBuffer.reset();gameFrameBuffer.reset();PostQuitMessage(0);return 0;}
     } catch(const std::exception& e) {if(front.playing()){stopped=e.what();paused=true;retainStopReport();}else frontNotice=e.what();std::cerr<<e.what()<<'\n';}
     return DefWindowProcW(window,message,wp,lp);
 }
@@ -4902,6 +4931,7 @@ int wmain(int argc,wchar_t** argv) {
             controls.file=audioSettingsFile.parent_path()/"controls.cfg";
             windowColors.file=audioSettingsFile.parent_path()/"window-colors.cfg";
             gameplaySettingsFile=audioSettingsFile.parent_path()/"gameplay.cfg";gameplayOptions=loadGameplayPreferences(gameplaySettingsFile);
+            fastForward.file=audioSettingsFile.parent_path()/"seen-text.txt";if(!fastForward.load())frontNotice="Seen-scene records could not be read; starting fresh.";
             if(!windowColors.load())std::cerr<<"Window color preferences could not be read. Using defaults.\n";
             if(!controls.load())std::cerr<<"Control preferences could not be read. Using defaults.\n";
             else if(controls.migrated&&!controls.save())std::cerr<<"New control defaults could not be persisted.\n";

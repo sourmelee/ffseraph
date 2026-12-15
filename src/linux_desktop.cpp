@@ -1,6 +1,7 @@
 #include "artwork_overlay.h"
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
+#include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "desktop_controls.h"
@@ -216,14 +217,14 @@ public:
 
 enum class Action {
     up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
-    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,speed,unavailable
+    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,speed,fastForward,unavailable
 };
 constexpr std::array<Action,controlCount> desktopActions{
     Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
     Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::restore,
     Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::debug,
     Action::save,Action::load,Action::aspect,Action::expanded,Action::unavailable,
-    Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed
+    Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed,Action::fastForward
 };
 constexpr int bindingFor(Action action){
     for(int i=0;i<controlCount;++i)if(desktopActions[i]==action)return i;
@@ -316,6 +317,7 @@ class Desktop {
     Canvas canvas_;
     DisplayFileState display_;
     GameplayPreferences gameplay_;
+    SceneFastForward fastForward_;
     PresentationLayout layout_;
     PixelRect region_;
     bool sceneOnly_=false;
@@ -438,7 +440,7 @@ class Desktop {
         if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
     }
     void game(std::unique_ptr<FieldStoryRuntime> next){
-        audio_.reset();story_=std::move(next);map_.reset();
+        audio_.reset();story_=std::move(next);map_.reset();fastForward_.stop();
         recording_.reset();
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
         if(capture_)capture_->startNativeSession();
@@ -803,6 +805,12 @@ class Desktop {
     }
     void gameplayAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+        if(action==Action::fastForward){
+            if(nameEditing_||!story_)return;
+            if(fastForward_.active())fastForward_.stop();
+            else if(!fastForward_.start(*story_))notice_="Fast-forward works in scenes whose dialogue you have already seen.";
+            return;
+        }
         if(action==Action::speed){
             if(nameEditing_)return;
             gameplay_.gameSpeed=stepGameSpeed(gameplay_.gameSpeed,1);saveGameplay();return;
@@ -1542,9 +1550,22 @@ class Desktop {
                 }
             }
         }
+        {
+            // Fast-forward replaces player input with auto-advance (recorded as usual).
+            const auto skip=fastForward_.advance(*story_);
+            if(fastForward_.active()){
+                input=StoryInput{};
+                if(skip.confirm){input.confirm=true;input.keys|=actionMask(Action::confirm);}
+                if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+            }
+        }
         pending_.clear();
         try{step(input);}
         catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+        if(story_&&fastForward_.dirty()&&!SceneFastForward::sceneRunning(*story_))flushSeen();
+    }
+    void flushSeen(){
+        try{fastForward_.flush();}catch(const std::exception&){notice_="Seen-scene records could not be saved.";}
     }
     void icon(int id,int x,int y){
         if(id<0)return;
@@ -2143,7 +2164,11 @@ class Desktop {
         if(battle())drawBattle();else drawField();
         ui();
         if(paused_){canvas_.panel({242,161,156,54});canvas_.text("Pause",{242,161,156,54},18,ink,18);}
-        if(gameplay_.gameSpeed>1&&!sceneOnly_){ // Speed indicator; never in scene-only captures.
+        if(!sceneOnly_&&story_&&fastForward_.active()){
+            canvas_.panel({566,4,70,22});canvas_.text(">> "+std::to_string(SceneFastForward::speed)+"x",{566,4,70,22},14,accent,18);
+        }else if(!sceneOnly_&&story_&&!paused_&&fastForward_.available(*story_)){
+            canvas_.panel({526,4,110,22});canvas_.text("Seen scene  >>",{526,4,110,22},12,muted,18);
+        }else if(gameplay_.gameSpeed>1&&!sceneOnly_){ // Speed indicator; never in scene-only captures.
             canvas_.panel({586,4,50,22});canvas_.text(std::to_string(gameplay_.gameSpeed)+"x",{586,4,50,22},14,accent,18);
         }
         if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
@@ -2159,6 +2184,8 @@ public:
         const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
         gameplay_=loadGameplayPreferences(gameplayFile());
+        fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
+        if(!fastForward_.load())notice_="Seen-scene records could not be read; starting fresh.";
         controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
         windowColors.file=settings_.saveDir.parent_path()/"window-colors.cfg";
         if(settings_.smoke.empty()&&settings_.matrix.empty()){
@@ -2207,7 +2234,7 @@ public:
             if(Clock::now()-next>4*tickLength)next=Clock::now();
             next+=tickLength;
             // Game speed: extra simulation steps, each with its own recorded input.
-            for(int step=0;step<gameplay_.gameSpeed;++step){
+            for(int step=0;step<(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
                 tick();
                 if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
             }
@@ -2217,6 +2244,7 @@ public:
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             SDL_RenderPresent(renderer_);
         }
+        flushSeen();
         return 0;
     }
     int smoke();
@@ -2415,6 +2443,15 @@ int Desktop::smoke(){
         if(gameplay_.gameSpeed>1)frame("opening-speed");
         gameplay_.gameSpeed=keep;saveGameplay();
         require(storyStateFingerprint(*story_)==state,"Game speed key changed the game");
+    }
+    {
+        // Fast-forward key: starts only where the dialogue on screen was seen, and toggles off.
+        const auto state=storyStateFingerprint(*story_);
+        key(SDLK_f);
+        require(fastForward_.active()==fastForward_.available(*story_)||!fastForward_.active(),"Fast-forward started outside a seen scene");
+        if(fastForward_.active()){key(SDLK_f);require(!fastForward_.active(),"Fast-forward key did not stop it");}
+        notice_.clear();
+        require(storyStateFingerprint(*story_)==state,"Fast-forward key changed the game");
     }
     if(!settings_.load.empty()){
         load(settings_.load);

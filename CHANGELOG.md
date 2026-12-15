@@ -58,6 +58,12 @@
   remappable Game speed control (default G) that cycles 1x / 2x / 4x during
   play on Windows and Linux. Older control files load unchanged and gain the
   new control on a free key.
+- Add fast-forward of scenes already seen on Windows and Linux
+  (`scene_fast_forward.h`, Fast-forward control, default F). It runs a field
+  scene at 8 steps per frame with dialogue auto-advanced, and stops at new
+  dialogue, choices, text entry, menus, shops, saving, battles and when the
+  player regains control. Seen dialogue is kept in `seen-text.txt`. A
+  top-right hint shows when a scene can be fast-forwarded.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

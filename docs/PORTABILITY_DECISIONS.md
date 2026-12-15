@@ -58,7 +58,18 @@ platform behaviour.
     dialogue line at twice its original rate, Instant shows the whole line at
     once; page waits and Confirm handling are original. Battle messages keep
     the original Config → Message Speed;
-  - fast-forward of scenes already seen (stops at every choice) — not yet;
+  - fast-forward of scenes already seen — **done** (`src/scene_fast_forward.h`).
+    "Seen" is tracked per piece of dialogue, not per event: a fingerprint of
+    the speaker and laid-out lines of every field message and sentence the
+    player has had on screen, kept in `seen-text.txt` beside the other
+    preferences, so an event that later shows new text stops there. The
+    Fast-forward control (default F, no controller default) runs the scene
+    at 8 steps per frame and presses Confirm on alternate steps; it stops at
+    new dialogue, any choice or text entry, menus, shops, saving, battles and
+    when the player regains control. These are ordinary recorded inputs, so
+    no Assisted mark. Checked on the real opening: it runs from the first
+    scene frame to the name entry (frame 2744; watched: 2747) and stops at
+    once when nothing has been seen;
   - on-screen speed indicator (top-right "2x" / "4x") and a remappable Game
     speed control (default G, no controller default) that cycles 1x / 2x / 4x
     during play — **done**. Control files written before it load unchanged and
