@@ -374,6 +374,12 @@ struct UiSpace {
     int marginX=0,marginY=0;          // effective safe margins (UI pixels)
     bool adaptive=true;
     int clippedTop=0,clippedBottom=0; // classic battle, in whole scene pixels
+    // Re-flow (adaptive only): the 640x384 design block spans 640*stretchX by
+    // 384*stretchY canvas pixels. Positions and window sizes stretch; text
+    // and pictures keep their whole-pixel size (frontends draw them so).
+    double stretchX=1,stretchY=1;
+    int blockWidth()const{return int(std::lround(presentationNativeWidth*stretchX));}
+    int blockHeight()const{return int(std::lround(presentationNativeHeight*stretchY));}
     // Offset of a 640x384 design block for an anchor, in canvas pixels.
     std::array<int,2> offset(UiAnchor a)const {
         if(!adaptive){
@@ -383,7 +389,7 @@ struct UiSpace {
             default:return {0,(clippedTop-clippedBottom)/2};
             }
         }
-        const int spareX=width-presentationNativeWidth,spareY=height-presentationNativeHeight;
+        const int spareX=width-blockWidth(),spareY=height-blockHeight();
         int dx=spareX/2,dy=spareY/2;
         switch(a){case UiAnchor::topLeft:case UiAnchor::left:case UiAnchor::bottomLeft:dx=std::min(marginX,std::max(0,spareX));break;
         case UiAnchor::topRight:case UiAnchor::right:case UiAnchor::bottomRight:dx=spareX-std::min(marginX,std::max(0,spareX));break;default:break;}
@@ -395,13 +401,17 @@ struct UiSpace {
     // width; returned in the design coordinates of `a`.
     PixelRect band(UiAnchor a,int y,int h)const {
         const auto o=offset(a);if(!adaptive)return {0,y,presentationNativeWidth,h};
-        const int mx=std::min(marginX,std::max(0,(width-presentationNativeWidth)/2));
-        return {mx-o[0],y,width-2*mx,h};
+        const int mx=std::min(marginX,std::max(0,(width-blockWidth())/2));
+        return {int(std::floor((mx-o[0])/stretchX)),y,int(std::ceil((width-2*mx)/stretchX)),h};
     }
     // Whole canvas in the design coordinates of `a` (backgrounds).
-    PixelRect canvas(UiAnchor a)const {const auto o=offset(a);return {-o[0],-o[1],width,height};}
+    PixelRect canvas(UiAnchor a)const {
+        const auto o=offset(a);
+        if(stretchX==1&&stretchY==1)return {-o[0],-o[1],width,height};
+        return {int(std::floor(-o[0]/stretchX)),int(std::floor(-o[1]/stretchY)),int(std::ceil(width/stretchX))+1,int(std::ceil(height/stretchY))+1};
+    }
     std::array<double,2> toCanvas(double px,double py)const{return {(px-originX)/scale,(py-originY)/scale};}
-    std::array<double,2> toDesign(double px,double py,UiAnchor a)const{const auto c=toCanvas(px,py);const auto o=offset(a);return {c[0]-o[0],c[1]-o[1]};}
+    std::array<double,2> toDesign(double px,double py,UiAnchor a)const{const auto c=toCanvas(px,py);const auto o=offset(a);return {(c[0]-o[0])/stretchX,(c[1]-o[1])/stretchY};}
     std::array<double,4> physicalCanvas()const{return {originX,originY,width*scale,height*scale};}
 };
 inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily family) {
@@ -434,6 +444,24 @@ inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily
     u.originY=u.integer?v.y+presentationFloorDiv(v.height-int(std::lround(h)),2):std::floor(v.y+(v.height-h)/2);
     u.marginX=std::min(s.safeMargin,std::max(0,(u.width-presentationNativeWidth)/2));
     u.marginY=std::min(s.safeMargin,std::max(0,(u.height-presentationNativeHeight)/2));
+    return u;
+}
+
+// Re-flow at a whole scale (owner decision, 15 December): the largest whole
+// scale at which the 640x384 design block, stretched or squeezed by at most
+// the given factors, fills `v`. Windows and spacing stretch to fill; glyphs and
+// pictures keep the whole scale. Returns a UiSpace with stretch set.
+inline UiSpace reflowUiSpace(const PixelRect& v,double minStretch=0.84,double maxStretch=1.5) {
+    UiSpace u;u.clip=v;u.adaptive=true;u.integer=true;
+    int scale=1;
+    for(int s=presentationMaxScale;s>1;--s)
+        if(v.width>=presentationNativeWidth*s*minStretch&&v.height>=presentationNativeHeight*s*minStretch){scale=s;break;}
+    u.integerScale=scale;u.scale=scale;
+    u.width=std::max(1,v.width/scale);u.height=std::max(1,v.height/scale);
+    u.stretchX=std::clamp(double(u.width)/presentationNativeWidth,std::min(1.0,minStretch),maxStretch);
+    u.stretchY=std::clamp(double(u.height)/presentationNativeHeight,std::min(1.0,minStretch),maxStretch);
+    u.originX=v.x+presentationFloorDiv(v.width-u.width*scale,2);
+    u.originY=v.y+presentationFloorDiv(v.height-u.height*scale,2);
     return u;
 }
 

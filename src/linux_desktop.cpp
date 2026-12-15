@@ -81,8 +81,17 @@ class Canvas {
     WindowCorners gradientColors_{};
     int sceneWidth_=0,sceneHeight_=0;
     double originX_=0,originY_=0,scale_=1;
+    // Re-flow: design positions and sizes stretch by (kx, ky) to fill the
+    // space, while glyphs and images keep their whole-pixel size.
+    double kx_=1,ky_=1;
     PixelRect clip_;
+    bool stretched()const{return kx_!=1||ky_!=1;}
     SDL_FRect physical(Rect area)const{
+        if(stretched()){
+            const double x0=std::round(originX_+area[0]*kx_*scale_),y0=std::round(originY_+area[1]*ky_*scale_);
+            const double x1=std::round(originX_+(area[0]+area[2])*kx_*scale_),y1=std::round(originY_+(area[1]+area[3])*ky_*scale_);
+            return {float(x0),float(y0),float(x1-x0),float(y1-y0)};
+        }
         return {float(originX_+area[0]*scale_),float(originY_+area[1]*scale_),
             float(area[2]*scale_),float(area[3]*scale_)};
     }
@@ -113,12 +122,13 @@ class Canvas {
     int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
 public:
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
-    void space(double x,double y,double scale,PixelRect clip){
-        originX_=x;originY_=y;scale_=scale;clip_=clip;applyClip(clip);
+    void space(double x,double y,double scale,PixelRect clip,double kx=1,double ky=1){
+        originX_=x;originY_=y;scale_=scale;clip_=clip;kx_=kx;ky_=ky;applyClip(clip);
     }
     void ui(const UiSpace& space,UiAnchor anchor){
         const auto offset=space.offset(anchor);
-        this->space(space.originX+offset[0]*space.scale,space.originY+offset[1]*space.scale,space.scale,space.clip);
+        this->space(space.originX+offset[0]*space.scale,space.originY+offset[1]*space.scale,space.scale,space.clip,
+            space.stretchX,space.stretchY);
     }
     void clip(Rect logical){
         const auto r=physical(logical);
@@ -142,11 +152,39 @@ public:
         space(transform.originX,transform.originY,transform.scale,transform.clip);
         image(pixels,rect(source),true);
     }
+    void fillPhysical(SDL_FRect r,std::uint32_t rgb){
+        const auto c=color(rgb);
+        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
+        check(SDL_RenderFillRectF(renderer_,&r));
+    }
+    static SDL_FRect inset(SDL_FRect r,float by){return {r.x+by,r.y+by,std::max(0.f,r.w-2*by),std::max(0.f,r.h-2*by)};}
     void panel(Rect r,bool selected=false){
+        if(stretched()&&!selected){
+            // Stretched windows keep whole-pixel borders of one UI pixel.
+            const auto outer=physical(r);const float px=float(std::max(1.0,std::round(scale_)));
+            fillPhysical(outer,0xb2c7daff);fillPhysical(inset(outer,px),0x0d1830ff);
+            if(r[2]<=4||r[3]<=4)return;
+            const auto saved=std::make_pair(kx_,ky_);
+            kx_=ky_=1; // gradient texture drawn into the stretched interior below
+            panelGradient();
+            kx_=saved.first;ky_=saved.second;
+            const auto interior=inset(outer,2*px);
+            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
+            return;
+        }
         fill(r,selected?0x7fa3c9ff:0xb2c7daff);
         fill({r[0]+1,r[1]+1,r[2]-2,r[3]-2},0x0d1830ff);
         if(r[2]<=4||r[3]<=4)return;
         if(!selected){
+            panelGradient();
+            const auto interior=physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
+            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
+            return;
+        }
+        selectionBars(r);
+    }
+    void panelGradient(){
+        {
             const auto& colors=windowColors.corners();
             if(!gradient_||gradientColors_!=colors){
                 constexpr int size=32;
@@ -158,10 +196,9 @@ public:
                 check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
                 gradientColors_=colors;
             }
-            const auto interior=physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
-            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
-            return;
         }
+    }
+    void selectionBars(Rect r){
         constexpr auto top=0x395f98ff;
         constexpr auto bottom=0x274571ff;
         for(int y=2;y<r[3]-2;y+=3){
@@ -190,6 +227,19 @@ public:
         }
         const auto& label=found->second;
         const int n=glyphScale(size);
+        if(stretched()){
+            // Align in screen pixels inside the stretched box; glyphs stay whole.
+            const auto box=physical(r);
+            const float w=float(label.width*n),h=float(label.height*n);
+            float x=box.x,y=box.y;
+            if((flags&7)==2)x+=std::max(0.f,std::floor((box.w-w)/2));
+            if((flags&7)==4)x+=std::max(0.f,box.w-w);
+            if(flags&16)y+=std::max(0.f,std::floor((box.h-h)/2));
+            const SDL_Rect src{0,0,std::min(label.width,int(box.x+box.w-x)/n),std::min(label.height,int(box.y+box.h-y)/n)};
+            const SDL_Rect dest{int(std::lround(x)),int(std::lround(y)),src.w*n,src.h*n};
+            if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
+            return;
+        }
         // Logical extent of the enlarged label.
         const int width=int(std::ceil(label.width*n/scale_)),height=int(std::ceil(label.height*n/scale_));
         int x=r[0],y=r[1];
@@ -205,9 +255,10 @@ public:
     void paragraph(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink){
         std::istringstream words(value);
         std::string word,line;
-        const int bottom=r[1]+r[3],step=lineStep(size);
+        const int bottom=r[1]+r[3],step=std::max(1,int(std::ceil(lineStep(size)/ky_)));
+        const int room=int(std::floor(r[2]*kx_));
         while(words>>word){
-            if(!line.empty()&&textWidth(line+' '+word,size)>r[2]){
+            if(!line.empty()&&textWidth(line+' '+word,size)>room){
                 text(line,{r[0],r[1],r[2],step},size,rgb);r[1]+=step;line.clear();
                 if(r[1]+step>bottom)return;
             }
@@ -244,7 +295,10 @@ public:
             if(scene){sceneWidth_=image.width;sceneHeight_=image.height;}
         }
         check(SDL_UpdateTexture(texture.get(),nullptr,image.rgba.data(),image.width*4));
-        const auto r=physical(dest);check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
+        auto r=physical(dest);
+        // Re-flow moves pictures but never resizes them (whole-pixel art).
+        if(stretched()&&!scene){r.w=float(dest[2]*scale_);r.h=float(dest[3]*scale_);}
+        check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
     }
     void capture(const fs::path& path){
         int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
@@ -378,7 +432,7 @@ class Desktop {
     UiSpace band_;
     // Draws a 640x384 design block at a chosen place (portrait battle windows):
     // while set, ui() ignores anchors and uses this origin.
-    struct Placement{double x=0,y=0,scale=1;PixelRect clip;};
+    struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
     std::optional<Placement> place_;
     int bandBelow_=8; // portrait battle: band row under the party window
     GameplayPreferences gameplay_;
@@ -453,6 +507,9 @@ class Desktop {
     std::optional<std::pair<int,int>> battleHover_;
     std::optional<std::tuple<Rect,int,int>> fieldHoverMiss_;
     std::string notice_;
+    // In play, notices are brief toasts (owner decision, 15 December).
+    std::string toastShown_;
+    std::chrono::steady_clock::time_point toastSince_{};
     Soundtrack soundtrack_=Soundtrack::original;
 
     bool battle()const{return story_&&story_->battleGame.current==4;}
@@ -720,7 +777,7 @@ class Desktop {
     }
     bool classicBattleUi()const{return display_.presentation.classicBattleLayout&&display_.presentation.mode==PresentationMode::adaptive;}
     void ui(UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center){
-        if(place_){canvas_.space(place_->x,place_->y,place_->scale,place_->clip);return;}
+        if(place_){canvas_.space(place_->x,place_->y,place_->scale,place_->clip,place_->kx,place_->ky);return;}
         canvas_.ui(family==UiFamily::panel?layout_.panel:layout_.overlay,anchor);
     }
     // The portrait band, its top-left at UI (0,0).
@@ -730,29 +787,44 @@ class Desktop {
     Placement bandPlace(Rect design,int x,int y)const{
         return {band_.originX+(x-design[0])*band_.scale,band_.originY+(y-design[1])*band_.scale,band_.scale,band_.clip};
     }
+    // Re-flowed into the band: `design` lands at band (x, y), stretched or
+    // squeezed horizontally to `width` (whole-pixel text and pictures).
+    Placement bandReflow(Rect design,int x,int y,int width)const{
+        const double k=design[2]>0?double(width)/design[2]:1.0,sc=band_.scale;
+        return {band_.originX+x*sc-design[0]*k*sc,band_.originY+(y-design[1])*sc,sc,band_.clip,k,1};
+    }
     // Presentation for this frame: landscape uses the shared layout; portrait
     // puts the picture at the top and the UI band under it.
     PresentationLayout presentationFor(bool expand,const std::optional<SceneBox>& focus={}){
-        portrait_=story_&&portraitScreen(region_.width,region_.height);
+        portrait_=portraitScreen(region_.width,region_.height);
+        const auto& p=display_.presentation;
+        // Menus re-flow at a whole scale (owner decision, 15 December) unless
+        // the player chose another UI layout or scale in Display.
+        const bool reflow=p.uiLayout==UiLayoutMode::adaptive&&p.uiScalePercent==100&&!p.uiFractional;
         if(!portrait_){
-            auto l=computePresentationLayout(region_,display_.presentation,expand,focus);
+            auto l=computePresentationLayout(region_,p,expand,focus);
             // A framed field keeps dialogue and windows inside its picture.
             if(story_&&!expand&&!battle()&&!l.field.clip.empty())
-                l.overlay=uiSpace(l.field.clip,display_.presentation,UiFamily::overlay);
+                l.overlay=reflow?reflowUiSpace(l.field.clip,0.84,1.0):uiSpace(l.field.clip,p,UiFamily::overlay);
+            else if(story_&&!battle()&&reflow)l.overlay=reflowUiSpace(l.viewport,0.84,1.0);
+            if(reflow)l.panel=reflowUiSpace(l.viewport);
             return l;
         }
         const int bottom=touchPad_?touchPadTop(touchPadLayout(region_.width,region_.height))-8:region_.height;
-        const auto d=portraitLayout(region_.width,region_.height,bottom);
+        auto d=portraitLayout(region_.width,region_.height,bottom);
         portraitScale_=d.scale;
-        const auto settings=portraitSettings(display_.presentation,d.scale);
+        // A free field grows downward to show more map; the band keeps room
+        // for dialogue or the status strip. Battles keep their 384-high backdrop.
+        if(story_&&expand&&!battle()){
+            const int tall=std::max(d.picture.height,bottom-portraitFieldBand*d.scale);
+            d.picture.height=tall;d.band={0,tall,region_.width,std::max(0,bottom-tall)};
+        }
+        const auto settings=portraitSettings(p,d.scale);
         PresentationLayout l;l.region=region_;l.viewport=d.picture;l.effects=d.picture;
         l.battle=battleSceneTransform(d.picture,settings,focus);
-        l.field=fieldSceneTransform(d.picture,settings,false);
+        l.field=fieldSceneTransform(d.picture,settings,expand&&!battle());
         l.overlay=fixedUiSpace(d.picture,d.scale);
-        // Menus keep the 640x384 design (largest whole scale above the pad)
-        // until their portrait layouts exist.
-        auto block=display_.presentation;block.uiLayout=UiLayoutMode::original;
-        l.panel=uiSpace({0,0,region_.width,bottom},block,UiFamily::panel);
+        l.panel=reflow?reflowUiSpace({0,0,region_.width,bottom}):uiSpace({0,0,region_.width,bottom},p,UiFamily::panel);
         band_=fixedUiSpace(d.band,d.scale);
         return l;
     }
@@ -1802,10 +1874,7 @@ class Desktop {
             right=std::max(right,d.rect[0]+d.rect[2]);bottom=std::max(bottom,d.rect[1]+d.rect[3]);
         }
         if(left>right)return y;
-        const int extra=std::max(0,width-(right-left));
-        for(auto& d:draws)
-            if((d.kind==BattleHudKind::window||d.kind==BattleHudKind::border)&&d.rect[0]+d.rect[2]>=right-8)d.rect[2]+=extra;
-        place_=bandPlace({left,top,right-left,bottom-top},x,y);
+        place_=bandReflow({left,top,right-left,bottom-top},x,y,width);
         ui();hud(draws);place_.reset();
         return y+bottom-top;
     }
@@ -1859,7 +1928,7 @@ class Desktop {
         if(portrait_){
             if(inventoryPage()){
                 // Item and magic pages keep the 640-wide design (1x) until their portrait layout.
-                place_=Placement{std::floor(band_.clip.x+(band_.clip.width-presentationNativeWidth)/2.0),double(band_.clip.y),1,band_.clip};
+                place_=bandReflow({0,0,presentationNativeWidth,presentationNativeHeight},0,0,band_.width);
             }else{
                 Rect area=box;
                 if(!compact){
@@ -2007,7 +2076,15 @@ class Desktop {
         place_.reset();
         ui();
         if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
-            [&](unsigned i){return s.battleResultMemberText(i);}))result(*v);
+            [&](unsigned i){return s.battleResultMemberText(i);})){
+            if(portrait_){
+                const auto& w=v->windows;
+                const int l=std::min(w[0][0],w[1][0]),t=std::min(w[0][1],w[1][1]);
+                const int r=std::max(w[0][0]+w[0][2],w[1][0]+w[1][2]);
+                place_=bandReflow({l,t,r-l,1},8,bandBelow_,band_.width-16);ui();
+            }
+            result(*v);place_.reset();ui();
+        }
         if(const auto caption=battleTopMessageText(s.battle)){
             ui(UiFamily::overlay,UiAnchor::top);
             canvas_.panel(band(0,32,UiAnchor::top));canvas_.text(*caption,{10,0,width-20,32},12,ink,18);
@@ -2030,6 +2107,10 @@ class Desktop {
         ui();
         if(const auto prizes=battleItemResultPresentation(s.battle,[&](int id){return s.battleSystemMessage(id);},
             [&](int id){return std::make_pair(s.battleControls.items.at(id)[0],int(s.battlePersistent.items.at(id).view().u8(0x10)));})){
+            if(portrait_){
+                const auto& w=prizes->windows[1];
+                place_=bandReflow({w[0],w[1],w[2],w[3]},8,8,band_.width-16);ui();
+            }
             canvas_.panel(prizes->windows[1]);
             ui(UiFamily::overlay,UiAnchor::top);
             canvas_.panel(band(0,32,UiAnchor::top));
@@ -2037,6 +2118,7 @@ class Desktop {
             ui();
             for(const auto& item:prizes->rows){icon(item.icon,item.x,item.y);canvas_.text(item.name+"   "+std::to_string(item.count),{item.x+22,item.y,200,20});}
             if(prizes->fade)canvas_.screen(layout_.effects,prizes->fade);
+            place_.reset();
         }
         ui(UiFamily::panel,UiAnchor::topLeft);
         if(quick_>=0){
@@ -2515,7 +2597,16 @@ class Desktop {
             canvas_.panel({586,4,50,22});canvas_.text(std::to_string(gameplay_.gameSpeed)+"x",{586,4,50,22},14,accent,18);
         }
         ui();
-        if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
+        if(!notice_.empty()){
+            const auto now=std::chrono::steady_clock::now();
+            if(notice_!=toastShown_){toastShown_=notice_;toastSince_=now;}
+            if(settings_.smoke.empty()&&now-toastSince_>std::chrono::milliseconds(2500)){notice_.clear();toastShown_.clear();}
+            else{
+                ui(UiFamily::overlay,UiAnchor::top);
+                canvas_.panel({120,48,400,30});canvas_.text(notice_,{120,48,400,30},12,accent,18);
+                ui();
+            }
+        }
         drawArtworkNotice();
         drawTouchPad();
     }

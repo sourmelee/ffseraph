@@ -44,6 +44,10 @@ int main(){
             // The A26 window (2244 wide after the camera cutout) also fits.
             const PixelRect cut{482,156,1280,768};
             check(touchPadBeside(touchPadLayout(2244,1080,cut),cut),"2244x1080: the pad sits beside the game");
+            // Narrow bars (a 1920-wide picture on 2244): full-size pad over the picture.
+            const PixelRect wide{162,0,1920,1080};
+            const auto over=touchPadLayout(2244,1080,wide);
+            check(!touchPadBeside(over,wide)&&over.cell==1080/7/4*4,"2244x1080 with 162 px bars: full-size pad over the game");
             const auto narrow=touchPadLayout(1280,768,{0,0,1280,768});
             check(!touchPadBeside(narrow,{0,0,1280,768}),"Without bars the pad falls back to the corners");
             check(narrow.pause.x<640&&narrow.pause.y<384,"Over the game, II takes the top-left corner (the minimap keeps the top-right)");

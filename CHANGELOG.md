@@ -189,6 +189,16 @@
 - Landscape with the pad over the field: dialogue narrows to the space between
   the D-pad and the buttons and re-wraps.
 - A framed field keeps dialogue and windows inside its picture.
+- Re-flow at a whole scale (SDL frontend): menus and dialogue pick the
+  largest whole scale whose 640x384 design, stretched or squeezed (0.84x to
+  1.5x), fills the screen. Windows and spacing stretch; text and pictures keep
+  whole pixels. Portrait battle windows, item/magic pages and results re-flow
+  into the band. Applies when Display keeps the adaptive layout at 100%.
+- Portrait free field grows downward to show more map; the band keeps 176 UI
+  pixels for dialogue or the status strip.
+- In-game notices ("Game saved.") are 2.5-second toasts near the top.
+- Landscape bars narrower than a comfortable pad put a full-size pad over the
+  picture instead of shrinking it.
 - `--device-shots DIR` renders a save, checkpoint or New Game at phone,
   handheld and PC sizes with the touch pad (layout checks without a device).
 

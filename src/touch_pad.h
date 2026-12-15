@@ -31,9 +31,11 @@ inline TouchPadLayout touchPadLayout(int width,int height,const PixelRect& game=
     const int side=game.width>0?std::min(game.x,width-game.x-game.width):0;
     if(side>0){
         // Side bars: shrink the cells (whole multiples of 4) until the D-pad fits a bar.
-        // In bars the pad is smaller (about a ninth of the shorter side).
-        const int fit=std::min((side-16)/3/4*4,std::max(40,shorter/9/4*4));
-        if(fit>=40){c=l.cell=std::min(c,fit);margin=std::max(8,(side-3*c)/2);}
+        // In bars the pad is smaller (about a ninth of the shorter side), but
+        // never below that comfortable size: narrower bars put a full-size
+        // pad over the picture instead (owner decision, 15 December).
+        const int comfortable=std::max(40,shorter/9/4*4),fit=(side-16)/3/4*4;
+        if(fit>=comfortable){c=l.cell=std::min(c,comfortable);margin=std::max(8,(side-3*c)/2);}
     }
     const bool bars=side>0&&3*c+2*margin<=side;
     l.dpad={margin,height-margin-3*c,3*c,3*c};

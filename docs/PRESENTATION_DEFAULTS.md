@@ -102,3 +102,16 @@ Not yet: portrait menu layouts, taps on battle commands/targets, menus and
 shop rows, tap-to-walk, pad art and options (style, size, opacity,
 left-handed, vibration), speed and dash buttons, the tappable Seen-scene
 badge, input-following hints for touch in battle ("M Menu").
+
+## Re-flow and space (15 December, third review)
+
+- **Re-flow at a whole scale.** Menus and dialogue use the largest whole scale
+  at which the 640x384 design, stretched or squeezed between 0.84x and 1.5x,
+  fills the space. Windows and gaps stretch; text and pictures stay whole
+  pixels (`reflowUiSpace`, `presentation.h`). Hand-made portrait layouts
+  still replace this screen by screen.
+- **Portrait: taller field picture.** A free field grows to the band's top
+  and shows more map; the band keeps 176 UI pixels. Battles keep 384.
+- **Narrow landscape bars:** a full-size pad over the picture, never tiny
+  buttons in the bars.
+- **Notices are toasts:** about 2.5 seconds near the top, then gone.

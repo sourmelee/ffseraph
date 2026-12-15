@@ -9,6 +9,7 @@
 
 namespace seraph {
 constexpr int portraitMinimumWidth=540; // scene pixels across, around the original camera
+constexpr int portraitFieldBand=176;    // UI pixels kept under a free field for dialogue/status
 struct PortraitLayout {
     int scale=1;
     PixelRect picture,band;
