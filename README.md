@@ -97,8 +97,9 @@ follow the active device and bindings. On the first run after upgrading to
 **Window Colors** applies presets or
 an RGB color for each corner across the frontend, with a live preview.
 On Windows, **F4** opens Debug Tools with
-story inspection, recovery, bookmarks, and issue capture. **F5/F6** open
-the separate Replay State screens on Windows.
+story inspection, recovery, bookmarks, and issue capture. Old Replay States
+(`.ffs`) stay readable from the Windows title's **Load State**; nothing writes
+new ones.
 
 The Display list is the same on Windows and Linux. **Options → Gameplay** sets
 game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves

@@ -278,7 +278,7 @@ void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
         if(s.assists.used)impl_->replayable=false;
         if(!impl_->replayable&&!impl_->nativeAnchor)return;
         impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);
-        if(impl_->replayable&&s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
+        if(impl_->replayable&&impl_->config.legacyReplayStates&&s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
     }catch(const std::exception& e){impl_->warning(e);}
 }
 void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,const std::string& reason,StoryStopKind kind,const std::string& diagnostic){
@@ -293,9 +293,9 @@ void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,cons
                 auto& save=*job.nativeBefore;
                 save.frame=previous.frame;save.map=previous.map;save.state=previous.state;
                 save.journal=std::move(previous.journal);
-            }else job.before=std::move(previous);
+            }else if(impl_->config.legacyReplayStates)job.before=std::move(previous);
         }
-        if(impl_->replayable&&kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
+        if(impl_->replayable&&impl_->config.legacyReplayStates&&kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
         impl_->push(std::move(job));impl_->lastStop=key.str();
     }catch(const std::exception& e){impl_->warning(e);}
 }

@@ -117,7 +117,8 @@ The in-game party menu is the only writer of native `*.ffsave` files
 (docs/NATIVE_SAVES.md): Save (still gated by the original eligibility script)
 writes `saves/save-N.ffsave` (Debug profile: `saves/debug.ffsave`) and Quick Save
 writes `saves/quick-save.ffsave`. The title's **Load Game** lists native saves and
-loads them without replaying any input. Save states keep the `.ffs` files and
-names described above: **F5** and pause **Save State** save one; **F6**, pause
-**Load State** and the title's **Load State** load one (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`, legacy
-`quick-save.ffs`). A save state can be converted by loading it and using the party-menu Save. Games started from a native save cannot write Replay States.
+loads them without replaying any input. **F5**/**F6** and the pause menu's
+**Save Game**/**Load Game** open the same native slots (H3, 2026-12-15). Old save
+states keep their `.ffs` files and names and stay readable from the title's
+**Load State** (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`, legacy
+`quick-save.ffs`); nothing writes new ones. A save state can be converted by loading it and using the party-menu Save.

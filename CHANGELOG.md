@@ -83,6 +83,12 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- `.ffsave` only (H3): on Windows, **F5/F6** and the pause menu's Save/Load
+  open the native Game Files, as on Linux, and automatic capture no longer
+  writes `.ffs` Replay States (rolling captures or stop-bundle prefixes). Old
+  `.ffs` files stay readable from the title's **Load State** and Stop History.
+  `StoryCaptureConfig::legacyReplayStates` keeps the historical writer for
+  the regression tests only.
 - Smaller main-thread stack for handhelds (M1): the Linux frontend's
   `Desktop` lives on the heap and the game-data fingerprint reads through a
   heap buffer. The desktop smoke run now fits in 160 KiB of stack (it needed

@@ -294,14 +294,17 @@ gate can write native saves.
 | Title **Load Game** | native slots, metadata from `META` only |
 | Title **Continue Quick Save** | `quick-save.ffsave`, else a legacy `quick-save.ffs` replay |
 | **Resume Field Recovery** in the title or pause menu | latest compatible automatic map-entry or idle field checkpoint |
-| **F5**, pause **Save State** | save state (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
-| **F6**, pause **Load State**, title **Load State** | load state (the same `.ffs` files) |
+| **F5**, pause **Save Game** | native slots, as the party-menu Save (refused in battle and wherever `nativeSaveBlocker` refuses) |
+| **F6**, pause **Load Game** | native slots |
+| Title **Load State** (Windows) | read-only legacy save states (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
 
 Legacy `.ffs` files are read through `StoryReplay` exactly as before and are
-never renamed, rewritten or deleted. To convert one: load it with F6, then use
-the party-menu Save at a safe point. Native sessions write automatic stop
-diagnostics and direct field recovery. Writing a Replay State still requires
-a complete input journal.
+never renamed, rewritten or deleted. To convert one: load it with the title's
+**Load State**, then use the party-menu Save at a safe point. Since H3
+(2026-12-15) nothing writes new `.ffs` files: no key or menu saves a Replay
+State, and automatic capture writes only `.ffsave` prefixes, diagnostics and
+field recovery (`StoryCaptureConfig::legacyReplayStates` stays off; only the
+regression tests turn it on to exercise the historical writer).
 
 ### Field recovery
 

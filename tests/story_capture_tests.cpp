@@ -24,7 +24,9 @@ int main(int argc,char** argv){try{
     StoryJournal upgraded;auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,assets,10,root,configure);while(!replay.step()){}upgraded=replay.checkpoint().journal;return replay.take();};
     const auto old=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_109_menu.ffs");check(old.runtime=="0.1.109","Exact109 source checkpoint");auto s=restore(old);StoryJournal journal=upgraded;
     check(storyStateFingerprint(*s)==old.state&&s->fieldMenu.active(),"109 active-menu replay must remain unchanged");
-    auto config=[&](const char* name,unsigned interval=1){StoryCaptureConfig c;c.directory=dir/name;c.assets=root;c.layout=10;c.knownAssets=assets;c.interval=interval;return c;};
+    auto config=[&](const char* name,unsigned interval=1){StoryCaptureConfig c;c.directory=dir/name;c.assets=root;c.layout=10;c.knownAssets=assets;c.interval=interval;
+        c.legacyReplayStates=true; // These cases cover the historical .ffs writer; frontends leave it off (H3).
+        return c;};
     auto c=config("bounded");std::uint64_t before=0;std::filesystem::path report;
     {
         StoryCapture capture(c);capture.startSession(*s,journal,old.seed);
@@ -83,6 +85,19 @@ int main(int argc,char** argv){try{
         const auto prior=readStoryCheckpoint(cfg.directory/"stop-01-before.ffs");check(prior.state==after&&prior.journal.ticks==inputs.ticks,"Capture prefix must include the completed damage tick");
         auto loaded=restore(prior);check(!loaded->retainedBoundary&&storyStateFingerprint(*loaded)==after,"Completed Poison damage capture must replay");
         check(read(cfg.directory/"stop-01.meta").find("walking-poison-completed")!=std::string::npos,"Poison capture retains its display diagnostic");
+    }
+    {
+        // H3: with the default configuration a New Game session writes no .ffs at all;
+        // stops keep their diagnostic, metadata and log.
+        const auto source=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_108_field.ffs");auto live=restore(source);StoryJournal inputs=upgraded;
+        auto cfg=config("ffsave-only",1);cfg.legacyReplayStates=false;
+        StoryCapture capture(cfg);capture.startSession(*live,inputs,source.seed);
+        for(int i=0;i<4;++i){StoryInput a;capture.attempting(a);inputs.append(a);applyStoryInput(*live,a);capture.succeeded(*live,inputs);}
+        capture.stopped(*live,inputs,"ffsave-only stop",StoryStopKind::display,"diagnostic");capture.flush();
+        check(capture.status().warning.empty(),"Default capture failed");
+        for(const auto& file:files(cfg.directory)){const auto& name=file.first;check(name.size()<4||name.compare(name.size()-4,4,".ffs")!=0,"Default capture wrote a legacy Replay State");}
+        check(read(cfg.directory/"stop-history.log").find("ffsave-only stop")!=std::string::npos&&read(cfg.directory/"stop-01.txt")=="diagnostic",
+            "Default capture lost its stop diagnostic");
     }
     {
         FieldStoryRuntime custom(root,42);configure(custom);StoryJournal inputs;auto cfg=config("custom-seed");StoryCapture capture(cfg);capture.startSession(custom,inputs,42);
@@ -207,5 +222,5 @@ int main(int argc,char** argv){try{
         bool replaced=false;try{readDebugStopPrefix(stops.front());}catch(const std::exception&){replaced=true;}
         check(replaced,"An old selection must not open a newly rotated slot");
     }
-    std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual completed Poison damage/prefix replay;archived115 failure retained;custom seed\n";return 0;
+    std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual completed Poison damage/prefix replay;archived115 failure retained;custom seed;no .ffs by default\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

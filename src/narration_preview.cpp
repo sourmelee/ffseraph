@@ -980,6 +980,8 @@ void beginRecovery(FrontPage page,int row) {
 }
 void saveSlot(int slot) {
     if(!replayStates){saveNativeSlot(slot);return;}
+    // Legacy Replay State writer: no key or menu reaches it since H3; the
+    // frontend test still uses it to make regression fixtures.
     if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
     if(nativeSession)throw std::runtime_error("Replay States need a game started from New Game or a Replay State.");
     if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
@@ -1078,8 +1080,8 @@ void activateMenu(HWND window) {
             }
         }else if(page==FrontPage::pause) {
             if(row==0)returnFromMenu();
-            else if(row==1){replayStates=true;openMenu(FrontPage::save);}
-            else if(row==2){replayStates=true;openMenu(FrontPage::load);}
+            else if(row==1){replayStates=false;openMenu(FrontPage::save);}
+            else if(row==2){replayStates=false;openMenu(FrontPage::load);}
             else if(row==3)openMenu(FrontPage::options);
             else if(row==4){front.open(FrontPage::title);refreshRecovery();frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
             else if(row==5&&front.hasRecovery)beginRecovery(page,row);
@@ -1297,7 +1299,7 @@ std::vector<std::wstring> displayLabels() {
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
     case FrontPage::title:{std::vector<std::wstring> labels;for(const auto& label:titleLabels(titleState()))labels.push_back(std::wstring(label.begin(),label.end()));return labels;}
-    case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
+    case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save Game",L"Load Game",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Gameplay",L"Back"};
     case FrontPage::display:return displayLabels();
     case FrontPage::gameplay:{std::vector<std::wstring> labels;for(const auto& label:gameplayMenuLabels(gameplayOptions))labels.push_back(wide(label));return labels;}
@@ -3907,9 +3909,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 if(!(lp&(1L<<30)))backFromGameplay();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            // Replay States: deterministic *.ffs checkpoints for debugging and regression.
-            if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
-            if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
+            // F5/F6: the native Game Files, as on Linux (H3). Replay States
+            // (*.ffs) stay loadable from the title's Load State; nothing writes new ones.
+            if(wp==VK_F5){
+                const auto why=inBattle()?std::string("Saving is unavailable in battle."):nativeSaveBlocker(*story);
+                if(why.empty()){replayStates=false;openMenu(FrontPage::save,FrontPage::game);}else showArtworkNotice(wideSaveLabel(why));
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
+            if(wp==VK_F6){replayStates=false;openMenu(FrontPage::load,FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;}
             if((wp==VK_RETURN||wp==VK_SPACE)&&fieldDashAvailable()&&story->confirmScriptButton()){
                 if(!(lp&(1L<<30)))vehicleConfirm();
                 if(fromController)suppressPadConfirm=true;
@@ -3981,6 +3988,9 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto tick=[&]{SendMessageW(window,WM_TIMER,1,0);};
     const auto click=[&](LPARAM point){SendMessageW(window,WM_LBUTTONUP,0,point);};
     const auto mouseAction=[&](LPARAM point){if(!mouseInputEnabled)click(point);click(point);};
+    // Replay States (*.ffs) are regression evidence only (H3): no key or menu
+    // writes them any more, so this test opens their lists directly.
+    const auto openReplay=[&](FrontPage page){replayStates=true;openMenu(page);InvalidateRect(window,nullptr,FALSE);};
     const auto loadPoint=MAKELPARAM(580,268);
     const int initialRow=front.row;
     SendMessageW(window,WM_MOUSEMOVE,0,loadPoint);
@@ -4163,6 +4173,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     }
     {
         StoryCaptureConfig cfg;cfg.directory=directory/"stop-history";cfg.assets=root;cfg.layout=layoutFingerprint();cfg.knownAssets=checkedAssets();
+        cfg.legacyReplayStates=true; // Stop History must still read the historical .ffs bundles.
         StoryCapture capture(cfg);capture.startSession(*story,journal,storySeed);
         capture.stopped(*story,journal,"Frontend stop test",StoryStopKind::display,"sample diagnostic");capture.flush();
         recoveryDirectory=cfg.directory;
@@ -4181,7 +4192,13 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             "Pinned pre-stop replay did not publish the exact paused state");
         paused=false;updateAudioPause();recoveryDirectory.clear();
     }
-    key(VK_F5);check(front.page==FrontPage::save,"F5 did not open Save Game");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
+    key(VK_F5);
+    check((front.page==FrontPage::save&&!replayStates&&front.back==FrontPage::game)||(front.playing()&&!nativeSaveBlocker(*story).empty()),
+        "F5 did not open the native Game Files");
+    if(!front.playing()){key(VK_ESCAPE);check(front.playing(),"Native Save Back did not return to the game");}
+    key(VK_F6);check(front.page==FrontPage::load&&!replayStates&&front.back==FrontPage::game,"F6 did not open the native Game Files");
+    key(VK_ESCAPE);check(front.playing(),"Native Load Back did not return to the game");
+    openReplay(FrontPage::save);check(front.page==FrontPage::save,"Replay State save list did not open");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
     key(VK_RETURN);check(saveSlots[0].valid,"Save Game did not write slot one");const auto original=Bytes::load(slotPath(0)).data;
     stopped="Test display error";bool rejected=false;try{saveSlot(0);}catch(const std::exception&){rejected=true;}stopped.clear();
     check(rejected && Bytes::load(slotPath(0)).data==original,"Display failure was written as a resumable game");
@@ -4206,12 +4223,12 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto profile=story->debugProfile;story->debugProfile=1;bool debugRejected=false;
     try{saveSlot(0);}catch(const std::exception&){debugRejected=true;}story->debugProfile=profile;
     check(debugRejected&&Bytes::load(slotPath(0)).data==original&&Bytes::load(slotPath(1)).data==normalTwo&&Bytes::load(slotPath(2)).data==normalThree,"Debug save changed a normal player slot");
-    key(VK_END);key(VK_RETURN);check(front.page==FrontPage::pause,"Save list Back row did not return to pause");key(VK_RETURN);key(VK_F5);front.row=0;frontNotice.clear();
+    key(VK_END);key(VK_RETURN);check(front.page==FrontPage::pause,"Save list Back row did not return to pause");key(VK_RETURN);openReplay(FrontPage::save);front.row=0;frontNotice.clear();
     snapshot(directory/"save.png",960,736);key(VK_RETURN);check(front.page==FrontPage::overwrite && front.row==1,"Overwrite did not default to keeping the save");
     key(VK_RETURN);check(Bytes::load(slotPath(0)).data==original,"Cancelling overwrite changed a save");
     key(VK_RETURN);key(VK_UP);key(VK_RETURN);check(readStoryCheckpoint(slotPath(0)).state==savedState,"Overwrite lost current state");
     key(VK_ESCAPE);key(VK_ESCAPE);check(front.playing(),"Save Back did not return through pause");
-    for(int i=0;i<10;++i)tick();key(VK_F6);
+    for(int i=0;i<10;++i)tick();openReplay(FrontPage::load);
     key(VK_END);
     SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
     check(front.row==front.rows()-1,"Mouse wheel overrode keyboard navigation");
@@ -4229,7 +4246,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_F10);for(int i=0;i<4;++i)key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::title && front.hasGame,"Pause Title Screen lost Resume");
     tick();check(story->frame==savedFrame,"Title advanced retained game");
     mouseAction(MAKELPARAM(580,400));check(front.playing(),"Mouse Resume did not return to game");
-    key(VK_F6);
+    openReplay(FrontPage::load);
     {std::ofstream broken(slotPath(1));broken<<"damaged";}refreshSlots();front.row=1;key(VK_RETURN);
     check(front.page==FrontPage::load && storyStateFingerprint(*story)==savedState,"Broken save changed live game");
     front.row=0;{auto c=readStoryCheckpoint(slotPath(0));c.state^=1;writeStoryCheckpoint(slotPath(0),c);}key(VK_RETURN);
@@ -4243,14 +4260,14 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             Bytes::load(slotPath(3)).data==normalFour&&Bytes::load(slotPath(29)).data==normalThirty,"Debug workflow changed a normal slot");};
         const auto loaded=[&]{unsigned n=0;while(front.page==FrontPage::loading&&n++<10000)tick();check(front.playing()&&story,"Debug workflow load failed");};
         const auto debugParty=[&]{const auto ids=story->scene.partyMembers->ids();check(story->debugProfile==1&&ids[0]==0&&ids[1]==4&&std::all_of(ids.begin()+2,ids.end(),[](int id){return id==-1;}),"Genuine debug load lost the Sol/Nacht party or profile");};
-        const auto openLoad=[&]{key(VK_F6);check(front.page==FrontPage::load&&replayStates,"Debug workflow could not open Replay States");};
+        const auto openLoad=[&]{openReplay(FrontPage::load);check(front.page==FrontPage::load&&replayStates,"Debug workflow could not open Replay States");};
         std::filesystem::copy_file(debugTestCheckpoint,slotPath(debugSaveSlot),std::filesystem::copy_options::overwrite_existing);refreshSlots();front.row=debugSaveSlot;frontNotice.clear();
         check(saveSlots[debugSaveSlot].exists&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&saveSlots[debugSaveSlot].label.find("Debug")!=std::string::npos,"Genuine fourth-slot debug metadata missing");snapshot(directory/"debug-load-slots.png",960,736);
         key(VK_RETURN);loaded();debugParty();const auto debugState=storyStateFingerprint(*story);snapshot(directory/"debug-loaded.png",960,736);unchanged();
-        key(VK_F5);front.row=0;key(VK_RETURN);check(front.page==FrontPage::save&&!frontNotice.empty(),"Genuine debug session offered a normal-slot overwrite");unchanged();
+        openReplay(FrontPage::save);front.row=0;key(VK_RETURN);check(front.page==FrontPage::save&&!frontNotice.empty(),"Genuine debug session offered a normal-slot overwrite");unchanged();
         front.row=debugSaveSlot;key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Debug overwrite must initially keep the existing save");key(VK_UP);key(VK_RETURN);
         const auto written=readStoryCheckpoint(slotPath(debugSaveSlot));check(front.page==FrontPage::save&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&written.state==debugState,"Genuine debug save did not persist its exact state");unchanged();
-        key(VK_ESCAPE);key(VK_ESCAPE);key(VK_F6);check(front.page==FrontPage::load,"Debug save Back lost Replay State navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
+        key(VK_ESCAPE);key(VK_ESCAPE);openReplay(FrontPage::load);check(front.page==FrontPage::load,"Debug save Back lost Replay State navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
         check(fieldDashAvailable(),"Debug checkpoint must start in controllable field");
         SendMessageW(window,WM_KEYDOWN,VK_SHIFT,0);
         check(heldKeys[VK_SHIFT],"Holding Shift did not arm field dash");
@@ -4630,7 +4647,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         const auto alternateHash=checkedAssets();
         check(alternateHash!=sourceHash,"Cross-launcher test requires different asset fingerprints");
         replayStates=true;openMenu(FrontPage::load);front.row=5;key(VK_RETURN);finishLoad();
-        key(VK_F5);front.row=6;key(VK_RETURN);
+        openReplay(FrontPage::save);front.row=6;key(VK_RETURN);
         const auto mobileSlot=slotPath(6);
         const auto mobileSave=readStoryCheckpoint(mobileSlot);
         check(mobileSave.assets==alternateHash && mobileSave.replayData==checkedReplayData() && mobileSave.state==savedState,
