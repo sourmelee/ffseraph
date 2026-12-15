@@ -89,6 +89,10 @@
   retail PNGs (172,264,290 pixels, including the five whose image data ends
   early) and found no visible pixel that differed. GDI+ still draws the
   Windows frontend.
+- Fixed: zooming the world map with Q/E stopped the game ("Caster keys
+  require the active Magic command or spell list", Windows stop #1519). The
+  key check now allows them while the world map is open. Regression test
+  `world_map_zoom_retail` replays that stop's own session.
 - Android: an on-screen pad for touch screens (D-pad, A, B, Menu, Pause;
   `src/touch_pad.h`), shown on phones without a controller and after any
   touch, hidden by keys or controller buttons; `--touch-pad` shows it on a

@@ -1694,7 +1694,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const bool itemSort=fieldMenu.active()&&fieldMenu.itemsEnabled&&fm.i32(0x10)==3&&(fm.i32(0x40)==0||fm.i32(0x40)==12);
     if((keys&0x200000U)&&!abilitySort&&!itemSort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the Item, Ability or Equipment screen");
     const bool statusMember=fieldMenu.active()&&fm.i32(0x10)==6;
-    if((keys&0x280U)&&!statusMember&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
+    // Q/E also zoom the world map (ExecWorldMap), which both frontends send.
+    if((keys&0x280U)&&!worldMap&&!statusMember&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
     actorCommands_->retainLegacyPassiveHitBoundary=fieldPassiveHitLegacyBoundary(legacyBoundaryValidation_);
