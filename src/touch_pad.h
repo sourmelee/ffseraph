@@ -20,17 +20,41 @@ struct TouchPadLayout {
 };
 // Cells are a whole multiple of 4 screen pixels, about a seventh of the
 // shorter screen side, never below 40 px (a comfortable thumb target).
-inline TouchPadLayout touchPadLayout(int width,int height) {
+// `game` is the game picture on screen. When the bars beside it are wide
+// enough, the pad sits in them and never covers the game; otherwise it is
+// laid over the screen corners.
+inline TouchPadLayout touchPadLayout(int width,int height,const PixelRect& game={}) {
     TouchPadLayout l;
     const int shorter=std::max(1,std::min(width,height));
     l.cell=std::max(40,shorter/7/4*4);
-    const int margin=l.cell/2,c=l.cell;
+    int c=l.cell,margin=c/2;
+    const int side=game.width>0?std::min(game.x,width-game.x-game.width):0;
+    if(side>0){
+        // Side bars: shrink the cells (whole multiples of 4) until the D-pad fits a bar.
+        const int fit=(side-16)/3/4*4;
+        if(fit>=40){c=l.cell=std::min(c,fit);margin=std::max(8,(side-3*c)/2);}
+    }
+    const bool bars=side>0&&3*c+2*margin<=side;
     l.dpad={margin,height-margin-3*c,3*c,3*c};
+    if(bars){
+        // Centred in each bar: D-pad left; A, B and Menu as a diamond right.
+        const int right=width-side,centre=right+side/2;
+        l.confirm={centre+c/4,height-margin-2*c,c,c};
+        l.cancel={centre-c-c/4,height-margin-c,c,c};
+        l.menu={centre-c-c/4,height-margin-3*c-c/4,c,c};
+        if(l.menu.y+l.menu.height>l.confirm.y)l.menu.y=l.confirm.y-c-4;
+        l.pause={centre-c/2,margin,c,c*2/3};
+        return l;
+    }
     l.confirm={width-margin-c,height-margin-c-c/2,c,c};
     l.cancel={l.confirm.x-c-c/2,l.confirm.y+c/2,c,c};
     l.menu={l.confirm.x,l.confirm.y-c-c/2,c,c};
     l.pause={width-margin-c,margin,c,c*2/3};
     return l;
+}
+// True when the pad fits beside the game instead of over it.
+inline bool touchPadBeside(const TouchPadLayout& l,const PixelRect& game) {
+    return game.width>0&&l.dpad.x+l.dpad.width<=game.x&&l.confirm.x>=game.x+game.width&&l.cancel.x>=game.x+game.width;
 }
 inline bool touchInside(const PixelRect& r,int x,int y) {
     return x>=r.x&&y>=r.y&&x<r.x+r.width&&y<r.y+r.height;

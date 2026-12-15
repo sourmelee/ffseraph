@@ -89,6 +89,10 @@
   retail PNGs (172,264,290 pixels, including the five whose image data ends
   early) and found no visible pixel that differed. GDI+ still draws the
   Windows frontend.
+- Android touch, round 1: both orientations; the on-screen pad sits in
+  the side bars of wide screens instead of over the game; the D-pad, A and
+  B also work in menus; hints name the pad ("Tap / A Select", "B Back");
+  Debug Tools are hidden (desktop only).
 - Fixed: zooming the world map with Q/E stopped the game ("Caster keys
   require the active Magic command or spell list", Windows stop #1519). The
   key check now allows them while the world map is open. Regression test

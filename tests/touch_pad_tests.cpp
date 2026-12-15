@@ -31,6 +31,18 @@ int main(){
                 touchHit(l,l.menu.x+1,l.menu.y+1)==TouchControl::menu&&touchHit(l,l.pause.x+1,l.pause.y+1)==TouchControl::pause,size+": buttons");
             check(touchHit(l,w/2,h/2)==TouchControl::none,size+": the middle of the screen is free");
         }
+        // A 20:9 phone in landscape with the 2x game picture centred: the pad
+        // fits in the side bars and covers nothing (A26 screenshot, 15 December).
+        {
+            const PixelRect game{530,156,1280,768};
+            const auto l=touchPadLayout(2340,1080,game);
+            check(touchPadBeside(l,game),"2340x1080: the pad sits beside the game");
+            for(const auto& r:{l.dpad,l.confirm,l.cancel,l.menu,l.pause})
+                check(!overlap(r,game)&&r.x>=0&&r.x+r.width<=2340&&r.y>=0&&r.y+r.height<=1080,"2340x1080: no control covers the game");
+            check(l.cell%4==0&&l.cell>=40,"2340x1080: whole-pixel cells");
+            const auto narrow=touchPadLayout(1280,768,{0,0,1280,768});
+            check(!touchPadBeside(narrow,{0,0,1280,768}),"Without bars the pad falls back to the corners");
+        }
         std::cout<<"touch_pad_tests passed\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"touch_pad_tests failed: "<<error.what()<<'\n';return 1;}

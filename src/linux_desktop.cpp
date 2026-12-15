@@ -235,6 +235,12 @@ public:
     }
 };
 
+// Debug tools are a desktop feature (owner decision): not on Android.
+#ifdef __ANDROID__
+constexpr bool debugToolsAvailable=false;
+#else
+constexpr bool debugToolsAvailable=true;
+#endif
 enum class Action {
     up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
     save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,speed,fastForward,unavailable
@@ -459,6 +465,7 @@ class Desktop {
         else notice_="No compatible recovery checkpoint is ready.";
     }
     void openDebug(){
+        if(!debugToolsAvailable)return;
         const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
         stops_=debugStopHistory(reports(),home/"debug-tools"/"pinned-stops");
         debugParent_=page_;
@@ -466,9 +473,17 @@ class Desktop {
         open(FrontPage::debug);
     }
     std::string prompt(int binding)const{
+        if(touchPad_&&!padPrompt_){
+            // On-screen pad names (touch_pad.h); other actions keep their key names.
+            if(binding==confirmControl)return "A";
+            if(binding==cancelControl)return "B";
+            if(binding==partyMenuControl)return "Menu";
+            if(binding==pauseControl)return "II";
+            if(binding==upControl||binding==downControl||binding==leftControl||binding==rightControl)return "D-pad";
+        }
         return padPrompt_&&controls_.pad[binding]?padName(controls_.pad[binding]):keyName(controls_.keys[binding]);
     }
-    std::string confirmHint()const{return prompt(confirmControl);}
+    std::string confirmHint()const{return touchPad_&&!padPrompt_?"Tap / A":prompt(confirmControl);}
     std::string backHint()const{return prompt(cancelControl);}
     void open(FrontPage page){
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
@@ -608,7 +623,10 @@ class Desktop {
         if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
-        if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
+        if(page_==FrontPage::pause){
+            if(!debugToolsAvailable)return {"Resume","Load Game","Options","Return to Title"};
+            return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
+        }
         if(page_==FrontPage::debug)return {"Stop History","Save Session","Resume Session","Recover Field Checkpoint",
             "Story Inspector","Battle Inspector","Back"};
         if(page_==FrontPage::windowColors){
@@ -619,7 +637,10 @@ class Desktop {
                 "Blue   "+std::to_string(windowChannel(value,2)),"Back"};
         }
         if(page_==FrontPage::overwrite)return {"Yes","No"};
-        if(stopped_)return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
+        if(stopped_){
+            if(!debugToolsAvailable)return {"Load Game","Recover Field Checkpoint","Return to Title","Quit"};
+            return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
+        }
         return titleLabels(title_);
     }
     void fullscreen(){
@@ -817,7 +838,7 @@ class Desktop {
                 if(cursor_==0)open(FrontPage::game);
                 else if(cursor_==1)files(FrontPage::load);
                 else if(cursor_==2){optionsFromConfig_=false;returnPage_=FrontPage::pause;open(FrontPage::options);}
-                else if(cursor_==3)openDebug();
+                else if(cursor_==3&&debugToolsAvailable)openDebug();
                 else open(FrontPage::title);
             }
         }else if(page_==FrontPage::options){
@@ -835,10 +856,11 @@ class Desktop {
             else saveSelected();
         }else if(action==Action::confirm){
             if(stopped_){
-                if(cursor_==0)files(FrontPage::load);
-                else if(cursor_==1)recover();
-                else if(cursor_==2)openDebug();
-                else if(cursor_==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
+                const int row=cursor_+(debugToolsAvailable||cursor_<2?0:1); // Android has no Debug Tools row.
+                if(row==0)files(FrontPage::load);
+                else if(row==1)recover();
+                else if(row==2)openDebug();
+                else if(row==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
                 else live_=false;
             }else switch(titleRow()){
             case TitleRow::newGame:newGame();break;
@@ -2253,7 +2275,7 @@ class Desktop {
         layout_=computePresentationLayout(region_,display_.presentation,expand);
         ui();
         pollArtwork();
-        if(page_!=FrontPage::game){drawFront();drawArtworkNotice();return;}
+        if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawTouchPad();return;}
         ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
         if(battle())drawBattle();else drawField();
         ui();
@@ -2286,9 +2308,10 @@ class Desktop {
     void touch(const SDL_TouchFingerEvent& f,Uint32 type){
         touchPad_=true;
         if(type==SDL_FINGERUP){touchRelease(f.fingerId);return;}
-        if(page_!=FrontPage::game)return; // Menus take taps as clicks.
-        const auto layout=touchPadLayout(region_.width,region_.height);
-        const auto hit=touchHit(layout,int(f.x*region_.width),int(f.y*region_.height));
+        const auto layout=touchPadLayout(region_.width,region_.height,layout_.viewport);
+        auto hit=touchHit(layout,int(f.x*region_.width),int(f.y*region_.height));
+        // Menus show the D-pad, A and B; taps elsewhere act as clicks.
+        if(page_!=FrontPage::game&&(hit==TouchControl::menu||hit==TouchControl::pause))hit=TouchControl::none;
         const auto known=fingers_.find(f.fingerId);
         if(type==SDL_FINGERMOTION){
             // Sliding on the D-pad changes direction; leaving a control releases it.
@@ -2304,7 +2327,8 @@ class Desktop {
     }
     void drawTouchPad(){
         if(!touchPad_||sceneOnly_||region_.empty())return;
-        const auto l=touchPadLayout(region_.width,region_.height);
+        const auto l=touchPadLayout(region_.width,region_.height,layout_.viewport);
+        const bool game=page_==FrontPage::game;
         canvas_.space(0,0,1,{0,0,region_.width,region_.height});
         const auto held=[&](TouchControl c){
             return std::any_of(fingers_.begin(),fingers_.end(),[&](const auto& f){return f.second==c;});
@@ -2323,8 +2347,10 @@ class Desktop {
         };
         button(l.confirm,TouchControl::confirm,"A");
         button(l.cancel,TouchControl::cancel,"B");
-        button(l.menu,TouchControl::menu,"Menu");
-        button(l.pause,TouchControl::pause,"II");
+        if(game){
+            button(l.menu,TouchControl::menu,"Menu");
+            button(l.pause,TouchControl::pause,"II");
+        }
         ui();
     }
     void drawArtworkNotice(){
@@ -2922,6 +2948,7 @@ int main(int argc,char** argv){
         }
 #ifdef __ANDROID__
         SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK,"0"); // Phones are not controllers.
+        SDL_SetHint(SDL_HINT_ORIENTATIONS,"LandscapeLeft LandscapeRight Portrait"); // Owner: both orientations.
 #endif
         check(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER));
         const std::unique_ptr<void,void(*)(void*)> sdl(reinterpret_cast<void*>(1),[](void*){SDL_Quit();});
