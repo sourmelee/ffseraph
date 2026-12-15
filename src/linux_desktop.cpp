@@ -258,6 +258,7 @@ unsigned portableKey(SDL_Keycode key){
     case SDLK_SPACE:return keySpace;
     case SDLK_LSHIFT:case SDLK_RSHIFT:return keyShift;
     case SDLK_BACKSPACE:return keyBack;case SDLK_ESCAPE:return keyEscape;case SDLK_TAB:return keyTab;
+    case SDLK_AC_BACK:return keyEscape; // Android Back acts as Escape.
     case SDLK_INSERT:return keyInsert;case SDLK_DELETE:return keyDelete;
     default:return 0;
     }
@@ -2779,8 +2780,20 @@ int main(int argc,char** argv){
         auto options=parse(argc,argv);
         if(options.root.empty()){
             const std::unique_ptr<char,void(*)(void*)> executable(SDL_GetBasePath(),SDL_free);
-            const auto layout=findDeviceLayout(deviceLayoutBases(executable?fs::path(executable.get()):fs::path()));
-            if(!layout){std::cerr<<"No game data found.\n"<<usage;return 1;}
+            auto bases=deviceLayoutBases(executable?fs::path(executable.get()):fs::path());
+#ifdef __ANDROID__
+            // The app's own folder on shared storage, reachable over USB:
+            // Android/data/<app id>/files.
+            if(const char* external=SDL_AndroidGetExternalStoragePath())bases.insert(bases.begin(),fs::path(external));
+#endif
+            const auto layout=findDeviceLayout(bases);
+            if(!layout){
+                const auto message="No game data found. Copy the FFSeraph-data folder from the launcher's "
+                    "Export for device... into:\n"+(bases.empty()?std::string("the game's folder"):bases.front().string());
+                std::cerr<<message<<'\n'<<usage;
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",message.c_str(),nullptr);
+                return 1;
+            }
             options.root=layout->data;
             if(!options.saveDirGiven)options.saveDir=layout->saves;
             std::cerr<<"Game data: "<<layout->data.string()<<'\n';
@@ -2790,10 +2803,15 @@ int main(int argc,char** argv){
         if(!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';
         check(TTF_Init());
         const std::unique_ptr<void,void(*)(void*)> ttf(reinterpret_cast<void*>(1),[](void*){TTF_Quit();});
-        const std::unique_ptr<char,void(*)(void*)> base(checked(SDL_GetBasePath()),SDL_free);
+        // Android has no base path: the font is an APK asset, which SDL opens by name.
+        const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
+        const fs::path fontFile=base?fs::path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
         const auto title=std::string("FFSeraph ")+checkpointRuntime;
         Owned<SDL_Window,SDL_DestroyWindow> window(checked(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
             1280,768,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
+#ifdef __ANDROID__
+            SDL_WINDOW_FULLSCREEN|
+#endif
             (options.smoke.empty()&&options.matrix.empty()?0:SDL_WINDOW_HIDDEN))),SDL_DestroyWindow);
         SDL_SetWindowMinimumSize(window.get(),width,height);
         auto* renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED);
@@ -2802,7 +2820,7 @@ int main(int argc,char** argv){
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"nearest");
         check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
         // On the heap: small handheld main stacks (M1).
-        const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),std::filesystem::path(base.get())/"PixelMplus12-Regular.ttf");
+        const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),fontFile);
         return desktop->run();
     }catch(const std::exception& error){
         std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;

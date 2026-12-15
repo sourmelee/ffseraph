@@ -153,6 +153,9 @@ and writes `build/linux-device-arm64/FFSeraph-linux-arm64/`. Players add the
 `FFSeraph-data` folder exported by the launcher's **Export for device…**.
 [Linux device build](docs/LINUX_DEVICE_BUILD.md)
 
+For Android, `bash build-android.sh` builds `build/android/FFSeraph.apk`
+(NDK r27c, SDK platform 34, a JDK). [Android build](docs/ANDROID_BUILD.md)
+
 ### Tests without retail data
 
 CMake presets build into `build/` and run only the tests that need no retail

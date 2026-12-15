@@ -44,6 +44,12 @@ platform behaviour.
   with retail data: 2,137 files, 172,264,290 pixels, 0 files differing on any
   visible pixel. That includes the 2,131 files with gAMA chunks and the five
   short PNGs. (HIGH)
+- Android before Switch (owner, 15 December). First APK: SDL 2.30 activity,
+  no Gradle, application id `org.ffseraph.game`, data in the app's
+  shared-storage folder, per-machine debug signing until a release key is
+  chosen. Phone touch controls, file-picker import and the Dual Screen
+  layout come next. (Built and checked statically; not yet run on hardware)
+- Windows text follows the SDL whole-pixel rule (owner, 15 December).
 - No retail assets are distributed. FFOracle stays public; it contains no
   retail assets.
 

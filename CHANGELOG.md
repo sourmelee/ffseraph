@@ -89,6 +89,12 @@
   retail PNGs (172,264,290 pixels, including the five whose image data ends
   early) and found no visible pixel that differed. GDI+ still draws the
   Windows frontend.
+- Android (G7, first build): `build-android.sh` makes an APK without
+  Gradle. The NDK builds SDL2 2.30.11, SDL2_ttf 2.24.0 and the game as
+  `libmain.so` (arm64-v8a and armeabi-v7a, API 24+), and SDL's Java activity
+  runs it. Game data goes in `Android/data/org.ffseraph.game/files/FFSeraph-data`.
+  Android Back acts as Escape. Not yet run on a device.
+  ([docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md))
 - Windows menus follow the same whole-pixel text rule (`src/pixel_text.h`):
   PixelMplus12 fonts are requested at the em size that puts each font pixel
   on exactly n x n device pixels for the current transform, instead of at
