@@ -17,7 +17,8 @@ int main(int argc,char** argv) {
         check(p.gameSpeed==1,"normal speed is the default");
         check(!p.resumeOnLaunch,"resume on launch is off by default");
         check(gameplayMenuLabels(p)==std::vector<std::string>{"Game speed    1x","Resume on launch    Off",
-            "Encounters    Normal","Text speed    Normal","Back"},"labels");
+            "Encounters    Normal","Text speed    Normal","Seen-scene skip    Off","Developer mode    Off","Back"},"labels");
+        check(!p.sceneSkip&&!p.developer,"Seen-scene skip and Developer mode are off by default (owner)");
         check(gameplayAssistAmount(p)==0,"no assists by default");
         check(adjustGameplayMenu(p,int(GameplayMenuRow::resumeOnLaunch),-1)&&p.resumeOnLaunch,"resume toggles");
         check(adjustGameplayMenu(p,0,1)&&p.gameSpeed==2,"right steps to 2x");
@@ -29,6 +30,14 @@ int main(int argc,char** argv) {
         check(parseGameplayPreferences(serializeGameplayPreferences(p)).gameSpeed==4&&
             parseGameplayPreferences(serializeGameplayPreferences(p)).resumeOnLaunch,"round trip");
         check(!parseGameplayPreferences("FFSeraph gameplay 1\nresume=yes\n").resumeOnLaunch,"bad resume value is off");
+        {
+            GameplayPreferences t;
+            check(adjustGameplayMenu(t,int(GameplayMenuRow::sceneSkip),1)&&t.sceneSkip,"Seen-scene skip toggles");
+            check(adjustGameplayMenu(t,int(GameplayMenuRow::developer),1)&&t.developer,"Developer mode toggles");
+            const auto back=parseGameplayPreferences(serializeGameplayPreferences(t));
+            check(back.sceneSkip&&back.developer,"Seen-scene skip and Developer mode round trip");
+            check(!parseGameplayPreferences("FFSeraph gameplay 1\nspeed=2\n").developer,"Older files keep Developer mode off");
+        }
         {
             GameplayPreferences a;
             check(adjustGameplayMenu(a,int(GameplayMenuRow::encounters),-1)&&a.encounters==2,"encounters wrap to Off");

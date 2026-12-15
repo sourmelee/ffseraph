@@ -74,3 +74,31 @@ not a debugging workbench.
 - Extra buttons: game speed and dash (held).
 
 **System:** Android's status and navigation bars are hidden (immersive mode).
+
+## Later decisions (15 December, second review)
+
+- **Portrait picture is flush with the top edge.** The camera hole may cover
+  a few pixels of map.
+- **Portrait band, when free,** shows the location and each active member's HP
+  and MP, like a handheld's second screen.
+- **Portrait menus get their own 2x layouts** (540 UI pixels wide), menu by
+  menu. Until each one exists it shows the 640x384 design at 1x.
+- **Landscape dialogue between the pads:** when the pad is over the field,
+  the dialogue window narrows to the gap between the D-pad and the buttons and
+  re-wraps.
+- **B is Cancel/Dash everywhere,** touch included: held in the free field it
+  dashes, elsewhere it cancels.
+- In portrait, II joins the pad above B (the picture's top-left is game).
+
+## Status (15 December, build 4)
+
+Done in the SDL frontend (Linux, Android, consoles to come): pad measured from
+the drawn picture, II placement, portrait picture/band/pad, re-wrapped
+dialogue, battle band, status strip, dialogue between the pads, touch dash,
+player defaults. `--device-shots` renders a layout check at 2244x1080,
+1080x2340, 1280x720, 1920x1080, 960x544 and 640x480.
+
+Not yet: portrait menu layouts, taps on battle commands/targets, menus and
+shop rows, tap-to-walk, pad art and options (style, size, opacity,
+left-handed, vibration), speed and dash buttons, the tappable Seen-scene
+badge, input-following hints for touch in battle ("M Menu").

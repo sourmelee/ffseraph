@@ -75,6 +75,8 @@ std::string audioError;
 Soundtrack audioSoundtrack=Soundtrack::original;
 std::filesystem::path audioSettingsFile,gameplaySettingsFile;
 GameplayPreferences gameplayOptions;
+bool developerFlag=false; // --developer
+bool developerMode(){return gameplayOptions.developer||developerFlag;}
 SceneFastForward fastForward;
 void flushSeen() {
     try{fastForward.flush();}catch(const std::exception& e){std::cerr<<"Seen scenes: "<<e.what()<<'\n';}
@@ -234,7 +236,12 @@ std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
 bool quickSaveValid=false;
 // The title rows shared with Linux, plus the Windows-only Replay States row.
-TitleState titleState(){return {front.hasGame,front.hasQuickSave,quickSaveValid,front.hasRecovery,true};}
+// Developer mode (owner decision): debug tools, panels, Replay States and
+// technical stop text only when turned on in Gameplay, by --developer, or in
+// the built-in tests.
+bool developerMode();
+bool debugPanels(){return display.debug&&developerMode();}
+TitleState titleState(){front.replayStates=developerMode();return {front.hasGame,front.hasQuickSave,quickSaveValid,front.hasRecovery,front.replayStates};}
 FrontPage loadingReturn=FrontPage::load;
 int loadingRow=0;
 // The in-game party menu (Save, Quick Save) is the only writer of native
@@ -1535,7 +1542,7 @@ FrontMenuSpace frontMenuSpace(int width,int height) {
     return {viewport,scale,{original,resized}};
 }
 PixelRect frontContentBounds(const MenuCanvas& placement) {
-    return display.debug?placement.rect(0,48,canvasWidth,canvasHeight-48):placement.target;
+    return debugPanels()?placement.rect(0,48,canvasWidth,canvasHeight-48):placement.target;
 }
 void drawSaveScene(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     if(!replayStates){
@@ -3251,7 +3258,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             row(0,battleRunRequested?(L"Run   "+actionPrompt(cancelControl)+L" Stop").c_str():L"Auto Mode");
         }
     }
-    if(story&&(fastForward.active()||gameplayOptions.gameSpeed>1||(!gameplayPaused&&fastForward.available(*story)))) {
+    if(story&&(fastForward.active()||gameplayOptions.gameSpeed>1||(!gameplayPaused&&gameplayOptions.sceneSkip&&fastForward.available(*story)))) {
         // Fast-forward / seen-scene hint / game speed indicator, top right.
         auto& g=layers.ui(UiFamily::panel,UiAnchor::topRight);
         Gdiplus::SolidBrush accentInk(Gdiplus::Color(255,255,230,140)),mutedInk(Gdiplus::Color(255,200,205,220));
@@ -3260,7 +3267,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         if(fastForward.active()){
             previewWindow(g,566,4,70,22);
             g.DrawString((L">> "+std::to_wstring(SceneFastForward::speed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(566,4,70,22),&center,&accentInk);
-        }else if(!gameplayPaused&&fastForward.available(*story)){
+        }else if(!gameplayPaused&&gameplayOptions.sceneSkip&&fastForward.available(*story)){
             previewWindow(g,526,4,110,22);
             g.DrawString(L"Seen scene  >>",-1,font.get(),Gdiplus::RectF(526,4,110,22),&center,&mutedInk);
         }else{
@@ -3293,7 +3300,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
 }
 // Adaptive presentation: scene and UI with independent transforms.
 void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
-    const auto region=presentationRegion(w,h,display.debug,canvasHeight);
+    const auto region=presentationRegion(w,h,debugPanels(),canvasHeight);
     const bool expandField=!showingBattleArt && display.expanded && fieldExpansionAllowed();
     // Unused presentation space (aspect bars, letterbox, pillarbox) is black.
     presentationFrame.reset(region);
@@ -3433,7 +3440,7 @@ void draw(HDC dc,int w,int h) {
     }
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    if(display.debug&&front.page!=FrontPage::partyConfig) {
+    if(debugPanels()&&front.page!=FrontPage::partyConfig) {
     g.DrawString(previewWindowTitle.c_str(),-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
@@ -3472,7 +3479,7 @@ void draw(HDC dc,int w,int h) {
     {Gdiplus::Matrix m;g.GetTransform(&m);std::array<float,6> e{};m.GetElements(e.data());originalUiTransform=e;}
     g.DrawImage(&gameImage,Gdiplus::Rect(area.x,area.y,area.width,area.height),0,0,area.width,area.height,Gdiplus::UnitPixel);g.Restore(saved);
     } else drawAdaptiveGame(g,w,h,showingBattleArt);
-    if(display.debug) {
+    if(debugPanels()) {
     g.DrawString(presentationStatus().c_str(),-1,&body,Gdiplus::RectF(220,18,530,22),nullptr,&muted);
     std::wstring status=L"Opening story running";
     if(scene->sentences.awaitingInput()) status=actionPrompt(confirmControl)+L" to continue";
@@ -3521,6 +3528,19 @@ void draw(HDC dc,int w,int h) {
     else controls=confirm+L" Continue    "+cancel+L" Dismiss    "+pause+L" Pause";
     g.DrawString(controls.c_str(),-1,&body,Gdiplus::PointF(20,710),&muted);
     g.DrawString(L"F4 Debug Tools   F8 expanded map   F9 panels   F11 full screen   F7 aspect   [ ] zoom   \\ auto fit   Shift+[ ] UI scale",-1,&body,Gdiplus::PointF(20,689),&muted);
+    }
+    if(!stopped.empty()&&!developerMode()) {
+        // The player-facing stop page; the technical text stays in the report.
+        Gdiplus::SolidBrush shade(Gdiplus::Color(200,0,0,0)),ink(Gdiplus::Color(255,255,255,255)),accentInk(Gdiplus::Color(255,255,230,140));
+        Gdiplus::Font title(pixelFamily.get(),pixelEm(g,24),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),
+            body(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::StringFormat center;center.SetAlignment(Gdiplus::StringAlignmentCenter);
+        g.FillRectangle(&shade,0,0,canvasWidth,canvasHeight);previewWindow(g,180,250,600,210);
+        g.DrawString(L"Something went wrong",-1,&title,Gdiplus::RectF(180,280,600,34),&center,&ink);
+        const bool recovery=latestNativeRecovery(recoveryDirectory,checkedIdentity()).has_value();
+        g.DrawString(recovery?L"Your game was saved just before this point.":L"Choose a save to continue.",-1,&body,Gdiplus::RectF(200,335,560,20),&center,&ink);
+        const auto line=actionPrompt(confirmControl)+L" Continue      "+actionPrompt(cancelControl)+L" Title";
+        g.DrawString(line.c_str(),-1,&body,Gdiplus::RectF(200,405,560,20),&center,&accentInk);
     }
     if(audioOptionsOpen) {
         Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
@@ -3602,7 +3622,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             return 0;
         }
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
-        if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?canvasHeight:576);return 0;}
+        if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),debugPanels()?canvasHeight:576);return 0;}
         if(message==WM_DPICHANGED) {resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {const auto key=controls.logicalKey(unsigned(wp));if(key<heldKeys.size())heldKeys[key]=false;return 0;}
@@ -3639,7 +3659,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_MOUSEMOVE && front.playing()) {
             // Debug readout of the inverse scene/UI transforms, and the battle list hover.
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};
-            if(pointBattle((*pointer)[0],(*pointer)[1],false)||fieldMenuMouse((*pointer)[0],(*pointer)[1],false)||display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
+            if(pointBattle((*pointer)[0],(*pointer)[1],false)||fieldMenuMouse((*pointer)[0],(*pointer)[1],false)||debugPanels())InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_LBUTTONUP && front.playing()) {
             if(gameplayPaused&&inBattle()&&!audioOptionsOpen){setGameplayPaused(false);InvalidateRect(window,nullptr,FALSE);return 0;}
@@ -3824,7 +3844,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 snapshot(directory/("ffseraph-"+std::to_string(stamp)+".png"),client.right,client.bottom);
                 return 0;
             }
-            if(wp==VK_F4&&front.page!=FrontPage::loading){
+            if(wp==VK_F4&&front.page!=FrontPage::loading&&developerMode()){
                 if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory||front.page==FrontPage::battleInspector||front.page==FrontPage::retryBookmarks||front.page==FrontPage::checkpointCompare){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -3842,6 +3862,15 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
             }
             if(!wp)return 0;
+            // Player stop page (Developer mode off): Continue from the last
+            // recovery point, or go to the title. The report is already saved.
+            if(!stopped.empty()&&!developerMode()){
+                if(wp==VK_RETURN||wp==VK_SPACE){
+                    if(latestNativeRecovery(recoveryDirectory,checkedIdentity()))beginRecovery(FrontPage::game,0);
+                    else{replayStates=false;openMenu(FrontPage::load);}
+                }else if(wp==VK_ESCAPE||wp==VK_BACK){front.open(FrontPage::title);refreshRecovery();frontNotice.clear();updateAudioPause();}
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(audioOptionsOpen) {
                 if(wp==VK_ESCAPE || wp==VK_BACK || wp==VK_RETURN || wp==VK_SPACE) {audioOptionsOpen=false;heldKeys.fill(false);updateAudioPause();}
@@ -3900,7 +3929,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            if(wp=='F'&&story&&!(scene&&scene->nameInput.active)){
+            if(wp=='F'&&story&&gameplayOptions.sceneSkip&&!(scene&&scene->nameInput.active)){
                 if(fastForward.active())fastForward.stop();
                 else if(!fastForward.start(*story))frontNotice="Fast-forward works in scenes whose dialogue you have already seen.";
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -4905,6 +4934,7 @@ int wmain(int argc,wchar_t** argv) {
             }
             if(option==L"--presentation-matrix"){presentationMatrixDirectory=argv[i+1];continue;}
             if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
+            if(option==L"--developer"){developerFlag=std::wstring(argv[i+1])==L"1";continue;}
             if(option==L"--debug-source"){debugSource=argv[i+1];continue;}
             if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
@@ -4947,6 +4977,8 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
+        // Tests, snapshots and tools always run in Developer mode.
+        if(output||frontendDirectory||presentationMatrixDirectory||stateReport||debugOutput||debugSource||captureDirectory)developerFlag=true;
         if(artworkDirectory&&useMobileArtwork)try {acceptArtwork(ArtworkOverlay(*artworkDirectory,disabledArtwork));}
         catch(const std::exception& error){rejectArtwork(error);}
         if(artworkCycle&&(!output||!artworkDirectory))throw std::runtime_error("Artwork cycle test requires a snapshot and overlay");
@@ -4963,6 +4995,9 @@ int wmain(int argc,wchar_t** argv) {
         format=std::make_unique<Gdiplus::StringFormat>(Gdiplus::StringFormat::GenericTypographic());
         format->SetFormatFlags(format->GetFormatFlags()|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
         if(!output && !frontendDirectory) {
+            // Player defaults when no display file exists yet (docs/PRESENTATION_DEFAULTS.md):
+            // borderless fullscreen, expanded field, no debug panels.
+            display.debug=false;display.expanded=true;display.fullscreen=true;
             display.interactive();
             wchar_t executable[32768];const auto count=GetModuleFileNameW(nullptr,executable,32768);
             if(count && count<32768) {audioSettingsFile=std::filesystem::path(executable).parent_path()/"opening-audio.cfg";saveDirectory=std::filesystem::path(executable).parent_path()/"saves";

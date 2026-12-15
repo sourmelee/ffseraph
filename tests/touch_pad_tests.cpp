@@ -39,9 +39,14 @@ int main(){
             check(touchPadBeside(l,game),"2340x1080: the pad sits beside the game");
             for(const auto& r:{l.dpad,l.confirm,l.cancel,l.menu,l.pause})
                 check(!overlap(r,game)&&r.x>=0&&r.x+r.width<=2340&&r.y>=0&&r.y+r.height<=1080,"2340x1080: no control covers the game");
-            check(l.cell%4==0&&l.cell>=40,"2340x1080: whole-pixel cells");
+            check(l.cell%4==0&&l.cell>=40&&l.cell<=1080/9,"2340x1080: smaller whole-pixel cells in the bars");
+            check(l.pause.x+l.pause.width<=game.x&&l.pause.y<game.y,"2340x1080: II sits in the top-left bar");
+            // The A26 window (2244 wide after the camera cutout) also fits.
+            const PixelRect cut{482,156,1280,768};
+            check(touchPadBeside(touchPadLayout(2244,1080,cut),cut),"2244x1080: the pad sits beside the game");
             const auto narrow=touchPadLayout(1280,768,{0,0,1280,768});
             check(!touchPadBeside(narrow,{0,0,1280,768}),"Without bars the pad falls back to the corners");
+            check(narrow.pause.x<640&&narrow.pause.y<384,"Over the game, II takes the top-left corner (the minimap keeps the top-right)");
         }
         std::cout<<"touch_pad_tests passed\n";
         return 0;

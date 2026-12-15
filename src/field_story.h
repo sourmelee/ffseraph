@@ -274,6 +274,7 @@ public:
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
     int loadedStoryBank() const {return loadedStoryBank_;}
+    const InitialParty& partyGroups() const {return party_;} // Active side and member ids (status displays).
 private:
     std::filesystem::path root_;
     Bytes constants_,types_,characterData_,resourceData_,mapBytes_;

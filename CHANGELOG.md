@@ -168,6 +168,30 @@
   Windows keeps its full-buffer path.
 - Run the GitHub Actions workflow by hand only until the minutes reset.
 
+- Player shell: Developer mode (Options → Gameplay, or `--developer`) is off
+  by default on every platform. Without it there are no Debug Tools, Stop
+  History, inspectors, Replay States or F4. Tests and tools turn it on.
+- Friendly stop screen: "Something went wrong" with Continue (from the last
+  recovery point, or the load list) and Title. The report is still written.
+- Seen-scene skip is an Options toggle (off by default, never on unasked).
+- First launch on PC (Windows and Linux): borderless fullscreen and the
+  expanded field, with no debug panels.
+- Touch pad: measured from the drawn game picture, so in landscape it sits in
+  the side bars (smaller cells) when they fit and over the field otherwise.
+  II moves to the top-left corner; the minimap keeps the top-right.
+- B on the touch pad is the shared Cancel/Dash button, as on keyboards and
+  controllers.
+- Portrait phones: the game picture at the top (whole scale, cropped around
+  the original camera; battles keep every fighter visible), a UI band below
+  with re-wrapped dialogue, battle status across the full width with commands
+  and enemies under it, and a location + party HP strip when the band is free.
+  Menus still use the 640x384 design at 1x until their portrait layouts land.
+- Landscape with the pad over the field: dialogue narrows to the space between
+  the D-pad and the buttons and re-wraps.
+- A framed field keeps dialogue and windows inside its picture.
+- `--device-shots DIR` renders a save, checkpoint or New Game at phone,
+  handheld and PC sizes with the touch pad (layout checks without a device).
+
 ## 0.2.18 - 2026-12-14
 
 - Draw Linux text with the same grid-fitted, monochrome pixel style as the

@@ -6,7 +6,7 @@
 //
 //   bottom-left:  D-pad (3 x 3 cells, the centre is a dead zone)
 //   bottom-right: Confirm (A), Cancel (B) to its left, Menu above Confirm
-//   top-right:    Pause
+//   top-left:     Pause (the minimap keeps the top-right corner)
 #include "presentation.h"
 #include <algorithm>
 #include <array>
@@ -31,7 +31,8 @@ inline TouchPadLayout touchPadLayout(int width,int height,const PixelRect& game=
     const int side=game.width>0?std::min(game.x,width-game.x-game.width):0;
     if(side>0){
         // Side bars: shrink the cells (whole multiples of 4) until the D-pad fits a bar.
-        const int fit=(side-16)/3/4*4;
+        // In bars the pad is smaller (about a ninth of the shorter side).
+        const int fit=std::min((side-16)/3/4*4,std::max(40,shorter/9/4*4));
         if(fit>=40){c=l.cell=std::min(c,fit);margin=std::max(8,(side-3*c)/2);}
     }
     const bool bars=side>0&&3*c+2*margin<=side;
@@ -43,14 +44,20 @@ inline TouchPadLayout touchPadLayout(int width,int height,const PixelRect& game=
         l.cancel={centre-c-c/4,height-margin-c,c,c};
         l.menu={centre-c-c/4,height-margin-3*c-c/4,c,c};
         if(l.menu.y+l.menu.height>l.confirm.y)l.menu.y=l.confirm.y-c-4;
-        l.pause={centre-c/2,margin,c,c*2/3};
+        l.pause={(side-c)/2,margin,c,c*2/3};
         return l;
     }
     l.confirm={width-margin-c,height-margin-c-c/2,c,c};
     l.cancel={l.confirm.x-c-c/2,l.confirm.y+c/2,c,c};
     l.menu={l.confirm.x,l.confirm.y-c-c/2,c,c};
-    l.pause={width-margin-c,margin,c,c*2/3};
+    l.pause={margin,margin,c,c*2/3};
+    // Portrait: the game picture is at the top, so II joins the pad, above B.
+    if(height>width)l.pause={l.cancel.x,l.dpad.y,c,c*2/3};
     return l;
+}
+// The first screen row the pad uses.
+inline int touchPadTop(const TouchPadLayout& l) {
+    return std::min({l.dpad.y,l.confirm.y,l.cancel.y,l.menu.y,l.pause.y});
 }
 // True when the pad fits beside the game instead of over it.
 inline bool touchPadBeside(const TouchPadLayout& l,const PixelRect& game) {
