@@ -2,6 +2,7 @@
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
+#include "game_data_package.h"
 #include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -320,6 +321,7 @@ class Desktop {
     DisplayFileState display_;
     GameplayPreferences gameplay_;
     SceneFastForward fastForward_;
+    std::string packageProblem_; // Set when a device package failed its check.
     PresentationLayout layout_;
     PixelRect region_;
     bool sceneOnly_=false;
@@ -450,6 +452,7 @@ class Desktop {
     // Shared title rows (app_title_menu.h); file checks happen when the title opens.
     TitleState title_;
     void refreshTitle(){
+        if(!packageProblem_.empty())notice_="Game data: "+packageProblem_;
         title_.hasGame=bool(story_);
         title_.hasQuickSave=false;title_.quickSaveValid=false;title_.hasRecovery=false;
         try{
@@ -2247,6 +2250,13 @@ public:
         const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
         gameplay_=loadGameplayPreferences(gameplayFile());
+        // A device package (game_data_package.h): check the copy before play.
+        if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
+            const auto check=verifyGameDataPackage(settings_.root.parent_path());
+            for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
+            if(!check.ok)packageProblem_=check.problems.front()+(check.problems.size()>1?
+                " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
+        }
         fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
         if(!fastForward_.load())notice_="Seen-scene records could not be read; starting fresh.";
         controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
@@ -2734,6 +2744,10 @@ int main(int argc,char** argv){
     using namespace seraph;
     try{
         if(argc==2&&std::string(argv[1])=="--version"){std::cout<<checkpointRuntime<<'\n';return 0;}
+        {
+            const std::vector<fs::path> args(argv+1,argv+argc);
+            if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;
+        }
         if(argc==4&&std::string(argv[1])=="--check-native-save-data"){
             const auto save=readNativeSave(argv[3]);const auto identity=storyGameDataIdentity(argv[2]);const auto data=identity.replay;
             std::cout<<std::hex<<std::setfill('0')<<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData

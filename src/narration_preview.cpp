@@ -25,6 +25,7 @@
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
 #include "scene_fast_forward.h"
+#include "game_data_package.h"
 #include "preview_controls.h"
 #include "desktop_save_files.h"
 #include "desktop_battle_layout.h"
@@ -4827,6 +4828,11 @@ static LONG WINAPI seraphCrashReport(EXCEPTION_POINTERS* e) {
 }
 int wmain(int argc,wchar_t** argv) {
     SetUnhandledExceptionFilter(seraphCrashReport);
+    {
+        // Device packages for the launcher (game_data_package.h).
+        const std::vector<std::filesystem::path> args(argv+1,argv+argc);
+        if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;
+    }
     if(argc==4&&std::wcscmp(argv[1],L"--check-native-save-data")==0) {
         try {
             checkNativeSaveData(argv[2],argv[3]);
@@ -4932,6 +4938,13 @@ int wmain(int argc,wchar_t** argv) {
             windowColors.file=audioSettingsFile.parent_path()/"window-colors.cfg";
             gameplaySettingsFile=audioSettingsFile.parent_path()/"gameplay.cfg";gameplayOptions=loadGameplayPreferences(gameplaySettingsFile);
             fastForward.file=audioSettingsFile.parent_path()/"seen-text.txt";if(!fastForward.load())frontNotice="Seen-scene records could not be read; starting fresh.";
+            // A device package (game_data_package.h): check the copy before play.
+            if(std::filesystem::exists(root.parent_path()/gameDataManifestName)){
+                const auto check=verifyGameDataPackage(root.parent_path());
+                for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
+                if(!check.ok)frontNotice="Game data: "+check.problems.front()+(check.problems.size()>1?
+                    " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
+            }
             if(!windowColors.load())std::cerr<<"Window color preferences could not be read. Using defaults.\n";
             if(!controls.load())std::cerr<<"Control preferences could not be read. Using defaults.\n";
             else if(controls.migrated&&!controls.save())std::cerr<<"New control defaults could not be persisted.\n";

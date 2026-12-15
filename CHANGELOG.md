@@ -76,6 +76,13 @@
 - Linux artwork switch matches Windows: the imported Mobile artwork loads in
   the background on first use, each switch shows a three-second notice, and
   without an import it says to import in the launcher first.
+- Export prepared game data as a device package: `--export-game-data
+  GAME_DATA DEST` copies the flat data folder to `DEST/game/`, adds the music
+  loop table, and writes `ffseraph-data.txt` last with every file's size and
+  the content identity. `--verify-game-data PACKAGE` reports missing or
+  incomplete files; Windows and Linux check a package on start and show the
+  first problem on the title screen. The launcher gains **Export for device…**
+  and `export-device FOLDER`, which adds `README-DEVICE.txt`.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

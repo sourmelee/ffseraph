@@ -1,0 +1,146 @@
+#include "game_data_package.h"
+#include "file_replace.h"
+#include "story_save.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+
+namespace seraph {
+namespace fs=std::filesystem;
+namespace {
+constexpr char header[]="FFSeraph game data package 1";
+std::string hex(std::uint64_t v){char b[17];std::snprintf(b,sizeof b,"%016llx",static_cast<unsigned long long>(v));return b;}
+std::uint64_t parseHex(const std::string& s){
+    if(s.size()!=16||s.find_first_not_of("0123456789abcdef")!=std::string::npos)throw std::runtime_error("Package manifest has a bad identity");
+    return std::stoull(s,nullptr,16);
+}
+std::vector<GameDataPackageFile> listFiles(const fs::path& root){
+    if(!fs::is_directory(root))throw std::runtime_error("Game data folder not found: "+root.string());
+    std::vector<GameDataPackageFile> files;
+    for(const auto& entry:fs::directory_iterator(root)){
+        if(entry.is_directory())throw std::runtime_error("Game data must be one flat folder; found "+entry.path().filename().string());
+        if(!entry.is_regular_file())continue;
+        const auto name=entry.path().filename().u8string();
+        const std::string text(name.begin(),name.end());
+        if(text.find_first_of("\r\n")!=std::string::npos)throw std::runtime_error("Unsupported file name in game data");
+        files.push_back({text,entry.file_size()});
+    }
+    std::sort(files.begin(),files.end(),[](const auto& a,const auto& b){return a.name<b.name;});
+    if(files.empty())throw std::runtime_error("Game data folder is empty");
+    return files;
+}
+fs::path named(const fs::path& dir,const std::string& name){return dir/fs::u8path(name);}
+}
+GameDataPackage describeGameData(const fs::path& root,const std::string& runtime){
+    GameDataPackage p;p.runtime=runtime;p.files=listFiles(root);
+    const auto identity=storyGameDataIdentity(root);
+    p.replay=identity.replay;p.content=identity.content.value_or(0);
+    p.musicLoops=fs::is_regular_file(root.parent_path()/gameDataMusicLoopsName);
+    return p;
+}
+std::string serializeGameDataPackage(const GameDataPackage& p){
+    std::ostringstream out;
+    out<<header<<'\n'<<"replay="<<hex(p.replay)<<'\n'<<"content="<<hex(p.content)<<'\n'
+       <<"runtime="<<p.runtime<<'\n'<<"music-loops="<<(p.musicLoops?1:0)<<'\n';
+    for(const auto& f:p.files)out<<"file="<<f.size<<' '<<f.name<<'\n';
+    return out.str();
+}
+GameDataPackage parseGameDataPackage(const std::string& text){
+    std::istringstream in(text);std::string line;
+    if(!std::getline(in,line)||(line!=header&&line!=std::string(header)+"\r"))throw std::runtime_error("Not an FFSeraph game data package");
+    GameDataPackage p;bool replay=false,content=false;
+    while(std::getline(in,line)){
+        if(!line.empty()&&line.back()=='\r')line.pop_back();
+        if(line.empty())continue;
+        const auto eq=line.find('=');if(eq==std::string::npos)throw std::runtime_error("Package manifest line has no value");
+        const auto key=line.substr(0,eq),value=line.substr(eq+1);
+        if(key=="replay"){p.replay=parseHex(value);replay=true;}
+        else if(key=="content"){p.content=parseHex(value);content=true;}
+        else if(key=="runtime")p.runtime=value;
+        else if(key=="music-loops")p.musicLoops=value=="1";
+        else if(key=="file"){
+            const auto space=value.find(' ');
+            if(space==std::string::npos||space==0||value.find_first_not_of("0123456789")<space)throw std::runtime_error("Package manifest has a bad file line");
+            p.files.push_back({value.substr(space+1),std::stoull(value.substr(0,space))});
+        }
+        // Unknown keys are left for newer builds.
+    }
+    if(!replay||!content||p.files.empty())throw std::runtime_error("Package manifest is incomplete");
+    return p;
+}
+GameDataPackage exportGameData(const fs::path& root,const fs::path& destination,const std::string& runtime){
+    const auto p=describeGameData(root,runtime);
+    if(fs::exists(destination/gameDataManifestName))throw std::runtime_error("The destination already holds a package; choose an empty folder");
+    const auto game=destination/"game";
+    fs::create_directories(game);
+    for(const auto& f:p.files)fs::copy_file(named(root,f.name),named(game,f.name),fs::copy_options::overwrite_existing);
+    if(p.musicLoops)fs::copy_file(root.parent_path()/gameDataMusicLoopsName,destination/gameDataMusicLoopsName,fs::copy_options::overwrite_existing);
+    // The copy must describe the same data before the manifest exists.
+    const auto copied=describeGameData(game,runtime);
+    if(copied.replay!=p.replay||copied.content!=p.content||copied.files.size()!=p.files.size())
+        throw std::runtime_error("The copied game data does not match the source");
+    replaceFileContents(destination/gameDataManifestName,serializeGameDataPackage(p),ReplaceOptions{},"Package manifest");
+    return p;
+}
+GameDataCheck verifyGameDataPackage(const fs::path& package){
+    GameDataCheck check;
+    try{
+        std::ifstream in(package/gameDataManifestName,std::ios::binary);
+        if(!in){check.problems.push_back("No ffseraph-data.txt here. Copy the whole exported folder from the launcher.");return check;}
+        std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+        check.manifest=parseGameDataPackage(text);
+        const auto game=package/"game";
+        for(const auto& f:check.manifest.files){
+            const auto path=named(game,f.name);std::error_code error;
+            const auto size=fs::file_size(path,error);
+            if(error)check.problems.push_back("Missing file: game/"+f.name);
+            else if(size!=f.size)check.problems.push_back("Incomplete file: game/"+f.name+" ("+std::to_string(size)+" of "+std::to_string(f.size)+" bytes)");
+            if(check.problems.size()>=20){check.problems.push_back("More files are missing or incomplete; copy the folder again.");return check;}
+        }
+        if(check.manifest.musicLoops&&!fs::is_regular_file(package/gameDataMusicLoopsName))
+            check.problems.push_back("Missing ffseraph-music-loops.txt beside the game folder.");
+        if(!check.problems.empty())return check;
+        const auto identity=storyGameDataIdentity(game);
+        // Content decides compatibility (saves use it too); stray files a device
+        // adds (index or thumbnail files) only change the folder fingerprint.
+        if(identity.content.value_or(0)!=check.manifest.content)check.problems.push_back("The game data differs from the exported data (content identity).");
+    }catch(const std::exception& e){check.problems.push_back(e.what());}
+    check.ok=check.problems.empty();
+    return check;
+}
+namespace {
+std::string jsonText(const std::string& value){
+    std::string out="\"";
+    for(const unsigned char c:value){
+        if(c=='"'||c=='\\'){out+='\\';out+=char(c);}
+        else if(c<0x20){char b[8];std::snprintf(b,sizeof b,"\\u%04x",c);out+=b;}
+        else out+=char(c);
+    }
+    return out+"\"";
+}
+}
+std::optional<int> runGameDataPackageCommand(const std::vector<fs::path>& args,const std::string& runtime){
+    if(args.empty())return std::nullopt;
+    const auto command=args[0].u8string();
+    try{
+        if(command==u8"--export-game-data"&&args.size()==3){
+            const auto p=exportGameData(args[1],args[2],runtime);
+            std::uint64_t bytes=0;for(const auto& f:p.files)bytes+=f.size;
+            std::cout<<"{\"files\":"<<p.files.size()<<",\"bytes\":"<<bytes<<",\"replay\":\""<<hex(p.replay)<<"\",\"content\":\""<<hex(p.content)
+                <<"\",\"musicLoops\":"<<(p.musicLoops?"true":"false")<<"}\n";
+            return 0;
+        }
+        if(command==u8"--verify-game-data"&&args.size()==2){
+            const auto c=verifyGameDataPackage(args[1]);
+            std::cout<<"{\"ok\":"<<(c.ok?"true":"false")<<",\"content\":\""<<hex(c.manifest.content)<<"\",\"problems\":[";
+            for(std::size_t i=0;i<c.problems.size();++i)std::cout<<(i?",":"")<<jsonText(c.problems[i]);
+            std::cout<<"]}\n";
+            return 0;
+        }
+    }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+    if(command==u8"--export-game-data"||command==u8"--verify-game-data"){std::cerr<<"Usage: --export-game-data GAME_DATA DESTINATION | --verify-game-data PACKAGE\n";return 2;}
+    return std::nullopt;
+}
+}

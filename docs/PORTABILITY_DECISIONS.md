@@ -20,6 +20,13 @@ platform behaviour.
   builds ship as an executable plus instructions for where to put the files.
   Each platform validates the data on the device and uses one fixed
   fingerprint per package. (HIGH, owner decision)
+- Device package (implemented 15 December): the launcher's **Export for
+  device…** writes `FFSeraph-data/` = `game/` (flat copy), the music loop table
+  and `ffseraph-data.txt` (sizes + content identity, written last so an
+  interrupted copy is never mistaken for a package). A port checks it with
+  `verifyGameDataPackage` before play; content identity, not the folder name or
+  stray files, decides. Where each port looks for the folder is decided per
+  port. (HIGH, `tests/game_data_package_tests.cpp`, retail: 2533 files)
 - No retail assets are distributed. FFOracle stays public; it contains no
   retail assets.
 

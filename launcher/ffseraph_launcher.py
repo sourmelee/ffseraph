@@ -102,6 +102,43 @@ def check_save_data(executable, root, save):
     return json.loads(result.stdout)
 
 
+DEVICE_PACKAGE = "FFSeraph-data"
+DEVICE_README = """FFSeraph game data package
+==========================
+
+This folder holds the game data your launcher prepared, for a device that
+runs FFSeraph without the launcher (handhelds, consoles, Android).
+
+1. Copy the whole FFSeraph-data folder to the device. Keep game/,
+   ffseraph-data.txt and ffseraph-music-loops.txt (when present) together.
+2. Put it where that device's FFSeraph build looks for game data; its own
+   instructions name the place.
+3. Start FFSeraph. It checks every file against ffseraph-data.txt and names
+   anything missing or incomplete before you play.
+
+Saves made with this data work on every platform that uses the same data.
+The package holds your own game files: keep it for your own devices.
+Mobile artwork replacements stay with the desktop launcher for now.
+"""
+
+
+def export_device_package(executable, root, destination):
+    """Copy the selected game data into destination/FFSeraph-data for a device."""
+    destination = Path(destination)
+    package = destination / DEVICE_PACKAGE
+    if package.exists() and any(package.iterdir()):
+        raise ValueError(f"{package} is not empty. Choose another folder or remove it first.")
+    result = subprocess.run([str(executable), "--export-game-data", str(root), str(package)],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "The game could not export this data.")
+    report = json.loads(result.stdout)
+    (package / "README-DEVICE.txt").write_text(DEVICE_README, encoding="utf-8")
+    report["package"] = str(package)
+    return report
+
+
 def convert_command(install, workspace, action, folder=None, recipes=None):
     if getattr(sys, "frozen", False):
         executable = install / ("FFOracleConverter.exe" if sys.platform == "win32" else "FFOracleConverter")
@@ -205,6 +242,7 @@ def gui(install, workspace, executable, smoke=None):
                 use_mobile.set(False)
             play_button.state(["!disabled" if available else "disabled"])
             verify_button.state(["!disabled" if available else "disabled"])
+            export_button.state(["!disabled" if available else "disabled"])
             import_button.state(["!disabled" if selection.get("obb") or read_profile(workspace) else "disabled"])
             folder_button.state(["!disabled"])
             choice = existing_game_data(workspace)
@@ -228,6 +266,8 @@ def gui(install, workspace, executable, smoke=None):
                     checked = None
                 elif action == "check-data":
                     messagebox.showerror("Save check failed", str(error), parent=window)
+                elif action == "export":
+                    messagebox.showerror("Export failed", str(error), parent=window)
                 else:
                     status.set(str(error))
                 if action == "scan":
@@ -252,6 +292,14 @@ def gui(install, workspace, executable, smoke=None):
                             f"The selected data is {result['fingerprint']}.\n"
                             "Choose the extracted folder used to make the save.")
                 messagebox.showinfo("Save compatibility", text, parent=window)
+            elif result is not None and action == "export":
+                root, _, notice = checked
+                game_details.set(f"Game data: {root}\n{notice}")
+                size = result["bytes"] / (1024 * 1024)
+                messagebox.showinfo("Exported for a device",
+                                    f"{result['files']} files ({size:.0f} MiB) are in\n{result['package']}\n\n"
+                                    "Copy that whole folder to the device. README-DEVICE.txt explains the rest.",
+                                    parent=window)
             if result is not None and action in ("scan", "artwork"):
                 selection = result
                 obb = Path(selection["obb"]).name if selection["obb"] else "No OBB found"
@@ -307,6 +355,8 @@ def gui(install, workspace, executable, smoke=None):
                 game_details.set("Verifying the selected game data and artwork…" if action == "verify" else "Opening the selected game data…")
             elif action == "check-data":
                 game_details.set("Checking save compatibility…")
+            elif action == "export":
+                game_details.set("Exporting the selected game data for a device…")
             else:
                 status.set({"import": "Importing game files…", "archive": "Organizing verified archives…",
                             "artwork": "Reading the artwork catalog…"}.get(action, "Looking for game files…"))
@@ -318,6 +368,8 @@ def gui(install, workspace, executable, smoke=None):
                 pending = worker.submit(prepare_launch_profile, workspace, "android", install, force=action == "verify")
             elif action == "check-data":
                 pending = worker.submit(check_save_data, executable, checked[0], save)
+            elif action == "export":
+                pending = worker.submit(export_device_package, executable, checked[0], save)
             else:
                 pending = worker.submit(convert_command, install, workspace, "scan" if action == "artwork" else action, folder, recipes)
             window.after(60, complete, action)
@@ -353,6 +405,12 @@ def gui(install, workspace, executable, smoke=None):
             if chosen:
                 work("check-data", Path(chosen))
 
+        def export_device():
+            chosen = filedialog.askdirectory(parent=window, initialdir=install,
+                                             title="Choose where to put the FFSeraph-data folder")
+            if chosen:
+                work("export", Path(chosen))
+
         def optional_art():
             if "catalog" not in selection:
                 work("artwork")
@@ -372,7 +430,9 @@ def gui(install, workspace, executable, smoke=None):
         verify_button = ttk.Button(checks, text="Check save…", command=check_save)
         verify_assets_button = ttk.Button(checks, text="Verify assets", command=lambda: work("verify"))
         archive_button = ttk.Button(checks, text="Organize archives", command=lambda: work("archive"))
-        buttons = [play_button, import_button, folder_button, extras, imported_button, verify_assets_button, archive_button, verify_button]
+        export_button = ttk.Button(checks, text="Export for device…", command=export_device)
+        buttons = [play_button, import_button, folder_button, extras, imported_button, verify_assets_button, archive_button,
+                   verify_button, export_button]
         for button in buttons:
             button.pack(side="left", padx=(0, 5))
 
@@ -438,6 +498,8 @@ def main(argv=None):
     launch = actions.add_parser("play")
     launch.add_argument("profile", choices=PROFILES)
     launch.add_argument("game_args", nargs=argparse.REMAINDER)
+    export = actions.add_parser("export-device", help="Copy the selected game data into FOLDER/FFSeraph-data")
+    export.add_argument("folder", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.use_game_data:
@@ -446,6 +508,11 @@ def main(argv=None):
             game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
             checked = prepare_launch_profile(args.workspace, args.profile, install)
             return start_game(args.workspace, args.profile, args.game.resolve(), install, game_args, prepared=checked).wait()
+        if args.action == "export-device":
+            root, _, _ = prepare_launch_profile(args.workspace, "android", install)
+            report = export_device_package(args.game.resolve(), root, args.folder)
+            print(json.dumps(report))
+            return 0
         gui(install, args.workspace, args.game.resolve(), args.smoke_report)
     except (OSError, ValueError) as error:
         if getattr(sys, "frozen", False):

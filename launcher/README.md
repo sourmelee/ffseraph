@@ -61,6 +61,13 @@ The portable launcher defaults to the data it imported into
 `launcher-data/profiles`, or to a bundled `obb_data` directory.
 Play uses the folder shown in the launcher.
 
+**Export for device…** copies the selected game data into a
+`FFSeraph-data` folder you choose, for handhelds, consoles and Android that
+run FFSeraph without the launcher. Copy that whole folder to the device;
+`README-DEVICE.txt` inside explains the rest, and the game checks every file
+against `ffseraph-data.txt` when it starts. From a terminal:
+`FFSeraphLauncher export-device FOLDER`.
+
 **Check save…** uses the game's compatibility rules. The audited 1.1.9 and
 1.2.0 extracts can load each other's native saves. Exact sessions also
 verify the recorded text layout and final state during load. For
