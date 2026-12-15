@@ -4,6 +4,7 @@
 #include "app_title_menu.h"
 #include "game_data_package.h"
 #include "device_layout.h"
+#include "pixel_text.h"
 #include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -88,7 +89,7 @@ class Canvas {
     // 12 px and enlarged by a whole number of screen pixels per font pixel,
     // the size closest to the one asked for, so every glyph keeps its shape
     // at any window size (integer nearest-neighbour, like the game art).
-    static constexpr int fontPixels=12;
+    static constexpr int fontPixels=pixelFontPixels;
     TTF_Font* font(){
         if(!font_){
             font_.reset(checked(TTF_OpenFont(fontPath_.c_str(),fontPixels)));
@@ -97,7 +98,7 @@ class Canvas {
         return font_.get();
     }
     // Screen pixels per font pixel for a requested logical size.
-    int glyphScale(int size)const{return std::max(1,int(std::lround(size*scale_/fontPixels)));}
+    int glyphScale(int size)const{return pixelGlyphScale(size,scale_);}
     // Logical width of text drawn at `size` (for wrapping and alignment).
     int textWidth(const std::string& value,int size){
         int width=0;

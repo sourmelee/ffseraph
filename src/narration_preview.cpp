@@ -25,6 +25,7 @@
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
+#include "pixel_text.h"
 #include "scene_fast_forward.h"
 #include "game_data_package.h"
 #include "preview_controls.h"
@@ -86,6 +87,12 @@ std::unique_ptr<Gdiplus::Font> font;
 std::unique_ptr<Gdiplus::Font> layoutFont;
 std::unique_ptr<Gdiplus::PrivateFontCollection> pixelFonts;
 std::unique_ptr<Gdiplus::FontFamily> pixelFamily;
+// Pixel-font em size for g's current transform: whole device pixels per
+// font pixel, the same rule as the SDL frontend (pixel_text.h).
+Gdiplus::REAL pixelEm(const Gdiplus::Graphics& g,Gdiplus::REAL size){
+    Gdiplus::Matrix m;g.GetTransform(&m);Gdiplus::REAL e[6]{};m.GetElements(e);
+    return Gdiplus::REAL(pixelFontEm(size,std::hypot(e[0],e[1])));
+}
 std::unique_ptr<Gdiplus::Bitmap> measuringImage;
 std::unique_ptr<Gdiplus::Graphics> measuring;
 std::unique_ptr<Gdiplus::StringFormat> format;
@@ -1366,7 +1373,7 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY,cons
     SolidBrush backdrop(Color(255,12,24,58));
     const auto& area=placement.target;
     g.FillRectangle(&backdrop,area.x,area.y,area.width,area.height);
-    Font labels(pixelFamily.get(),12,FontStyleRegular,UnitPixel);
+    Font labels(pixelFamily.get(),pixelEm(g,12),FontStyleRegular,UnitPixel);
     const auto window=[&](int x,int y,int w,int h){
         const auto r=placement.rect(x,y,w,h);previewWindow(g,r.x,r.y,r.width,r.height);
     };
@@ -1539,8 +1546,8 @@ void drawSaveScene(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     const MenuPaint paint{g,placement};
     using namespace Gdiplus;
     SolidBrush ink(Color(255,235,244,255)),muted(Color(255,178,197,221)),accent(Color(255,255,232,169));
-    Font heading(pixelFamily.get(),19,FontStyleRegular,UnitPixel);
-    Font label(pixelFamily.get(),16,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    Font heading(pixelFamily.get(),pixelEm(g,19),FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),pixelEm(g,16),FontStyleRegular,UnitPixel),detail(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
     StringFormat text;
     text.SetTrimming(StringTrimmingEllipsisCharacter);
     text.SetFormatFlags(StringFormatFlagsNoWrap);
@@ -1627,31 +1634,32 @@ void controlsKey(unsigned key) {
     }
 }
 void drawControls(Gdiplus::Graphics& g,const MenuCanvas& placement) {
+    Gdiplus::Font body(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     const auto content=expandedFrontMenu()?MenuCanvas{{170,86,620,600},frontContentBounds(placement)}:placement;
     const MenuPaint paint{g,content};
     using namespace Gdiplus;
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
-    Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
+    Font heading(pixelFamily.get(),pixelEm(g,18),FontStyleRegular,UnitPixel);
     const auto draw=[&](const std::wstring& text,int x,int y,Font* face){paint.text(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
     paint.window(170,86,620,600);
     draw(L"Controls",194,101,&heading);
-    draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
+    draw(bindController?L"Controller":L"Keyboard",639,107,&body);
     constexpr int visible=16;
     const int first=std::clamp(bindingRow-visible+1,0,controlCount+3-visible);
     for(int row=first;row<std::min(first+visible,controlCount+3);++row){
         const int y=140+(row-first)*27;
         if(row==bindingRow)paint.selection(185,y,588,25);
         if(row<controlCount){
-            draw(controlActions[row].label,209,y+5,font.get());
+            draw(controlActions[row].label,209,y+5,&body);
             const auto pad=controlPadName(controls.pad[row]);
-            draw(bindController?(pad.empty()?L"Unassigned":pad):controlKeyName(controls.keys[row]),575,y+5,font.get());
-        }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,font.get());
-        else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,font.get());
+            draw(bindController?(pad.empty()?L"Unassigned":pad):controlKeyName(controls.keys[row]),575,y+5,&body);
+        }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,&body);
+        else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,&body);
     }
     const auto hint=capturingBinding?(bindController?(bindingRow>=gameplayControlCount?L"Hold two buttons together, then release.":L"Press a controller button."):L"Press a keyboard key."):
         (bindController?L"Left / Right switches device. Delete clears a shortcut chord.":L"Left / Right switches device. Confirm changes the binding.");
-    paint.text(hint,-1,font.get(),PointF(194,636),&accent);
-    if(!frontNotice.empty())draw(wide(frontNotice),194,659,font.get());
+    paint.text(hint,-1,&body,PointF(194,636),&accent);
+    if(!frontNotice.empty())draw(wide(frontNotice),194,659,&body);
 }
 constexpr int colorRowX=520,colorRowY=168,colorRowWidth=348,colorRowHeight=58;
 constexpr int colorSliderX=600,colorSliderWidth=202,swatchX=76,swatchWidth=96,swatchY=457;
@@ -1694,8 +1702,8 @@ bool windowColorsPointer(double x,double y,bool click) {
 void drawWindowColors(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
-    Font title(pixelFamily.get(),24,FontStyleRegular,UnitPixel),label(pixelFamily.get(),17,FontStyleRegular,UnitPixel),
-        caption(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    Font title(pixelFamily.get(),pixelEm(g,24),FontStyleRegular,UnitPixel),label(pixelFamily.get(),pixelEm(g,17),FontStyleRegular,UnitPixel),
+        caption(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
     SolidBrush ink(Color(255,245,249,255)),dim(Color(255,180,199,225)),accent(Color(255,255,232,169)),
         editor(Color(255,15,24,43)),track(Color(255,4,10,22));
     const auto text=[&](const wchar_t* value,int x,int y,const Font& face,const Brush& brush){
@@ -1775,7 +1783,7 @@ void drawPartyConfig(Gdiplus::Graphics& g,const MenuCanvas& placement){
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226));
-    Font label(pixelFamily.get(),20,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),pixelEm(g,20),FontStyleRegular,UnitPixel),detail(pixelFamily.get(),pixelEm(g,15),FontStyleRegular,UnitPixel);
     paint.window(0,0,960,86);
     paint.window(0,86,960,530);
     paint.window(0,616,960,120);
@@ -1802,7 +1810,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         if(expandedFrontMenu())paint.window(0,0,canvasWidth,canvasHeight);
         paint.window(230,260,500,175);
         SolidBrush ink(Color(255,240,245,255));
-        Font label(pixelFamily.get(),18,FontStyleRegular,UnitPixel),caption(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+        Font label(pixelFamily.get(),pixelEm(g,18),FontStyleRegular,UnitPixel),caption(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
         paint.text(compareReading?L"Reading Checkpoints":L"Verifying Exact Bookmark",-1,&label,PointF(252,286),&ink);
         const auto source=compareReading?compareSources.at(compareSelection[compareReading->side]).label:*pendingRetryCapture;
         paint.text(wideSaveLabel(source).c_str(),-1,&caption,RectF(252,329,448,30),nullptr,&ink);
@@ -1818,8 +1826,8 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         paint.window(502,0,canvasWidth-502,canvasHeight);
     }
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
-    Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
-    Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    Font logo(pixelFamily.get(),pixelEm(g,26),FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),pixelEm(g,15),FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),pixelEm(g,19),FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
     if(front.page==FrontPage::checkpointCompare){
         paint.window(60,110,430,470);
         paint.text(L"Compare Checkpoints",-1,&label,PointF(82,130),&ink);
@@ -2029,7 +2037,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     const bool gameplayPage=front.page==FrontPage::gameplay;
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":gameplayPage?L"Gameplay":L"Options";
     paint.text(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
-    const auto rows=menuLabels();Font compact(pixelFamily.get(),14,FontStyleRegular,UnitPixel);
+    const auto rows=menuLabels();Font compact(pixelFamily.get(),pixelEm(g,14),FontStyleRegular,UnitPixel);
     constexpr int footerStep=20,footerGap=6;
     const int optionsFooter=optionsPage?footerGap+3*footerStep:0;
     paint.window(510,frontRowTop()-10,390,frontRowsBottom()-frontRowTop()+20+optionsFooter);
@@ -2627,7 +2635,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());g.DrawImage(&bitmap,int(position[0]),int(position[1]),pixels.width,pixels.height);
     };
     const auto hud=[&](Gdiplus::Graphics& g,const std::vector<BattleHudDraw>& commands){
-        Gdiplus::Font hudFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font hudFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& d:commands){const auto& r=d.rect;
             if(d.kind==BattleHudKind::window){previewWindow(g,r[0],r[1],r[2],r[3]);continue;}
             if(d.kind==BattleHudKind::border){if(d.value==2)previewSelection(g,r[0],r[1],r[2],r[3]);continue;}
@@ -2681,7 +2689,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 const auto& r=classicCommandPanel;
                 previewWindow(g,r.x,r.y,r.width,r.height);
                 const auto quick=actionPrompt(shopModeControl)+L" Menu";
-                Gdiplus::Font hint(pixelFamily.get(),9,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+                Gdiplus::Font hint(pixelFamily.get(),pixelEm(g,9),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
                 Gdiplus::StringFormat right;right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
                 g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(float(r.x+10),float(r.y+4),75,18),&middle,&accent);
                 g.DrawString(quick.c_str(),-1,&hint,Gdiplus::RectF(float(r.x+83),float(r.y+4),50,18),&right,&disabled);
@@ -2797,7 +2805,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         [&](int id){return story->battleSystemMessage(id);},[&](unsigned slot){return story->battleResultMemberText(slot);})) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         for(const auto& r:result->windows)previewWindow(g,r[0],r[1],r[2],r[3]);
-        Gdiplus::Font resultFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font resultFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:result->text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255U,t.color>>24,(t.color>>16)&255U,(t.color>>8)&255U));
             Gdiplus::StringFormat align;align.SetAlignment(t.flags==0x14?Gdiplus::StringAlignmentFar:Gdiplus::StringAlignmentNear);align.SetLineAlignment(Gdiplus::StringAlignmentCenter);
             g.DrawString(wide(t.text).c_str(),-1,&resultFont,Gdiplus::RectF(float(t.x-(t.flags==0x14?140:0)),float(t.y-10),140,20),&align,&ink);
@@ -2835,7 +2843,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         [&](int id){return story->battleSystemMessage(id);},[&](int id){return std::make_pair(story->battleControls.items.at(id)[0],int(story->battlePersistent.items.at(id).view().u8(0x10)));})) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         const auto& body=result->windows[1];previewWindow(g,body[0],body[1],body[2],body[3]);
-        Gdiplus::Font itemFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font itemFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
         Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::StringFormat right;right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
@@ -3038,7 +3046,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         using namespace Gdiplus;
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         SolidBrush ink(Color(255,245,248,255)),hint(Color(255,169,188,212));
-        Font label(pixelFamily.get(),14,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),11,FontStyleRegular,UnitPixel);
+        Font label(pixelFamily.get(),pixelEm(g,14),FontStyleRegular,UnitPixel),detail(pixelFamily.get(),pixelEm(g,11),FontStyleRegular,UnitPixel);
         previewWindow(g,fieldChoiceX,fieldChoiceY,fieldChoiceWidth,82);
         std::wstring vehicle;
         for(const auto& button:*story->scene.scriptButtons)
@@ -3119,7 +3127,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 }
             }
         }
-        Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font menuFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:menu.text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255,t.color>>24,(t.color>>16)&255,(t.color>>8)&255));
             Gdiplus::StringFormat alignment;alignment.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
             int x=t.x,y=t.y,width=t.width;
@@ -3193,7 +3201,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             Gdiplus::Pen cursor(Gdiplus::Color(255,255,255,255),2.0f);g.DrawRectangle(&cursor,at[0]-mark-3,at[1]-mark-3,mark*3+6,mark*3+6);
         }
         g.ResetClip();
-        Gdiplus::Font font(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font font(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255)),dim(Gdiplus::Color(255,150,158,176));
         Gdiplus::StringFormat centred;centred.SetAlignment(Gdiplus::StringAlignmentCenter);centred.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::StringFormat left;left.SetLineAlignment(Gdiplus::StringAlignmentCenter);left.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
@@ -3224,7 +3232,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     if(battleQuickRow>=0||battleRunRequested||(battleQuickAvailable()&&story->battle.autoOn())){
         auto& g=layers.ui(UiFamily::panel,UiAnchor::topLeft);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255));
-        Gdiplus::Font label(pixelFamily.get(),14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font label(pixelFamily.get(),pixelEm(g,14),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         const auto row=[&](int i,const wchar_t* text){
             const int y=battleQuickY+4+i*battleQuickRowHeight;
@@ -3233,7 +3241,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         };
         if(battleQuickRow>=0){
             previewWindow(g,battleQuickX,battleQuickY,battleQuickWidth,2*battleQuickRowHeight+23);
-            Gdiplus::Font hint(pixelFamily.get(),9,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+            Gdiplus::Font hint(pixelFamily.get(),pixelEm(g,9),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
             g.DrawString(gameplayPromptText("{confirm}: select    {cancel}: back").c_str(),-1,&hint,
                 Gdiplus::RectF(battleQuickX+8,battleQuickY+2*battleQuickRowHeight+6,battleQuickWidth-16,14),&middle,&ink);
             row(0,story->battle.autoOn()?L"Auto  On":L"Auto  Off");

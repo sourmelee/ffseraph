@@ -89,6 +89,10 @@
   retail PNGs (172,264,290 pixels, including the five whose image data ends
   early) and found no visible pixel that differed. GDI+ still draws the
   Windows frontend.
+- Windows menus follow the same whole-pixel text rule (`src/pixel_text.h`):
+  PixelMplus12 fonts are requested at the em size that puts each font pixel
+  on exactly n x n device pixels for the current transform, instead of at
+  13/16/19 px. Game-screen text on the 1x UI layers stays at 12 px.
 - Linux / SDL text is crisp at every size: PixelMplus12 is rasterized only
   at its native 12 px and enlarged by a whole number of screen pixels per
   font pixel (the nearest to the requested size), never at in-between
