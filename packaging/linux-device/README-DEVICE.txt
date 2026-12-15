@@ -9,7 +9,8 @@ a Raspberry Pi or an R36S-class handheld. It holds no game data.
    FFSeraph-data.
 2. Copy FFSeraph-data into this folder, next to FFSeraph.sh.
 3. Run FFSeraph.sh. On handhelds that list scripts under Ports, copy this
-   whole folder there and start FFSeraph.sh from that menu.
+   whole folder there and start FFSeraph.sh from that menu. FFSeraphGame
+   also finds FFSeraph-data by itself when started with no arguments.
 
 The game checks every data file when it starts and names anything missing or
 incomplete on the title screen. Saves and settings are kept in saves/ here;

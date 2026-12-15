@@ -3,6 +3,7 @@
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
 #include "game_data_package.h"
+#include "device_layout.h"
 #include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -288,17 +289,20 @@ constexpr std::uint32_t actionMask(Action action){
 struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
     fs::path smoke,load,matrix,checkpoint;
-    bool mobileArt=false,noAudio=false;
+    bool mobileArt=false,noAudio=false,saveDirGiven=false;
 };
+// GAME_DATA is optional: without it (no arguments, or options only) the game
+// looks for an exported FFSeraph-data folder (device_layout.h).
 Options parse(int argc,char** argv){
-    Options options;options.root=argv[1];
-    for(int i=2;i<argc;++i){
+    Options options;int first=1;
+    if(argc>1&&std::string(argv[1]).rfind("--",0)!=0){options.root=argv[1];first=2;}
+    for(int i=first;i<argc;++i){
         const std::string arg=argv[i];
         const auto take=[&]()->std::string{
             if(++i>=argc)throw std::runtime_error("Missing value for "+arg);
             return argv[i];
         };
-        if(arg=="--save-dir")options.saveDir=take();
+        if(arg=="--save-dir"){options.saveDir=take();options.saveDirGiven=true;}
         else if(arg=="--artwork-overlay")options.overlay=take();
         else if(arg=="--artwork-options")options.artworkOptions=take();
         else if(arg=="--mobile-art")options.mobileArt=take()=="1";
@@ -2756,11 +2760,19 @@ int main(int argc,char** argv){
                 <<",\"exact\":"<<(save.gameData==data?"true":"false")<<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
             return 0;
         }
-        if(argc<2||std::string(argv[1])=="--help"){
-            std::cout<<"FFSeraphGame GAME_DATA [--save-dir DIR] [--load-save FILE] [--no-audio]\n";
-            return argc<2?1:0;
-        }
+        const auto usage="FFSeraphGame [GAME_DATA] [--save-dir DIR] [--load-save FILE] [--no-audio]\n"
+            "Without GAME_DATA the game uses an FFSeraph-data folder (from the launcher's Export for device...)\n"
+            "beside the game or in the current folder, and keeps saves in saves/ next to it.\n";
+        if(argc>=2&&std::string(argv[1])=="--help"){std::cout<<usage;return 0;}
         auto options=parse(argc,argv);
+        if(options.root.empty()){
+            const std::unique_ptr<char,void(*)(void*)> executable(SDL_GetBasePath(),SDL_free);
+            const auto layout=findDeviceLayout(deviceLayoutBases(executable?fs::path(executable.get()):fs::path()));
+            if(!layout){std::cerr<<"No game data found.\n"<<usage;return 1;}
+            options.root=layout->data;
+            if(!options.saveDirGiven)options.saveDir=layout->saves;
+            std::cerr<<"Game data: "<<layout->data.string()<<'\n';
+        }
         check(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER));
         const std::unique_ptr<void,void(*)(void*)> sdl(reinterpret_cast<void*>(1),[](void*){SDL_Quit();});
         if(!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';

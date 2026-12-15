@@ -153,6 +153,17 @@ target_sources(seraph_core PRIVATE src/debug_battle_inspector.cpp)
 target_sources(seraph_core PRIVATE src/manual_issue_capture.cpp)
 target_sources(seraph_core PRIVATE src/checkpoint_compare.cpp)
 target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/game_data_package.cpp)
+# Directory locks for automatic capture: flock() where the C library has it,
+# an in-process registry on consoles (newlib has none). SERAPH_FORCE_NO_FLOCK
+# builds the console path on a desktop so its tests can run there.
+include(CheckSymbolExists)
+check_symbol_exists(flock "sys/file.h" SERAPH_HAVE_FLOCK_SYMBOL)
+option(SERAPH_FORCE_NO_FLOCK "Use the console directory lock even where flock() exists" OFF)
+if(SERAPH_HAVE_FLOCK_SYMBOL AND NOT SERAPH_FORCE_NO_FLOCK)
+  target_compile_definitions(seraph_core PRIVATE SERAPH_HAVE_FLOCK=1)
+else()
+  target_compile_definitions(seraph_core PRIVATE SERAPH_HAVE_FLOCK=0)
+endif()
 if(MSVC)
   target_compile_options(seraph_core PRIVATE /W4 /permissive-)
   # The local cache can have empty CMAKE_CXX_FLAGS_RELEASE. Rendering must not
@@ -205,19 +216,29 @@ if(WIN32)
   endforeach()
   target_link_libraries(ffseraph_walk PRIVATE seraph_core gdiplus gdi32 user32)
 endif()
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  option(SERAPH_LINUX_DESKTOP "Build the native SDL desktop frontend" OFF)
-  if(SERAPH_LINUX_DESKTOP)
+# The SDL game frontend (M3): built wherever SDL2 and SDL2_ttf are available,
+# not only on Linux, so console and Android toolchains reuse it.
+# SERAPH_LINUX_DESKTOP is the earlier name and still works.
+option(SERAPH_SDL_FRONTEND "Build the SDL game frontend (ffseraph_desktop)" OFF)
+option(SERAPH_LINUX_DESKTOP "Earlier name for SERAPH_SDL_FRONTEND" OFF)
+if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
+  if(TARGET SDL2::SDL2 AND TARGET SDL2_ttf::SDL2_ttf)
+    # A port that builds SDL itself (Android) provides these targets first.
+    set(seraph_sdl_libraries SDL2_ttf::SDL2_ttf SDL2::SDL2)
+  else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(SERAPH_SDL REQUIRED IMPORTED_TARGET sdl2 SDL2_ttf)
-    add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
-    target_link_libraries(ffseraph_desktop PRIVATE seraph_audio PkgConfig::SERAPH_SDL)
-    set_target_properties(ffseraph_desktop PROPERTIES BUILD_RPATH "$ORIGIN/lib")
-    add_custom_command(TARGET ffseraph_desktop POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"
-        "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
+    set(seraph_sdl_libraries PkgConfig::SERAPH_SDL)
   endif()
+  add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
+  target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_target_properties(ffseraph_desktop PROPERTIES BUILD_RPATH "$ORIGIN/lib")
+  endif()
+  add_custom_command(TARGET ffseraph_desktop POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"
+      "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
 endif()
 enable_testing()
 if(TARGET ffseraph_desktop)
@@ -450,6 +471,9 @@ seraph_test(NAME scene_fast_forward_retail COMMAND seraph_scene_fast_forward_tes
 add_executable(seraph_game_data_package_tests tests/game_data_package_tests.cpp)
 target_link_libraries(seraph_game_data_package_tests PRIVATE seraph_core)
 seraph_test(NAME game_data_package_contracts COMMAND seraph_game_data_package_tests)
+add_executable(seraph_device_layout_tests tests/device_layout_tests.cpp)
+target_include_directories(seraph_device_layout_tests PRIVATE src)
+seraph_test(NAME device_layout_contracts COMMAND seraph_device_layout_tests "${CMAKE_CURRENT_BINARY_DIR}")
 seraph_test(NAME game_data_package_retail COMMAND seraph_game_data_package_tests "${SERAPH_ANDROID_ASSETS}")
 add_executable(seraph_png_decoder_parity_tests tests/png_decoder_parity_tests.cpp)
 target_link_libraries(seraph_png_decoder_parity_tests PRIVATE seraph_core)

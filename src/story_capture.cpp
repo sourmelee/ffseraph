@@ -1,7 +1,7 @@
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
-#else
+#elif SERAPH_HAVE_FLOCK
 #include <sys/file.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -18,11 +18,19 @@
 #include <iostream>
 #include <mutex>
 #include <sstream>
+#include <set>
 #include <string_view>
 #include <thread>
 
 namespace seraph {
 namespace {
+#if !defined(_WIN32) && !SERAPH_HAVE_FLOCK
+// Consoles run one process and their C libraries have no flock(): the
+// directory lock is an in-process registry, which still refuses a second
+// writer in the same game.
+std::mutex lockedMutex;
+std::set<std::filesystem::path> lockedDirectories;
+#endif
 constexpr std::size_t diagnosticLimit=65536;
 constexpr std::size_t stopLogLimit=65536;
 constexpr const char* stopLogName="stop-history.log";
@@ -62,8 +70,10 @@ class Files {
     unsigned recent_=0,stop_=0;
 #ifdef _WIN32
     HANDLE lock_=INVALID_HANDLE_VALUE;
-#else
+#elif SERAPH_HAVE_FLOCK
     int lock_=-1;
+#else
+    bool lock_=false;
 #endif
     void check(const std::filesystem::path& p)const {
         require(p.parent_path()==root_,"Automatic capture target escaped its managed directory");
@@ -111,9 +121,16 @@ public:
 #ifdef _WIN32
         lock_=CreateFileW(lockPath.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
         require(lock_!=INVALID_HANDLE_VALUE,"Another writer owns the automatic capture directory");
-#else
+#elif SERAPH_HAVE_FLOCK
         lock_=::open(lockPath.c_str(),O_CREAT|O_RDWR,0600);
         if(lock_<0||flock(lock_,LOCK_EX|LOCK_NB)!=0){if(lock_>=0)::close(lock_);lock_=-1;throw std::runtime_error("Another writer owns the automatic capture directory");}
+#else
+        {
+            std::lock_guard<std::mutex> guard(lockedMutex);
+            require(lockedDirectories.insert(root_).second,"Another writer owns the automatic capture directory");
+            lock_=true;
+        }
+        if(!std::filesystem::exists(lockPath)){std::ofstream touch(lockPath,std::ios::binary);}
 #endif
         try{
             if(!owned){for(const auto& e:std::filesystem::directory_iterator(root_))require(e.path().filename()=="writer.lock","Automatic capture directory changed before ownership");
@@ -143,8 +160,10 @@ public:
     void unlock(){
 #ifdef _WIN32
         if(lock_!=INVALID_HANDLE_VALUE){CloseHandle(lock_);lock_=INVALID_HANDLE_VALUE;}
-#else
+#elif SERAPH_HAVE_FLOCK
         if(lock_>=0){flock(lock_,LOCK_UN);::close(lock_);lock_=-1;}
+#else
+        if(lock_){std::lock_guard<std::mutex> guard(lockedMutex);lockedDirectories.erase(root_);lock_=false;}
 #endif
     }
     ~Files(){unlock();}

@@ -132,7 +132,7 @@ Tests that use retail data need a local asset directory. Configure
 [Build requirements and FFOracle checkout](launcher/README.md#build-locally) ·
 [Changelog](CHANGELOG.md) · [Development handoff](HANDOFF.md)
 
-On Linux, configure with `-DSERAPH_LINUX_DESKTOP=ON` and build the
+On Linux, configure with `-DSERAPH_SDL_FRONTEND=ON` and build the
 `ffseraph_desktop` target for a native game executable. To bundle the
 launcher and converter as well, use the Linux packaging script.
 

@@ -83,6 +83,17 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Launcher-less devices: started with no game-data argument (or with options
+  only), the SDL game uses an `FFSeraph-data` folder in the platform folder,
+  beside the executable or in the current folder, and keeps saves in
+  `saves/` next to it (`src/device_layout.h`).
+- The SDL frontend is no longer Linux-only (M3): `SERAPH_SDL_FRONTEND`
+  builds it on any toolchain with SDL2 and SDL2_ttf, or with `SDL2::SDL2`
+  and `SDL2_ttf::SDL2_ttf` targets a port provides. `SERAPH_LINUX_DESKTOP`
+  still works.
+- Automatic capture locks its directory without `flock()` where the C
+  library has none (console newlib): an in-process lock, tested on Linux
+  with `SERAPH_FORCE_NO_FLOCK`.
 - `.ffsave` only (H3): on Windows, **F5/F6** and the pause menu's Save/Load
   open the native Game Files, as on Linux, and automatic capture no longer
   writes `.ffs` Replay States (rolling captures or stop-bundle prefixes). Old

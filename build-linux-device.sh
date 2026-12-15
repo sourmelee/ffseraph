@@ -73,7 +73,7 @@ EOF
 
 export PKG_CONFIG_LIBDIR="$deps/pc"
 cmake -S "$repo" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_TOOLCHAIN_FILE="$deps/toolchain.cmake" -DSERAPH_LINUX_DESKTOP=ON -DSERAPH_ORACLE_TESTS=OFF \
+    -DCMAKE_TOOLCHAIN_FILE="$deps/toolchain.cmake" -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON '-DCMAKE_INSTALL_RPATH=$ORIGIN/lib' -DCMAKE_EXE_LINKER_FLAGS=-s
 cmake --build "$work/build" --target ffseraph_desktop --parallel "$jobs"
 
