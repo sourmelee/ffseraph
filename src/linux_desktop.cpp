@@ -1,6 +1,7 @@
 #include "artwork_overlay.h"
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
+#include "app_title_menu.h"
 #include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -30,6 +31,7 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <chrono>
+#include <future>
 #include <cstring>
 #include <cstdlib>
 #include <fstream>
@@ -324,6 +326,11 @@ class Desktop {
     std::vector<std::pair<unsigned,SceneBox>> drawnBattleActors_;
     Bytes constants_;
     std::optional<ArtworkOverlay> overlay_;
+    // Artwork switch, as on Windows: the launcher-imported overlay loads in the
+    // background on first use, and every switch shows a short notice.
+    std::future<ArtworkOverlay> pendingOverlay_;
+    std::string artworkError_,artworkNotice_;
+    std::chrono::steady_clock::time_point artworkNoticeUntil_{};
     std::optional<BattleHudAssets> hud_;
     std::unique_ptr<FieldStoryRuntime> story_;
     std::unique_ptr<AudioRuntime> audio_;
@@ -436,8 +443,26 @@ class Desktop {
     std::string backHint()const{return prompt(cancelControl);}
     void open(FrontPage page){
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
+        if(page==FrontPage::title)refreshTitle();
         pressedGame_=false;fieldHoverMiss_.reset();battleHover_.reset();
         if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
+    }
+    // Shared title rows (app_title_menu.h); file checks happen when the title opens.
+    TitleState title_;
+    void refreshTitle(){
+        title_.hasGame=bool(story_);
+        title_.hasQuickSave=false;title_.quickSaveValid=false;title_.hasRecovery=false;
+        try{
+            if(nativeSaveExists(quickPath())){
+                title_.hasQuickSave=true;
+                title_.quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(quickPath()),identity());
+            }
+        }catch(const std::exception&){title_.hasQuickSave=true;}
+        try{title_.hasRecovery=latestNativeRecovery(reports(),identity()).has_value();}catch(const std::exception&){}
+    }
+    TitleRow titleRow()const{
+        const auto rows=titleRows(title_);
+        return rows.at(std::size_t(std::clamp(cursor_,0,int(rows.size())-1)));
     }
     void game(std::unique_ptr<FieldStoryRuntime> next){
         audio_.reset();story_=std::move(next);map_.reset();fastForward_.stop();
@@ -565,8 +590,7 @@ class Desktop {
         }
         if(page_==FrontPage::overwrite)return {"Yes","No"};
         if(stopped_)return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
-        if(story_)return {"New Game","Load Game","Quick Save Resume","Options","Resume","Recover Field Checkpoint","Quit"};
-        return {"New Game","Load Game","Quick Save Resume","Options","Recover Field Checkpoint","Quit"};
+        return titleLabels(title_);
     }
     void fullscreen(){
         display_.fullscreen=!(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP);
@@ -786,13 +810,18 @@ class Desktop {
                 else if(cursor_==2)openDebug();
                 else if(cursor_==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
                 else live_=false;
-            }else if(cursor_==0)newGame();
-            else if(cursor_==1)files(FrontPage::load);
-            else if(cursor_==2){if(nativeSaveExists(quickPath()))load(quickPath());else notice_="No Quick Save found.";}
-            else if(cursor_==3){returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);}
-            else if(cursor_==4&&story_)open(FrontPage::game);
-            else if(cursor_==(story_?5:4))recover();
-            else live_=false;
+            }else switch(titleRow()){
+            case TitleRow::newGame:newGame();break;
+            case TitleRow::loadGame:files(FrontPage::load);break;
+            case TitleRow::options:returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);break;
+            case TitleRow::resume:open(FrontPage::game);break;
+            case TitleRow::quickSave:
+                if(title_.quickSaveValid)load(quickPath());
+                else notice_="This Quick Save belongs to different game data.";
+                break;
+            case TitleRow::recovery:recover();break;
+            default:live_=false;
+            }
         }
     }
     void cancelFilePrompt(){
@@ -823,7 +852,7 @@ class Desktop {
             return;
         }
         if(paused_){if(action==Action::confirm&&battle())gameplayAction(Action::pause);return;}
-        if(action==Action::artwork&&overlay_){settings_.mobileArt=!settings_.mobileArt;return;}
+        if(action==Action::artwork){toggleArtwork();return;}
         if(action==Action::minimap){minimap_=!minimap_;return;}
         if(action==Action::options){
             returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);return;
@@ -1564,6 +1593,33 @@ class Desktop {
         catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
         if(story_&&fastForward_.dirty()&&!SceneFastForward::sceneRunning(*story_))flushSeen();
     }
+    std::set<fs::path> excludedArtworkSet()const{
+        return settings_.artworkOptions.empty()?std::set<fs::path>{}:excludedArtwork(settings_.artworkOptions);
+    }
+    void artworkNotice(std::string text){
+        artworkNotice_=std::move(text);artworkNoticeUntil_=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+    }
+    void acceptArtwork(ArtworkOverlay overlay){
+        if(overlay.empty())throw std::runtime_error("The overlay has no eligible images");
+        overlay_=std::move(overlay);
+    }
+    void rejectArtwork(const std::exception& e){
+        artworkError_=std::string("Mobile artwork rejected: ")+e.what();settings_.mobileArt=false;
+        std::cerr<<artworkError_<<'\n';artworkNotice(artworkError_);
+    }
+    void pollArtwork(){
+        if(!pendingOverlay_.valid()||pendingOverlay_.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return;
+        try{acceptArtwork(pendingOverlay_.get());settings_.mobileArt=true;artworkNotice("Mobile artwork");}
+        catch(const std::exception& e){rejectArtwork(e);}
+    }
+    void toggleArtwork(){
+        if(overlay_){settings_.mobileArt=!settings_.mobileArt;artworkNotice(settings_.mobileArt?"Mobile artwork":"Android artwork");}
+        else if(!settings_.overlay.empty()&&artworkError_.empty()){
+            if(!pendingOverlay_.valid())pendingOverlay_=std::async(std::launch::async,
+                [directory=settings_.overlay,excluded=excludedArtworkSet()]{return ArtworkOverlay(directory,excluded);});
+            artworkNotice("Preparing Mobile artwork...");
+        }else artworkNotice(artworkError_.empty()?"Import Mobile artwork in the launcher first.":artworkError_);
+    }
     void flushSeen(){
         try{fastForward_.flush();}catch(const std::exception&){notice_="Seen-scene records could not be saved.";}
     }
@@ -2159,7 +2215,8 @@ class Desktop {
             !story_->battleOpeningStage&&!story_->fieldSceneReleased&&!story_->fieldShopOpen();
         layout_=computePresentationLayout(region_,display_.presentation,expand);
         ui();
-        if(page_!=FrontPage::game){drawFront();return;}
+        pollArtwork();
+        if(page_!=FrontPage::game){drawFront();drawArtworkNotice();return;}
         ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
         if(battle())drawBattle();else drawField();
         ui();
@@ -2172,14 +2229,20 @@ class Desktop {
             canvas_.panel({586,4,50,22});canvas_.text(std::to_string(gameplay_.gameSpeed)+"x",{586,4,50,22},14,accent,18);
         }
         if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
+        drawArtworkNotice();
+    }
+    void drawArtworkNotice(){
+        if(artworkNotice_.empty()||sceneOnly_||std::chrono::steady_clock::now()>=artworkNoticeUntil_)return;
+        canvas_.panel({8,4,360,22});canvas_.text(artworkNotice_,{16,4,344,22},12,ink,16);
     }
 public:
     Desktop(Options options,SDL_Window* window,SDL_Renderer* renderer,const fs::path& font)
         :settings_(std::move(options)),window_(window),renderer_(renderer),canvas_(renderer,font),
          constants_(Bytes::load(settings_.root/"field_constant.dat")){
-        if(!settings_.overlay.empty()){
-            const auto excluded=settings_.artworkOptions.empty()?std::set<fs::path>{}:excludedArtwork(settings_.artworkOptions);
-            overlay_.emplace(settings_.overlay,excluded);
+        // Load now only when it is shown from the start (or for tests); otherwise on first switch.
+        if(!settings_.overlay.empty()&&(settings_.mobileArt||!settings_.smoke.empty()||!settings_.matrix.empty())){
+            try{acceptArtwork(ArtworkOverlay(settings_.overlay,excludedArtworkSet()));}
+            catch(const std::exception& e){rejectArtwork(e);}
         }
         const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
@@ -2343,7 +2406,8 @@ int Desktop::smoke(){
     key(SDLK_UP);point(SDL_MOUSEMOTION,210,240);
     require(cursor_==2,"Mouse movement stole keyboard focus");
     key(SDLK_UP);key(SDLK_UP);
-    for(int i=0;i<3;++i)key(SDLK_DOWN);
+    for(int i=0;i<2;++i)key(SDLK_DOWN); // New Game, Load Game, Options (app_title_menu.h)
+    require(titleRow()==TitleRow::options,"Title rows are not in the shared order");
     key(SDLK_RETURN);
     require(page_==FrontPage::options,"Title options did not open");
     for(int i=0;i<4;++i)key(SDLK_DOWN);
@@ -2433,7 +2497,8 @@ int Desktop::smoke(){
     key(SDLK_F10);require(page_==FrontPage::pause,"Desktop pause menu did not open");
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);require(page_==FrontPage::title&&story_,"Returning to title discarded the session");
-    for(int i=0;i<4;++i)key(SDLK_DOWN);
+    for(int i=0;i<3;++i)key(SDLK_DOWN);
+    require(titleRow()==TitleRow::resume,"Title Resume is not after Options");
     key(SDLK_RETURN);require(page_==FrontPage::game&&storyStateFingerprint(*story_)==beforeTitle,"Title Resume changed the running session");
     frame("opening");
     {
@@ -2452,6 +2517,11 @@ int Desktop::smoke(){
         if(fastForward_.active()){key(SDLK_f);require(!fastForward_.active(),"Fast-forward key did not stop it");}
         notice_.clear();
         require(storyStateFingerprint(*story_)==state,"Fast-forward key changed the game");
+    }
+    if(settings_.overlay.empty()){
+        key(SDLK_F1);
+        require(!settings_.mobileArt&&artworkNotice_=="Import Mobile artwork in the launcher first.","Artwork switch gave no notice without an import");
+        artworkNoticeUntil_={};
     }
     if(!settings_.load.empty()){
         load(settings_.load);

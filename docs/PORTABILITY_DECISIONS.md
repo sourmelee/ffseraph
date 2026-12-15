@@ -33,6 +33,13 @@ platform behaviour.
   window-system calls. A frontend draws the rows and applies the returned
   effect (full screen, window size) with its own API. First piece: the
   Display menu, `src/app_display_menu.h`, used by both desktop frontends.
+  Linux also uses the shared title rows (`src/app_title_menu.h`, the Windows
+  order: New Game, Load Game, Options, then Resume, Continue Quick Save and
+  Resume Field Recovery only when they apply, Quit) and switches artwork like
+  Windows (background load on first use, a short notice each time, and a hint
+  when nothing was imported). Windows keeps its own title code for now plus
+  the desktop-only Load State row; moving it onto the shared rows needs a
+  Windows smoke run.
 
 ## Fidelity and quality of life
 

@@ -69,6 +69,13 @@
   CI job). Portable fixes found by it: `xinput.h` in lower case, the
   three-argument `Gdiplus::Image::Save`, `-municode` for the `wmain`
   frontends and `xaudio2_8` under MinGW.
+- Linux title screen uses the shared rows (`app_title_menu.h`) in the Windows
+  order and shows Continue Quick Save and Resume Field Recovery only when there
+  is something to continue; a Quick Save made for other game data is refused
+  with a message.
+- Linux artwork switch matches Windows: the imported Mobile artwork loads in
+  the background on first use, each switch shows a three-second notice, and
+  without an import it says to import in the launcher first.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))
