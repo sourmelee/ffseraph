@@ -64,6 +64,11 @@
   dialogue, choices, text entry, menus, shops, saving, battles and when the
   player regains control. Seen dialogue is kept in `seen-text.txt`. A
   top-right hint shows when a scene can be fast-forwarded.
+- Build every Windows target with MinGW-w64 from Linux as a compile-and-link
+  check (`windows-mingw-cross` preset, `cmake/mingw-w64-x86_64.cmake`, a manual
+  CI job). Portable fixes found by it: `xinput.h` in lower case, the
+  three-argument `Gdiplus::Image::Save`, `-municode` for the `wmain`
+  frontends and `xaudio2_8` under MinGW.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

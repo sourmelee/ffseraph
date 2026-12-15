@@ -3528,7 +3528,7 @@ template<class Paint> void writePreviewPng(const std::filesystem::path& path,int
     UINT count=0,size=0;Gdiplus::GetImageEncodersSize(&count,&size);std::vector<std::uint8_t> data(size);
     auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(data.data());Gdiplus::GetImageEncoders(count,size,codecs);
     for(UINT i=0;i<count;++i) if(wcscmp(codecs[i].MimeType,L"image/png")==0) {
-        if(bitmap.Save(path.c_str(),&codecs[i].Clsid)!=Gdiplus::Ok) throw std::runtime_error("Snapshot save failed");return;
+        if(bitmap.Save(path.c_str(),&codecs[i].Clsid,nullptr)!=Gdiplus::Ok) throw std::runtime_error("Snapshot save failed");return;
     }
     throw std::runtime_error("PNG encoder missing");
 }

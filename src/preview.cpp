@@ -113,7 +113,7 @@ void snapshot(const std::filesystem::path& path) {
     auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(storage.data());
     Gdiplus::GetImageEncoders(count,size,codecs);
     for(UINT i=0;i<count;++i) if(wcscmp(codecs[i].MimeType,L"image/png")==0) {
-        if(frame.Save(path.c_str(),&codecs[i].Clsid)!=Gdiplus::Ok) throw std::runtime_error("Could not save preview PNG");
+        if(frame.Save(path.c_str(),&codecs[i].Clsid,nullptr)!=Gdiplus::Ok) throw std::runtime_error("Could not save preview PNG");
         return;
     }
     throw std::runtime_error("PNG encoder unavailable");

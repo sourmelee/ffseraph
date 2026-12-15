@@ -161,6 +161,15 @@ ctest --preset contract-linux
 On Windows use the `windows-x64` and `contract-windows` presets. The same
 checks run in GitHub Actions on Linux x64, Linux ARM64 and Windows x64.
 
+To check that the Windows frontends and tests still compile and link without a
+Windows machine, cross-build them from Linux with MinGW-w64 (Debian/Ubuntu
+package `g++-mingw-w64-x86-64`). This is a link check only; Windows releases
+are built with MSVC.
+
+~~~sh
+cmake --preset windows-mingw-cross && cmake --build --preset windows-mingw-cross
+~~~
+
 ## Project boundaries
 
 - **FFSeraph** implements the shared runtime and its desktop frontends and launcher.
