@@ -83,6 +83,10 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Linux / SDL text is crisp at every size: PixelMplus12 is rasterized only
+  at its native 12 px and enlarged by a whole number of screen pixels per
+  font pixel (the nearest to the requested size), never at in-between
+  sizes. Menu headings and labels no longer have uneven strokes.
 - Launcher-less devices: started with no game-data argument (or with options
   only), the SDL game uses an `FFSeraph-data` folder in the platform folder,
   beside the executable or in the current folder, and keeps saves in

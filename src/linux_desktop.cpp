@@ -33,6 +33,7 @@
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <chrono>
+#include <cmath>
 #include <future>
 #include <cstring>
 #include <cstdlib>
@@ -67,8 +68,8 @@ class Canvas {
     struct Label {Texture texture;int width,height;};
     SDL_Renderer* renderer_;
     fs::path fontPath_;
-    std::map<int,Font> fonts_;
-    std::map<std::tuple<std::string,int,std::uint32_t>,Label> labels_;
+    Font font_{nullptr,TTF_CloseFont};
+    std::map<std::pair<std::string,std::uint32_t>,Label> labels_;
     Texture scene_{nullptr,SDL_DestroyTexture};
     Texture gradient_{nullptr,SDL_DestroyTexture};
     WindowCorners gradientColors_{};
@@ -83,20 +84,27 @@ class Canvas {
         const SDL_Rect box{area.x,area.y,area.width,area.height};
         check(SDL_RenderSetClipRect(renderer_,&box));
     }
-    TTF_Font* fontAt(int size){
-        auto font=fonts_.find(size);
-        if(font==fonts_.end()){
-            Font pixelFont(checked(TTF_OpenFont(fontPath_.c_str(),size)),TTF_CloseFont);
-            TTF_SetFontHinting(pixelFont.get(),TTF_HINTING_MONO);
-            font=fonts_.emplace(size,std::move(pixelFont)).first;
+    // PixelMplus12 is a 12 px bitmap design. Text is rasterized only at
+    // 12 px and enlarged by a whole number of screen pixels per font pixel,
+    // the size closest to the one asked for, so every glyph keeps its shape
+    // at any window size (integer nearest-neighbour, like the game art).
+    static constexpr int fontPixels=12;
+    TTF_Font* font(){
+        if(!font_){
+            font_.reset(checked(TTF_OpenFont(fontPath_.c_str(),fontPixels)));
+            TTF_SetFontHinting(font_.get(),TTF_HINTING_MONO);
         }
-        return font->second.get();
+        return font_.get();
     }
+    // Screen pixels per font pixel for a requested logical size.
+    int glyphScale(int size)const{return std::max(1,int(std::lround(size*scale_/fontPixels)));}
+    // Logical width of text drawn at `size` (for wrapping and alignment).
     int textWidth(const std::string& value,int size){
         int width=0;
-        check(TTF_SizeUTF8(fontAt(size),value.c_str(),&width,nullptr));
-        return width;
+        check(TTF_SizeUTF8(font(),value.c_str(),&width,nullptr));
+        return int(std::ceil(width*glyphScale(size)/scale_));
     }
+    int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
 public:
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
     void space(double x,double y,double scale,PixelRect clip){
@@ -162,33 +170,36 @@ public:
     void text(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink,int flags=0){
         if(value.empty()||r[2]<=0||r[3]<=0)return;
         if(labels_.size()>=2048)labels_.clear();
-        const auto key=std::make_tuple(value,size,rgb);
+        const auto key=std::make_pair(value,rgb);
         auto found=labels_.find(key);
         if(found==labels_.end()){
-            // Rasterize once in logical pixels, like the Windows GDI+ UI layer.
             auto foreground=color(rgb);
             foreground.a=255;
             Owned<SDL_Surface,SDL_FreeSurface> surface(
-                checked(TTF_RenderUTF8_Solid(fontAt(size),value.c_str(),foreground)),SDL_FreeSurface);
+                checked(TTF_RenderUTF8_Solid(font(),value.c_str(),foreground)),SDL_FreeSurface);
             Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture);
             check(SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeNearest));
             check(SDL_SetTextureAlphaMod(texture.get(),Uint8(rgb)));
             found=labels_.emplace(key,Label{std::move(texture),surface->w,surface->h}).first;
         }
         const auto& label=found->second;
+        const int n=glyphScale(size);
+        // Logical extent of the enlarged label.
+        const int width=int(std::ceil(label.width*n/scale_)),height=int(std::ceil(label.height*n/scale_));
         int x=r[0],y=r[1];
-        if((flags&7)==2)x+=std::max(0,(r[2]-label.width)/2);
-        if((flags&7)==4)x+=std::max(0,r[2]-label.width);
-        if(flags&16)y+=std::max(0,(r[3]-label.height)/2);
-        const SDL_Rect src{0,0,std::min(label.width,r[0]+r[2]-x),std::min(label.height,r[1]+r[3]-y)};
-        const auto box=physical({x,y,src.w,src.h});
-        const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),int(std::lround(box.w)),int(std::lround(box.h))};
+        if((flags&7)==2)x+=std::max(0,(r[2]-width)/2);
+        if((flags&7)==4)x+=std::max(0,r[2]-width);
+        if(flags&16)y+=std::max(0,(r[3]-height)/2);
+        // Whole font pixels that fit in the box, in screen pixels.
+        const auto box=physical({x,y,r[0]+r[2]-x,r[1]+r[3]-y});
+        const SDL_Rect src{0,0,std::min(label.width,int(box.w)/n),std::min(label.height,int(box.h)/n)};
+        const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),src.w*n,src.h*n};
         if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
     }
     void paragraph(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink){
         std::istringstream words(value);
         std::string word,line;
-        const int bottom=r[1]+r[3],step=TTF_FontLineSkip(fontAt(size));
+        const int bottom=r[1]+r[3],step=lineStep(size);
         while(words>>word){
             if(!line.empty()&&textWidth(line+' '+word,size)>r[2]){
                 text(line,{r[0],r[1],r[2],step},size,rgb);r[1]+=step;line.clear();
