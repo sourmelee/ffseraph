@@ -2,15 +2,10 @@
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
-#ifdef _WIN32
-#define NOMINMAX
-#include <windows.h>
-#include <objidl.h>
-#include <gdiplus.h>
-#endif
-// The portable decoder: vendored stb_image (third_party/stb/stb_image.SOURCE.json).
-// Every platform has it; Windows still plays with GDI+ until the parity check
-// (png_decoder_parity) clears stb there too (H6).
+// The only PNG decoder on every platform: vendored stb_image
+// (third_party/stb/stb_image.SOURCE.json). It replaced GDI+ on Windows after
+// png_decoder_parity found all 2,137 retail PNGs identical on every visible
+// pixel (H6, 2026-12-15).
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_STATIC
 #define STBI_ONLY_PNG
@@ -44,7 +39,8 @@ std::size_t pixelCount(int width,int height) {
 // Five converted retail images (mon129_0, mon129_1, mc34_0, mc60_0, efcimg0_0_0) hold a complete
 // zlib stream that ends before the last scanline. GDI+ loads them; stb_image refuses. Keep the
 // bytes present and leave the remainder transparent black. Only the shape those files have is
-// admitted: 8-bit RGBA, not interlaced. Parity with GDI+ on the partial scanline is unverified.
+// admitted: 8-bit RGBA, not interlaced. png_decoder_parity matched GDI+ on all five, partial
+// scanline included, on every visible pixel (2026-12-15).
 ImagePixels decodeShortPng(const Bytes& b,std::uint32_t w,std::uint32_t h,std::size_t count) {
     const auto fail=[]{return std::runtime_error("PNG decoding failed");};
     if(b.u8(24)!=8 || b.u8(25)!=6 || b.u8(26)!=0 || b.u8(27)!=0 || b.u8(28)!=0) throw fail();
@@ -100,41 +96,9 @@ PngHeader pngHeader(const Bytes& b) {
     return {w,h,pixelCount(int(w),int(h))};
 }
 }
-#ifdef _WIN32
-ImagePixels decodePngGdiplus(const Bytes& b) {
-    const auto [w,h,count]=pngHeader(b);
-    struct Runtime {
-        ULONG_PTR token=0;
-        Runtime() {Gdiplus::GdiplusStartupInput input;if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) throw std::runtime_error("PNG runtime initialization failed");}
-        ~Runtime() {Gdiplus::GdiplusShutdown(token);}
-    } runtime;
-    IStream* raw=nullptr;
-    if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&raw))) throw std::runtime_error("PNG memory stream failed");
-    const auto release=[](IStream* p){p->Release();};std::unique_ptr<IStream,decltype(release)> stream(raw,release);
-    ULONG written=0;
-    if(FAILED(raw->Write(b.data.data(),ULONG(b.data.size()),&written)) || written!=b.data.size()) throw std::runtime_error("PNG stream write failed");
-    LARGE_INTEGER begin{};if(FAILED(raw->Seek(begin,STREAM_SEEK_SET,nullptr))) throw std::runtime_error("PNG stream seek failed");
-    Gdiplus::Bitmap bitmap(raw,FALSE);
-    if(bitmap.GetLastStatus()!=Gdiplus::Ok || bitmap.GetWidth()!=w || bitmap.GetHeight()!=h) throw std::runtime_error("PNG decoding failed");
-    Gdiplus::Rect rect(0,0,int(w),int(h));Gdiplus::BitmapData data{};
-    if(bitmap.LockBits(&rect,Gdiplus::ImageLockModeRead,PixelFormat32bppARGB,&data)!=Gdiplus::Ok) throw std::runtime_error("PNG pixel access failed");
-    // Allocate before locking would avoid an allocation exception while locked;
-    // the guard also covers all other exits from this scope.
-    struct Unlock {Gdiplus::Bitmap& bitmap;Gdiplus::BitmapData& data;~Unlock(){bitmap.UnlockBits(&data);}} unlock{bitmap,data};
-    ImagePixels out{int(w),int(h),std::vector<std::uint8_t>(count*4)};
-    for(unsigned y=0;y<h;++y) {
-        const auto* row=static_cast<const std::uint8_t*>(data.Scan0)+std::ptrdiff_t(y)*data.Stride;
-        for(unsigned x=0;x<w;++x) {
-            const auto at=(std::size_t(y)*w+x)*4;
-            out.rgba[at]=row[x*4+2];out.rgba[at+1]=row[x*4+1];out.rgba[at+2]=row[x*4];out.rgba[at+3]=row[x*4+3];
-        }
-    }
-    return out;
-}
-#endif
 ImagePixels decodePngPortable(const Bytes& b) {
     const auto [w,h,count]=pngHeader(b);
-    // Straight (non-premultiplied) 8-bit RGBA, the layout the Windows path produces.
+    // Straight (non-premultiplied) 8-bit RGBA.
     if(b.data.size()>std::size_t(INT32_MAX)) throw Unsupported("PNG exceeds native size bound");
     int dw=0,dh=0,channels=0;
     const auto release=[](stbi_uc* p){stbi_image_free(p);};
@@ -145,13 +109,7 @@ ImagePixels decodePngPortable(const Bytes& b) {
     std::copy(decoded.get(),decoded.get()+count*4,out.rgba.begin());
     return out;
 }
-ImagePixels decodePng(const Bytes& b) {
-#ifdef _WIN32
-    return decodePngGdiplus(b);
-#else
-    return decodePngPortable(b);
-#endif
-}
+ImagePixels decodePng(const Bytes& b) {return decodePngPortable(b);}
 FieldImage decodeIcpPixels(const Bytes& b,const ImagePixels& embedded) {
     b.require(0,12);
     if(b.u8(0)!='I' || b.u8(1)!='C' || b.u8(2)!='P') throw Unsupported("Not an ICP image");

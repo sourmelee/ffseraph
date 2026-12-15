@@ -39,11 +39,11 @@ platform behaviour.
   the smoke run does not reach. Worker threads (music loading, capture) need
   their own measurement before a port sets their size. (HIGH for the
   measurement, MEDIUM for the 512 KiB margin)
-- PNG decoding (H6, 15 December): stb_image becomes the only decoder once
-  `seraph_png_decoder_parity_tests` passes on Windows with retail data. The
-  data has 2,137 PNGs; 2,131 carry gAMA chunks (2,127 at 1/2.2, 4 at
-  1/2.222), so GDI+ gamma handling is the one thing to rule out. (Pending a
-  Windows run)
+- PNG decoding (H6, done 15 December): stb_image is the only decoder on
+  every platform. The owner ran `seraph_png_decoder_parity_tests` on Windows
+  with retail data: 2,137 files, 172,264,290 pixels, 0 files differing on any
+  visible pixel. That includes the 2,131 files with gAMA chunks and the five
+  short PNGs. (HIGH)
 - No retail assets are distributed. FFOracle stays public; it contains no
   retail assets.
 

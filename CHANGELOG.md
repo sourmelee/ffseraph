@@ -83,6 +83,12 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Windows decodes PNGs with stb_image too, so every platform uses the same
+  decoder and GDI+ is no longer linked into `seraph_core` (H6). On Windows,
+  `seraph_png_decoder_parity_tests` compared both decoders on all 2,137
+  retail PNGs (172,264,290 pixels, including the five whose image data ends
+  early) and found no visible pixel that differed. GDI+ still draws the
+  Windows frontend.
 - Linux / SDL text is crisp at every size: PixelMplus12 is rasterized only
   at its native 12 px and enlarged by a whole number of screen pixels per
   font pixel (the nearest to the requested size), never at in-between
