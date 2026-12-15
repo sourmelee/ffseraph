@@ -6,18 +6,20 @@
 #include <vector>
 
 namespace seraph {
-enum class TitleRow {newGame,loadGame,options,resume,quickSave,recovery,quit};
+enum class TitleRow {newGame,loadGame,options,resume,quickSave,recovery,loadState,quit};
 struct TitleState {
     bool hasGame=false;       // A session is running behind the title.
     bool hasQuickSave=false;  // A Quick Save file exists.
     bool quickSaveValid=true; // ...and belongs to this game data.
     bool hasRecovery=false;   // An automatic checkpoint can be resumed.
+    bool replayStates=false;  // Windows desktop only: legacy Replay States (.ffs), never ported.
 };
 inline std::vector<TitleRow> titleRows(const TitleState& s) {
     std::vector<TitleRow> rows{TitleRow::newGame,TitleRow::loadGame,TitleRow::options};
     if(s.hasGame)rows.push_back(TitleRow::resume);
     if(s.hasQuickSave)rows.push_back(TitleRow::quickSave);
     if(s.hasRecovery)rows.push_back(TitleRow::recovery);
+    if(s.replayStates)rows.push_back(TitleRow::loadState);
     rows.push_back(TitleRow::quit);
     return rows;
 }
@@ -29,6 +31,7 @@ inline std::string titleLabel(TitleRow row,const TitleState& s) {
     case TitleRow::resume:return "Resume";
     case TitleRow::quickSave:return s.quickSaveValid?"Continue Quick Save":"Quick Save unavailable";
     case TitleRow::recovery:return "Resume Field Recovery";
+    case TitleRow::loadState:return "Load State";
     default:return "Quit";
     }
 }

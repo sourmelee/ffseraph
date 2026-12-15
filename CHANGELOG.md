@@ -83,6 +83,9 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Windows: the title screen uses the shared rows (`app_title_menu.h`) and
+  acts on the row rather than its position. Load State (legacy Replay
+  States) stays a Windows-only row and is never ported.
 - Add a 64-bit ARM Linux device build (Raspberry Pi, R36S-class handhelds):
   `build-linux-device.sh` cross-compiles the SDL game with Zig for glibc 2.27,
   bundles SDL2 and SDL2_ttf from the pinned `pysdl2-dll` wheel, and

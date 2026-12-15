@@ -24,6 +24,7 @@
 #include "preview_display.h"
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
+#include "app_title_menu.h"
 #include "scene_fast_forward.h"
 #include "game_data_package.h"
 #include "preview_controls.h"
@@ -225,6 +226,8 @@ std::optional<GameDataIdentity> gameDataIdentity;
 std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
 bool quickSaveValid=false;
+// The title rows shared with Linux, plus the Windows-only Replay States row.
+TitleState titleState(){return {front.hasGame,front.hasQuickSave,quickSaveValid,front.hasRecovery,true};}
 FrontPage loadingReturn=FrontPage::load;
 int loadingRow=0;
 // The in-game party menu (Save, Quick Save) is the only writer of native
@@ -1055,19 +1058,23 @@ void activateMenu(HWND window) {
     try {
         const auto page=front.page;const int row=front.row;
         if(page==FrontPage::title) {
-            if(row==0)reset();
-            else if(row==1){replayStates=false;openMenu(FrontPage::load);}
-            else if(row==2)openMenu(FrontPage::options);
-            else if(front.hasGame && row==3){front.open(FrontPage::game);heldKeys.fill(false);updateAudioPause();}
-            else if(front.hasQuickSave&&row==(front.hasGame?4:3)){
+            // Shared rows (app_title_menu.h): act on the row, never on its index.
+            const auto rows=titleRows(titleState());
+            switch(rows.at(std::size_t(std::clamp(row,0,int(rows.size())-1)))){
+            case TitleRow::newGame:reset();break;
+            case TitleRow::loadGame:replayStates=false;openMenu(FrontPage::load);break;
+            case TitleRow::options:openMenu(FrontPage::options);break;
+            case TitleRow::resume:front.open(FrontPage::game);heldKeys.fill(false);updateAudioPause();break;
+            case TitleRow::quickSave:
                 if(!quickSaveValid){frontNotice="This Quick Save needs compatible game data and text layout.";return;}
                 if(std::filesystem::exists(nativeQuickSavePath())){beginNativeLoad(nativeQuickSavePath(),FrontPage::title,row);return;}
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
                 loadingReturn=FrontPage::title;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+                break;
+            case TitleRow::recovery:beginRecovery(page,row);break;
+            case TitleRow::loadState:replayStates=true;openMenu(FrontPage::load);break;
+            case TitleRow::quit:if(window)DestroyWindow(window);break;
             }
-            else if(front.hasRecovery&&row==front.rows()-3)beginRecovery(page,row);
-            else if(row==front.rows()-2){replayStates=true;openMenu(FrontPage::load);}
-            else if(window)DestroyWindow(window);
         }else if(page==FrontPage::pause) {
             if(row==0)returnFromMenu();
             else if(row==1){replayStates=true;openMenu(FrontPage::save);}
@@ -1288,7 +1295,7 @@ std::vector<std::wstring> displayLabels() {
 }
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
-    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
+    case FrontPage::title:{std::vector<std::wstring> labels;for(const auto& label:titleLabels(titleState()))labels.push_back(std::wstring(label.begin(),label.end()));return labels;}
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Gameplay",L"Back"};
     case FrontPage::display:return displayLabels();
