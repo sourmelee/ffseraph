@@ -27,6 +27,11 @@ platform behaviour.
   `verifyGameDataPackage` before play; content identity, not the folder name or
   stray files, decides. Where each port looks for the folder is decided per
   port. (HIGH, `tests/game_data_package_tests.cpp`, retail: 2533 files)
+- Linux ARM64 devices (implemented 15 December): one aarch64 package built
+  with Zig for glibc 2.27 and the pinned pysdl2-dll SDL, so the same files
+  run on the Pi 400 and on handheld firmware. Emulated runs only; hardware
+  results go in `docs/LINUX_DEVICE_BUILD.md`. (HIGH for the build, LOW for
+  devices until tested)
 - No retail assets are distributed. FFOracle stays public; it contains no
   retail assets.
 

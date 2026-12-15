@@ -83,6 +83,14 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Add a 64-bit ARM Linux device build (Raspberry Pi, R36S-class handhelds):
+  `build-linux-device.sh` cross-compiles the SDL game with Zig for glibc 2.27,
+  bundles SDL2 and SDL2_ttf from the pinned `pysdl2-dll` wheel, and
+  `package-linux-device.sh` writes a folder with `FFSeraph.sh` and
+  `README-DEVICE.txt`. Under QEMU it renders and saves byte-identically to
+  x86-64. ([docs/LINUX_DEVICE_BUILD.md](docs/LINUX_DEVICE_BUILD.md))
+- Add 640x480 (R36S-class) and 960x544 (PS Vita) to the presentation
+  comparison sizes on Windows and Linux.
 - Record the owner's portability decisions (saves, packaging, feature parity,
   opt-in quality-of-life rules, non-16:9 screens).
   ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))

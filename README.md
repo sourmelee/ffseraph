@@ -146,6 +146,12 @@ The script uses the pinned FFOracle checkout at `../Python` by default.
 Set `FFORACLE_ROOT` to use another checkout and `OUTPUT_DIR` to choose
 the package directory. The default output is `build/portable-launcher-linux/`.
 
+For 64-bit ARM devices that run without the launcher (Raspberry Pi,
+R36S-class handhelds), `bash build-linux-device.sh` cross-builds the game
+and writes `build/linux-device-arm64/FFSeraph-linux-arm64/`. Players add the
+`FFSeraph-data` folder exported by the launcher's **Export for device…**.
+[Linux device build](docs/LINUX_DEVICE_BUILD.md)
+
 ### Tests without retail data
 
 CMake presets build into `build/` and run only the tests that need no retail
