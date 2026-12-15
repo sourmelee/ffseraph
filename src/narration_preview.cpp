@@ -365,7 +365,8 @@ void startAudio(bool restore=false) {
         if(scene->bgmFade)scene->bgmFade->mode=-1;
     }
     if(audioEnabled)try {
-        audio=std::make_unique<AudioRuntime>(root,createWindowsAudioOutput());
+        // Music streams from its Ogg (G3); memory no longer grows with track length.
+        audio=std::make_unique<AudioRuntime>(root,createWindowsAudioOutput(),createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));
         audio->setVolume(audioVolume);audio->setMuted(audioMuted);synchronizeConfigAudio();
         if(restore)audio->synchronize(*scene);
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}

@@ -83,6 +83,12 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- One shared software mixer (`src/audio_mixer.h`) for every audio output.
+  SDL and XAudio2 are now sinks that only move its samples, so Windows also
+  streams music (peak memory no longer grows with track length). Clips that
+  are not at 48 kHz are linearly interpolated, also across loop seams; Linux
+  previously held each sample. A one-shot clip with loop tags stops at its
+  loop end on every platform. ([docs/AUDIO.md](docs/AUDIO.md))
 - Windows: the title screen uses the shared rows (`app_title_menu.h`) and
   acts on the row rather than its position. Load State (legacy Replay
   States) stays a Windows-only row and is never ported.
