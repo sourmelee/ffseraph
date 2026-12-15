@@ -5,6 +5,7 @@
 #include "game_data_package.h"
 #include "device_layout.h"
 #include "pixel_text.h"
+#include "touch_pad.h"
 #include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -32,6 +33,9 @@
 #include "story_capture.h"
 #include "title_menu.h"
 #include <SDL.h>
+#ifdef __ANDROID__
+#include <jni.h>
+#endif
 #include <SDL_ttf.h>
 #include <chrono>
 #include <cmath>
@@ -302,7 +306,7 @@ constexpr std::uint32_t actionMask(Action action){
 struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
     fs::path smoke,load,matrix,checkpoint;
-    bool mobileArt=false,noAudio=false,saveDirGiven=false;
+    bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false;
 };
 // GAME_DATA is optional: without it (no arguments, or options only) the game
 // looks for an exported FFSeraph-data folder (device_layout.h).
@@ -324,6 +328,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--presentation-matrix")options.matrix=take();
         else if(arg=="--test-checkpoint")options.checkpoint=take();
         else if(arg=="--no-audio")options.noAudio=true;
+        else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else throw std::runtime_error("Unknown option "+arg);
     }
     return options;
@@ -364,6 +369,11 @@ class Desktop {
     std::optional<BattleBackRequest> battleBack_;
     std::map<SDL_JoystickID,Owned<SDL_GameController,SDL_GameControllerClose>> controllers_;
     std::map<int,Action> keys_;
+    // On-screen pad (touch_pad.h): shown after a touch, hidden again by a
+    // key or controller button; fingers on it act as held actions.
+    bool touchPad_=false;
+    std::map<SDL_FingerID,TouchControl> fingers_;
+    std::multiset<Action> touchHeld_;
     struct ControllerState {
         ControllerChords chords;
         unsigned buttons=0,held=0;
@@ -1405,8 +1415,15 @@ class Desktop {
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT){live_=false;return;}
         if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
-            keys_.clear();pad_.clear();pending_.clear();disarmPointer();
+            keys_.clear();pad_.clear();pending_.clear();disarmPointer();fingers_.clear();touchHeld_.clear();
         }
+        if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP){touch(e.tfinger,e.type);return;}
+        // Taps arrive as mouse clicks too: ignore them while a finger is on
+        // the pad, and let a tap elsewhere act at once (no arming click).
+        const bool touchMouse=(e.type==SDL_MOUSEMOTION&&e.motion.which==SDL_TOUCH_MOUSEID)||
+            ((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&e.button.which==SDL_TOUCH_MOUSEID);
+        if(touchMouse&&!fingers_.empty())return;
+        if(touchMouse)pointerEnabled_=true;
         if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL){
             try{pointer(e);}
             catch(const std::exception& error){
@@ -1425,7 +1442,7 @@ class Desktop {
             const auto code=e.key.keysym.scancode;
             if(e.type==SDL_KEYUP){keys_.erase(code);return;}
             const auto physical=portableKey(e.key.keysym.sym);
-            padPrompt_=false;disarmPointer();
+            padPrompt_=false;disarmPointer();touchPad_=settings_.touchPad;
             if(capturingBinding_){
                 if(e.key.repeat)return;
                 if(physical==desktop::keyEscape&&bindController_){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
@@ -1454,7 +1471,7 @@ class Desktop {
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
             const auto bit=portableButton(e.cbutton.button);
             if(!bit)return;
-            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){padPrompt_=true;disarmPointer();}
+            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;}
             auto& state=pad_[e.cbutton.which];
             if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
             else state.buttons&=~bit;
@@ -1551,7 +1568,7 @@ class Desktop {
         const auto pressed=[&](Action a){
             if(pending_.count(a))return true;
             const auto match=[&](const auto& key){return key.second==a;};
-            return std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a));
+            return std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a))||touchHeld_.count(a)!=0;
         };
         if(quick_<0){
             for(auto a:{Action::up,Action::down,Action::left,Action::right})
@@ -2250,6 +2267,65 @@ class Desktop {
         }
         if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
         drawArtworkNotice();
+        drawTouchPad();
+    }
+    static Action touchAction(TouchControl c){
+        switch(c){
+        case TouchControl::up:return Action::up;case TouchControl::down:return Action::down;
+        case TouchControl::left:return Action::left;case TouchControl::right:return Action::right;
+        case TouchControl::confirm:return Action::confirm;case TouchControl::cancel:return Action::cancel;
+        case TouchControl::menu:return Action::menu;default:return Action::pauseMenu;
+        }
+    }
+    void touchRelease(SDL_FingerID id){
+        const auto found=fingers_.find(id);if(found==fingers_.end())return;
+        const auto held=touchHeld_.find(touchAction(found->second));
+        if(held!=touchHeld_.end())touchHeld_.erase(held);
+        fingers_.erase(found);
+    }
+    void touch(const SDL_TouchFingerEvent& f,Uint32 type){
+        touchPad_=true;
+        if(type==SDL_FINGERUP){touchRelease(f.fingerId);return;}
+        if(page_!=FrontPage::game)return; // Menus take taps as clicks.
+        const auto layout=touchPadLayout(region_.width,region_.height);
+        const auto hit=touchHit(layout,int(f.x*region_.width),int(f.y*region_.height));
+        const auto known=fingers_.find(f.fingerId);
+        if(type==SDL_FINGERMOTION){
+            // Sliding on the D-pad changes direction; leaving a control releases it.
+            if(known==fingers_.end()||known->second==hit)return;
+            if(!touchDirection(known->second)||!touchDirection(hit)){touchRelease(f.fingerId);return;}
+            touchRelease(f.fingerId);
+        }
+        if(hit==TouchControl::none)return;
+        fingers_[f.fingerId]=hit;
+        const auto action=touchAction(hit);
+        touchHeld_.insert(action);
+        input(action);
+    }
+    void drawTouchPad(){
+        if(!touchPad_||sceneOnly_||region_.empty())return;
+        const auto l=touchPadLayout(region_.width,region_.height);
+        canvas_.space(0,0,1,{0,0,region_.width,region_.height});
+        const auto held=[&](TouchControl c){
+            return std::any_of(fingers_.begin(),fingers_.end(),[&](const auto& f){return f.second==c;});
+        };
+        constexpr std::uint32_t idle=0xffffff38,lit=0xffe8a970;
+        const int c=l.cell,x=l.dpad.x,y=l.dpad.y;
+        canvas_.fill({x+c,y,c,3*c},idle);canvas_.fill({x,y+c,c,c},idle);canvas_.fill({x+2*c,y+c,c,c},idle);
+        if(held(TouchControl::up))canvas_.fill({x+c,y,c,c},lit);
+        if(held(TouchControl::down))canvas_.fill({x+c,y+2*c,c,c},lit);
+        if(held(TouchControl::left))canvas_.fill({x,y+c,c,c},lit);
+        if(held(TouchControl::right))canvas_.fill({x+2*c,y+c,c,c},lit);
+        const int label=std::max(12,c/2/12*12);
+        const auto button=[&](const PixelRect& r,TouchControl control,const char* text){
+            canvas_.fill({r.x,r.y,r.width,r.height},held(control)?lit:idle);
+            canvas_.text(text,{r.x,r.y,r.width,r.height},label,0xffffffd0,2|16);
+        };
+        button(l.confirm,TouchControl::confirm,"A");
+        button(l.cancel,TouchControl::cancel,"B");
+        button(l.menu,TouchControl::menu,"Menu");
+        button(l.pause,TouchControl::pause,"II");
+        ui();
     }
     void drawArtworkNotice(){
         if(artworkNotice_.empty()||sceneOnly_||std::chrono::steady_clock::now()>=artworkNoticeUntil_)return;
@@ -2296,6 +2372,12 @@ public:
         }
         for(int i=0;i<controlCount;++i)if(desktopActions[i]!=Action::unavailable)bindingRows_.push_back(i);
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
+        touchPad_=settings_.touchPad;
+#ifdef __ANDROID__
+        bool controller=false;
+        for(int i=0;i<SDL_NumJoysticks();++i)controller=controller||SDL_IsGameController(i);
+        if(SDL_GetNumTouchDevices()>0&&!controller)touchPad_=true;
+#endif
     }
     int run(){
         if(!settings_.matrix.empty())return presentationMatrix();
@@ -2757,6 +2839,35 @@ int Desktop::smoke(){
 }
 }
 
+#ifdef __ANDROID__
+// Runs FFSeraphActivity.requestGameData() (folder picker and copy) and waits
+// for it. True when a package was copied; otherwise `why` says what happened.
+bool androidImportGameData(std::string& why){
+    auto* env=static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    auto activity=static_cast<jobject>(SDL_AndroidGetActivity());
+    if(!env||!activity){why="The game data picker is unavailable.";return false;}
+    const jclass type=env->GetObjectClass(activity);
+    env->DeleteLocalRef(activity);
+    const auto request=env->GetStaticMethodID(type,"requestGameData","()V");
+    const auto state=env->GetStaticFieldID(type,"importState","I");
+    const auto message=env->GetStaticFieldID(type,"importMessage","Ljava/lang/String;");
+    if(!request||!state||!message){env->ExceptionClear();why="The game data picker is unavailable.";return false;}
+    env->CallStaticVoidMethod(type,request);
+    int result=1;
+    while((result=env->GetStaticIntField(type,state))==1)SDL_Delay(100);
+    if(result!=2){
+        if(auto text=static_cast<jstring>(env->GetStaticObjectField(type,message))){
+            const char* chars=env->GetStringUTFChars(text,nullptr);
+            why=chars?chars:"";
+            env->ReleaseStringUTFChars(text,chars);
+            env->DeleteLocalRef(text);
+        }
+        if(why.empty())why="No game data was chosen.";
+    }
+    env->DeleteLocalRef(type);
+    return result==2;
+}
+#endif
 int main(int argc,char** argv){
     using namespace seraph;
     try{
@@ -2786,7 +2897,18 @@ int main(int argc,char** argv){
             // Android/data/<app id>/files.
             if(const char* external=SDL_AndroidGetExternalStoragePath())bases.insert(bases.begin(),fs::path(external));
 #endif
-            const auto layout=findDeviceLayout(bases);
+            auto layout=findDeviceLayout(bases);
+#ifdef __ANDROID__
+            // No data yet: let the player pick the exported folder (copied into app storage).
+            if(!layout){
+                std::string why;
+                if(androidImportGameData(why))layout=findDeviceLayout(bases);
+                else if(!why.empty()){
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",why.c_str(),nullptr);
+                    return 1;
+                }
+            }
+#endif
             if(!layout){
                 const auto message="No game data found. Copy the FFSeraph-data folder from the launcher's "
                     "Export for device... into:\n"+(bases.empty()?std::string("the game's folder"):bases.front().string());
@@ -2798,6 +2920,9 @@ int main(int argc,char** argv){
             if(!options.saveDirGiven)options.saveDir=layout->saves;
             std::cerr<<"Game data: "<<layout->data.string()<<'\n';
         }
+#ifdef __ANDROID__
+        SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK,"0"); // Phones are not controllers.
+#endif
         check(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER));
         const std::unique_ptr<void,void(*)(void*)> sdl(reinterpret_cast<void*>(1),[](void*){SDL_Quit();});
         if(!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';

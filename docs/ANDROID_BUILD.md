@@ -26,15 +26,29 @@ The result is `build/android/FFSeraph.apk` with `arm64-v8a` and
 | Manifest and the font as an asset | `aapt2` |
 | Alignment and signing | `zipalign`, `apksigner` |
 
-Signing uses `ANDROID_KEYSTORE` when it is set. Otherwise a per-machine
-debug key is created in the build folder, which is fine for sideloading. An
-APK signed with a different key cannot update an installed one; uninstall
-first. The application id is `org.ffseraph.game`.
+Signing: release APKs use the owner's own key (owner decision, 15 December).
+Create it once and keep it, with its password, outside the repository:
+
+```sh
+keytool -genkeypair -v -keystore ffseraph-release.keystore -alias ffseraph \
+    -keyalg RSA -keysize 4096 -validity 36500
+ANDROID_KEYSTORE=/safe/place/ffseraph-release.keystore ANDROID_KEYSTORE_PASS=... bash build-android.sh
+```
+
+Without `ANDROID_KEYSTORE`, a per-machine debug key is created in the build
+folder, which is fine for test builds. An APK signed with a different key
+cannot update an installed one. Uninstalling deletes the app's folder, saves
+included, so copy `saves/` off the device first. The application id
+`org.ffseraph.game` is final (owner decision).
 
 ## Game data on the device
 
-The player copies `FFSeraph-data` (from the launcher's **Export for
-device…**) into the app's folder on shared storage:
+On first start without data the game asks for it. The player picks the
+`FFSeraph-data` folder (from the launcher's **Export for device…**), or a
+folder that contains it, in the system folder picker, and the app copies it
+into its own storage. The copy goes to a `.partial` folder and is renamed
+only once complete. The original is left where it was. Alternatively, copy
+the folder over USB into the app's folder on shared storage:
 
 ```
 Android/data/org.ffseraph.game/files/FFSeraph-data/
@@ -60,8 +74,14 @@ deletes them. If the data is missing, a message box shows that path.
 - the Back button, which acts as Escape
 - pause and resume
 
+**Controls:**
+- Controllers work through SDL.
+- On a phone with no controller, an on-screen pad shows (`src/touch_pad.h`): a D-pad, A (Confirm), B (Cancel), Menu and Pause.
+- The pad hides when a key or controller button is used, and comes back on the next touch.
+- Taps elsewhere act as clicks on menus.
+- `--touch-pad` shows the pad on a desktop, for checking its layout.
+
 **Not yet done:**
-- Touch controls for phones. Taps reach the menus as mouse clicks, but there is no on-screen pad.
-- Importing data with the Android file picker.
 - The Retroid Dual Screen layout.
 - An app icon.
+- Placing the pad in the side bars of wide phone screens.

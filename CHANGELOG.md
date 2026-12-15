@@ -89,6 +89,11 @@
   retail PNGs (172,264,290 pixels, including the five whose image data ends
   early) and found no visible pixel that differed. GDI+ still draws the
   Windows frontend.
+- Android: an on-screen pad for touch screens (D-pad, A, B, Menu, Pause;
+  `src/touch_pad.h`), shown on phones without a controller and after any
+  touch, hidden by keys or controller buttons; `--touch-pad` shows it on a
+  desktop. Without game data, the app asks for the `FFSeraph-data` folder
+  with the system folder picker and copies it into its storage.
 - Android (G7, first build): `build-android.sh` makes an APK without
   Gradle. The NDK builds SDL2 2.30.11, SDL2_ttf 2.24.0 and the game as
   `libmain.so` (arm64-v8a and armeabi-v7a, API 24+), and SDL's Java activity
