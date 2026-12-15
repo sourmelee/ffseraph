@@ -226,6 +226,16 @@ if(TARGET ffseraph_desktop)
     --save-dir "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-opening/saves")
   set_tests_properties(linux_desktop_opening PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 90)
+  # M1: the same run inside a 192 KiB main-thread stack (measured to pass at
+  # 160 KiB), so stack growth that would break handhelds fails here first.
+  find_program(SERAPH_PRLIMIT prlimit)
+  if(SERAPH_PRLIMIT)
+    seraph_test(NAME linux_desktop_stack_budget COMMAND "${SERAPH_PRLIMIT}" --stack=196608 $<TARGET_FILE:ffseraph_desktop>
+      "${SERAPH_ANDROID_ASSETS}" --smoke "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-stack-budget"
+      --save-dir "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-stack-budget/saves")
+    set_tests_properties(linux_desktop_stack_budget PROPERTIES
+      ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 90)
+  endif()
   foreach(pair field:pc_checkpoint_0_1_108_field.ffs battle:pc_checkpoint_0_1_100_attack.ffs)
     string(REPLACE ":" ";" parts "${pair}")
     list(GET parts 0 state)
@@ -441,6 +451,9 @@ add_executable(seraph_game_data_package_tests tests/game_data_package_tests.cpp)
 target_link_libraries(seraph_game_data_package_tests PRIVATE seraph_core)
 seraph_test(NAME game_data_package_contracts COMMAND seraph_game_data_package_tests)
 seraph_test(NAME game_data_package_retail COMMAND seraph_game_data_package_tests "${SERAPH_ANDROID_ASSETS}")
+add_executable(seraph_png_decoder_parity_tests tests/png_decoder_parity_tests.cpp)
+target_link_libraries(seraph_png_decoder_parity_tests PRIVATE seraph_core)
+seraph_test(NAME png_decoder_parity_retail COMMAND seraph_png_decoder_parity_tests "${SERAPH_ANDROID_ASSETS}")
 add_executable(seraph_audio_mixer_tests tests/audio_mixer_tests.cpp)
 target_link_libraries(seraph_audio_mixer_tests PRIVATE seraph_audio)
 seraph_test(NAME audio_mixer_contracts COMMAND seraph_audio_mixer_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")

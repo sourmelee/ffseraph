@@ -13,6 +13,12 @@ struct FieldImage {
     std::filesystem::path source;
 };
 ImagePixels decodePng(const Bytes&);
+// stb_image, plus a reader for five retail PNGs whose image data ends early.
+ImagePixels decodePngPortable(const Bytes&);
+#ifdef _WIN32
+// What Windows plays with today; png_decoder_parity compares it with the above.
+ImagePixels decodePngGdiplus(const Bytes&);
+#endif
 // Pure original ICP unpacking, separated from the platform PNG decoder.
 FieldImage decodeIcpPixels(const Bytes& header,const ImagePixels& embedded);
 FieldImage decodeFieldImage(const Bytes&);

@@ -368,9 +368,10 @@ std::uint64_t assetFingerprint(const std::filesystem::path& root,bool replayData
     for(const auto& e:std::filesystem::recursive_directory_iterator(root))
         if(e.is_regular_file() && (!replayDataOnly || !previewArtwork(e.path().lexically_relative(root))))files.push_back(e.path());
     std::sort(files.begin(),files.end());Fingerprint h;
+    std::vector<char> buf(65536); // Heap, not stack: handheld stacks are small (M1).
     for(const auto& p:files){h.text(p.lexically_relative(root).generic_string());h.number(std::filesystem::file_size(p));
-        std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");char buf[65536];
-        while(in){in.read(buf,sizeof(buf));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[i]));}
+        std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");
+        while(in){in.read(buf.data(),std::streamsize(buf.size()));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[std::size_t(i)]));}
         require(in.eof(),"Game data could not be read");
     }
     require(!files.empty(),"No game data found");return h.value;

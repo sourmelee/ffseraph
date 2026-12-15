@@ -7,8 +7,10 @@
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
-#else
-// Other platforms decode with the vendored stb_image (third_party/stb/stb_image.SOURCE.json).
+#endif
+// The portable decoder: vendored stb_image (third_party/stb/stb_image.SOURCE.json).
+// Every platform has it; Windows still plays with GDI+ until the parity check
+// (png_decoder_parity) clears stb there too (H6).
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_STATIC
 #define STBI_ONLY_PNG
@@ -20,10 +22,15 @@
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #pragma GCC diagnostic ignored "-Wpedantic"
 #endif
+#if defined(_MSC_VER)
+#pragma warning(push,0)
+#endif
 #include "../third_party/stb/stb_image.h"
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
-#endif
 #endif
 
 namespace seraph {
@@ -34,7 +41,6 @@ std::size_t pixelCount(int width,int height) {
         throw Unsupported("Invalid image dimensions or image exceeds native 16M-pixel bound");
     return std::size_t(width)*height;
 }
-#ifndef _WIN32
 // Five converted retail images (mon129_0, mon129_1, mc34_0, mc60_0, efcimg0_0_0) hold a complete
 // zlib stream that ends before the last scanline. GDI+ loads them; stb_image refuses. Keep the
 // bytes present and leave the remainder transparent black. Only the shape those files have is
@@ -78,20 +84,25 @@ ImagePixels decodeShortPng(const Bytes& b,std::uint32_t w,std::uint32_t h,std::s
     }
     return out;
 }
-#endif
 int signedLittle(const Bytes& b,std::size_t at) {
     const auto value=int(b.u8(at))+(int(b.u8(at+1))<<8);return value<32768 ? value : value-65536;
 }
 }
-ImagePixels decodePng(const Bytes& b) {
+namespace {
+struct PngHeader {std::uint32_t w,h;std::size_t count;};
+PngHeader pngHeader(const Bytes& b) {
     static constexpr std::array<std::uint8_t,8> signature{137,80,78,71,13,10,26,10};
     b.require(0,33);
     if(!std::equal(signature.begin(),signature.end(),b.data.begin()) || b.be32(8)!=13 || b.be32(12)!=0x49484452)
         throw Unsupported("Image is not a PNG with an IHDR header");
     const auto w=b.be32(16),h=b.be32(20);
     if(w>32767 || h>32767 || b.data.size()>128*1024*1024) throw Unsupported("PNG exceeds native size bound");
-    const auto count=pixelCount(int(w),int(h));
+    return {w,h,pixelCount(int(w),int(h))};
+}
+}
 #ifdef _WIN32
+ImagePixels decodePngGdiplus(const Bytes& b) {
+    const auto [w,h,count]=pngHeader(b);
     struct Runtime {
         ULONG_PTR token=0;
         Runtime() {Gdiplus::GdiplusStartupInput input;if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) throw std::runtime_error("PNG runtime initialization failed");}
@@ -119,7 +130,10 @@ ImagePixels decodePng(const Bytes& b) {
         }
     }
     return out;
-#else
+}
+#endif
+ImagePixels decodePngPortable(const Bytes& b) {
+    const auto [w,h,count]=pngHeader(b);
     // Straight (non-premultiplied) 8-bit RGBA, the layout the Windows path produces.
     if(b.data.size()>std::size_t(INT32_MAX)) throw Unsupported("PNG exceeds native size bound");
     int dw=0,dh=0,channels=0;
@@ -130,6 +144,12 @@ ImagePixels decodePng(const Bytes& b) {
     ImagePixels out{int(w),int(h),std::vector<std::uint8_t>(count*4)};
     std::copy(decoded.get(),decoded.get()+count*4,out.rgba.begin());
     return out;
+}
+ImagePixels decodePng(const Bytes& b) {
+#ifdef _WIN32
+    return decodePngGdiplus(b);
+#else
+    return decodePngPortable(b);
 #endif
 }
 FieldImage decodeIcpPixels(const Bytes& b,const ImagePixels& embedded) {

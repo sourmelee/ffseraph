@@ -83,6 +83,14 @@
   incomplete files; Windows and Linux check a package on start and show the
   first problem on the title screen. The launcher gains **Export for device…**
   and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Smaller main-thread stack for handhelds (M1): the Linux frontend's
+  `Desktop` lives on the heap and the game-data fingerprint reads through a
+  heap buffer. The desktop smoke run now fits in 160 KiB of stack (it needed
+  over 320 KiB). `linux_desktop_stack_budget` repeats it inside 192 KiB.
+- The stb_image PNG decoder (`decodePngPortable`) is built on every platform.
+  `seraph_png_decoder_parity_tests` checks that it reads every PNG and, on
+  Windows, compares it with GDI+ pixel by pixel before Windows switches (H6).
+  Windows still plays with GDI+.
 - One shared software mixer (`src/audio_mixer.h`) for every audio output.
   SDL and XAudio2 are now sinks that only move its samples, so Windows also
   streams music (peak memory no longer grows with track length). Clips that

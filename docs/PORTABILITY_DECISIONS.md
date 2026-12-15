@@ -32,6 +32,18 @@ platform behaviour.
   run on the Pi 400 and on handheld firmware. Emulated runs only; hardware
   results go in `docs/LINUX_DEVICE_BUILD.md`. (HIGH for the build, LOW for
   devices until tested)
+- Stack budget (15 December): the game's main loop must fit in 192 KiB of
+  stack (`linux_desktop_stack_budget`); measured peak in the smoke run is
+  between 128 and 160 KiB. Console ports run the game loop on a thread they
+  create with at least 512 KiB, which leaves room for deeper battle paths
+  the smoke run does not reach. Worker threads (music loading, capture) need
+  their own measurement before a port sets their size. (HIGH for the
+  measurement, MEDIUM for the 512 KiB margin)
+- PNG decoding (H6, 15 December): stb_image becomes the only decoder once
+  `seraph_png_decoder_parity_tests` passes on Windows with retail data. The
+  data has 2,137 PNGs; 2,131 carry gAMA chunks (2,127 at 1/2.2, 4 at
+  1/2.222), so GDI+ gamma handling is the one thing to rule out. (Pending a
+  Windows run)
 - No retail assets are distributed. FFOracle stays public; it contains no
   retail assets.
 

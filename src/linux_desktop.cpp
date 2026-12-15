@@ -2777,8 +2777,9 @@ int main(int argc,char** argv){
         Owned<SDL_Renderer,SDL_DestroyRenderer> render(checked(renderer),SDL_DestroyRenderer);
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"nearest");
         check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
-        Desktop desktop(std::move(options),window.get(),render.get(),std::filesystem::path(base.get())/"PixelMplus12-Regular.ttf");
-        return desktop.run();
+        // On the heap: small handheld main stacks (M1).
+        const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),std::filesystem::path(base.get())/"PixelMplus12-Regular.ttf");
+        return desktop->run();
     }catch(const std::exception& error){
         std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;
     }
