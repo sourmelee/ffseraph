@@ -62,23 +62,30 @@ cd build/macos && ninja && ctest -j2 -E field_encounter_contracts
 Building every test takes a while on a dual-core machine. The 192 KiB stack
 test is Linux-only, because macOS has no `prlimit`; it is skipped.
 
-## Not done yet (needed before macOS is a player platform)
+## App bundle (FFSeraph.app)
 
-1. **Saves and data in an app bundle.** Inside `FFSeraph.app`, the folder
-   next to the executable is read-only and may be moved by App
-   Translocation. Use `~/Library/Application Support/FFSeraph`
-   (`SDL_GetPrefPath`) as the macOS platform folder in `device_layout.h`.
-2. **Packaging.**
-   - An `.app` bundle with SDL2/SDL2_ttf dylibs inside it, rewritten to
-     `@executable_path` (`install_name_tool`, or the frameworks).
-   - Ad-hoc signing (`codesign -s -`).
-   - An Intel + Apple silicon universal build, or two separate builds.
-   - The Linux script's `ldd`/`$ORIGIN` steps do not apply on macOS.
-3. **Launcher.** Python/Tk plus PyInstaller works on macOS in principle. A
-   few things still assume Windows or Linux:
-   - Executable names and the XInput controller reader (Windows-only, off
-     elsewhere).
-   - The `.exe` wording in messages.
-   - No `.app` packaging yet.
+```
+brew install dylibbundler
+python3 -m pip install pillow numpy pyinstaller==6.16.0   # Python 3.11+ with Tk (python.org build)
+git clone https://github.com/sourmelee/ffl-ffd-analysis ../Python   # FFOracle; or set FFORACLE_ROOT
+BUNDLE=1 ./build-macos.sh                                    # -> build/macos-app/FFSeraph.app
+```
+
+The app is the launcher. The game (`FFSeraphGame`), the converter, the font
+(in Resources, where SDL's base path points) and the SDL, FreeType and
+HarfBuzz libraries (in Frameworks) are all inside it. Data, imports and saves
+live in `~/Library/Application Support/FFSeraph`. Put the OBB and `.sp`
+files there, or choose their folder in the launcher. The app has an ad-hoc
+signature but is not notarized, so open it the first time with right-click →
+Open.
+
+## Not done yet
+
+1. **Universal build:** an Intel + Apple silicon build. The app is
+   currently built for the Mac that builds it.
+2. **Notarization:** needs a paid Apple Developer ID.
+3. **The launcher's controller reader** is Windows-only (XInput), so the
+   launcher has no controller navigation on macOS. The game itself has full
+   controller support.
 4. **Menu shortcuts.** Cmd-based shortcuts (Cmd+, for Options) and the
    Fn-key hints in the controls page are not added yet.

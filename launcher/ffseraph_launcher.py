@@ -9,7 +9,7 @@ import sys
 
 from artwork_options import OPTIONS, read_options
 from profile_store import (MUSIC_LOOPS, REPO, artwork_path, installation,
-                           profile_path, read_profile, ready, verify_artwork)
+                           profile_path, read_profile, ready, user_data, verify_artwork)
 
 
 PROFILES = {"android": "Android", "mobile": "Mobile", "hybrid": "Android with Mobile artwork"}
@@ -89,7 +89,8 @@ def start_game(workspace, mode, executable, install, args=(), *, prepared=None):
         else:
             art_options = ["--artwork-options", str(options.resolve())]
     art_args = ["--artwork-overlay", str(overlay), "--mobile-art", str(int(mode == "hybrid"))] if overlay else []
-    return subprocess.Popen([str(executable), str(root), *art_args, *art_options, *args], cwd=install,
+    # The game keeps saves in saves/ under its working folder.
+    return subprocess.Popen([str(executable), str(root), *art_args, *art_options, *args], cwd=user_data(),
                             creationflags=0 if args else getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
@@ -141,7 +142,7 @@ def export_device_package(executable, root, destination):
 
 def convert_command(install, workspace, action, folder=None, recipes=None):
     if getattr(sys, "frozen", False):
-        executable = install / ("FFOracleConverter.exe" if sys.platform == "win32" else "FFOracleConverter")
+        executable = installation() / ("FFOracleConverter.exe" if sys.platform == "win32" else "FFOracleConverter")
         if not executable.is_file():
             raise ValueError("FFOracleConverter.exe is missing. Keep it beside the launcher.")
         command = [str(executable)]
@@ -309,7 +310,9 @@ def gui(install, workspace, executable, smoke=None):
                 unknown = selection["ignored_scratchpads"]
                 details.set(", ".join(keys) + (f"\nUnrecognized scratchpads: {', '.join(unknown)}" if unknown else ""))
                 if not selection["obb"]:
-                    details.set("Place your Android OBB and Mobile .sp files beside FFSeraphLauncher.exe, "
+                    details.set(("Place your Android OBB and Mobile .sp files in " + str(install) + ", "
+                                 if sys.platform == "darwin" else
+                                 "Place your Android OBB and Mobile .sp files beside FFSeraphLauncher.exe, ") +
                                 "or choose the folder that contains them.")
             elif result is not None and action == "import":
                 count = result["png_count"]
@@ -390,7 +393,7 @@ def gui(install, workspace, executable, smoke=None):
             if choice == "imported" or (read_profile(workspace) is None and not ready(install / "obb_data")):
                 select_game_data(workspace, "auto")
             else:
-                if any((install / "saves").glob("save-*.ffsave")) and not messagebox.askyesno(
+                if any((user_data() / "saves").glob("save-*.ffsave")) and not messagebox.askyesno(
                     "Use imported game data?",
                     "Existing saves may need the current data. Switch to the imported data?",
                     parent=window,
@@ -400,7 +403,7 @@ def gui(install, workspace, executable, smoke=None):
             work("profile")
 
         def check_save():
-            chosen = filedialog.askopenfilename(parent=window, initialdir=install / "saves",
+            chosen = filedialog.askopenfilename(parent=window, initialdir=user_data() / "saves",
                                                 filetypes=[("FFSeraph saves", "*.ffsave")])
             if chosen:
                 work("check-data", Path(chosen))
@@ -488,8 +491,15 @@ def main(argv=None):
     windows = sys.platform == "win32"
     if getattr(sys, "frozen", False):
         default_game = install / ("FFSeraphGame.exe" if windows else "FFSeraphGame")
+    elif windows:
+        # The SDL game (build-game.ps1); the GDI+ build if only that exists.
+        sdl = REPO / "build" / "sdl" / "Release" / "ffseraph_desktop.exe"
+        default_game = sdl if sdl.is_file() else REPO / "build" / "Release" / "ffseraph_narration.exe"
     else:
-        default_game = REPO / "build" / ("Release/ffseraph_narration.exe" if windows else "ffseraph_desktop")
+        default_game = REPO / "build" / ("macos" if sys.platform == "darwin" else "") / "ffseraph_desktop"
+    # Data (imports, saves, launcher state) lives in user_data(): the portable
+    # folder on Windows and Linux, Application Support in the Mac app.
+    install = user_data()
     parser.add_argument("--workspace", type=Path, default=install / "launcher-data")
     parser.add_argument("--game", type=Path, default=default_game)
     parser.add_argument("--use-game-data", metavar="FOLDER", help="Select an extracted folder, 'auto', or 'imported'")

@@ -223,9 +223,18 @@ endif()
 option(SERAPH_SDL_FRONTEND "Build the SDL game frontend (ffseraph_desktop)" OFF)
 option(SERAPH_LINUX_DESKTOP "Earlier name for SERAPH_SDL_FRONTEND" OFF)
 if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
+  if(NOT (TARGET SDL2::SDL2 AND TARGET SDL2_ttf::SDL2_ttf))
+    # Windows (MSVC or MinGW) and other hosts with SDL's CMake packages:
+    # point CMAKE_PREFIX_PATH (or SDL2_DIR/SDL2_ttf_DIR) at the devel folders.
+    find_package(SDL2 CONFIG QUIET)
+    find_package(SDL2_ttf CONFIG QUIET)
+  endif()
   if(TARGET SDL2::SDL2 AND TARGET SDL2_ttf::SDL2_ttf)
     # A port that builds SDL itself (Android) provides these targets first.
     set(seraph_sdl_libraries SDL2_ttf::SDL2_ttf SDL2::SDL2)
+    if(WIN32 AND TARGET SDL2::SDL2main)
+      list(PREPEND seraph_sdl_libraries SDL2::SDL2main)
+    endif()
   else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(SERAPH_SDL REQUIRED IMPORTED_TARGET sdl2 SDL2_ttf)
@@ -235,10 +244,28 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     # SDL's Java activity loads the game as libmain.so and calls SDL_main.
     add_library(ffseraph_desktop SHARED src/linux_desktop.cpp src/linux_audio.cpp)
     set_target_properties(ffseraph_desktop PROPERTIES OUTPUT_NAME main)
+  elseif(WIN32)
+    # The Windows player game (owner decision, 16 December): a GUI-subsystem
+    # executable; SDL2main supplies WinMain. The GDI+ build stays the
+    # developer/research tool (ffseraph_narration).
+    add_executable(ffseraph_desktop WIN32 src/linux_desktop.cpp src/linux_audio.cpp)
+    target_sources(ffseraph_desktop PRIVATE src/game.manifest)
+    if(MSVC)
+      target_compile_options(ffseraph_desktop PRIVATE "$<$<CONFIG:Release>:/O2>")
+    endif()
   else()
     add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
   endif()
   target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
+  if(WIN32)
+    # SDL2.dll and SDL2_ttf.dll beside the game.
+    foreach(sdl_target SDL2::SDL2 SDL2_ttf::SDL2_ttf)
+      if(TARGET ${sdl_target})
+        add_custom_command(TARGET ffseraph_desktop POST_BUILD
+          COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:${sdl_target}>" "$<TARGET_FILE_DIR:ffseraph_desktop>")
+      endif()
+    endforeach()
+  endif()
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(ffseraph_desktop PROPERTIES BUILD_RPATH "$ORIGIN/lib")
   endif()

@@ -106,7 +106,7 @@ class Canvas {
     static constexpr int fontPixels=pixelFontPixels;
     TTF_Font* font(){
         if(!font_){
-            font_.reset(checked(TTF_OpenFont(fontPath_.c_str(),fontPixels)));
+            font_.reset(checked(TTF_OpenFont(fontPath_.u8string().c_str(),fontPixels))); // SDL takes UTF-8 paths on every platform
             TTF_SetFontHinting(font_.get(),TTF_HINTING_MONO);
         }
         return font_.get();
@@ -304,7 +304,7 @@ public:
         int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
         Owned<SDL_Surface,SDL_FreeSurface> surface(checked(SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
         check(SDL_RenderReadPixels(renderer_,nullptr,SDL_PIXELFORMAT_RGBA32,surface->pixels,surface->pitch));
-        check(SDL_SaveBMP(surface.get(),path.c_str()));
+        check(SDL_SaveBMP(surface.get(),path.u8string().c_str()));
     }
 };
 
@@ -388,6 +388,7 @@ struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
     fs::path smoke,load,matrix,checkpoint,shots;
     int shotTicks=0;
+    bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
 // GAME_DATA is optional: without it (no arguments, or options only) the game
@@ -412,6 +413,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--no-audio")options.noAudio=true;
         else if(arg=="--device-shots")options.shots=take(); // Layout screenshots at device sizes (needs --load-save).
         else if(arg=="--shot-ticks")options.shotTicks=std::stoi(take());
+        else if(arg=="--shot-load-page")options.shotLoad=true;
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
         else throw std::runtime_error("Unknown option "+arg);
@@ -430,6 +432,7 @@ class Desktop {
     bool portrait_=false;
     int portraitScale_=1;
     UiSpace band_;
+    UiSpace portraitPage_; // portrait front pages with their own layout, above the pad
     // Draws a 640x384 design block at a chosen place (portrait battle windows):
     // while set, ui() ignores anchors and uses this origin.
     struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
@@ -826,6 +829,7 @@ class Desktop {
         l.overlay=fixedUiSpace(d.picture,d.scale);
         l.panel=reflow?reflowUiSpace({0,0,region_.width,bottom}):uiSpace({0,0,region_.width,bottom},p,UiFamily::panel);
         band_=fixedUiSpace(d.band,d.scale);
+        portraitPage_=fixedUiSpace({0,0,region_.width,bottom},d.scale);
         return l;
     }
     Rect band(int y,int h,UiAnchor anchor)const{return rect(layout_.overlay.band(anchor,y,h));}
@@ -907,9 +911,9 @@ class Desktop {
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
             if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots:1))%(totalSaveSlots+1);
-            if(action==Action::previous||action==Action::left)cursor_=std::max(0,(cursor_/gameFileRowsPerPage-1)*gameFileRowsPerPage);
+            if(action==Action::previous||action==Action::left)cursor_=std::max(0,(cursor_/filesPerPage()-1)*filesPerPage());
             if(action==Action::next||action==Action::right)cursor_=std::min(
-                (totalSaveSlots/gameFileRowsPerPage)*gameFileRowsPerPage,(cursor_/gameFileRowsPerPage+1)*gameFileRowsPerPage);
+                (totalSaveSlots/filesPerPage())*filesPerPage(),(cursor_/filesPerPage()+1)*filesPerPage());
             if(action==Action::confirm){
                 if(cursor_==totalSaveSlots){open(fileParent_);clearSaveResult(false);return;}
                 if(page_==FrontPage::load){
@@ -2408,8 +2412,14 @@ class Desktop {
             listPanel(fieldChoiceBox,{"Interact",name},vehicleRow_,fieldChoicePitch);
         }
     }
-    void drawFileCard(int slot,int y,bool selected){
-        const Rect box{8,y,624,89};
+    // Where a save card's parts go: the landscape design (624x89) or the
+    // portrait layout (full width, taller, portraits on their own row).
+    struct CardLayout{int width=624,height=89,location=391,time=540,assisted=460,assistedY=7,portraitsX=334,portraitsY=31;};
+    // Save cards per page: three in the landscape design, four in portrait.
+    int filesPerPage()const{return portrait_?4:gameFileRowsPerPage;}
+    void drawFileCard(int slot,int y,bool selected){drawFileCard(slot,y,selected,CardLayout{});}
+    void drawFileCard(int slot,int y,bool selected,const CardLayout& c){
+        const Rect box{8,y,c.width,c.height};
         canvas_.panel(box);
         if(selected)canvas_.panel({16,y+6,107,21},true);
         const auto label=slot==totalSaveSlots?"Back":slot==debugSaveSlot?"Debug File":"File "+std::to_string(slot+1);
@@ -2420,9 +2430,9 @@ class Desktop {
         const auto& save=*card.save;
         const auto minutes=std::min(5999U,save.frames/(30*60));
         const auto playTime=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
-        canvas_.text(card.location,{138,y+7,391,22});
-        canvas_.text(playTime,{540,y+7,70,22},14,muted,4);
-        if(save.assisted)canvas_.text("Assisted",{460,y+7,76,22},12,muted,4);
+        canvas_.text(card.location,{138,y+7,c.location,22});
+        canvas_.text(playTime,{c.time,y+7,70,22},14,muted,4);
+        if(save.assisted)canvas_.text("Assisted",{c.assisted,y+c.assistedY,76,22},12,muted,4);
         canvas_.text(save.leader,{23,y+30,290,22},14,ink);
         try{
             if(!fileArt_)fileArt_.emplace(settings_.root);
@@ -2437,7 +2447,7 @@ class Desktop {
             }
             for(unsigned i=0;i<save.party.size();++i)if(save.party[i]){
                 const auto& image=art.portrait(save.party[i]->image);
-                canvas_.image(image,{334+54*int(i),y+31,image.width,image.height});
+                canvas_.image(image,{c.portraitsX+54*int(i),y+c.portraitsY,image.width,image.height});
             }
         }catch(const Unsupported&){ /* A missing portrait cannot make a save unavailable. */ }
         catch(const std::out_of_range&){ /* Save metadata may reference a newer job record. */ }
@@ -2533,7 +2543,26 @@ class Desktop {
             canvas_.paragraph(notice_,{20,316,600,42},12,accent);
             return;
         }
-        if(page_==FrontPage::load||page_==FrontPage::save){
+        if((page_==FrontPage::load||page_==FrontPage::save)&&portrait_){
+            // Portrait save list (first hand-made portrait page, 16 December):
+            // full-width cards at the phone's whole scale, portraits on a row
+            // of their own, footer at the bottom of the space above the pad.
+            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+            const auto& u=portraitPage_;
+            canvas_.space(u.originX,u.originY,u.scale,u.clip);
+            const int cw=u.width,ch=u.height;
+            canvas_.fill({0,0,cw,ch},0x101b39ff);
+            canvas_.panel({0,0,cw,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,cw-16,46},19,ink,18);
+            CardLayout c;c.width=cw-16;c.height=std::clamp((ch-52-44)/filesPerPage()-6,120,160);
+            c.location=cw-138-96;c.time=cw-88;c.assisted=cw-96;c.assistedY=30;c.portraitsX=16;c.portraitsY=c.height-56;
+            const int first=cursor_/filesPerPage()*filesPerPage();
+            for(int i=first;i<std::min(totalSaveSlots+1,first+filesPerPage());++i)
+                drawFileCard(i,52+(i-first)*(c.height+6),cursor_==i,c);
+            const int footer=std::min(ch-34,52+filesPerPage()*(c.height+6)+4);
+            canvas_.text(std::to_string(first/filesPerPage()+1)+" / "+std::to_string(totalSaveSlots/filesPerPage()+1),
+                {cw-100,footer,91,21},12,muted,4);
+            canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,footer,cw-120,21},12);
+        }else if(page_==FrontPage::load||page_==FrontPage::save){
             ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
             canvas_.panel({0,0,width,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,width-16,46},19,ink,18);
             const int first=cursor_/gameFileRowsPerPage*gameFileRowsPerPage;
@@ -2839,6 +2868,7 @@ int Desktop::deviceShots(){
     for(int i=0;i<settings_.shotTicks;++i)tick();
     touchPad_=settings_.touchPad;
     display_.expanded=true;display_.debug=false; // Player defaults (the constructor skips preferences here).
+    if(settings_.shotLoad)files(FrontPage::load);
     constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480}};
     for(const auto& size:sizes){
         SDL_SetWindowSize(window_,size.width,size.height);
@@ -3305,7 +3335,7 @@ int main(int argc,char** argv){
         auto options=parse(argc,argv);
         if(options.root.empty()){
             const std::unique_ptr<char,void(*)(void*)> executable(SDL_GetBasePath(),SDL_free);
-            auto bases=deviceLayoutBases(executable?fs::path(executable.get()):fs::path());
+            auto bases=deviceLayoutBases(executable?fs::u8path(executable.get()):fs::path());
 #ifdef __ANDROID__
             // The app's own folder on shared storage, reachable over USB:
             // Android/data/<app id>/files.
@@ -3345,7 +3375,7 @@ int main(int argc,char** argv){
         const std::unique_ptr<void,void(*)(void*)> ttf(reinterpret_cast<void*>(1),[](void*){TTF_Quit();});
         // Android has no base path: the font is an APK asset, which SDL opens by name.
         const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
-        const fs::path fontFile=base?fs::path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
+        const fs::path fontFile=base?fs::u8path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
         const auto title=std::string("FFSeraph ")+checkpointRuntime;
         Owned<SDL_Window,SDL_DestroyWindow> window(checked(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
             options.shots.empty()?1280:2400,options.shots.empty()?768:2400, // Shots: big enough for every size (offscreen drivers cannot grow).

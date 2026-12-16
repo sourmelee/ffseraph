@@ -199,6 +199,20 @@
 - In-game notices ("Game saved.") are 2.5-second toasts near the top.
 - Landscape bars narrower than a comfortable pad put a full-size pad over the
   picture instead of shrinking it.
+- Windows player game is now the SDL frontend (owner decision, 16 December):
+  `build-game.ps1` fetches the pinned SDL2 2.30.11 / SDL2_ttf 2.24.0 Visual
+  C++ packages (SHA-256 checked) and builds `ffseraph_desktop.exe` (GUI
+  subsystem, UTF-8 code page manifest); `build-launcher.ps1` packages it as
+  FFSeraphGame.exe with SDL2.dll, SDL2_ttf.dll and the pixel font.
+  `-GdiGame` packages the GDI+ developer build instead. CMake finds SDL
+  through its CMake packages (`CMAKE_PREFIX_PATH`) before pkg-config.
+- macOS app: `BUNDLE=1 ./build-macos.sh` packages FFSeraph.app (launcher with
+  the game, converter, font and SDL/FreeType/HarfBuzz dylibs inside, ad-hoc
+  signed). Launcher data, imports and saves live in
+  `~/Library/Application Support/FFSeraph`, which is also the game's macOS
+  platform folder (`device_layout.h`).
+- Portrait Load/Save Game: the first hand-made portrait page. Full-width
+  cards at the phone's whole scale, four per page, portraits on their own row.
 - macOS groundwork: `build-macos.sh` (Homebrew SDL2/SDL2_ttf, Ninja, two jobs
   by default) and `docs/MACOS_BUILD.md`. The whole build and all 361 tests
   pass with clang 18 + libc++ (the macOS C++ library) on Linux; not yet run

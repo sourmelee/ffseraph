@@ -126,6 +126,12 @@ python -m venv .\build\launcher-venv
 
 The default output is `build/portable-launcher/`. To rebuild only the game
 in an existing portable install, use `./build-launcher.ps1 -GameOnly`.
+The packaged game is the SDL frontend, the same game as Linux, Android and
+macOS. `build-game.ps1` builds it alone; on first use it downloads the pinned
+SDL2 and SDL2_ttf packages and checks their SHA-256. The GDI+ build
+(`build-narration.ps1`, `ffseraph_narration.exe`) remains the developer and
+research tool; `-GdiGame` packages it instead. macOS: see
+[docs/MACOS_BUILD.md](docs/MACOS_BUILD.md).
 Tests that use retail data need a local asset directory. Configure
 `SERAPH_ANDROID_ASSETS` in CMake to point to it.
 
