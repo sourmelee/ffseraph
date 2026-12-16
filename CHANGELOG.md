@@ -199,6 +199,10 @@
 - In-game notices ("Game saved.") are 2.5-second toasts near the top.
 - Landscape bars narrower than a comfortable pad put a full-size pad over the
   picture instead of shrinking it.
+- macOS groundwork: `build-macos.sh` (Homebrew SDL2/SDL2_ttf, Ninja, two jobs
+  by default) and `docs/MACOS_BUILD.md`. The whole build and all 361 tests
+  pass with clang 18 + libc++ (the macOS C++ library) on Linux; not yet run
+  on a Mac.
 - `--device-shots DIR` renders a save, checkpoint or New Game at phone,
   handheld and PC sizes with the touch pad (layout checks without a device).
 
