@@ -115,3 +115,14 @@ badge, input-following hints for touch in battle ("M Menu").
 - **Narrow landscape bars:** a full-size pad over the picture, never tiny
   buttons in the bars.
 - **Notices are toasts:** about 2.5 seconds near the top, then gone.
+
+## Battle and window fit (16 December)
+
+- **Cropped classic battles lose rows from the top first.** The windows then
+  cover the original bottom rows.
+- **Classic windows squeeze when a fighter would be covered.** They shrink in
+  proportion, bottom edge fixed, at most 20%, and always at a whole scale:
+  only window heights and row gaps change, never glyphs or icons.
+- **Any tall window gets the portrait layout**, PC included (rotated
+  monitors, tall windows).
+- **Full-screen menus run edge to edge**, with every border visible.

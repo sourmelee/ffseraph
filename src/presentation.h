@@ -519,6 +519,22 @@ inline void applyClassicBattleLayout(PresentationLayout& layout,const Presentati
     ui.clippedBottom=presentationCeilDiv(battle.crop[3],battle.integerScale);
     layout.overlay=layout.panel=ui;
 }
+// Classic battle windows that would cover a fighter (owner decision,
+// 16 December): the bottom windows shrink a little in proportion, their
+// bottom edge fixed, until the lowest fighter (the focus box's bottom) clears
+// them, by at most 20%. Glyphs and icons keep the whole scale; only window
+// heights and row gaps shrink. Returns the overlay to draw the windows with.
+constexpr int classicBattleHudTop=275; // battle_hud.cpp windows: y 275..384
+inline UiSpace classicHudSpace(const UiSpace& overlay,const std::optional<SceneBox>& focus) {
+    if(!focus||overlay.clippedBottom!=0||overlay.adaptive)return overlay; // only the bottom-aligned classic picture
+    const int visibleBottom=presentationNativeHeight;
+    const double clear=focus->bottom+2.0;
+    if(clear<=classicBattleHudTop||visibleBottom<=classicBattleHudTop)return overlay;
+    auto u=overlay;
+    u.stretchY=std::clamp((visibleBottom-clear)/double(visibleBottom-classicBattleHudTop),0.8,1.0);
+    u.originY+=visibleBottom*(1-u.stretchY)*u.scale;
+    return u;
+}
 // The game region inside the desktop chrome. Debug panels keep the 960x736
 // desktop layout's (0,48,960,576) game area; hidden panels use the client.
 inline PixelRect presentationRegion(int clientWidth,int clientHeight,bool debugPanels,int chromeHeight=736) {

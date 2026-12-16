@@ -438,6 +438,7 @@ class Desktop {
     struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
     std::optional<Placement> place_;
     int bandBelow_=8; // portrait battle: band row under the party window
+    std::optional<UiSpace> hudOverlay_; // classic battle windows, squeezed clear of the lowest fighter
     GameplayPreferences gameplay_;
     SceneFastForward fastForward_;
     std::string packageProblem_; // Set when a device package failed its check.
@@ -781,6 +782,7 @@ class Desktop {
     bool classicBattleUi()const{return display_.presentation.classicBattleLayout&&display_.presentation.mode==PresentationMode::adaptive;}
     void ui(UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center){
         if(place_){canvas_.space(place_->x,place_->y,place_->scale,place_->clip,place_->kx,place_->ky);return;}
+        if(family==UiFamily::overlay&&hudOverlay_){canvas_.ui(*hudOverlay_,anchor);return;}
         canvas_.ui(family==UiFamily::panel?layout_.panel:layout_.overlay,anchor);
     }
     // The portrait band, its top-left at UI (0,0).
@@ -2072,6 +2074,16 @@ class Desktop {
         const auto focus=presentationUnion(actors);
         layout_=presentationFor(false,focus);
         if(!portrait_&&classicBattleUi())applyClassicBattleLayout(layout_,display_.presentation,focus);
+        hudOverlay_.reset();
+        if(!portrait_&&classicBattleUi()){
+            // Party slots are 0..4; enemies follow.
+            std::vector<SceneBox> party;
+            for(const auto& part:drawnBattleActors_)if(part.first<5)party.push_back(part.second);
+            if(!party.empty()){
+                const auto squeezed=classicHudSpace(layout_.overlay,presentationUnion(party));
+                if(squeezed.stretchY!=1)hudOverlay_=squeezed;
+            }
+        }
         if(s.battleEnd.completed){
             if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         }else if(mode==BattleRenderMode::sceneVisibility)canvas_.screen(layout_.effects,0xffffffffU);
@@ -2098,7 +2110,7 @@ class Desktop {
             }
         }
         battleMenu();
-        place_.reset();
+        place_.reset();hudOverlay_.reset();
         ui();
         if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
             [&](unsigned i){return s.battleResultMemberText(i);})){

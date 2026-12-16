@@ -219,6 +219,9 @@
   the original bottom rows, so the lowest fighter stays clear of them
   (falls back to the visibility-safe crop when the focus would lose its top).
   Contract updated in `presentation_tests.cpp`.
+- Classic battle windows shrink a little, bottom edge fixed (at most 20%,
+  glyphs and icons at the whole scale), when the lowest party member would
+  otherwise stand behind them (`classicHudSpace`).
 - Portrait battle windows: parts move in proportion instead of stretching,
   so gauge frames and fills stay together and numbers no longer overlap.
 - macOS groundwork: `build-macos.sh` (Homebrew SDL2/SDL2_ttf, Ninja, two jobs
