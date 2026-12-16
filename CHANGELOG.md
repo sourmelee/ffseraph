@@ -213,6 +213,14 @@
   platform folder (`device_layout.h`).
 - Portrait Load/Save Game: the first hand-made portrait page. Full-width
   cards at the phone's whole scale, four per page, portraits on their own row.
+- Full-screen menus no longer lose their right and bottom borders (the
+  re-flowed canvas no longer reaches one design pixel past the screen).
+- Cropped classic battles lose rows from the top first: the windows cover
+  the original bottom rows, so the lowest fighter stays clear of them
+  (falls back to the visibility-safe crop when the focus would lose its top).
+  Contract updated in `presentation_tests.cpp`.
+- Portrait battle windows: parts move in proportion instead of stretching,
+  so gauge frames and fills stay together and numbers no longer overlap.
 - macOS groundwork: `build-macos.sh` (Homebrew SDL2/SDL2_ttf, Ninja, two jobs
   by default) and `docs/MACOS_BUILD.md`. The whole build and all 361 tests
   pass with clang 18 + libc++ (the macOS C++ library) on Linux; not yet run

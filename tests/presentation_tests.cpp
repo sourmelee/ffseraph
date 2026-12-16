@@ -180,8 +180,13 @@ void visibility() {
     s.battleScale=2;
     auto classic=computePresentationLayout(full(1280,720),s,false);
     applyClassicBattleLayout(classic,s,SceneBox{100,30,530,269});
-    check(classic.battle.integerScale==2&&classic.battle.crop==std::array<int,4>{0,24,0,24},"Classic 720p trims 12 logical pixels per edge");
-    check(classic.overlay.scale==2&&classic.overlay.offset(UiAnchor::bottom)[1]==-12,"Classic HUD stays on the integer grid above the crop");
+    // Owner polish (16 December): the crop comes off the top first, so the
+    // windows cover the original bottom rows and the lowest fighter stays clear.
+    check(classic.battle.integerScale==2&&classic.battle.crop==std::array<int,4>{0,48,0,0},"Classic 720p trims 24 logical pixels from the top");
+    check(classic.overlay.scale==2&&classic.overlay.offset(UiAnchor::bottom)[1]==0,"Classic HUD keeps its original rows on the integer grid");
+    auto tall=computePresentationLayout(full(1280,720),s,false);
+    applyClassicBattleLayout(tall,s,SceneBox{100,10,530,269});
+    check(tall.battle.crop[1]+tall.battle.crop[3]==48&&tall.battle.crop[3]>0,"A focus near the top keeps the visibility-safe crop");
     classic=computePresentationLayout(full(1280,720),s,false);
     applyClassicBattleLayout(classic,s,SceneBox{100,3,530,377});
     check(classic.battle.integerScale==1&&!classic.battle.cropped(),"Classic 720p fits the whole frame when a crop would cut combatants");

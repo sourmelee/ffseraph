@@ -1878,7 +1878,28 @@ class Desktop {
             right=std::max(right,d.rect[0]+d.rect[2]);bottom=std::max(bottom,d.rect[1]+d.rect[3]);
         }
         if(left>right)return y;
-        place_=bandReflow({left,top,right-left,bottom-top},x,y,width);
+        // Re-flow by hand: windows widen to `width`; every other part moves
+        // right in proportion to where it sat, keeping its size. A gauge's
+        // fill moves with its frame so the two never part.
+        const double k=right>left?double(width)/(right-left):1.0;
+        const auto shift=[&](int at){return int(std::lround((at-left)*(k-1)));};
+        std::vector<int> moved(draws.size(),0);
+        for(std::size_t i=0;i<draws.size();++i)moved[i]=shift(draws[i].rect[0]);
+        for(std::size_t i=0;i<draws.size();++i){
+            if(draws[i].kind!=BattleHudKind::fill)continue;
+            for(std::size_t j=0;j<draws.size();++j){
+                const auto& g=draws[j].rect;const auto& f=draws[i].rect;
+                if(draws[j].kind==BattleHudKind::icon&&std::abs(g[1]-f[1])<12&&f[0]>=g[0]-4&&f[0]<=g[0]+std::max(g[2],64)){moved[i]=moved[j];break;}
+            }
+        }
+        for(std::size_t i=0;i<draws.size();++i){
+            auto& r=draws[i].rect;
+            if(draws[i].kind==BattleHudKind::window||draws[i].kind==BattleHudKind::border){
+                const int x0=r[0]+shift(r[0]),x1=r[0]+r[2]+shift(r[0]+r[2]);
+                r[0]=x0;r[2]=x1-x0;
+            }else r[0]+=moved[i];
+        }
+        place_=bandPlace({left,top,right-left,bottom-top},x,y);
         ui();hud(draws);place_.reset();
         return y+bottom-top;
     }

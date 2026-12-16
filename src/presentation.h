@@ -408,7 +408,9 @@ struct UiSpace {
     PixelRect canvas(UiAnchor a)const {
         const auto o=offset(a);
         if(stretchX==1&&stretchY==1)return {-o[0],-o[1],width,height};
-        return {int(std::floor(-o[0]/stretchX)),int(std::floor(-o[1]/stretchY)),int(std::ceil(width/stretchX))+1,int(std::ceil(height/stretchY))+1};
+        // Floor, never past the screen: full-screen menus keep their right
+        // and bottom borders visible.
+        return {int(std::ceil(-o[0]/stretchX)),int(std::ceil(-o[1]/stretchY)),int(std::floor(width/stretchX)),int(std::floor(height/stretchY))};
     }
     std::array<double,2> toCanvas(double px,double py)const{return {(px-originX)/scale,(py-originY)/scale};}
     std::array<double,2> toDesign(double px,double py,UiAnchor a)const{const auto c=toCanvas(px,py);const auto o=offset(a);return {(c[0]-o[0])/stretchX,(c[1]-o[1])/stretchY};}
@@ -496,6 +498,16 @@ inline void applyClassicBattleLayout(PresentationLayout& layout,const Presentati
         battle.physicalX(focus->right)>viewport.right()||battle.physicalY(focus->bottom)>viewport.bottom())){
         options.battleZoom=BattleZoomMode::autoFit;
         battle=battleSceneTransform(viewport,options);
+    }
+    // A cropped picture loses rows from the top first (owner polish,
+    // 16 December): the windows then cover the same bottom rows as in the
+    // original 640x384 screen, so the lowest fighter stays clear of them.
+    // Only while every fighter and enemy (the focus box) keeps its top.
+    if(battle.crop[1]+battle.crop[3]>0){
+        const double bottomAligned=viewport.bottom()-presentationNativeHeight*battle.scale;
+        if(!focus||bottomAligned+focus->top*battle.scale>=viewport.y){
+            battle.originY=std::floor(bottomAligned);presentation_detail::finishFrameCrop(battle);
+        }
     }
     layout.battle=battle;
     const auto bounds=battle.physicalRect(battle.logical);
