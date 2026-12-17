@@ -18,7 +18,7 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p -- "$work/oracle" "$work/dist"
 git -C "$oracle" archive "$pin" ffd data | tar -x -C "$work/oracle"
 
-cmake -S "$repo" -B "$build" -DCMAKE_BUILD_TYPE=Release -DSERAPH_LINUX_DESKTOP=ON
+cmake -S "$repo" -B "$build" -DCMAKE_BUILD_TYPE=Release -DSERAPH_SDL_FRONTEND=ON
 cmake --build "$build" --target ffseraph_desktop --parallel "$jobs"
 
 bundle=(--noconfirm --onefile --distpath "$work/dist" --workpath "$work/build" --specpath "$work")

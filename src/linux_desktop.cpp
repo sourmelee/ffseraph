@@ -1,4 +1,12 @@
 #include "artwork_overlay.h"
+#include "app_display_menu.h"
+#include "app_gameplay_menu.h"
+#include "app_title_menu.h"
+#include "game_data_package.h"
+#include "device_layout.h"
+#include "pixel_text.h"
+#include "touch_pad.h"
+#include "scene_fast_forward.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "desktop_controls.h"
@@ -20,13 +28,19 @@
 #include "field_dialog_control.h"
 #include "field_map_name.h"
 #include "field_minimap.h"
+#include "portrait_layout.h"
 #include "field_story_render.h"
 #include "story_save.h"
 #include "story_capture.h"
 #include "title_menu.h"
 #include <SDL.h>
+#ifdef __ANDROID__
+#include <jni.h>
+#endif
 #include <SDL_ttf.h>
 #include <chrono>
+#include <cmath>
+#include <future>
 #include <cstring>
 #include <cstdlib>
 #include <fstream>
@@ -60,15 +74,24 @@ class Canvas {
     struct Label {Texture texture;int width,height;};
     SDL_Renderer* renderer_;
     fs::path fontPath_;
-    std::map<int,Font> fonts_;
-    std::map<std::tuple<std::string,int,std::uint32_t>,Label> labels_;
+    Font font_{nullptr,TTF_CloseFont};
+    std::map<std::pair<std::string,std::uint32_t>,Label> labels_;
     Texture scene_{nullptr,SDL_DestroyTexture};
     Texture gradient_{nullptr,SDL_DestroyTexture};
     WindowCorners gradientColors_{};
     int sceneWidth_=0,sceneHeight_=0;
     double originX_=0,originY_=0,scale_=1;
+    // Re-flow: design positions and sizes stretch by (kx, ky) to fill the
+    // space, while glyphs and images keep their whole-pixel size.
+    double kx_=1,ky_=1;
     PixelRect clip_;
+    bool stretched()const{return kx_!=1||ky_!=1;}
     SDL_FRect physical(Rect area)const{
+        if(stretched()){
+            const double x0=std::round(originX_+area[0]*kx_*scale_),y0=std::round(originY_+area[1]*ky_*scale_);
+            const double x1=std::round(originX_+(area[0]+area[2])*kx_*scale_),y1=std::round(originY_+(area[1]+area[3])*ky_*scale_);
+            return {float(x0),float(y0),float(x1-x0),float(y1-y0)};
+        }
         return {float(originX_+area[0]*scale_),float(originY_+area[1]*scale_),
             float(area[2]*scale_),float(area[3]*scale_)};
     }
@@ -76,28 +99,36 @@ class Canvas {
         const SDL_Rect box{area.x,area.y,area.width,area.height};
         check(SDL_RenderSetClipRect(renderer_,&box));
     }
-    TTF_Font* fontAt(int size){
-        auto font=fonts_.find(size);
-        if(font==fonts_.end()){
-            Font pixelFont(checked(TTF_OpenFont(fontPath_.c_str(),size)),TTF_CloseFont);
-            TTF_SetFontHinting(pixelFont.get(),TTF_HINTING_MONO);
-            font=fonts_.emplace(size,std::move(pixelFont)).first;
+    // PixelMplus12 is a 12 px bitmap design. Text is rasterized only at
+    // 12 px and enlarged by a whole number of screen pixels per font pixel,
+    // the size closest to the one asked for, so every glyph keeps its shape
+    // at any window size (integer nearest-neighbour, like the game art).
+    static constexpr int fontPixels=pixelFontPixels;
+    TTF_Font* font(){
+        if(!font_){
+            font_.reset(checked(TTF_OpenFont(fontPath_.u8string().c_str(),fontPixels))); // SDL takes UTF-8 paths on every platform
+            TTF_SetFontHinting(font_.get(),TTF_HINTING_MONO);
         }
-        return font->second.get();
+        return font_.get();
     }
+    // Screen pixels per font pixel for a requested logical size.
+    int glyphScale(int size)const{return pixelGlyphScale(size,scale_);}
+    // Logical width of text drawn at `size` (for wrapping and alignment).
     int textWidth(const std::string& value,int size){
         int width=0;
-        check(TTF_SizeUTF8(fontAt(size),value.c_str(),&width,nullptr));
-        return width;
+        check(TTF_SizeUTF8(font(),value.c_str(),&width,nullptr));
+        return int(std::ceil(width*glyphScale(size)/scale_));
     }
+    int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
 public:
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
-    void space(double x,double y,double scale,PixelRect clip){
-        originX_=x;originY_=y;scale_=scale;clip_=clip;applyClip(clip);
+    void space(double x,double y,double scale,PixelRect clip,double kx=1,double ky=1){
+        originX_=x;originY_=y;scale_=scale;clip_=clip;kx_=kx;ky_=ky;applyClip(clip);
     }
     void ui(const UiSpace& space,UiAnchor anchor){
         const auto offset=space.offset(anchor);
-        this->space(space.originX+offset[0]*space.scale,space.originY+offset[1]*space.scale,space.scale,space.clip);
+        this->space(space.originX+offset[0]*space.scale,space.originY+offset[1]*space.scale,space.scale,space.clip,
+            space.stretchX,space.stretchY);
     }
     void clip(Rect logical){
         const auto r=physical(logical);
@@ -121,11 +152,39 @@ public:
         space(transform.originX,transform.originY,transform.scale,transform.clip);
         image(pixels,rect(source),true);
     }
+    void fillPhysical(SDL_FRect r,std::uint32_t rgb){
+        const auto c=color(rgb);
+        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
+        check(SDL_RenderFillRectF(renderer_,&r));
+    }
+    static SDL_FRect inset(SDL_FRect r,float by){return {r.x+by,r.y+by,std::max(0.f,r.w-2*by),std::max(0.f,r.h-2*by)};}
     void panel(Rect r,bool selected=false){
+        if(stretched()&&!selected){
+            // Stretched windows keep whole-pixel borders of one UI pixel.
+            const auto outer=physical(r);const float px=float(std::max(1.0,std::round(scale_)));
+            fillPhysical(outer,0xb2c7daff);fillPhysical(inset(outer,px),0x0d1830ff);
+            if(r[2]<=4||r[3]<=4)return;
+            const auto saved=std::make_pair(kx_,ky_);
+            kx_=ky_=1; // gradient texture drawn into the stretched interior below
+            panelGradient();
+            kx_=saved.first;ky_=saved.second;
+            const auto interior=inset(outer,2*px);
+            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
+            return;
+        }
         fill(r,selected?0x7fa3c9ff:0xb2c7daff);
         fill({r[0]+1,r[1]+1,r[2]-2,r[3]-2},0x0d1830ff);
         if(r[2]<=4||r[3]<=4)return;
         if(!selected){
+            panelGradient();
+            const auto interior=physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
+            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
+            return;
+        }
+        selectionBars(r);
+    }
+    void panelGradient(){
+        {
             const auto& colors=windowColors.corners();
             if(!gradient_||gradientColors_!=colors){
                 constexpr int size=32;
@@ -137,10 +196,9 @@ public:
                 check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
                 gradientColors_=colors;
             }
-            const auto interior=physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
-            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
-            return;
         }
+    }
+    void selectionBars(Rect r){
         constexpr auto top=0x395f98ff;
         constexpr auto bottom=0x274571ff;
         for(int y=2;y<r[3]-2;y+=3){
@@ -155,35 +213,52 @@ public:
     void text(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink,int flags=0){
         if(value.empty()||r[2]<=0||r[3]<=0)return;
         if(labels_.size()>=2048)labels_.clear();
-        const auto key=std::make_tuple(value,size,rgb);
+        const auto key=std::make_pair(value,rgb);
         auto found=labels_.find(key);
         if(found==labels_.end()){
-            // Rasterize once in logical pixels, like the Windows GDI+ UI layer.
             auto foreground=color(rgb);
             foreground.a=255;
             Owned<SDL_Surface,SDL_FreeSurface> surface(
-                checked(TTF_RenderUTF8_Solid(fontAt(size),value.c_str(),foreground)),SDL_FreeSurface);
+                checked(TTF_RenderUTF8_Solid(font(),value.c_str(),foreground)),SDL_FreeSurface);
             Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture);
             check(SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeNearest));
             check(SDL_SetTextureAlphaMod(texture.get(),Uint8(rgb)));
             found=labels_.emplace(key,Label{std::move(texture),surface->w,surface->h}).first;
         }
         const auto& label=found->second;
+        const int n=glyphScale(size);
+        if(stretched()){
+            // Align in screen pixels inside the stretched box; glyphs stay whole.
+            const auto box=physical(r);
+            const float w=float(label.width*n),h=float(label.height*n);
+            float x=box.x,y=box.y;
+            if((flags&7)==2)x+=std::max(0.f,std::floor((box.w-w)/2));
+            if((flags&7)==4)x+=std::max(0.f,box.w-w);
+            if(flags&16)y+=std::max(0.f,std::floor((box.h-h)/2));
+            const SDL_Rect src{0,0,std::min(label.width,int(box.x+box.w-x)/n),std::min(label.height,int(box.y+box.h-y)/n)};
+            const SDL_Rect dest{int(std::lround(x)),int(std::lround(y)),src.w*n,src.h*n};
+            if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
+            return;
+        }
+        // Logical extent of the enlarged label.
+        const int width=int(std::ceil(label.width*n/scale_)),height=int(std::ceil(label.height*n/scale_));
         int x=r[0],y=r[1];
-        if((flags&7)==2)x+=std::max(0,(r[2]-label.width)/2);
-        if((flags&7)==4)x+=std::max(0,r[2]-label.width);
-        if(flags&16)y+=std::max(0,(r[3]-label.height)/2);
-        const SDL_Rect src{0,0,std::min(label.width,r[0]+r[2]-x),std::min(label.height,r[1]+r[3]-y)};
-        const auto box=physical({x,y,src.w,src.h});
-        const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),int(std::lround(box.w)),int(std::lround(box.h))};
+        if((flags&7)==2)x+=std::max(0,(r[2]-width)/2);
+        if((flags&7)==4)x+=std::max(0,r[2]-width);
+        if(flags&16)y+=std::max(0,(r[3]-height)/2);
+        // Whole font pixels that fit in the box, in screen pixels.
+        const auto box=physical({x,y,r[0]+r[2]-x,r[1]+r[3]-y});
+        const SDL_Rect src{0,0,std::min(label.width,int(box.w)/n),std::min(label.height,int(box.h)/n)};
+        const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),src.w*n,src.h*n};
         if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
     }
     void paragraph(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink){
         std::istringstream words(value);
         std::string word,line;
-        const int bottom=r[1]+r[3],step=TTF_FontLineSkip(fontAt(size));
+        const int bottom=r[1]+r[3],step=std::max(1,int(std::ceil(lineStep(size)/ky_)));
+        const int room=int(std::floor(r[2]*kx_));
         while(words>>word){
-            if(!line.empty()&&textWidth(line+' '+word,size)>r[2]){
+            if(!line.empty()&&textWidth(line+' '+word,size)>room){
                 text(line,{r[0],r[1],r[2],step},size,rgb);r[1]+=step;line.clear();
                 if(r[1]+step>bottom)return;
             }
@@ -191,6 +266,24 @@ public:
             line+=word;
         }
         text(line,{r[0],r[1],r[2],step},size,rgb);
+    }
+    // Lines of `value` that fit `width` at `size`, breaking at spaces (or
+    // anywhere in a word too long for a line). Used to re-wrap dialogue.
+    std::vector<std::string> wrap(const std::string& value,int width,int size){
+        std::vector<std::string> lines;std::istringstream words(value);std::string word,line;
+        while(words>>word){
+            while(textWidth(word,size)>width&&word.size()>1){
+                std::size_t cut=word.size()-1;
+                while(cut>1&&textWidth(word.substr(0,cut),size)>width)--cut;
+                if(!line.empty()){lines.push_back(line);line.clear();}
+                lines.push_back(word.substr(0,cut));word.erase(0,cut);
+            }
+            if(!line.empty()&&textWidth(line+' '+word,size)>width){lines.push_back(line);line.clear();}
+            if(!line.empty())line+=' ';
+            line+=word;
+        }
+        if(!line.empty())lines.push_back(line);
+        return lines;
     }
     void image(const ImagePixels& image,Rect dest,bool scene=false){
         if(image.rgba.empty())return;
@@ -202,26 +295,37 @@ public:
             if(scene){sceneWidth_=image.width;sceneHeight_=image.height;}
         }
         check(SDL_UpdateTexture(texture.get(),nullptr,image.rgba.data(),image.width*4));
-        const auto r=physical(dest);check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
+        auto r=physical(dest);
+        // Re-flow moves pictures but never resizes them (whole-pixel art).
+        if(stretched()&&!scene){r.w=float(dest[2]*scale_);r.h=float(dest[3]*scale_);}
+        check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
     }
     void capture(const fs::path& path){
         int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
         Owned<SDL_Surface,SDL_FreeSurface> surface(checked(SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
         check(SDL_RenderReadPixels(renderer_,nullptr,SDL_PIXELFORMAT_RGBA32,surface->pixels,surface->pitch));
-        check(SDL_SaveBMP(surface.get(),path.c_str()));
+        check(SDL_SaveBMP(surface.get(),path.u8string().c_str()));
     }
 };
 
+// Debug tools are a desktop feature (owner decision): not built into the
+// Android app. Elsewhere they appear only in Developer mode (Gameplay page,
+// or --developer), which is off by default.
+#ifdef __ANDROID__
+constexpr bool debugToolsBuild=false;
+#else
+constexpr bool debugToolsBuild=true;
+#endif
 enum class Action {
     up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
-    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,unavailable
+    save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,speed,fastForward,unavailable
 };
 constexpr std::array<Action,controlCount> desktopActions{
     Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
     Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::restore,
     Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::debug,
     Action::save,Action::load,Action::aspect,Action::expanded,Action::unavailable,
-    Action::pauseMenu,Action::fullscreen,Action::screenshot
+    Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed,Action::fastForward
 };
 constexpr int bindingFor(Action action){
     for(int i=0;i<controlCount;++i)if(desktopActions[i]==action)return i;
@@ -239,6 +343,7 @@ unsigned portableKey(SDL_Keycode key){
     case SDLK_SPACE:return keySpace;
     case SDLK_LSHIFT:case SDLK_RSHIFT:return keyShift;
     case SDLK_BACKSPACE:return keyBack;case SDLK_ESCAPE:return keyEscape;case SDLK_TAB:return keyTab;
+    case SDLK_AC_BACK:return keyEscape; // Android Back acts as Escape.
     case SDLK_INSERT:return keyInsert;case SDLK_DELETE:return keyDelete;
     default:return 0;
     }
@@ -281,18 +386,23 @@ constexpr std::uint32_t actionMask(Action action){
 
 struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
-    fs::path smoke,load,matrix,checkpoint;
-    bool mobileArt=false,noAudio=false;
+    fs::path smoke,load,matrix,checkpoint,shots;
+    int shotTicks=0;
+    bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
+    bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
+// GAME_DATA is optional: without it (no arguments, or options only) the game
+// looks for an exported FFSeraph-data folder (device_layout.h).
 Options parse(int argc,char** argv){
-    Options options;options.root=argv[1];
-    for(int i=2;i<argc;++i){
+    Options options;int first=1;
+    if(argc>1&&std::string(argv[1]).rfind("--",0)!=0){options.root=argv[1];first=2;}
+    for(int i=first;i<argc;++i){
         const std::string arg=argv[i];
         const auto take=[&]()->std::string{
             if(++i>=argc)throw std::runtime_error("Missing value for "+arg);
             return argv[i];
         };
-        if(arg=="--save-dir")options.saveDir=take();
+        if(arg=="--save-dir"){options.saveDir=take();options.saveDirGiven=true;}
         else if(arg=="--artwork-overlay")options.overlay=take();
         else if(arg=="--artwork-options")options.artworkOptions=take();
         else if(arg=="--mobile-art")options.mobileArt=take()=="1";
@@ -301,6 +411,11 @@ Options parse(int argc,char** argv){
         else if(arg=="--presentation-matrix")options.matrix=take();
         else if(arg=="--test-checkpoint")options.checkpoint=take();
         else if(arg=="--no-audio")options.noAudio=true;
+        else if(arg=="--device-shots")options.shots=take(); // Layout screenshots at device sizes (needs --load-save).
+        else if(arg=="--shot-ticks")options.shotTicks=std::stoi(take());
+        else if(arg=="--shot-load-page")options.shotLoad=true;
+        else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
+        else if(arg=="--developer")options.developer=true; // Developer mode for this run.
         else throw std::runtime_error("Unknown option "+arg);
     }
     return options;
@@ -313,12 +428,31 @@ class Desktop {
     SDL_Renderer* renderer_;
     Canvas canvas_;
     DisplayFileState display_;
+    // Portrait phones: picture at the top, the UI band below it (portrait_layout.h).
+    bool portrait_=false;
+    int portraitScale_=1;
+    UiSpace band_;
+    UiSpace portraitPage_; // portrait front pages with their own layout, above the pad
+    // Draws a 640x384 design block at a chosen place (portrait battle windows):
+    // while set, ui() ignores anchors and uses this origin.
+    struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
+    std::optional<Placement> place_;
+    int bandBelow_=8; // portrait battle: band row under the party window
+    std::optional<UiSpace> hudOverlay_; // classic battle windows, squeezed clear of the lowest fighter
+    GameplayPreferences gameplay_;
+    SceneFastForward fastForward_;
+    std::string packageProblem_; // Set when a device package failed its check.
     PresentationLayout layout_;
     PixelRect region_;
     bool sceneOnly_=false;
     std::vector<std::pair<unsigned,SceneBox>> drawnBattleActors_;
     Bytes constants_;
     std::optional<ArtworkOverlay> overlay_;
+    // Artwork switch, as on Windows: the launcher-imported overlay loads in the
+    // background on first use, and every switch shows a short notice.
+    std::future<ArtworkOverlay> pendingOverlay_;
+    std::string artworkError_,artworkNotice_;
+    std::chrono::steady_clock::time_point artworkNoticeUntil_{};
     std::optional<BattleHudAssets> hud_;
     std::unique_ptr<FieldStoryRuntime> story_;
     std::unique_ptr<AudioRuntime> audio_;
@@ -326,12 +460,18 @@ class Desktop {
     std::optional<SuspendRecording> recording_;
     std::vector<DebugStopBundle> stops_;
     FrontPage debugParent_=FrontPage::title;
-    std::optional<std::uint64_t> data_,assets_;
+    std::optional<std::uint64_t> assets_;
+    std::optional<GameDataIdentity> identity_;
     std::optional<FieldWorldMap> map_;
     struct BattleBackRequest {std::uint64_t actor;int mode;bool targeting;};
     std::optional<BattleBackRequest> battleBack_;
     std::map<SDL_JoystickID,Owned<SDL_GameController,SDL_GameControllerClose>> controllers_;
     std::map<int,Action> keys_;
+    // On-screen pad (touch_pad.h): shown after a touch, hidden again by a
+    // key or controller button; fingers on it act as held actions.
+    bool touchPad_=false;
+    std::map<SDL_FingerID,TouchControl> fingers_;
+    std::multiset<Action> touchHeld_;
     struct ControllerState {
         ControllerChords chords;
         unsigned buttons=0,held=0;
@@ -362,7 +502,8 @@ class Desktop {
     bool replacingSession_=false;
     int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
     bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
-    bool stopped_=false,optionsFromConfig_=false;
+    bool stopped_=false,optionsFromConfig_=false,stopRecovery_=false;
+    bool playerView_=false; // Smoke only: check the player-facing pages inside a test run.
     bool revealEnemies_=false;
     bool pointerEnabled_=false,ignoreClick_=false;
     std::optional<int> pressedRow_;
@@ -370,6 +511,9 @@ class Desktop {
     std::optional<std::pair<int,int>> battleHover_;
     std::optional<std::tuple<Rect,int,int>> fieldHoverMiss_;
     std::string notice_;
+    // In play, notices are brief toasts (owner decision, 15 December).
+    std::string toastShown_;
+    std::chrono::steady_clock::time_point toastSince_{};
     Soundtrack soundtrack_=Soundtrack::original;
 
     bool battle()const{return story_&&story_->battleGame.current==4;}
@@ -386,7 +530,8 @@ class Desktop {
         const auto state=story_->battle.view();
         return state.i32(0x6de8)==2&&state.i32(0x6dfc)==2&&!state.u8(0x7d78);
     }
-    std::uint64_t data(){if(!data_)data_=storyReplayDataFingerprint(settings_.root);return *data_;}
+    const GameDataIdentity& identity(){if(!identity_)identity_=storyGameDataIdentity(settings_.root);return *identity_;}
+    std::uint64_t data(){return identity().replay;}
     std::uint64_t assets(){if(!assets_)assets_=storyAssetFingerprint(settings_.root);return *assets_;}
     fs::path slotPath(int i)const{
         return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
@@ -397,11 +542,33 @@ class Desktop {
         const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
         return home/"reports"/"automatic-stops";
     }
+    // Resume on launch: newest game file, Quick Save or automatic checkpoint.
+    std::optional<fs::path> resumeTarget(){
+        std::vector<fs::path> candidates;
+        if(const auto recovery=latestNativeRecovery(reports(),identity()))candidates.push_back(*recovery);
+        candidates.push_back(quickPath());
+        for(int i=0;i<normalSaveSlots;++i)candidates.push_back(slotPath(i));
+        return newestResumableNativeSave(candidates,identity());
+    }
+    void resumeLatest(){
+        const auto path=resumeTarget();
+        if(!path)return;
+        try{load(*path);}
+        catch(const std::exception& e){story_.reset();audio_.reset();open(FrontPage::title);notice_=std::string("Could not resume: ")+e.what();}
+    }
     void recover(){
-        if(const auto path=latestNativeRecovery(reports(),data()))load(*path);
+        if(const auto path=latestNativeRecovery(reports(),identity()))load(*path);
         else notice_="No compatible recovery checkpoint is ready.";
     }
+    // Developer mode: debug tools and technical stop pages. Tests and
+    // captures always run with it.
+    // Seen-scene fast-forward is offered only when the player turns it on (owner).
+    bool sceneSkip()const{return gameplay_.sceneSkip||!settings_.smoke.empty();}
+    bool developer()const{
+        return debugToolsBuild&&!playerView_&&(gameplay_.developer||settings_.developer||!settings_.smoke.empty()||!settings_.matrix.empty());
+    }
     void openDebug(){
+        if(!developer())return;
         const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
         stops_=debugStopHistory(reports(),home/"debug-tools"/"pinned-stops");
         debugParent_=page_;
@@ -409,22 +576,49 @@ class Desktop {
         open(FrontPage::debug);
     }
     std::string prompt(int binding)const{
+        if(touchPad_&&!padPrompt_){
+            // On-screen pad names (touch_pad.h); other actions keep their key names.
+            if(binding==confirmControl)return "A";
+            if(binding==cancelControl)return "B";
+            if(binding==partyMenuControl)return "Menu";
+            if(binding==pauseControl)return "II";
+            if(binding==upControl||binding==downControl||binding==leftControl||binding==rightControl)return "D-pad";
+        }
         return padPrompt_&&controls_.pad[binding]?padName(controls_.pad[binding]):keyName(controls_.keys[binding]);
     }
-    std::string confirmHint()const{return prompt(confirmControl);}
+    std::string confirmHint()const{return touchPad_&&!padPrompt_?"Tap / A":prompt(confirmControl);}
     std::string backHint()const{return prompt(cancelControl);}
     void open(FrontPage page){
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
+        if(page==FrontPage::title)refreshTitle();
         pressedGame_=false;fieldHoverMiss_.reset();battleHover_.reset();
         if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
     }
+    // Shared title rows (app_title_menu.h); file checks happen when the title opens.
+    TitleState title_;
+    void refreshTitle(){
+        if(!packageProblem_.empty())notice_="Game data: "+packageProblem_;
+        title_.hasGame=bool(story_);
+        title_.hasQuickSave=false;title_.quickSaveValid=false;title_.hasRecovery=false;
+        try{
+            if(nativeSaveExists(quickPath())){
+                title_.hasQuickSave=true;
+                title_.quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(quickPath()),identity());
+            }
+        }catch(const std::exception&){title_.hasQuickSave=true;}
+        try{title_.hasRecovery=latestNativeRecovery(reports(),identity()).has_value();}catch(const std::exception&){}
+    }
+    TitleRow titleRow()const{
+        const auto rows=titleRows(title_);
+        return rows.at(std::size_t(std::clamp(cursor_,0,int(rows.size())-1)));
+    }
     void game(std::unique_ptr<FieldStoryRuntime> next){
-        audio_.reset();story_=std::move(next);map_.reset();
+        audio_.reset();story_=std::move(next);map_.reset();fastForward_.stop();
         recording_.reset();
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
         if(capture_)capture_->startNativeSession();
         if(!settings_.noAudio){
-            try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput());}
+            try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput(),createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));}
             catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';}
         }
         if(audio_){audio_->setSoundtrack(soundtrack_);audio_->setVolume(volume_);audio_->setMuted(muted_);}
@@ -441,7 +635,7 @@ class Desktop {
         if(capture_)capture_->startNativeSession(*story_,recording_->save);
     }
     void installSuspend(StorySuspend saved){
-        StorySuspendReplay replay(std::move(saved),settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+        StorySuspendReplay replay(std::move(saved),settings_.root,configureStoryFixedWidth10,identity(),storyFixedWidth10Layout);
         while(!replay.step(256)){}
         auto candidate=replay.take();
         auto anchor=replay.releaseSave();
@@ -454,7 +648,7 @@ class Desktop {
         auto saved=readNativeSave(path);
         if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
         if(saved.suspend){installSuspend(storySuspendFromNativeSave(std::move(saved)));return;}
-        auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,data());
+        auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,identity());
         game(std::move(candidate));
         StorySuspend anchor;
         anchor.anchor=std::move(saved);anchor.layout=storyFixedWidth10Layout;
@@ -465,7 +659,7 @@ class Desktop {
         require(recording_->actions<=StorySuspend::maxInputs,"The session is too far from its anchor. Save and reload at a field safe point.");
         auto session=recording_->save;
         session.frame=story_->frame;session.map=story_->mapId;session.state=storyStateFingerprint(*story_);
-        StorySuspendReplay validator(session,settings_.root,configureStoryFixedWidth10,data(),storyFixedWidth10Layout);
+        StorySuspendReplay validator(session,settings_.root,configureStoryFixedWidth10,identity(),storyFixedWidth10Layout);
         while(!validator.step(256)){}
         validator.take();
         fs::create_directories(settings_.saveDir);
@@ -475,8 +669,8 @@ class Desktop {
     void save(const fs::path& path,NativeSaveKind kind){
         require(story_&&!stopped_,"Saving needs a running game");
         const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,data(),assets(),now):
-            captureNativeSave(*story_,kind,data(),assets(),now);
+        const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,identity(),assets(),now):
+            captureNativeSave(*story_,kind,identity(),assets(),now);
         fs::create_directories(settings_.saveDir);
         writeNativeSave(path,state);
     }
@@ -493,7 +687,7 @@ class Desktop {
             auto& card=summaries_[i];
             card={};
             const auto path=slotPath(i);
-            card.exists=fs::exists(path);
+            card.exists=nativeSaveExists(path);
             if(!card.exists){
                 card.notice=i==debugSaveSlot?"Reserved for debug saves":"Empty";
                 continue;
@@ -501,7 +695,7 @@ class Desktop {
             try{
                 auto info=readNativeSaveSummary(path);
                 if(!saveSlotAcceptsProfile(i,info.debugProfile!=0)){card.notice="This game uses a different kind of save slot.";continue;}
-                if(!nativeSaveGameDataCompatible(info.gameData,data())){card.notice="This save needs different game data.";continue;}
+                if(!nativeSaveGameDataCompatible(info,identity())){card.notice="This save needs different game data.";continue;}
                 card.save=std::move(info);
             }catch(const std::exception&){card.notice="Save unavailable or incompatible.";continue;}
             const auto& info=*card.save;
@@ -528,17 +722,14 @@ class Desktop {
         if(page_==FrontPage::options)return {
             "Soundtrack   "+std::string(soundtrack_==Soundtrack::original?"Original":"Chiptune"),
             "Volume   "+std::to_string(volume_)+"%",
-            std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Back"};
+            std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Gameplay","Back"};
         if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
-        if(page_==FrontPage::display){
-            const auto& p=display_.presentation;
-            return {display_.fullscreen?"Fullscreen   On":"Fullscreen   Off","Aspect   "+aspectName(p),
-                display_.expanded?"Expanded field   On":"Expanded field   Off",
-                "Field zoom   "+(p.fieldZoom==FieldZoomMode::automatic?std::string("Auto"):std::to_string(p.fieldScale)+"x"),
-                "Battle zoom   "+(p.battleZoom==BattleZoomMode::manual?std::to_string(p.battleScale)+"x":battleZoomName(p.battleZoom)),
-                p.classicBattleLayout?"Classic battle HUD   On":"Classic battle HUD   Off","Back"};
+        if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
+        if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
+        if(page_==FrontPage::pause){
+            if(!developer())return {"Resume","Load Game","Options","Return to Title"};
+            return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
         }
-        if(page_==FrontPage::pause)return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
         if(page_==FrontPage::debug)return {"Stop History","Save Session","Resume Session","Recover Field Checkpoint",
             "Story Inspector","Battle Inspector","Back"};
         if(page_==FrontPage::windowColors){
@@ -549,15 +740,35 @@ class Desktop {
                 "Blue   "+std::to_string(windowChannel(value,2)),"Back"};
         }
         if(page_==FrontPage::overwrite)return {"Yes","No"};
-        if(stopped_)return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
-        if(story_)return {"New Game","Load Game","Quick Save Resume","Options","Resume","Recover Field Checkpoint","Quit"};
-        return {"New Game","Load Game","Quick Save Resume","Options","Recover Field Checkpoint","Quit"};
+        if(stopped_){
+            if(!developer())return {"Continue","Title"}; // Friendly stop (owner decision).
+            return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
+        }
+        return titleLabels(title_);
     }
     void fullscreen(){
-        const bool active=SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP;
-        check(SDL_SetWindowFullscreen(window_,active?0:SDL_WINDOW_FULLSCREEN_DESKTOP));
-        display_.fullscreen=!active;
-        saveDisplay();
+        display_.fullscreen=!(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP);
+        applyFullscreen();saveDisplay();
+    }
+    void applyFullscreen(){
+        check(SDL_SetWindowFullscreen(window_,display_.fullscreen?SDL_WINDOW_FULLSCREEN_DESKTOP:0));
+    }
+    // Windowed size from the Window size preset, in device pixels.
+    void applyWindowSize(){
+        const auto& p=display_.presentation;
+        if(display_.fullscreen||!p.windowWidth||!p.windowHeight||(SDL_GetWindowFlags(window_)&SDL_WINDOW_MAXIMIZED))return;
+        int width=0,height=0,drawable=0,drawableHeight=0;SDL_GetWindowSize(window_,&width,&height);
+        SDL_GetRendererOutputSize(renderer_,&drawable,&drawableHeight);
+        const double ratio=width>0&&drawable>0?double(drawable)/width:1.0;
+        SDL_SetWindowSize(window_,int(p.windowWidth/ratio),int(p.windowHeight/ratio));
+    }
+    fs::path gameplayFile()const{
+        return settings_.smoke.empty()?settings_.saveDir.parent_path()/"gameplay-options.txt":settings_.smoke/"gameplay-options.txt";
+    }
+    void saveGameplay(){
+        if(!settings_.matrix.empty())return;
+        try{saveGameplayPreferences(gameplayFile(),gameplay_);}
+        catch(const std::exception&){notice_="Gameplay options could not be saved.";}
     }
     void saveDisplay(){
         if(!settings_.smoke.empty()||!settings_.matrix.empty())return;
@@ -570,32 +781,67 @@ class Desktop {
     }
     bool classicBattleUi()const{return display_.presentation.classicBattleLayout&&display_.presentation.mode==PresentationMode::adaptive;}
     void ui(UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center){
+        if(place_){canvas_.space(place_->x,place_->y,place_->scale,place_->clip,place_->kx,place_->ky);return;}
+        if(family==UiFamily::overlay&&hudOverlay_){canvas_.ui(*hudOverlay_,anchor);return;}
         canvas_.ui(family==UiFamily::panel?layout_.panel:layout_.overlay,anchor);
     }
+    // The portrait band, its top-left at UI (0,0).
+    void bandUi(){canvas_.space(band_.originX,band_.originY,band_.scale,band_.clip);}
+    // Place design rectangle `design` (640x384 block coordinates) at band
+    // position (x, y), at the band's scale.
+    Placement bandPlace(Rect design,int x,int y)const{
+        return {band_.originX+(x-design[0])*band_.scale,band_.originY+(y-design[1])*band_.scale,band_.scale,band_.clip};
+    }
+    // Re-flowed into the band: `design` lands at band (x, y), stretched or
+    // squeezed horizontally to `width` (whole-pixel text and pictures).
+    Placement bandReflow(Rect design,int x,int y,int width)const{
+        const double k=design[2]>0?double(width)/design[2]:1.0,sc=band_.scale;
+        return {band_.originX+x*sc-design[0]*k*sc,band_.originY+(y-design[1])*sc,sc,band_.clip,k,1};
+    }
+    // Presentation for this frame: landscape uses the shared layout; portrait
+    // puts the picture at the top and the UI band under it.
+    PresentationLayout presentationFor(bool expand,const std::optional<SceneBox>& focus={}){
+        portrait_=portraitScreen(region_.width,region_.height);
+        const auto& p=display_.presentation;
+        // Menus re-flow at a whole scale (owner decision, 15 December) unless
+        // the player chose another UI layout or scale in Display.
+        const bool reflow=p.uiLayout==UiLayoutMode::adaptive&&p.uiScalePercent==100&&!p.uiFractional;
+        if(!portrait_){
+            auto l=computePresentationLayout(region_,p,expand,focus);
+            // A framed field keeps dialogue and windows inside its picture.
+            if(story_&&!expand&&!battle()&&!l.field.clip.empty())
+                l.overlay=reflow?reflowUiSpace(l.field.clip,0.84,1.0):uiSpace(l.field.clip,p,UiFamily::overlay);
+            else if(story_&&!battle()&&reflow)l.overlay=reflowUiSpace(l.viewport,0.84,1.0);
+            if(reflow)l.panel=reflowUiSpace(l.viewport);
+            return l;
+        }
+        const int bottom=touchPad_?touchPadTop(touchPadLayout(region_.width,region_.height))-8:region_.height;
+        auto d=portraitLayout(region_.width,region_.height,bottom);
+        portraitScale_=d.scale;
+        // A free field grows downward to show more map; the band keeps room
+        // for dialogue or the status strip. Battles keep their 384-high backdrop.
+        if(story_&&expand&&!battle()){
+            const int tall=std::max(d.picture.height,bottom-portraitFieldBand*d.scale);
+            d.picture.height=tall;d.band={0,tall,region_.width,std::max(0,bottom-tall)};
+        }
+        const auto settings=portraitSettings(p,d.scale);
+        PresentationLayout l;l.region=region_;l.viewport=d.picture;l.effects=d.picture;
+        l.battle=battleSceneTransform(d.picture,settings,focus);
+        l.field=fieldSceneTransform(d.picture,settings,expand&&!battle());
+        l.overlay=fixedUiSpace(d.picture,d.scale);
+        l.panel=reflow?reflowUiSpace({0,0,region_.width,bottom}):uiSpace({0,0,region_.width,bottom},p,UiFamily::panel);
+        band_=fixedUiSpace(d.band,d.scale);
+        portraitPage_=fixedUiSpace({0,0,region_.width,bottom},d.scale);
+        return l;
+    }
     Rect band(int y,int h,UiAnchor anchor)const{return rect(layout_.overlay.band(anchor,y,h));}
+    // Shared with every frontend: app_display_menu.h.
     void displayAdjust(int row,int delta){
-        auto& p=display_.presentation;
-        if(row==0)fullscreen();
-        if(row==1){
-            static constexpr const char* aspects[]{"auto","16:9","4:3","5:4","5:3"};
-            auto current=std::find(std::begin(aspects),std::end(aspects),aspectName(p));
-            const auto index=current==std::end(aspects)?0:int(current-std::begin(aspects));
-            parseAspect(aspects[(index+delta+5)%5],p);
-        }
-        if(row==2)display_.expanded=!display_.expanded;
-        if(row==3){
-            const int level=p.fieldZoom==FieldZoomMode::automatic?0:p.fieldScale;
-            p.fieldScale=(level+delta+5)%5;
-            p.fieldZoom=p.fieldScale?FieldZoomMode::manual:FieldZoomMode::automatic;
-        }
-        if(row==4){
-            const int level=p.battleZoom==BattleZoomMode::autoCover?0:p.battleZoom==BattleZoomMode::autoFit?1:p.battleScale+1;
-            const int next=(level+delta+6)%6;
-            p.battleZoom=next==0?BattleZoomMode::autoCover:next==1?BattleZoomMode::autoFit:BattleZoomMode::manual;
-            p.battleScale=std::max(1,next-1);
-        }
-        if(row==5)p.classicBattleLayout=!p.classicBattleLayout;
-        p.sanitize();saveDisplay();
+        const auto effect=adjustDisplayMenu(display_.presentation,display_.fullscreen,display_.expanded,row,delta);
+        if(effect==DisplayMenuEffect::back){closeSettings();return;}
+        if(effect==DisplayMenuEffect::fullscreen)applyFullscreen();
+        if(effect==DisplayMenuEffect::windowSize)applyWindowSize();
+        saveDisplay();
     }
     static std::string asText(std::wstring_view value){return {value.begin(),value.end()};}
     void openSettings(FrontPage page){
@@ -667,9 +913,9 @@ class Desktop {
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
             if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots:1))%(totalSaveSlots+1);
-            if(action==Action::previous||action==Action::left)cursor_=std::max(0,(cursor_/gameFileRowsPerPage-1)*gameFileRowsPerPage);
+            if(action==Action::previous||action==Action::left)cursor_=std::max(0,(cursor_/filesPerPage()-1)*filesPerPage());
             if(action==Action::next||action==Action::right)cursor_=std::min(
-                (totalSaveSlots/gameFileRowsPerPage)*gameFileRowsPerPage,(cursor_/gameFileRowsPerPage+1)*gameFileRowsPerPage);
+                (totalSaveSlots/filesPerPage())*filesPerPage(),(cursor_/filesPerPage()+1)*filesPerPage());
             if(action==Action::confirm){
                 if(cursor_==totalSaveSlots){open(fileParent_);clearSaveResult(false);return;}
                 if(page_==FrontPage::load){
@@ -678,7 +924,7 @@ class Desktop {
                 }else{
                     require(saveSlotAcceptsProfile(cursor_,story_->debugProfile!=0),"This game uses a different kind of save slot");
                     slot_=cursor_;
-                    if(fs::exists(slotPath(slot_))){confirmingLoad_=false;replacingSession_=false;open(FrontPage::overwrite);cursor_=1;}
+                    if(nativeSaveExists(slotPath(slot_))){confirmingLoad_=false;replacingSession_=false;open(FrontPage::overwrite);cursor_=1;}
                     else saveSelected();
                 }
             }
@@ -687,7 +933,7 @@ class Desktop {
         if(action==Action::cancel||action==Action::menu){
             if(page_==FrontPage::overwrite)cancelFilePrompt();
             else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
-            else if(page_==FrontPage::display)closeSettings();
+            else if(page_==FrontPage::display||page_==FrontPage::gameplay)closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
             else if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
@@ -713,9 +959,15 @@ class Desktop {
         const int rows=int(frontRows().size());
         if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
         if(page_==FrontPage::display){
-            if(cursor_<6&&(action==Action::left||action==Action::right||action==Action::confirm))
+            const int back=int(DisplayMenuRow::back);
+            if(cursor_<back&&(action==Action::left||action==Action::right||action==Action::confirm))
                 displayAdjust(cursor_,action==Action::left?-1:1);
-            else if(cursor_==6&&action==Action::confirm)closeSettings();
+            else if(cursor_==back&&action==Action::confirm)closeSettings();
+        }else if(page_==FrontPage::gameplay){
+            if(action==Action::left||action==Action::right||action==Action::confirm){
+                if(adjustGameplayMenu(gameplay_,cursor_,action==Action::left?-1:1))saveGameplay();
+                else if(action==Action::confirm)closeSettings();
+            }
         }else if(page_==FrontPage::partyConfig){
             if(action==Action::confirm){
                 if(cursor_==3){const int row=cursor_;cursor_=0;option(1);cursor_=row;}
@@ -725,10 +977,10 @@ class Desktop {
             if(action==Action::confirm){
                 if(cursor_==0)open(FrontPage::stopHistory);
                 else if(cursor_==1){
-                    if(fs::exists(sessionPath())){replacingSession_=true;open(FrontPage::overwrite);cursor_=1;}
+                    if(nativeSaveExists(sessionPath())){replacingSession_=true;open(FrontPage::overwrite);cursor_=1;}
                     else saveSession();
                 }else if(cursor_==2){
-                    if(fs::exists(sessionPath()))load(sessionPath());
+                    if(nativeSaveExists(sessionPath()))load(sessionPath());
                     else notice_="No saved session found.";
                 }else if(cursor_==3)recover();
                 else if(cursor_==4)open(FrontPage::storyInspector);
@@ -740,14 +992,15 @@ class Desktop {
                 if(cursor_==0)open(FrontPage::game);
                 else if(cursor_==1)files(FrontPage::load);
                 else if(cursor_==2){optionsFromConfig_=false;returnPage_=FrontPage::pause;open(FrontPage::options);}
-                else if(cursor_==3)openDebug();
+                else if(cursor_==3&&developer())openDebug();
                 else open(FrontPage::title);
             }
         }else if(page_==FrontPage::options){
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
             if(action==Action::confirm){
                 if(cursor_<3)option(1);
-                else if(cursor_==6)open(returnPage_);
+                else if(cursor_==7)open(returnPage_);
+                else if(cursor_==6)openSettings(FrontPage::gameplay);
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
             }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
@@ -756,19 +1009,31 @@ class Desktop {
             else if(confirmingLoad_)load(slotPath(slot_),slot_);
             else saveSelected();
         }else if(action==Action::confirm){
-            if(stopped_){
-                if(cursor_==0)files(FrontPage::load);
-                else if(cursor_==1)recover();
-                else if(cursor_==2)openDebug();
-                else if(cursor_==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
+            if(stopped_&&!developer()){
+                // Continue from the last recovery point, else choose a save.
+                if(cursor_==0){
+                    if(latestNativeRecovery(reports(),identity()))recover();
+                    else files(FrontPage::load);
+                }else{stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
+            }else if(stopped_){
+                const int row=cursor_;
+                if(row==0)files(FrontPage::load);
+                else if(row==1)recover();
+                else if(row==2)openDebug();
+                else if(row==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
                 else live_=false;
-            }else if(cursor_==0)newGame();
-            else if(cursor_==1)files(FrontPage::load);
-            else if(cursor_==2){if(fs::exists(quickPath()))load(quickPath());else notice_="No Quick Save found.";}
-            else if(cursor_==3){returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);}
-            else if(cursor_==4&&story_)open(FrontPage::game);
-            else if(cursor_==(story_?5:4))recover();
-            else live_=false;
+            }else switch(titleRow()){
+            case TitleRow::newGame:newGame();break;
+            case TitleRow::loadGame:files(FrontPage::load);break;
+            case TitleRow::options:returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);break;
+            case TitleRow::resume:open(FrontPage::game);break;
+            case TitleRow::quickSave:
+                if(title_.quickSaveValid)load(quickPath());
+                else notice_="This Quick Save belongs to different game data.";
+                break;
+            case TitleRow::recovery:recover();break;
+            default:live_=false;
+            }
         }
     }
     void cancelFilePrompt(){
@@ -781,6 +1046,16 @@ class Desktop {
     }
     void gameplayAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+        if(action==Action::fastForward){
+            if(nameEditing_||!story_||!sceneSkip())return;
+            if(fastForward_.active())fastForward_.stop();
+            else if(!fastForward_.start(*story_))notice_="Fast-forward works in scenes whose dialogue you have already seen.";
+            return;
+        }
+        if(action==Action::speed){
+            if(nameEditing_)return;
+            gameplay_.gameSpeed=stepGameSpeed(gameplay_.gameSpeed,1);saveGameplay();return;
+        }
         if(action==Action::pauseMenu){returnPage_=FrontPage::game;open(FrontPage::pause);return;}
         if(action==Action::debug){openDebug();return;}
         if(action==Action::pause){
@@ -789,7 +1064,7 @@ class Desktop {
             return;
         }
         if(paused_){if(action==Action::confirm&&battle())gameplayAction(Action::pause);return;}
-        if(action==Action::artwork&&overlay_){settings_.mobileArt=!settings_.mobileArt;return;}
+        if(action==Action::artwork){toggleArtwork();return;}
         if(action==Action::minimap){minimap_=!minimap_;return;}
         if(action==Action::options){
             returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);return;
@@ -862,8 +1137,8 @@ class Desktop {
     }
     void input(Action action){
         try{
-            if(action==Action::aspect)displayAdjust(1,1);
-            else if(action==Action::expanded)displayAdjust(2,1);
+            if(action==Action::aspect)displayAdjust(int(DisplayMenuRow::aspect),1);
+            else if(action==Action::expanded)displayAdjust(int(DisplayMenuRow::expandedField),1);
             else if(action==Action::screenshot){
                 const auto directory=settings_.saveDir.parent_path()/"screenshots";
                 fs::create_directories(directory);
@@ -955,6 +1230,15 @@ class Desktop {
             if(page_!=page||capturingBinding_)break;
         }
     }
+    // The Display list (17 rows) shows six at a time, clear of the footer
+    // notice, and scrolls with the cursor; other front pages are unchanged.
+    static constexpr int displayVisibleRows=6;
+    int frontShown()const{
+        const int rows=int(frontRows().size());
+        return page_==FrontPage::display||page_==FrontPage::gameplay?std::min(rows,displayVisibleRows):rows;
+    }
+    int frontFirst()const{return std::clamp(cursor_-frontShown()/2,0,int(frontRows().size())-frontShown());}
+    Rect frontList()const{const int width=page_==FrontPage::display?400:260;return {320-width/2,124,width,frontShown()*33+12};}
     std::optional<int> rowAt(int x,int y)const{
         if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||
             page_==FrontPage::stopHistory||page_==FrontPage::storyInspector||page_==FrontPage::battleInspector)return {};
@@ -964,10 +1248,9 @@ class Desktop {
             if(row<=totalSaveSlots)return row;
             return {};
         }
-        const Rect list=page_==FrontPage::overwrite?Rect{223,211,194,78}:
-            Rect{190,124,260,int(frontRows().size())*33+12};
+        const Rect list=page_==FrontPage::overwrite?Rect{223,211,194,78}:frontList();
         if(x<list[0]||x>=list[0]+list[2]||y<list[1]+5||y>=list[1]+list[3]-7)return {};
-        return (y-list[1]-5)/33;
+        return (y-list[1]-5)/33+(page_==FrontPage::overwrite?0:frontFirst());
     }
     using Point=std::array<double,2>;
     static bool inside(Point p,Rect r){return p[0]>=r[0]&&p[0]<r[0]+r[2]&&p[1]>=r[1]&&p[1]<r[1]+r[3];}
@@ -1314,8 +1597,15 @@ class Desktop {
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT){live_=false;return;}
         if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
-            keys_.clear();pad_.clear();pending_.clear();disarmPointer();
+            keys_.clear();pad_.clear();pending_.clear();disarmPointer();fingers_.clear();touchHeld_.clear();
         }
+        if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP){touch(e.tfinger,e.type);return;}
+        // Taps arrive as mouse clicks too: ignore them while a finger is on
+        // the pad, and let a tap elsewhere act at once (no arming click).
+        const bool touchMouse=(e.type==SDL_MOUSEMOTION&&e.motion.which==SDL_TOUCH_MOUSEID)||
+            ((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&e.button.which==SDL_TOUCH_MOUSEID);
+        if(touchMouse&&!fingers_.empty())return;
+        if(touchMouse)pointerEnabled_=true;
         if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL){
             try{pointer(e);}
             catch(const std::exception& error){
@@ -1334,7 +1624,7 @@ class Desktop {
             const auto code=e.key.keysym.scancode;
             if(e.type==SDL_KEYUP){keys_.erase(code);return;}
             const auto physical=portableKey(e.key.keysym.sym);
-            padPrompt_=false;disarmPointer();
+            padPrompt_=false;disarmPointer();touchPad_=settings_.touchPad;
             if(capturingBinding_){
                 if(e.key.repeat)return;
                 if(physical==desktop::keyEscape&&bindController_){capturingBinding_=false;capturePad_.reset();capturedChord_=0;}
@@ -1363,7 +1653,7 @@ class Desktop {
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
             const auto bit=portableButton(e.cbutton.button);
             if(!bit)return;
-            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){padPrompt_=true;disarmPointer();}
+            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;}
             auto& state=pad_[e.cbutton.which];
             if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
             else state.buttons&=~bit;
@@ -1413,6 +1703,13 @@ class Desktop {
             else capture_->succeeded(*story_,{});
         }
     }
+    // Gameplay assists reach the game only as a recorded input (exact replays).
+    void syncAssists(){
+        if(!story_||stopped_||story_->retainedBoundary)return;
+        if(story_->assists.encounters==gameplay_.encounters&&story_->assists.text==gameplay_.textSpeed)return;
+        StoryInput a;a.kind=StoryInput::Kind::assists;a.amount=gameplayAssistAmount(gameplay_);
+        try{recordInput(a);}catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+    }
     void step(const StoryInput& input){
         recordInput(input);
         if(story_->battleGame.current==1){
@@ -1428,6 +1725,7 @@ class Desktop {
     }
     void stop(const std::exception& error,StoryStopKind kind=StoryStopKind::host){
         stopped_=true;notice_=error.what();
+        stopRecovery_=latestNativeRecovery(reports(),identity()).has_value();
         std::ostringstream diagnostic;
         diagnostic<<"FFSeraph "<<checkpointRuntime<<" frame="<<story_->frame<<" map="<<story_->mapId
             <<" generation="<<story_->mapGeneration<<" "<<notice_<<'\n';
@@ -1448,11 +1746,12 @@ class Desktop {
         for(auto& [id,state]:pad_)samplePad(id,state);
         if(!story_||page_!=FrontPage::game||paused_||map_||vehicleRow_>=0)return;
         if(quick_>=0&&!quickAvailable())quick_=-1;
+        syncAssists();
         StoryInput input;
         const auto pressed=[&](Action a){
             if(pending_.count(a))return true;
             const auto match=[&](const auto& key){return key.second==a;};
-            return std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a));
+            return std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a))||touchHeld_.count(a)!=0;
         };
         if(quick_<0){
             for(auto a:{Action::up,Action::down,Action::left,Action::right})
@@ -1500,9 +1799,49 @@ class Desktop {
                 }
             }
         }
+        {
+            // Fast-forward replaces player input with auto-advance (recorded as usual).
+            const auto skip=fastForward_.advance(*story_);
+            if(fastForward_.active()){
+                input=StoryInput{};
+                if(skip.confirm){input.confirm=true;input.keys|=actionMask(Action::confirm);}
+                if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+            }
+        }
         pending_.clear();
         try{step(input);}
         catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+        if(story_&&fastForward_.dirty()&&!SceneFastForward::sceneRunning(*story_))flushSeen();
+    }
+    std::set<fs::path> excludedArtworkSet()const{
+        return settings_.artworkOptions.empty()?std::set<fs::path>{}:excludedArtwork(settings_.artworkOptions);
+    }
+    void artworkNotice(std::string text){
+        artworkNotice_=std::move(text);artworkNoticeUntil_=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+    }
+    void acceptArtwork(ArtworkOverlay overlay){
+        if(overlay.empty())throw std::runtime_error("The overlay has no eligible images");
+        overlay_=std::move(overlay);
+    }
+    void rejectArtwork(const std::exception& e){
+        artworkError_=std::string("Mobile artwork rejected: ")+e.what();settings_.mobileArt=false;
+        std::cerr<<artworkError_<<'\n';artworkNotice(artworkError_);
+    }
+    void pollArtwork(){
+        if(!pendingOverlay_.valid()||pendingOverlay_.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return;
+        try{acceptArtwork(pendingOverlay_.get());settings_.mobileArt=true;artworkNotice("Mobile artwork");}
+        catch(const std::exception& e){rejectArtwork(e);}
+    }
+    void toggleArtwork(){
+        if(overlay_){settings_.mobileArt=!settings_.mobileArt;artworkNotice(settings_.mobileArt?"Mobile artwork":"Android artwork");}
+        else if(!settings_.overlay.empty()&&artworkError_.empty()){
+            if(!pendingOverlay_.valid())pendingOverlay_=std::async(std::launch::async,
+                [directory=settings_.overlay,excluded=excludedArtworkSet()]{return ArtworkOverlay(directory,excluded);});
+            artworkNotice("Preparing Mobile artwork...");
+        }else artworkNotice(artworkError_.empty()?"Import Mobile artwork in the launcher first.":artworkError_);
+    }
+    void flushSeen(){
+        try{fastForward_.flush();}catch(const std::exception&){notice_="Seen-scene records could not be saved.";}
     }
     void icon(int id,int x,int y){
         if(id<0)return;
@@ -1530,6 +1869,41 @@ class Desktop {
             }
             }
         }
+    }
+    // Portrait: draws a battle HUD group with its windows' top-left at band
+    // (x, y), windows on its right edge stretched to `width`. Returns the
+    // group's bottom in band pixels.
+    int placeHud(std::vector<BattleHudDraw> draws,int x,int y,int width){
+        int left=1<<20,top=1<<20,right=-(1<<20),bottom=-(1<<20);
+        for(const auto& d:draws)if(d.kind==BattleHudKind::window){
+            left=std::min(left,d.rect[0]);top=std::min(top,d.rect[1]);
+            right=std::max(right,d.rect[0]+d.rect[2]);bottom=std::max(bottom,d.rect[1]+d.rect[3]);
+        }
+        if(left>right)return y;
+        // Re-flow by hand: windows widen to `width`; every other part moves
+        // right in proportion to where it sat, keeping its size. A gauge's
+        // fill moves with its frame so the two never part.
+        const double k=right>left?double(width)/(right-left):1.0;
+        const auto shift=[&](int at){return int(std::lround((at-left)*(k-1)));};
+        std::vector<int> moved(draws.size(),0);
+        for(std::size_t i=0;i<draws.size();++i)moved[i]=shift(draws[i].rect[0]);
+        for(std::size_t i=0;i<draws.size();++i){
+            if(draws[i].kind!=BattleHudKind::fill)continue;
+            for(std::size_t j=0;j<draws.size();++j){
+                const auto& g=draws[j].rect;const auto& f=draws[i].rect;
+                if(draws[j].kind==BattleHudKind::icon&&std::abs(g[1]-f[1])<12&&f[0]>=g[0]-4&&f[0]<=g[0]+std::max(g[2],64)){moved[i]=moved[j];break;}
+            }
+        }
+        for(std::size_t i=0;i<draws.size();++i){
+            auto& r=draws[i].rect;
+            if(draws[i].kind==BattleHudKind::window||draws[i].kind==BattleHudKind::border){
+                const int x0=r[0]+shift(r[0]),x1=r[0]+r[2]+shift(r[0]+r[2]);
+                r[0]=x0;r[2]=x1-x0;
+            }else r[0]+=moved[i];
+        }
+        place_=bandPlace({left,top,right-left,bottom-top},x,y);
+        ui();hud(draws);place_.reset();
+        return y+bottom-top;
     }
     void result(const BattleResultPresentation& view){
         for(const auto& r:view.windows)canvas_.panel(r);
@@ -1578,6 +1952,21 @@ class Desktop {
         const auto& rows=story_->battleControls.rows.at(index);
         const bool compact=!index&&classicBattleUi();
         const auto box=battleListBox(index);
+        if(portrait_){
+            if(inventoryPage()){
+                // Item and magic pages keep the 640-wide design (1x) until their portrait layout.
+                place_=bandReflow({0,0,presentationNativeWidth,presentationNativeHeight},0,0,band_.width);
+            }else{
+                Rect area=box;
+                if(!compact){
+                    const auto& heading=story_->battleControls.headings.at(index);
+                    const Rect h=heading?heading->rect:Rect{500,8,136,40};
+                    const int l=std::min(area[0],h[0]),t=std::min(area[1],h[1]);
+                    area={l,t,std::max(area[0]+area[2],h[0]+h[2])-l,std::max(area[1]+area[3],h[1]+h[3])-t};
+                }
+                place_=bandPlace(area,8,bandBelow_);
+            }
+        }
         if(!compact){
             const auto& heading=story_->battleControls.headings.at(index);
             const Rect r=heading?heading->rect:Rect{500,8,136,40};
@@ -1683,8 +2072,18 @@ class Desktop {
         std::vector<SceneBox> actors;
         for(const auto& part:drawnBattleActors_)actors.push_back(part.second);
         const auto focus=presentationUnion(actors);
-        layout_=computePresentationLayout(region_,display_.presentation,false,focus);
-        if(classicBattleUi())applyClassicBattleLayout(layout_,display_.presentation,focus);
+        layout_=presentationFor(false,focus);
+        if(!portrait_&&classicBattleUi())applyClassicBattleLayout(layout_,display_.presentation,focus);
+        hudOverlay_.reset();
+        if(!portrait_&&classicBattleUi()){
+            // Party slots are 0..4; enemies follow.
+            std::vector<SceneBox> party;
+            for(const auto& part:drawnBattleActors_)if(part.first<5)party.push_back(part.second);
+            if(!party.empty()){
+                const auto squeezed=classicHudSpace(layout_.overlay,presentationUnion(party));
+                if(squeezed.stretchY!=1)hudOverlay_=squeezed;
+            }
+        }
         if(s.battleEnd.completed){
             if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         }else if(mode==BattleRenderMode::sceneVisibility)canvas_.screen(layout_.effects,0xffffffffU);
@@ -1693,24 +2092,48 @@ class Desktop {
         if(battlePartyHudVisible(s.battle)){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool targets=s.battle.view().u8(0x7c4c)!=0;
-            if(classicBattleUi()||!targets){
-                ui(UiFamily::overlay,UiAnchor::bottomLeft);
-                hud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}));
+            auto party=battlePartyHud(s.battle,5,hud_->animation,targets,
+                [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,classicBattleUi());
+            if(portrait_){
+                // Portrait band: party status across the full width, the
+                // commands below it on the left and the enemies on the right.
+                bandBelow_=placeHud(party,8,8,band_.width-16)+8;
+                if(classicBattleUi()||!targets)
+                    placeHud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}),band_.width/2+4,bandBelow_,band_.width/2-12);
+            }else{
+                if(classicBattleUi()||!targets){
+                    ui(UiFamily::overlay,UiAnchor::bottomLeft);
+                    hud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}));
+                }
+                ui(UiFamily::overlay,UiAnchor::bottomRight);
+                hud(party);
             }
-            ui(UiFamily::overlay,UiAnchor::bottomRight);
-            hud(battlePartyHud(s.battle,5,hud_->animation,targets,
-                [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,classicBattleUi()));
         }
         battleMenu();
+        place_.reset();hudOverlay_.reset();
         ui();
         if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
-            [&](unsigned i){return s.battleResultMemberText(i);}))result(*v);
+            [&](unsigned i){return s.battleResultMemberText(i);})){
+            if(portrait_){
+                const auto& w=v->windows;
+                const int l=std::min(w[0][0],w[1][0]),t=std::min(w[0][1],w[1][1]);
+                const int r=std::max(w[0][0]+w[0][2],w[1][0]+w[1][2]);
+                place_=bandReflow({l,t,r-l,1},8,bandBelow_,band_.width-16);ui();
+            }
+            result(*v);place_.reset();ui();
+        }
         if(const auto caption=battleTopMessageText(s.battle)){
             ui(UiFamily::overlay,UiAnchor::top);
             canvas_.panel(band(0,32,UiAnchor::top));canvas_.text(*caption,{10,0,width-20,32},12,ink,18);
         }
         const auto v=s.battle.view();
-        if(v.u8(0x7d78)){
+        if(v.u8(0x7d78)&&portrait_){
+            std::vector<std::string> page;
+            const auto first=v.u32(0x7d8c);
+            const auto& lines=s.battleScene.bottomMessageLines;
+            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
+            bandWindow({},page,bandBelow_);
+        }else if(v.u8(0x7d78)){
             ui(UiFamily::overlay,UiAnchor::bottom);
             canvas_.panel({10,276,620,100});
             const auto first=v.u32(0x7d8c);
@@ -1721,6 +2144,10 @@ class Desktop {
         ui();
         if(const auto prizes=battleItemResultPresentation(s.battle,[&](int id){return s.battleSystemMessage(id);},
             [&](int id){return std::make_pair(s.battleControls.items.at(id)[0],int(s.battlePersistent.items.at(id).view().u8(0x10)));})){
+            if(portrait_){
+                const auto& w=prizes->windows[1];
+                place_=bandReflow({w[0],w[1],w[2],w[3]},8,8,band_.width-16);ui();
+            }
             canvas_.panel(prizes->windows[1]);
             ui(UiFamily::overlay,UiAnchor::top);
             canvas_.panel(band(0,32,UiAnchor::top));
@@ -1728,6 +2155,7 @@ class Desktop {
             ui();
             for(const auto& item:prizes->rows){icon(item.icon,item.x,item.y);canvas_.text(item.name+"   "+std::to_string(item.count),{item.x+22,item.y,200,20});}
             if(prizes->fade)canvas_.screen(layout_.effects,prizes->fade);
+            place_.reset();
         }
         ui(UiFamily::panel,UiAnchor::topLeft);
         if(quick_>=0){
@@ -1735,10 +2163,11 @@ class Desktop {
             canvas_.text(prompts("{confirm} Select    {cancel} Back"),{20,64,126,14},10,muted,18);
         }else if(run_){canvas_.panel({12,10,142,32});canvas_.text("Cancel   "+backHint(),{12,10,142,32},12,ink,18);}
     }
-    void listPanel(Rect box,const std::vector<std::string>& rows,int selection,int line=28){
+    void listPanel(Rect box,const std::vector<std::string>& rows,int selection,int line=28,int first=0,int shown=-1){
         canvas_.panel(box);
-        for(int i=0;i<int(rows.size());++i){
-            const Rect r{box[0]+5,box[1]+5+i*line,box[2]-10,line};
+        if(shown<0)shown=int(rows.size());
+        for(int i=first;i<std::min(int(rows.size()),first+shown);++i){
+            const Rect r{box[0]+5,box[1]+5+(i-first)*line,box[2]-10,line};
             if(i==selection)canvas_.panel(r,true);
             canvas_.text(rows[i],{r[0]+11,r[1],r[2]-22,r[3]},14,i==selection?accent:ink,16);
         }
@@ -1808,7 +2237,26 @@ class Desktop {
     void dialogue(){
         auto& s=*story_;const auto& scene=s.scene;
         const auto& message=scene.message;
-        if(message.active()&&scene.messageConstants){
+        if(message.active()&&scene.messageConstants&&portrait_){
+            // Portrait: the window fills the band's width and the page re-wraps to it.
+            const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
+            const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
+            std::vector<std::string> page;
+            for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
+            bandWindow(speaker?message.speaker:std::string{},page);
+        }else if(message.active()&&scene.messageConstants&&dialogueGap()){
+            // Between the pads: narrower, re-wrapped, on the screen's bottom edge.
+            const auto gap=*dialogueGap();
+            const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
+            const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
+            std::vector<std::string> page;
+            for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
+            const auto& u=layout_.overlay;
+            canvas_.space(u.originX,u.originY,u.scale,u.clip);
+            textWindow(gap[0],u.height-8,gap[1],speaker?message.speaker:std::string{},page,true);
+        }else if(message.active()&&scene.messageConstants){
             const int y=s.work.dialogueControlsScripted&&fieldMessageWindowY(message)!=292?0:276;
             ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);
             canvas_.panel({10,y,620,100});
@@ -1856,6 +2304,75 @@ class Desktop {
             canvas_.panel({46,96,548,126});canvas_.paragraph(s.clearSavePrompt(),{62,110,516,100});
             listPanel({245,235,150,79},{"Yes","No"},s.clearSave->selection,34);
         }
+    }
+    // Portrait status strip when the band is free: location, then each
+    // active member's HP and MP (a handheld-style second screen).
+    void bandStatus(){
+        const auto& s=*story_;
+        if(band_.height<60)return;
+        std::vector<std::string> lines;
+        try{
+            if(!saveLocations_)saveLocations_.emplace(settings_.root);
+            std::optional<int> named;if(s.work.mapNameId)named=s.work.mapNameId;
+            lines.push_back(saveLocations_->name(s.mapId,named,*s.banks.story));
+        }catch(const std::exception&){}
+        try{
+            if(!fileArt_)fileArt_.emplace(settings_.root);
+            auto& art=*fileArt_;
+            const auto& party=s.partyGroups();
+            for(int i=0;i<5;++i){
+                const int id=party.groups.at(party.active).at(std::size_t(i));
+                if(id<0)continue;
+                const auto image=s.battlePersistent.members.at(std::size_t(id)).view();
+                const auto member=[&](int kind){return fieldMenuMemberText(image,art.tables,kind,art.jobs,[&](int m){return art.messages.at(m);});};
+                lines.push_back(s.names.members.at(id)+"   HP "+member(4)+"/"+member(5)+"   MP "+member(6)+"/"+member(7));
+            }
+        }catch(const std::exception&){}
+        if(lines.empty())return;
+        bandUi();
+        const int width=band_.width-16,height=int(lines.size())*22+12;
+        canvas_.panel({8,8,width,height});
+        canvas_.text(lines[0],{20,12,width-24,22},12,accent,16);
+        for(std::size_t i=1;i<lines.size();++i)canvas_.text(lines[i],{20,12+int(i)*22,width-24,22},12,ink,16);
+    }
+    // A text window across the top of the portrait band: an optional title
+    // line, then `lines` re-wrapped to the band's width (original line breaks
+    // are kept). Returns the window's bottom in band UI pixels.
+    int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8){
+        bandUi();
+        return textWindow(8,top,band_.width-16,title,lines,false);
+    }
+    // A dialogue-style window at UI (x, y) in the current space, `width`
+    // wide, its lines re-wrapped; `up` grows it upward from y. Returns the
+    // edge away from y.
+    int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up){
+        std::vector<std::string> wrapped;
+        for(const auto& line:lines){
+            auto parts=canvas_.wrap(line,width-24,12);
+            if(parts.empty())parts.emplace_back();
+            wrapped.insert(wrapped.end(),parts.begin(),parts.end());
+        }
+        const int head=title.empty()?4:22,height=std::max(head+int(wrapped.size())*22+8,100);
+        const int top=up?y-height:y;
+        canvas_.panel({x,top,width,height});
+        if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,18},12);
+        for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(wrapped[i],{x+12,top+head+int(i)*22,width-24,22},12);
+        return up?top:top+height;
+    }
+    // Landscape with the pad over the game: the free width between the D-pad
+    // and the buttons at the bottom, in overlay canvas pixels, when the usual
+    // 620-wide dialogue window would touch the pad.
+    std::optional<std::array<int,2>> dialogueGap()const{
+        if(portrait_||!touchPad_)return {};
+        const auto l=touchPadLayout(region_.width,region_.height,picture());
+        if(touchPadBeside(l,picture()))return {};
+        const auto& u=layout_.overlay;
+        const double left=l.dpad.x+l.dpad.width+8,right=std::min(l.cancel.x,l.confirm.x)-8;
+        const double windowLeft=u.originX+(u.width-620)/2.0*u.scale,windowRight=windowLeft+620*u.scale;
+        if(left<=windowLeft&&right>=windowRight)return {};
+        const int x=int(std::ceil((left-u.originX)/u.scale)),w=int(std::floor((right-u.originX)/u.scale))-x;
+        if(w<200)return {};
+        return std::array<int,2>{x,w};
     }
     void world(const FieldWorldMap& map){
         ui();
@@ -1914,6 +2431,7 @@ class Desktop {
             canvas_.restoreClip();
         }
         for(const auto rgba:fieldFadeLayers(scene.fade,constants_))canvas_.screen(layout_.effects,rgba);
+        if(portrait_&&!scene.message.active())bandStatus();
         dialogue();
         if(s.scriptButtonsShown())for(const auto& b:*scene.scriptButtons)if(b){
             ui(UiFamily::overlay,corner({b->x,b->y,b->width,b->height}));
@@ -1927,8 +2445,14 @@ class Desktop {
             listPanel(fieldChoiceBox,{"Interact",name},vehicleRow_,fieldChoicePitch);
         }
     }
-    void drawFileCard(int slot,int y,bool selected){
-        const Rect box{8,y,624,89};
+    // Where a save card's parts go: the landscape design (624x89) or the
+    // portrait layout (full width, taller, portraits on their own row).
+    struct CardLayout{int width=624,height=89,location=391,time=540,assisted=460,assistedY=7,portraitsX=334,portraitsY=31;};
+    // Save cards per page: three in the landscape design, four in portrait.
+    int filesPerPage()const{return portrait_?4:gameFileRowsPerPage;}
+    void drawFileCard(int slot,int y,bool selected){drawFileCard(slot,y,selected,CardLayout{});}
+    void drawFileCard(int slot,int y,bool selected,const CardLayout& c){
+        const Rect box{8,y,c.width,c.height};
         canvas_.panel(box);
         if(selected)canvas_.panel({16,y+6,107,21},true);
         const auto label=slot==totalSaveSlots?"Back":slot==debugSaveSlot?"Debug File":"File "+std::to_string(slot+1);
@@ -1939,8 +2463,9 @@ class Desktop {
         const auto& save=*card.save;
         const auto minutes=std::min(5999U,save.frames/(30*60));
         const auto playTime=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
-        canvas_.text(card.location,{138,y+7,391,22});
-        canvas_.text(playTime,{540,y+7,70,22},14,muted,4);
+        canvas_.text(card.location,{138,y+7,c.location,22});
+        canvas_.text(playTime,{c.time,y+7,70,22},14,muted,4);
+        if(save.assisted)canvas_.text("Assisted",{c.assisted,y+c.assistedY,76,22},12,muted,4);
         canvas_.text(save.leader,{23,y+30,290,22},14,ink);
         try{
             if(!fileArt_)fileArt_.emplace(settings_.root);
@@ -1955,7 +2480,7 @@ class Desktop {
             }
             for(unsigned i=0;i<save.party.size();++i)if(save.party[i]){
                 const auto& image=art.portrait(save.party[i]->image);
-                canvas_.image(image,{334+54*int(i),y+31,image.width,image.height});
+                canvas_.image(image,{c.portraitsX+54*int(i),y+c.portraitsY,image.width,image.height});
             }
         }catch(const Unsupported&){ /* A missing portrait cannot make a save unavailable. */ }
         catch(const std::out_of_range&){ /* Save metadata may reference a newer job record. */ }
@@ -2051,7 +2576,26 @@ class Desktop {
             canvas_.paragraph(notice_,{20,316,600,42},12,accent);
             return;
         }
-        if(page_==FrontPage::load||page_==FrontPage::save){
+        if((page_==FrontPage::load||page_==FrontPage::save)&&portrait_){
+            // Portrait save list (first hand-made portrait page, 16 December):
+            // full-width cards at the phone's whole scale, portraits on a row
+            // of their own, footer at the bottom of the space above the pad.
+            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+            const auto& u=portraitPage_;
+            canvas_.space(u.originX,u.originY,u.scale,u.clip);
+            const int cw=u.width,ch=u.height;
+            canvas_.fill({0,0,cw,ch},0x101b39ff);
+            canvas_.panel({0,0,cw,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,cw-16,46},19,ink,18);
+            CardLayout c;c.width=cw-16;c.height=std::clamp((ch-52-44)/filesPerPage()-6,120,160);
+            c.location=cw-138-96;c.time=cw-88;c.assisted=cw-96;c.assistedY=30;c.portraitsX=16;c.portraitsY=c.height-56;
+            const int first=cursor_/filesPerPage()*filesPerPage();
+            for(int i=first;i<std::min(totalSaveSlots+1,first+filesPerPage());++i)
+                drawFileCard(i,52+(i-first)*(c.height+6),cursor_==i,c);
+            const int footer=std::min(ch-34,52+filesPerPage()*(c.height+6)+4);
+            canvas_.text(std::to_string(first/filesPerPage()+1)+" / "+std::to_string(totalSaveSlots/filesPerPage()+1),
+                {cw-100,footer,91,21},12,muted,4);
+            canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,footer,cw-120,21},12);
+        }else if(page_==FrontPage::load||page_==FrontPage::save){
             ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
             canvas_.panel({0,0,width,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,width-16,46},19,ink,18);
             const int first=cursor_/gameFileRowsPerPage*gameFileRowsPerPage;
@@ -2061,21 +2605,34 @@ class Desktop {
                 {532,338,91,21},12,muted,4);
             canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,338,610,21},12);
         }else{
-            const char* title=page_==FrontPage::debug?"Debug Tools":page_==FrontPage::display?"Display":page_==FrontPage::partyConfig?"Config  /  Desktop":
+            const char* title=page_==FrontPage::debug?"Debug Tools":page_==FrontPage::display?"Display":page_==FrontPage::gameplay?"Gameplay":page_==FrontPage::partyConfig?"Config  /  Desktop":
                 page_==FrontPage::pause?"Pause":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":
-                stopped_&&page_==FrontPage::title?"Gameplay stopped":"FFSeraph";
+                stopped_&&page_==FrontPage::title?(developer()?"Gameplay stopped":"Something went wrong"):"FFSeraph";
             canvas_.text(title,
                 {30,35,580,55},28,ink,18);
             if(page_==FrontPage::title&&!stopped_)canvas_.text(checkpointRuntime,{30,90,580,24},14,muted,18);
             if(page_==FrontPage::debug&&story_)canvas_.text("Map "+std::to_string(story_->mapId)+"   Frame "+std::to_string(story_->frame),
                 {30,90,580,24},14,muted,18);
             const auto rows=frontRows();
-            listPanel({190,124,260,int(rows.size())*33+12},rows,cursor_,33);
-            const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":"{confirm} Select    {cancel} Back";
+            listPanel(frontList(),rows,cursor_,33,frontFirst(),frontShown());
+            if(frontShown()<int(rows.size()))canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(rows.size()),
+                {frontList()[0],104,frontList()[2],16},12,muted,4);
+            const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":
+                page_==FrontPage::display||page_==FrontPage::gameplay?"{horizontal} Change    {confirm} Next    {cancel} Back":
+                "{confirm} Select    {cancel} Back";
+            if(page_==FrontPage::display&&notice_.empty())
+                canvas_.text("Applies immediately; not part of saves or replays.",{30,349,580,20},12,muted,18);
+            if(page_==FrontPage::gameplay&&notice_.empty())
+                canvas_.text(gameplayMenuHint(cursor_),{30,349,580,20},12,muted,18);
             canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
         }
         const bool stopTitle=stopped_&&page_==FrontPage::title;
-        canvas_.paragraph(notice_,{16,stopTitle?305:349,608,stopTitle?58:20},12,accent);
+        // Players get a plain explanation; the technical reason stays in the
+        // report (and on screen in Developer mode).
+        const std::string shown=stopTitle&&!developer()?
+            std::string(stopRecovery_?"Your game was saved just before this point. Continue from there, or return to the title.":
+                "Continue lets you choose a save to load, or return to the title."):notice_;
+        canvas_.paragraph(shown,{16,stopTitle?305:349,608,stopTitle?58:20},12,accent);
     }
     void draw(){
         canvas_.clear();
@@ -2084,32 +2641,153 @@ class Desktop {
         drawnBattleActors_.clear();
         const bool expand=story_&&display_.expanded&&story_->battleGame.current==3&&
             !story_->battleOpeningStage&&!story_->fieldSceneReleased&&!story_->fieldShopOpen();
-        layout_=computePresentationLayout(region_,display_.presentation,expand);
+        place_.reset();
+        layout_=presentationFor(expand);
         ui();
-        if(page_!=FrontPage::game){drawFront();return;}
+        pollArtwork();
+        if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawTouchPad();return;}
         ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
         if(battle())drawBattle();else drawField();
         ui();
         if(paused_){canvas_.panel({242,161,156,54});canvas_.text("Pause",{242,161,156,54},18,ink,18);}
-        if(!notice_.empty()){canvas_.panel({8,349,624,30});canvas_.text(notice_,{19,349,602,30},12,accent,16);}
+        if(!sceneOnly_&&story_)ui(UiFamily::overlay,UiAnchor::topRight); // Badges: top-right of the picture.
+        if(!sceneOnly_&&story_&&fastForward_.active()){
+            canvas_.panel({566,4,70,22});canvas_.text(">> "+std::to_string(SceneFastForward::speed)+"x",{566,4,70,22},14,accent,18);
+        }else if(!sceneOnly_&&story_&&!paused_&&sceneSkip()&&fastForward_.available(*story_)){
+            canvas_.panel({526,4,110,22});canvas_.text("Seen scene  >>",{526,4,110,22},12,muted,18);
+        }else if(gameplay_.gameSpeed>1&&!sceneOnly_){ // Speed indicator; never in scene-only captures.
+            canvas_.panel({586,4,50,22});canvas_.text(std::to_string(gameplay_.gameSpeed)+"x",{586,4,50,22},14,accent,18);
+        }
+        ui();
+        if(!notice_.empty()){
+            const auto now=std::chrono::steady_clock::now();
+            if(notice_!=toastShown_){toastShown_=notice_;toastSince_=now;}
+            if(settings_.smoke.empty()&&now-toastSince_>std::chrono::milliseconds(2500)){notice_.clear();toastShown_.clear();}
+            else{
+                ui(UiFamily::overlay,UiAnchor::top);
+                canvas_.panel({120,48,400,30});canvas_.text(notice_,{120,48,400,30},12,accent,18);
+                ui();
+            }
+        }
+        drawArtworkNotice();
+        drawTouchPad();
+    }
+    // B is the shared Cancel/Dash button, as on keyboards and controllers:
+    // held in the free field it dashes, elsewhere it cancels.
+    Action touchAction(TouchControl c)const{
+        if(c==TouchControl::cancel&&dashAvailable()&&page_==FrontPage::game)return Action::dash;
+        return touchKey(c);
+    }
+    static Action touchKey(TouchControl c){
+        switch(c){
+        case TouchControl::up:return Action::up;case TouchControl::down:return Action::down;
+        case TouchControl::left:return Action::left;case TouchControl::right:return Action::right;
+        case TouchControl::confirm:return Action::confirm;case TouchControl::cancel:return Action::cancel;
+        case TouchControl::menu:return Action::menu;default:return Action::pauseMenu;
+        }
+    }
+    void touchRelease(SDL_FingerID id){
+        const auto found=fingers_.find(id);if(found==fingers_.end())return;
+        const auto key=touchKey(found->second);
+        for(const auto action:{touchAction(found->second),key,key==Action::cancel?Action::dash:key}){
+            const auto held=touchHeld_.find(action);
+            if(held!=touchHeld_.end()){touchHeld_.erase(held);break;}
+        }
+        fingers_.erase(found);
+    }
+    void touch(const SDL_TouchFingerEvent& f,Uint32 type){
+        touchPad_=true;
+        if(type==SDL_FINGERUP){touchRelease(f.fingerId);return;}
+        const auto layout=touchPadLayout(region_.width,region_.height,picture());
+        auto hit=touchHit(layout,int(f.x*region_.width),int(f.y*region_.height));
+        // Menus show the D-pad, A and B; taps elsewhere act as clicks.
+        if(page_!=FrontPage::game&&(hit==TouchControl::menu||hit==TouchControl::pause))hit=TouchControl::none;
+        const auto known=fingers_.find(f.fingerId);
+        if(type==SDL_FINGERMOTION){
+            // Sliding on the D-pad changes direction; leaving a control releases it.
+            if(known==fingers_.end()||known->second==hit)return;
+            if(!touchDirection(known->second)||!touchDirection(hit)){touchRelease(f.fingerId);return;}
+            touchRelease(f.fingerId);
+        }
+        if(hit==TouchControl::none)return;
+        fingers_[f.fingerId]=hit;
+        const auto action=touchAction(hit);
+        touchHeld_.insert(action);
+        input(action);
+    }
+    // The game picture as drawn: the framed battle or field, the whole
+    // viewport for an expanded field, or the 640x384 menu block.
+    PixelRect picture()const{
+        if(page_==FrontPage::game&&story_)return battle()?layout_.battle.clip:layout_.field.clip;
+        const auto& u=layout_.panel;
+        return {int(std::lround(u.originX+(u.width-presentationNativeWidth)/2*u.scale)),
+            int(std::lround(u.originY+(u.height-presentationNativeHeight)/2*u.scale)),
+            int(std::lround(presentationNativeWidth*u.scale)),int(std::lround(presentationNativeHeight*u.scale))};
+    }
+    void drawTouchPad(){
+        if(!touchPad_||sceneOnly_||region_.empty())return;
+        const auto l=touchPadLayout(region_.width,region_.height,picture());
+        const bool game=page_==FrontPage::game;
+        canvas_.space(0,0,1,{0,0,region_.width,region_.height});
+        const auto held=[&](TouchControl c){
+            return std::any_of(fingers_.begin(),fingers_.end(),[&](const auto& f){return f.second==c;});
+        };
+        constexpr std::uint32_t idle=0xffffff38,lit=0xffe8a970;
+        const int c=l.cell,x=l.dpad.x,y=l.dpad.y;
+        canvas_.fill({x+c,y,c,3*c},idle);canvas_.fill({x,y+c,c,c},idle);canvas_.fill({x+2*c,y+c,c,c},idle);
+        if(held(TouchControl::up))canvas_.fill({x+c,y,c,c},lit);
+        if(held(TouchControl::down))canvas_.fill({x+c,y+2*c,c,c},lit);
+        if(held(TouchControl::left))canvas_.fill({x,y+c,c,c},lit);
+        if(held(TouchControl::right))canvas_.fill({x+2*c,y+c,c,c},lit);
+        const int label=std::max(12,c/2/12*12);
+        const auto button=[&](const PixelRect& r,TouchControl control,const char* text){
+            canvas_.fill({r.x,r.y,r.width,r.height},held(control)?lit:idle);
+            canvas_.text(text,{r.x,r.y,r.width,r.height},label,0xffffffd0,2|16);
+        };
+        button(l.confirm,TouchControl::confirm,"A");
+        button(l.cancel,TouchControl::cancel,"B");
+        if(game){
+            button(l.menu,TouchControl::menu,"Menu");
+            button(l.pause,TouchControl::pause,"II");
+        }
+        ui();
+    }
+    void drawArtworkNotice(){
+        if(artworkNotice_.empty()||sceneOnly_||std::chrono::steady_clock::now()>=artworkNoticeUntil_)return;
+        canvas_.panel({8,4,360,22});canvas_.text(artworkNotice_,{16,4,344,22},12,ink,16);
     }
 public:
     Desktop(Options options,SDL_Window* window,SDL_Renderer* renderer,const fs::path& font)
         :settings_(std::move(options)),window_(window),renderer_(renderer),canvas_(renderer,font),
          constants_(Bytes::load(settings_.root/"field_constant.dat")){
-        if(!settings_.overlay.empty()){
-            const auto excluded=settings_.artworkOptions.empty()?std::set<fs::path>{}:excludedArtwork(settings_.artworkOptions);
-            overlay_.emplace(settings_.overlay,excluded);
+        // Load now only when it is shown from the start (or for tests); otherwise on first switch.
+        if(!settings_.overlay.empty()&&(settings_.mobileArt||!settings_.smoke.empty()||!settings_.matrix.empty())){
+            try{acceptArtwork(ArtworkOverlay(settings_.overlay,excludedArtworkSet()));}
+            catch(const std::exception& e){rejectArtwork(e);}
         }
         const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
+        gameplay_=loadGameplayPreferences(gameplayFile());
+        // A device package (game_data_package.h): check the copy before play.
+        if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
+            const auto check=verifyGameDataPackage(settings_.root.parent_path());
+            for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
+            if(!check.ok)packageProblem_=check.problems.front()+(check.problems.size()>1?
+                " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
+        }
+        fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
+        if(!fastForward_.load())notice_="Seen-scene records could not be read; starting fresh.";
         controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
         windowColors.file=settings_.saveDir.parent_path()/"window-colors.cfg";
-        if(settings_.smoke.empty()&&settings_.matrix.empty()){
+        if(settings_.smoke.empty()&&settings_.matrix.empty()&&settings_.shots.empty()){
             const auto controlsRead=controls_.load(),colorsRead=windowColors.load();
             if(!controlsRead||!colorsRead)notice_="A desktop preference file could not be read.";
             else if(controls_.migrated&&!controls_.save())notice_="Updated controller bindings could not be saved.";
+            // Player defaults (docs/PRESENTATION_DEFAULTS.md): expanded field,
+            // no debug chrome, and borderless fullscreen on the first launch.
+            display_.expanded=true;display_.debug=false;display_.fullscreen=true;
             std::ifstream in(settings_.saveDir.parent_path()/"preview-display.cfg",std::ios::binary);
+            if(!in)check(SDL_SetWindowFullscreen(window_,SDL_WINDOW_FULLSCREEN_DESKTOP));
             if(in){
                 const std::string text((std::istreambuf_iterator<char>(in)),{});
                 if(text.size()<=65536)display_=parseDisplayFile(text);
@@ -2123,9 +2801,16 @@ public:
         }
         for(int i=0;i<controlCount;++i)if(desktopActions[i]!=Action::unavailable)bindingRows_.push_back(i);
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
+        touchPad_=settings_.touchPad;
+#ifdef __ANDROID__
+        bool controller=false;
+        for(int i=0;i<SDL_NumJoysticks();++i)controller=controller||SDL_IsGameController(i);
+        if(SDL_GetNumTouchDevices()>0&&!controller)touchPad_=true;
+#endif
     }
     int run(){
         if(!settings_.matrix.empty())return presentationMatrix();
+        if(!settings_.shots.empty())return deviceShots();
         if(settings_.smoke.empty()||!settings_.load.empty()){
             StoryCaptureConfig config;
             config.directory=reports();config.assets=settings_.root;config.layout=storyFixedWidth10Layout;
@@ -2136,6 +2821,7 @@ public:
         }
         if(!settings_.smoke.empty())return smoke();
         if(!settings_.load.empty())load(settings_.load);
+        else if(gameplay_.resumeOnLaunch)resumeLatest();
         using Clock=std::chrono::steady_clock;
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
         auto next=Clock::now();
@@ -2149,17 +2835,23 @@ public:
             if(Clock::now()<next)continue;
             if(Clock::now()-next>4*tickLength)next=Clock::now();
             next+=tickLength;
-            tick();
+            // Game speed: extra simulation steps, each with its own recorded input.
+            for(int step=0;step<(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
+                tick();
+                if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
+            }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
             if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
             try{if(audio_)audio_->pump(story_?&story_->scene:nullptr);draw();}
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             SDL_RenderPresent(renderer_);
         }
+        flushSeen();
         return 0;
     }
     int smoke();
     int presentationMatrix();
+    int deviceShots();
 };
 
 int Desktop::presentationMatrix(){
@@ -2184,6 +2876,39 @@ int Desktop::presentationMatrix(){
         writeDesktopLayoutProbe(geometry,layout_,battle(),story_->frame,story_->mapId);
         require(storyStateFingerprint(*story_)==before,"Presentation comparison changed the game");
         std::cout<<name<<" frame="<<story_->frame<<" map="<<story_->mapId<<'\n';
+    }
+    return 0;
+}
+
+// Player-view screenshots of one save at phone, handheld and PC sizes, with
+// the touch pad shown, for checking layouts without the device.
+int Desktop::deviceShots(){
+    fs::create_directories(settings_.shots);
+    if(settings_.load.empty()&&settings_.checkpoint.empty()){
+        // New Game, up to its first dialogue page.
+        newGame();
+        for(int i=0;i<6000&&story_&&!story_->scene.message.active();++i){
+            if(i%15==0&&(story_->scene.sentences.awaitingInput()||(story_->loop&&story_->loop->awaitingKey())))input(Action::confirm);
+            tick();
+        }
+        if(!story_||!story_->scene.message.active())std::cerr<<"New Game showed no dialogue yet\n";
+    }else if(!settings_.checkpoint.empty()){
+        StoryReplay replay(readStoryCheckpoint(settings_.checkpoint),assets(),storyFixedWidth10Layout,
+            settings_.root,configureStoryFixedWidth10,data());
+        while(!replay.step()){}
+        game(replay.take());
+    }else load(settings_.load);
+    for(int i=0;i<settings_.shotTicks;++i)tick();
+    touchPad_=settings_.touchPad;
+    display_.expanded=true;display_.debug=false; // Player defaults (the constructor skips preferences here).
+    if(settings_.shotLoad)files(FrontPage::load);
+    constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480}};
+    for(const auto& size:sizes){
+        SDL_SetWindowSize(window_,size.width,size.height);
+        draw();
+        const auto name="shot-"+std::to_string(size.width)+"x"+std::to_string(size.height);
+        canvas_.capture(settings_.shots/(name+".bmp"));
+        std::cout<<name<<" frame="<<story_->frame<<" battle="<<battle()<<'\n';
     }
     return 0;
 }
@@ -2254,7 +2979,8 @@ int Desktop::smoke(){
     key(SDLK_UP);point(SDL_MOUSEMOTION,210,240);
     require(cursor_==2,"Mouse movement stole keyboard focus");
     key(SDLK_UP);key(SDLK_UP);
-    for(int i=0;i<3;++i)key(SDLK_DOWN);
+    for(int i=0;i<2;++i)key(SDLK_DOWN); // New Game, Load Game, Options (app_title_menu.h)
+    require(titleRow()==TitleRow::options,"Title rows are not in the shared order");
     key(SDLK_RETURN);
     require(page_==FrontPage::options,"Title options did not open");
     for(int i=0;i<4;++i)key(SDLK_DOWN);
@@ -2288,7 +3014,50 @@ int Desktop::smoke(){
         persistedColors.corners()[1]==0x404586&&persistedColors.corners()[0]==0x3f4586,
         "Four-corner RGB edit did not persist correctly");
     frame("window-colors");
-    key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+    key(SDLK_ESCAPE);
+    require(page_==FrontPage::options,"Back did not restore Options");
+    {
+        // Display is the shared app_display_menu.h list; it scrolls on the
+        // 640x384 design page and changes presentation only. Confirm is
+        // still remapped to J here.
+        const auto keep=display_;
+        require(cursor_==5,"Window Colors Back did not restore its Options row");
+        key(SDLK_UP);key(SDLK_UP);key(SDLK_j);
+        require(page_==FrontPage::display&&int(frontRows().size())==int(DisplayMenuRow::count),"Display did not list every setting");
+        frame("display");
+        key(SDLK_DOWN);key(SDLK_RIGHT);
+        require(display_.presentation.aspect!=keep.presentation.aspect,"Display aspect did not change");
+        for(int i=1;i<int(DisplayMenuRow::safeMargin);++i)key(SDLK_DOWN);
+        key(SDLK_RIGHT);require(display_.presentation.safeMargin==keep.presentation.safeMargin+8,"Display safe margin did not change");
+        frame("display-scrolled");
+        key(SDLK_UP);
+        for(int i=int(DisplayMenuRow::safeMargin)-1;i<int(DisplayMenuRow::back);++i)key(SDLK_DOWN);
+        key(SDLK_j);require(page_==FrontPage::options&&cursor_==3,"Display Back did not restore Options");
+        display_=keep;
+    }
+    {
+        // Gameplay options: off by default, saved outside the game save.
+        key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_j);
+        require(page_==FrontPage::gameplay&&gameplay_.gameSpeed==1,"Gameplay options did not open at normal speed");
+        key(SDLK_RIGHT);
+        require(gameplay_.gameSpeed==2&&loadGameplayPreferences(gameplayFile()).gameSpeed==2,"Game speed did not persist");
+        frame("gameplay");
+        key(SDLK_RIGHT);key(SDLK_RIGHT);require(gameplay_.gameSpeed==1,"Game speed did not wrap to normal");
+        key(SDLK_DOWN);key(SDLK_RIGHT);
+        require(gameplay_.resumeOnLaunch&&loadGameplayPreferences(gameplayFile()).resumeOnLaunch,"Resume on launch did not persist");
+        key(SDLK_LEFT);require(!gameplay_.resumeOnLaunch,"Resume on launch did not turn off");
+        key(SDLK_DOWN);key(SDLK_LEFT);
+        require(gameplay_.encounters==2&&loadGameplayPreferences(gameplayFile()).encounters==2,"Encounters Off did not persist");
+        frame("gameplay-assists");
+        key(SDLK_RIGHT);key(SDLK_DOWN);key(SDLK_RIGHT);key(SDLK_LEFT);
+        require(gameplay_.encounters==0&&gameplay_.textSpeed==0,"Assists did not return to Normal");
+        key(SDLK_DOWN);require(!gameplay_.sceneSkip,"Seen-scene skip must be off by default");
+        key(SDLK_RIGHT);require(gameplay_.sceneSkip&&loadGameplayPreferences(gameplayFile()).sceneSkip,"Seen-scene skip did not persist");
+        key(SDLK_LEFT);require(!gameplay_.sceneSkip,"Seen-scene skip did not turn off");
+        key(SDLK_DOWN);require(!gameplay_.developer,"Developer mode must be off by default");
+        key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
+    }
+    key(SDLK_ESCAPE);
     require(page_==FrontPage::title,"Back did not restore the title options parent");
     controls_.reset();saveBindings();pad_.clear();
     axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone);
@@ -2305,9 +3074,32 @@ int Desktop::smoke(){
     key(SDLK_F10);require(page_==FrontPage::pause,"Desktop pause menu did not open");
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);require(page_==FrontPage::title&&story_,"Returning to title discarded the session");
-    for(int i=0;i<4;++i)key(SDLK_DOWN);
+    for(int i=0;i<3;++i)key(SDLK_DOWN);
+    require(titleRow()==TitleRow::resume,"Title Resume is not after Options");
     key(SDLK_RETURN);require(page_==FrontPage::game&&storyStateFingerprint(*story_)==beforeTitle,"Title Resume changed the running session");
     frame("opening");
+    {
+        // Game speed key: cycles 1x/2x/4x during play and shows the indicator.
+        const auto keep=gameplay_.gameSpeed;const auto state=storyStateFingerprint(*story_);
+        key(SDLK_g);require(gameplay_.gameSpeed==stepGameSpeed(keep,1),"Game speed key did not cycle");
+        if(gameplay_.gameSpeed>1)frame("opening-speed");
+        gameplay_.gameSpeed=keep;saveGameplay();
+        require(storyStateFingerprint(*story_)==state,"Game speed key changed the game");
+    }
+    {
+        // Fast-forward key: starts only where the dialogue on screen was seen, and toggles off.
+        const auto state=storyStateFingerprint(*story_);
+        key(SDLK_f);
+        require(fastForward_.active()==fastForward_.available(*story_)||!fastForward_.active(),"Fast-forward started outside a seen scene");
+        if(fastForward_.active()){key(SDLK_f);require(!fastForward_.active(),"Fast-forward key did not stop it");}
+        notice_.clear();
+        require(storyStateFingerprint(*story_)==state,"Fast-forward key changed the game");
+    }
+    if(settings_.overlay.empty()){
+        key(SDLK_F1);
+        require(!settings_.mobileArt&&artworkNotice_=="Import Mobile artwork in the launcher first.","Artwork switch gave no notice without an import");
+        artworkNoticeUntil_={};
+    }
     if(!settings_.load.empty()){
         load(settings_.load);
         for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
@@ -2392,13 +3184,23 @@ int Desktop::smoke(){
         for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
         for(int i=0;i<3;++i)tick();
         capture_->flush();
-        const auto recovery=latestNativeRecovery(reports(),data());
+        const auto recovery=latestNativeRecovery(reports(),identity());
         require(recovery.has_value(),"No safe field recovery checkpoint was produced");
         const auto recoveryMap=readNativeSave(*recovery).map;
+        require(resumeTarget()==recovery,"Resume on launch did not choose the newest checkpoint over older game files");
         const std::string stopReason="SDL smoke display stop";
         const auto beforeStop=storyStateFingerprint(*story_);
         stop(Unsupported(stopReason),StoryStopKind::display);
         capture_->flush();
+        {
+            // What a player sees (Developer mode off): a friendly page, no debug tools.
+            playerView_=true;
+            require(page_==FrontPage::title&&frontRows()==std::vector<std::string>{"Continue","Title"}&&stopRecovery_,
+                "The player stop page is not Continue / Title with a recovery ready");
+            frame("stop-player");
+            key(SDLK_F4);require(page_==FrontPage::title,"F4 opened Debug Tools outside Developer mode");
+            playerView_=false;
+        }
         key(SDLK_F4);require(page_==FrontPage::debug,"Debug Tools did not open from the stopped session");
         key(SDLK_RETURN);require(page_==FrontPage::stopHistory,"Stop History did not open");
         require(std::any_of(stops_.begin(),stops_.end(),[&](const auto& entry){return entry.reason==stopReason;}),
@@ -2514,31 +3316,106 @@ int Desktop::smoke(){
 }
 }
 
+#ifdef __ANDROID__
+// Runs FFSeraphActivity.requestGameData() (folder picker and copy) and waits
+// for it. True when a package was copied; otherwise `why` says what happened.
+bool androidImportGameData(std::string& why){
+    auto* env=static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    auto activity=static_cast<jobject>(SDL_AndroidGetActivity());
+    if(!env||!activity){why="The game data picker is unavailable.";return false;}
+    const jclass type=env->GetObjectClass(activity);
+    env->DeleteLocalRef(activity);
+    const auto request=env->GetStaticMethodID(type,"requestGameData","()V");
+    const auto state=env->GetStaticFieldID(type,"importState","I");
+    const auto message=env->GetStaticFieldID(type,"importMessage","Ljava/lang/String;");
+    if(!request||!state||!message){env->ExceptionClear();why="The game data picker is unavailable.";return false;}
+    env->CallStaticVoidMethod(type,request);
+    int result=1;
+    while((result=env->GetStaticIntField(type,state))==1)SDL_Delay(100);
+    if(result!=2){
+        if(auto text=static_cast<jstring>(env->GetStaticObjectField(type,message))){
+            const char* chars=env->GetStringUTFChars(text,nullptr);
+            why=chars?chars:"";
+            env->ReleaseStringUTFChars(text,chars);
+            env->DeleteLocalRef(text);
+        }
+        if(why.empty())why="No game data was chosen.";
+    }
+    env->DeleteLocalRef(type);
+    return result==2;
+}
+#endif
 int main(int argc,char** argv){
     using namespace seraph;
     try{
         if(argc==2&&std::string(argv[1])=="--version"){std::cout<<checkpointRuntime<<'\n';return 0;}
+        {
+            const std::vector<fs::path> args(argv+1,argv+argc);
+            if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;
+        }
         if(argc==4&&std::string(argv[1])=="--check-native-save-data"){
-            const auto save=readNativeSave(argv[3]);const auto data=storyReplayDataFingerprint(argv[2]);
+            const auto save=readNativeSave(argv[3]);const auto identity=storyGameDataIdentity(argv[2]);const auto data=identity.replay;
             std::cout<<std::hex<<std::setfill('0')<<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
-                <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save.gameData,data)?"true":"false")
+                <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)
+                <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save,identity)?"true":"false")
                 <<",\"exact\":"<<(save.gameData==data?"true":"false")<<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
             return 0;
         }
-        if(argc<2||std::string(argv[1])=="--help"){
-            std::cout<<"FFSeraphGame GAME_DATA [--save-dir DIR] [--load-save FILE] [--no-audio]\n";
-            return argc<2?1:0;
-        }
+        const auto usage="FFSeraphGame [GAME_DATA] [--save-dir DIR] [--load-save FILE] [--no-audio]\n"
+            "Without GAME_DATA the game uses an FFSeraph-data folder (from the launcher's Export for device...)\n"
+            "beside the game or in the current folder, and keeps saves in saves/ next to it.\n";
+        if(argc>=2&&std::string(argv[1])=="--help"){std::cout<<usage;return 0;}
         auto options=parse(argc,argv);
+        if(options.root.empty()){
+            const std::unique_ptr<char,void(*)(void*)> executable(SDL_GetBasePath(),SDL_free);
+            auto bases=deviceLayoutBases(executable?fs::u8path(executable.get()):fs::path());
+#ifdef __ANDROID__
+            // The app's own folder on shared storage, reachable over USB:
+            // Android/data/<app id>/files.
+            if(const char* external=SDL_AndroidGetExternalStoragePath())bases.insert(bases.begin(),fs::path(external));
+#endif
+            auto layout=findDeviceLayout(bases);
+#ifdef __ANDROID__
+            // No data yet: let the player pick the exported folder (copied into app storage).
+            if(!layout){
+                std::string why;
+                if(androidImportGameData(why))layout=findDeviceLayout(bases);
+                else if(!why.empty()){
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",why.c_str(),nullptr);
+                    return 1;
+                }
+            }
+#endif
+            if(!layout){
+                const auto message="No game data found. Copy the FFSeraph-data folder from the launcher's "
+                    "Export for device... into:\n"+(bases.empty()?std::string("the game's folder"):bases.front().string());
+                std::cerr<<message<<'\n'<<usage;
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",message.c_str(),nullptr);
+                return 1;
+            }
+            options.root=layout->data;
+            if(!options.saveDirGiven)options.saveDir=layout->saves;
+            std::cerr<<"Game data: "<<layout->data.string()<<'\n';
+        }
+#ifdef __ANDROID__
+        SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK,"0"); // Phones are not controllers.
+        SDL_SetHint(SDL_HINT_ORIENTATIONS,"LandscapeLeft LandscapeRight Portrait"); // Owner: both orientations.
+#endif
         check(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER));
         const std::unique_ptr<void,void(*)(void*)> sdl(reinterpret_cast<void*>(1),[](void*){SDL_Quit();});
         if(!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';
         check(TTF_Init());
         const std::unique_ptr<void,void(*)(void*)> ttf(reinterpret_cast<void*>(1),[](void*){TTF_Quit();});
-        const std::unique_ptr<char,void(*)(void*)> base(checked(SDL_GetBasePath()),SDL_free);
+        // Android has no base path: the font is an APK asset, which SDL opens by name.
+        const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
+        const fs::path fontFile=base?fs::u8path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
         const auto title=std::string("FFSeraph ")+checkpointRuntime;
         Owned<SDL_Window,SDL_DestroyWindow> window(checked(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
-            1280,768,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
+            options.shots.empty()?1280:2400,options.shots.empty()?768:2400, // Shots: big enough for every size (offscreen drivers cannot grow).
+            SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
+#ifdef __ANDROID__
+            SDL_WINDOW_FULLSCREEN|
+#endif
             (options.smoke.empty()&&options.matrix.empty()?0:SDL_WINDOW_HIDDEN))),SDL_DestroyWindow);
         SDL_SetWindowMinimumSize(window.get(),width,height);
         auto* renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED);
@@ -2546,8 +3423,9 @@ int main(int argc,char** argv){
         Owned<SDL_Renderer,SDL_DestroyRenderer> render(checked(renderer),SDL_DestroyRenderer);
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"nearest");
         check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
-        Desktop desktop(std::move(options),window.get(),render.get(),std::filesystem::path(base.get())/"PixelMplus12-Regular.ttf");
-        return desktop.run();
+        // On the heap: small handheld main stacks (M1).
+        const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),fontFile);
+        return desktop->run();
     }catch(const std::exception& error){
         std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;
     }

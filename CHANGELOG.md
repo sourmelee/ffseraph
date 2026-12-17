@@ -4,6 +4,232 @@
 
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
+- Write saves, recovery reports and settings through one crash-safe replace:
+  temporary file, flush to storage, `.bak` copy of the previous save, then
+  install. Where rename cannot overwrite (Switch), move the old file aside
+  first. Saves that are missing, torn or damaged load from their `.bak`.
+  Intact saves from a newer FFSeraph are still reported, never replaced.
+- Add fault-injection tests for every replace step, with and without
+  replace-on-rename, and a golden `.ffsave` that must encode identically on
+  every architecture (checked on x86-64, ARM64 and 32-bit ARM).
+- Build from a clean clone: skip FFOracle imports whose pinned commits or
+  frozen folders are absent and disable their tests (label `provenance`).
+  Rebuild the 0.13.0 field-runtime snapshot from FFOracle history when missing.
+- Label `effect_contracts` as retail; it reads the retail native library.
+- Expect `AUTO_OFF` (0xF3) to be interpreted, as it has been since 0.2.2.
+- Add CMake presets and a GitHub Actions workflow for asset-free tests on
+  Linux x64, Linux ARM64 and Windows x64.
+- Add a content-based game-data identity for saves, stored in a new optional
+  `GDID` chunk. It covers the gameplay files by lower-case name and original
+  music by duration, and ignores artwork, the chiptune soundtrack, stray files
+  and folder layout. Saves load when this identity matches or the original
+  fingerprint is compatible, so every save that loaded before still loads.
+  `--check-native-save-data` also reports `content` and `expectedContent`.
+  ([docs/NATIVE_SAVE_IDENTITY.md](docs/NATIVE_SAVE_IDENTITY.md))
+- Log every game-data read to the file named by `SERAPH_ASSET_READ_LOG`.
+- Share one Display menu between Windows and Linux
+  (`src/app_display_menu.h`). Linux now offers all 16 Windows display
+  settings — presentation mode, aspect, window size, full screen, battle and
+  field zoom modes and levels, combatant visibility, expanded field, UI layout,
+  scale and fractional UI, safe margin, field perspective and battle layout —
+  in a list that scrolls six rows at a time. Both frontends keep their own
+  window code; row order is checked by `app_display_menu_contracts` and the
+  Linux desktop smoke test.
+- Add an Options → Gameplay page on Windows and Linux with game speed 1x, 2x
+  or 4x (default 1x), saved in `gameplay.cfg` (Windows) or
+  `gameplay-options.txt` (Linux). Faster speeds run extra 30 Hz steps per
+  displayed frame; every step records its input, so saves, suspends and
+  replays are unchanged. Options now has eight rows.
+- Add *Resume on launch* to Options → Gameplay (default off): at startup,
+  open the newest of the game files, Quick Save and latest automatic
+  checkpoint, skipping debug saves and saves for other game data
+  (`newestResumableNativeSave`).
+- Store the content identity (`GDID`) in automatic field-recovery checkpoints
+  too, and accept them by content, so they survive repackaging the same game
+  data like player saves.
+- Add gameplay assists to Options → Gameplay: Encounters (Normal / Half /
+  Off) scales the map's encounter ratio that common event 262 rolls against,
+  and Text speed (Normal / Fast / Instant) speeds up field dialogue typing.
+  Assists are off by default and reach the game only as a recorded input
+  (`StoryInput::Kind::assists`). The session is then marked assisted for good:
+  native saves carry a required `ASST` chunk and show "Assisted", and Replay
+  States refuse such sessions.
+- Show the game speed in the top-right corner while it is above 1x, and add a
+  remappable Game speed control (default G) that cycles 1x / 2x / 4x during
+  play on Windows and Linux. Older control files load unchanged and gain the
+  new control on a free key.
+- Add fast-forward of scenes already seen on Windows and Linux
+  (`scene_fast_forward.h`, Fast-forward control, default F). It runs a field
+  scene at 8 steps per frame with dialogue auto-advanced, and stops at new
+  dialogue, choices, text entry, menus, shops, saving, battles and when the
+  player regains control. Seen dialogue is kept in `seen-text.txt`. A
+  top-right hint shows when a scene can be fast-forwarded.
+- Build every Windows target with MinGW-w64 from Linux as a compile-and-link
+  check (`windows-mingw-cross` preset, `cmake/mingw-w64-x86_64.cmake`, a manual
+  CI job). Portable fixes found by it: `xinput.h` in lower case, the
+  three-argument `Gdiplus::Image::Save`, `-municode` for the `wmain`
+  frontends and `xaudio2_8` under MinGW.
+- Linux title screen uses the shared rows (`app_title_menu.h`) in the Windows
+  order and shows Continue Quick Save and Resume Field Recovery only when there
+  is something to continue; a Quick Save made for other game data is refused
+  with a message.
+- Linux artwork switch matches Windows: the imported Mobile artwork loads in
+  the background on first use, each switch shows a three-second notice, and
+  without an import it says to import in the launcher first.
+- Export prepared game data as a device package: `--export-game-data
+  GAME_DATA DEST` copies the flat data folder to `DEST/game/`, adds the music
+  loop table, and writes `ffseraph-data.txt` last with every file's size and
+  the content identity. `--verify-game-data PACKAGE` reports missing or
+  incomplete files; Windows and Linux check a package on start and show the
+  first problem on the title screen. The launcher gains **Export for device…**
+  and `export-device FOLDER`, which adds `README-DEVICE.txt`.
+- Windows decodes PNGs with stb_image too, so every platform uses the same
+  decoder and GDI+ is no longer linked into `seraph_core` (H6). On Windows,
+  `seraph_png_decoder_parity_tests` compared both decoders on all 2,137
+  retail PNGs (172,264,290 pixels, including the five whose image data ends
+  early) and found no visible pixel that differed. GDI+ still draws the
+  Windows frontend.
+- Android touch, round 1: both orientations; the on-screen pad sits in
+  the side bars of wide screens instead of over the game; the D-pad, A and
+  B also work in menus; hints name the pad ("Tap / A Select", "B Back");
+  Debug Tools are hidden (desktop only).
+- Fixed: zooming the world map with Q/E stopped the game ("Caster keys
+  require the active Magic command or spell list", Windows stop #1519). The
+  key check now allows them while the world map is open. Regression test
+  `world_map_zoom_retail` replays that stop's own session.
+- Android: an on-screen pad for touch screens (D-pad, A, B, Menu, Pause;
+  `src/touch_pad.h`), shown on phones without a controller and after any
+  touch, hidden by keys or controller buttons; `--touch-pad` shows it on a
+  desktop. Without game data, the app asks for the `FFSeraph-data` folder
+  with the system folder picker and copies it into its storage.
+- Android (G7, first build): `build-android.sh` makes an APK without
+  Gradle. The NDK builds SDL2 2.30.11, SDL2_ttf 2.24.0 and the game as
+  `libmain.so` (arm64-v8a and armeabi-v7a, API 24+), and SDL's Java activity
+  runs it. Game data goes in `Android/data/org.ffseraph.game/files/FFSeraph-data`.
+  Android Back acts as Escape. Not yet run on a device.
+  ([docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md))
+- Windows menus follow the same whole-pixel text rule (`src/pixel_text.h`):
+  PixelMplus12 fonts are requested at the em size that puts each font pixel
+  on exactly n x n device pixels for the current transform, instead of at
+  13/16/19 px. Game-screen text on the 1x UI layers stays at 12 px.
+- Linux / SDL text is crisp at every size: PixelMplus12 is rasterized only
+  at its native 12 px and enlarged by a whole number of screen pixels per
+  font pixel (the nearest to the requested size), never at in-between
+  sizes. Menu headings and labels no longer have uneven strokes.
+- Launcher-less devices: started with no game-data argument (or with options
+  only), the SDL game uses an `FFSeraph-data` folder in the platform folder,
+  beside the executable or in the current folder, and keeps saves in
+  `saves/` next to it (`src/device_layout.h`).
+- The SDL frontend is no longer Linux-only (M3): `SERAPH_SDL_FRONTEND`
+  builds it on any toolchain with SDL2 and SDL2_ttf, or with `SDL2::SDL2`
+  and `SDL2_ttf::SDL2_ttf` targets a port provides. `SERAPH_LINUX_DESKTOP`
+  still works.
+- Automatic capture locks its directory without `flock()` where the C
+  library has none (console newlib): an in-process lock, tested on Linux
+  with `SERAPH_FORCE_NO_FLOCK`.
+- `.ffsave` only (H3): on Windows, **F5/F6** and the pause menu's Save/Load
+  open the native Game Files, as on Linux, and automatic capture no longer
+  writes `.ffs` Replay States (rolling captures or stop-bundle prefixes). Old
+  `.ffs` files stay readable from the title's **Load State** and Stop History.
+  `StoryCaptureConfig::legacyReplayStates` keeps the historical writer for
+  the regression tests only.
+- Smaller main-thread stack for handhelds (M1): the Linux frontend's
+  `Desktop` lives on the heap and the game-data fingerprint reads through a
+  heap buffer. The desktop smoke run now fits in 160 KiB of stack (it needed
+  over 320 KiB). `linux_desktop_stack_budget` repeats it inside 192 KiB.
+- The stb_image PNG decoder (`decodePngPortable`) is built on every platform.
+  `seraph_png_decoder_parity_tests` checks that it reads every PNG and, on
+  Windows, compares it with GDI+ pixel by pixel before Windows switches (H6).
+  Windows still plays with GDI+.
+- One shared software mixer (`src/audio_mixer.h`) for every audio output.
+  SDL and XAudio2 are now sinks that only move its samples, so Windows also
+  streams music (peak memory no longer grows with track length). Clips that
+  are not at 48 kHz are linearly interpolated, also across loop seams; Linux
+  previously held each sample. A one-shot clip with loop tags stops at its
+  loop end on every platform. ([docs/AUDIO.md](docs/AUDIO.md))
+- Windows: the title screen uses the shared rows (`app_title_menu.h`) and
+  acts on the row rather than its position. Load State (legacy Replay
+  States) stays a Windows-only row and is never ported.
+- Add a 64-bit ARM Linux device build (Raspberry Pi, R36S-class handhelds):
+  `build-linux-device.sh` cross-compiles the SDL game with Zig for glibc 2.27,
+  bundles SDL2 and SDL2_ttf from the pinned `pysdl2-dll` wheel, and
+  `package-linux-device.sh` writes a folder with `FFSeraph.sh` and
+  `README-DEVICE.txt`. Under QEMU it renders and saves byte-identically to
+  x86-64. ([docs/LINUX_DEVICE_BUILD.md](docs/LINUX_DEVICE_BUILD.md))
+- Add 640x480 (R36S-class) and 960x544 (PS Vita) to the presentation
+  comparison sizes on Windows and Linux.
+- Record the owner's portability decisions (saves, packaging, feature parity,
+  opt-in quality-of-life rules, non-16:9 screens).
+  ([docs/PORTABILITY_DECISIONS.md](docs/PORTABILITY_DECISIONS.md))
+- Stream music on the SDL output instead of decoding whole tracks: the loader
+  keeps the compressed Ogg and each voice decodes as it plays, seeking at
+  loops. Output is sample-identical to the full decode for all 86 retail music
+  clips; peak memory for the longest track drops from 141 MiB to 19.6 MiB.
+  Windows keeps its full-buffer path.
+- Run the GitHub Actions workflow by hand only until the minutes reset.
+
+- Player shell: Developer mode (Options → Gameplay, or `--developer`) is off
+  by default on every platform. Without it there are no Debug Tools, Stop
+  History, inspectors, Replay States or F4. Tests and tools turn it on.
+- Friendly stop screen: "Something went wrong" with Continue (from the last
+  recovery point, or the load list) and Title. The report is still written.
+- Seen-scene skip is an Options toggle (off by default, never on unasked).
+- First launch on PC (Windows and Linux): borderless fullscreen and the
+  expanded field, with no debug panels.
+- Touch pad: measured from the drawn game picture, so in landscape it sits in
+  the side bars (smaller cells) when they fit and over the field otherwise.
+  II moves to the top-left corner; the minimap keeps the top-right.
+- B on the touch pad is the shared Cancel/Dash button, as on keyboards and
+  controllers.
+- Portrait phones: the game picture at the top (whole scale, cropped around
+  the original camera; battles keep every fighter visible), a UI band below
+  with re-wrapped dialogue, battle status across the full width with commands
+  and enemies under it, and a location + party HP strip when the band is free.
+  Menus still use the 640x384 design at 1x until their portrait layouts land.
+- Landscape with the pad over the field: dialogue narrows to the space between
+  the D-pad and the buttons and re-wraps.
+- A framed field keeps dialogue and windows inside its picture.
+- Re-flow at a whole scale (SDL frontend): menus and dialogue pick the
+  largest whole scale whose 640x384 design, stretched or squeezed (0.84x to
+  1.5x), fills the screen. Windows and spacing stretch; text and pictures keep
+  whole pixels. Portrait battle windows, item/magic pages and results re-flow
+  into the band. Applies when Display keeps the adaptive layout at 100%.
+- Portrait free field grows downward to show more map; the band keeps 176 UI
+  pixels for dialogue or the status strip.
+- In-game notices ("Game saved.") are 2.5-second toasts near the top.
+- Landscape bars narrower than a comfortable pad put a full-size pad over the
+  picture instead of shrinking it.
+- Windows player game is now the SDL frontend (owner decision, 16 December):
+  `build-game.ps1` fetches the pinned SDL2 2.30.11 / SDL2_ttf 2.24.0 Visual
+  C++ packages (SHA-256 checked) and builds `ffseraph_desktop.exe` (GUI
+  subsystem, UTF-8 code page manifest); `build-launcher.ps1` packages it as
+  FFSeraphGame.exe with SDL2.dll, SDL2_ttf.dll and the pixel font.
+  `-GdiGame` packages the GDI+ developer build instead. CMake finds SDL
+  through its CMake packages (`CMAKE_PREFIX_PATH`) before pkg-config.
+- macOS app: `BUNDLE=1 ./build-macos.sh` packages FFSeraph.app (launcher with
+  the game, converter, font and SDL/FreeType/HarfBuzz dylibs inside, ad-hoc
+  signed). Launcher data, imports and saves live in
+  `~/Library/Application Support/FFSeraph`, which is also the game's macOS
+  platform folder (`device_layout.h`).
+- Portrait Load/Save Game: the first hand-made portrait page. Full-width
+  cards at the phone's whole scale, four per page, portraits on their own row.
+- Full-screen menus no longer lose their right and bottom borders (the
+  re-flowed canvas no longer reaches one design pixel past the screen).
+- Cropped classic battles lose rows from the top first: the windows cover
+  the original bottom rows, so the lowest fighter stays clear of them
+  (falls back to the visibility-safe crop when the focus would lose its top).
+  Contract updated in `presentation_tests.cpp`.
+- Classic battle windows shrink a little, bottom edge fixed (at most 20%,
+  glyphs and icons at the whole scale), when the lowest party member would
+  otherwise stand behind them (`classicHudSpace`).
+- Portrait battle windows: parts move in proportion instead of stretching,
+  so gauge frames and fills stay together and numbers no longer overlap.
+- macOS groundwork: `build-macos.sh` (Homebrew SDL2/SDL2_ttf, Ninja, two jobs
+  by default) and `docs/MACOS_BUILD.md`. The whole build and all 361 tests
+  pass with clang 18 + libc++ (the macOS C++ library) on Linux; not yet run
+  on a Mac.
+- `--device-shots DIR` renders a save, checkpoint or New Game at phone,
+  handheld and PC sizes with the touch pad (layout checks without a device).
 
 ## 0.2.18 - 2026-12-14
 

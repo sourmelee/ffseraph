@@ -14,6 +14,7 @@ struct FieldMessage {
     std::string speaker;
     std::uint32_t alignment=0;
     int nameShown=0; // Historical name: original +0x368 is the window-position argument.
+    int typingAssist=0; // Player assist: 0 original, 1 double typing speed, 2 whole line at once.
     int windowPosition() const {return nameShown;}
     void setNextMode(int value){words[next]=value;}
     // Original SetMessage arguments after the bank/id lookup and font layout seam.

@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
 from artwork_options import artwork_rows, read_options, write_options
 from asset_converter import archive_imported_sources, discover
-from ffseraph_launcher import check_save_data, game_root, launch_profile, select_game_data, start_game
+from ffseraph_launcher import (DEVICE_PACKAGE, check_save_data, export_device_package, game_root, launch_profile,
+                               select_game_data, start_game)
 from profile_store import artwork_path, changed_artwork
 
 
@@ -242,6 +243,29 @@ class ImportTests(unittest.TestCase):
         run.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(result))
         self.assertEqual(check_save_data(game, root, save), result)
         self.assertEqual(run.call_args.args[0], [str(game), "--check-native-save-data", str(root), str(save)])
+
+    @patch("ffseraph_launcher.subprocess.run")
+    def test_device_export_uses_game_package_and_adds_instructions(self, run):
+        game = self.root / "FFSeraphGame.exe"
+        root = self.root / "obb_data"
+        destination = self.root / "usb"
+        package = destination / DEVICE_PACKAGE
+
+        def exported(command, **_):
+            package.mkdir(parents=True)
+            return SimpleNamespace(returncode=0, stdout=json.dumps({"files": 3, "bytes": 2048, "replay": "6dc8a8b544445e17",
+                                                                    "content": "f554322a83a2c42e", "musicLoops": True}))
+        run.side_effect = exported
+        report = export_device_package(game, root, destination)
+        self.assertEqual(run.call_args.args[0], [str(game), "--export-game-data", str(root), str(package)])
+        self.assertEqual(report["package"], str(package))
+        self.assertIn("ffseraph-data.txt", (package / "README-DEVICE.txt").read_text(encoding="utf-8"))
+        with self.assertRaisesRegex(ValueError, "not empty"):
+            export_device_package(game, root, destination)
+        run.side_effect = None
+        run.return_value = SimpleNamespace(returncode=1, stdout="", stderr="Game data folder not found")
+        with self.assertRaisesRegex(ValueError, "not found"):
+            export_device_package(game, root, self.root / "other")
 
     @patch.object(assets, "extract_obb", extract)
     def test_obb_only_import_uses_enabled_exact_embedded_recipes(self):

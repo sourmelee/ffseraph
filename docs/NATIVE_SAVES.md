@@ -1,6 +1,6 @@
 # Native saves (`*.ffsave`)
 
-Audit snapshot: 2026-11-19.
+Audit snapshot: 2026-12-14.
 
 Current extensions include required `SUSP` continuations and `ACTR` idle
 field resumes. The
@@ -132,6 +132,18 @@ bit 0 set makes the file unloadable ("needs a newer FFSeraph"); an unknown
 optional chunk is ignored by the engine and preserved by tools. Files are at
 most 4 MiB; every count and length is bounded before use.
 
+Optional `GDID` (since the portability work, 2026-12) holds u32 identity
+version (2) and u64 content identity (`storyGameDataContent`). Readers ignore
+other versions. Older builds keep it as an unknown optional chunk.
+
+`ASST` (2026-12, required when present) marks a session that used gameplay
+assists: u32 version (1), u8 encounters (0 normal, 1 half, 2 off), u8 text
+speed (0 normal, 1 fast, 2 instant), u16 zero. It is written once a session
+used any assist, even if the current settings are back to Normal, and it
+joins the persistent fingerprint only when present. Being required, older
+builds refuse the save rather than load it as original play. Save summaries
+report it as `assisted`. See [PORTABILITY_DECISIONS.md](PORTABILITY_DECISIONS.md).
+
 Optional `MPNM` is a signed 32-bit little-endian retail map-name ID for the
 slot label. It is excluded from the persistent gameplay fingerprint. Slots
 without it use the map header and the same localized table as the field banner.
@@ -239,6 +251,15 @@ tables and scripts are byte-identical and the changed clips have equal
 gameplay durations. The raw fingerprints and recorded session layout checks
 remain intact. [Release comparison](../reports/android-save-compatibility-285.md)
 
+Saves written since the content identity also carry `GDID`. A save is
+compatible when its `GDID` equals the selected data's content identity, or
+when its `META` fingerprint is compatible as above. The content identity
+covers the gameplay files in `src/gameplay_files.h` by lower-case name,
+original music by its 30 Hz duration only, and ignores artwork, the chiptune
+soundtrack, `.txt` notes, stray files and folder layout. Ordinary saves can
+therefore load from repackaged or re-encoded data with the same gameplay.
+[Design and evidence](NATIVE_SAVE_IDENTITY.md)
+
 The artwork fingerprint is stored for information only. A future
 schema change adds chunks or bumps the format version with a reader that
 upgrades older versions; unknown optional chunks survive tools.
@@ -273,14 +294,17 @@ gate can write native saves.
 | Title **Load Game** | native slots, metadata from `META` only |
 | Title **Continue Quick Save** | `quick-save.ffsave`, else a legacy `quick-save.ffs` replay |
 | **Resume Field Recovery** in the title or pause menu | latest compatible automatic map-entry or idle field checkpoint |
-| **F5**, pause **Save State** | save state (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
-| **F6**, pause **Load State**, title **Load State** | load state (the same `.ffs` files) |
+| **F5**, pause **Save Game** | native slots, as the party-menu Save (refused in battle and wherever `nativeSaveBlocker` refuses) |
+| **F6**, pause **Load Game** | native slots |
+| Title **Load State** (Windows) | read-only legacy save states (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
 
 Legacy `.ffs` files are read through `StoryReplay` exactly as before and are
-never renamed, rewritten or deleted. To convert one: load it with F6, then use
-the party-menu Save at a safe point. Native sessions write automatic stop
-diagnostics and direct field recovery. Writing a Replay State still requires
-a complete input journal.
+never renamed, rewritten or deleted. To convert one: load it with the title's
+**Load State**, then use the party-menu Save at a safe point. Since H3
+(2026-12-15) nothing writes new `.ffs` files: no key or menu saves a Replay
+State, and automatic capture writes only `.ffsave` prefixes, diagnostics and
+field recovery (`StoryCaptureConfig::legacyReplayStates` stays off; only the
+regression tests turn it on to exercise the historical writer).
 
 ### Field recovery
 

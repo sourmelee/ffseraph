@@ -185,6 +185,12 @@ public:
     std::optional<std::string> retainedBoundary;
     unsigned frame=0,mapGeneration=0,randomDraws=0;
     unsigned debugProfile=0; // Explicit desktop test profile, never a story unlock.
+    // Opt-in player assists (docs/PORTABILITY_DECISIONS.md). Changed only by a
+    // recorded StoryInput::Kind::assists, so journals replay them exactly.
+    // encounters: 0 original, 1 half, 2 off. text: 0 original, 1 fast, 2 instant.
+    // used is permanent once set: the session is no longer original-exact.
+    struct Assists {int encounters=0,text=0;bool used=false;} assists;
+    void setAssists(int encounters,int text);
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     // Original init_load (ModeInit 0x10001) for a saved game: InitInit, clear the
@@ -268,6 +274,7 @@ public:
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
     int loadedStoryBank() const {return loadedStoryBank_;}
+    const InitialParty& partyGroups() const {return party_;} // Active side and member ids (status displays).
 private:
     std::filesystem::path root_;
     Bytes constants_,types_,characterData_,resourceData_,mapBytes_;

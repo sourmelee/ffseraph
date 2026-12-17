@@ -1,0 +1,64 @@
+#pragma once
+// Where a device without the launcher finds its game data and keeps saves.
+// The launcher's "Export for device..." writes FFSeraph-data/ (see
+// game_data_package.h); a device copies that folder beside the game or into
+// its platform folder, and the game starts with no arguments:
+//
+//   <base>/FFSeraph-data/game/   game data (checked against its manifest)
+//   <base>/saves/                saves and settings
+//
+// Bases are tried in order: the platform folder (consoles, where there is
+// one), then the executable's folder, then the current folder.
+#include <cstdlib>
+#include <filesystem>
+#include <optional>
+#include <vector>
+
+namespace seraph {
+struct DeviceLayout {
+    std::filesystem::path base,data,saves;
+};
+inline constexpr const char* devicePackageFolder="FFSeraph-data";
+
+// The fixed folder a console port or macOS uses, or empty where the
+// executable's folder is the place (desktop Linux, handheld Linux, Windows).
+inline std::filesystem::path platformDataFolder() {
+#if defined(__SWITCH__)
+    return "sdmc:/switch/FFSeraph";
+#elif defined(__vita__)
+    return "ux0:data/FFSeraph";
+#elif defined(__3DS__)
+    return "sdmc:/3ds/FFSeraph";
+#elif defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)
+    // macOS: Application Support, the same folder the Mac launcher uses
+    // (owner decision, 16 December). An app bundle's own folder is read-only.
+    if(const char* home=std::getenv("HOME");home&&*home)
+        return std::filesystem::path(home)/"Library"/"Application Support"/"FFSeraph";
+    return {};
+#else
+    return {};
+#endif
+}
+inline DeviceLayout deviceLayoutAt(const std::filesystem::path& base) {
+    return {base,base/devicePackageFolder/"game",base/"saves"};
+}
+// The first base whose FFSeraph-data/game folder exists.
+inline std::optional<DeviceLayout> findDeviceLayout(const std::vector<std::filesystem::path>& bases) {
+    for(const auto& base:bases){
+        if(base.empty())continue;
+        std::error_code error;
+        const auto layout=deviceLayoutAt(base);
+        if(std::filesystem::is_directory(layout.data,error))return layout;
+    }
+    return std::nullopt;
+}
+inline std::vector<std::filesystem::path> deviceLayoutBases(const std::filesystem::path& executableFolder) {
+    std::vector<std::filesystem::path> bases;
+    if(const auto platform=platformDataFolder();!platform.empty())bases.push_back(platform);
+    if(!executableFolder.empty())bases.push_back(executableFolder);
+    std::error_code error;
+    const auto here=std::filesystem::current_path(error);
+    if(!error)bases.push_back(here);
+    return bases;
+}
+}

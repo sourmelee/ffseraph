@@ -1,0 +1,144 @@
+# Portability decisions
+
+Snapshot: 2026-12-14. Decisions the owner made during the cross-platform
+audit, with what they mean for the code. The audit document and roadmap hold
+the reasoning; this file is the short list developers check before changing
+platform behaviour.
+
+## Saves
+
+- `.ffsave` (FFSV) is the only player-facing save format. New platforms write
+  only `.ffsave`. Legacy `.ffs` is read for old regression evidence but not
+  extended, optimised, ported or mass-converted. (HIGH, owner decision)
+- Game data is identified by content (`GDID` chunk) as well as the original
+  fingerprint. Text stays part of the identity; Mobile artwork never changes
+  it. See [NATIVE_SAVE_IDENTITY.md](NATIVE_SAVE_IDENTITY.md).
+
+## Packaging
+
+- The Windows and Linux launcher prepares the extracted game data. Console
+  builds ship as an executable plus instructions for where to put the files.
+  Each platform validates the data on the device and uses one fixed
+  fingerprint per package. (HIGH, owner decision)
+- Device package (implemented 15 December): the launcher's **Export for
+  device…** writes `FFSeraph-data/` = `game/` (flat copy), the music loop table
+  and `ffseraph-data.txt` (sizes + content identity, written last so an
+  interrupted copy is never mistaken for a package). A port checks it with
+  `verifyGameDataPackage` before play; content identity, not the folder name or
+  stray files, decides. Where each port looks for the folder is decided per
+  port. (HIGH, `tests/game_data_package_tests.cpp`, retail: 2533 files)
+- Linux ARM64 devices (implemented 15 December): one aarch64 package built
+  with Zig for glibc 2.27 and the pinned pysdl2-dll SDL, so the same files
+  run on the Pi 400 and on handheld firmware. Emulated runs only; hardware
+  results go in `docs/LINUX_DEVICE_BUILD.md`. (HIGH for the build, LOW for
+  devices until tested)
+- Stack budget (15 December): the game's main loop must fit in 192 KiB of
+  stack (`linux_desktop_stack_budget`); measured peak in the smoke run is
+  between 128 and 160 KiB. Console ports run the game loop on a thread they
+  create with at least 512 KiB, which leaves room for deeper battle paths
+  the smoke run does not reach. Worker threads (music loading, capture) need
+  their own measurement before a port sets their size. (HIGH for the
+  measurement, MEDIUM for the 512 KiB margin)
+- PNG decoding (H6, done 15 December): stb_image is the only decoder on
+  every platform. The owner ran `seraph_png_decoder_parity_tests` on Windows
+  with retail data: 2,137 files, 172,264,290 pixels, 0 files differing on any
+  visible pixel. That includes the 2,131 files with gAMA chunks and the five
+  short PNGs. (HIGH)
+- Android before Switch (owner, 15 December). First APK: SDL 2.30 activity,
+  no Gradle, application id `org.ffseraph.game`, data in the app's
+  shared-storage folder, per-machine debug signing until a release key is
+  chosen. Phone touch controls, file-picker import and the Dual Screen
+  layout come next. (Built and checked statically; not yet run on hardware)
+- Windows text follows the SDL whole-pixel rule (owner, 15 December).
+- No retail assets are distributed. FFOracle stays public; it contains no
+  retail assets.
+
+## Feature parity
+
+- **Player features everywhere.** Every menu, setting and quality-of-life
+  option a player can reach on Windows is available on every platform. Debug
+  tools (Story and Battle Inspectors, Stop History, Replay State screens,
+  enemy reveal, issue capture) stay on the Windows and Linux desktop builds.
+- Shared app-shell code lives in portable headers (`src/app_*.h`) with no
+  window-system calls. A frontend draws the rows and applies the returned
+  effect (full screen, window size) with its own API. First piece: the
+  Display menu, `src/app_display_menu.h`, used by both desktop frontends.
+  Linux also uses the shared title rows (`src/app_title_menu.h`, the Windows
+  order: New Game, Load Game, Options, then Resume, Continue Quick Save and
+  Resume Field Recovery only when they apply, Quit) and switches artwork like
+  Windows (background load on first use, a short notice each time, and a hint
+  when nothing was imported). Windows keeps its own title code for now plus
+  the desktop-only Load State row; moving it onto the shared rows needs a
+  Windows smoke run.
+
+## Fidelity and quality of life
+
+- **Original-exact by default; extras opt-in.** Defaults reproduce the
+  original behaviour that FFOracle verified. Nothing below changes a default.
+- Wanted quality-of-life options, on the shared **Options → Gameplay** page
+  (`src/app_gameplay_menu.h`):
+  - game speed 1x / 2x / 4x — **done**;
+  - encounter control (Normal / Half / Off) — **done**. It scales the map's
+    encount ratio, the value common event 262 rolls against (FFOracle
+    `formats/battles.md`, "Random-encounter roll"): Half = ratio / 2 (at least
+    1), Off = 0, so the script ends before its step counter. Area weights and
+    formations are untouched. Checked on the archived Counter route: original
+    play rolls formation 4 at frame 8028, Off does not;
+  - autosave on map change, and resume on launch — **done**. Both desktop
+    frontends already wrote automatic checkpoints (field recovery) on every map
+    entry and after 30 seconds of safe idle; those are the autosaves. They now
+    carry the content identity (GDID) like player saves. *Resume on launch*
+    (default off) opens the newest of the game files, Quick Save and latest
+    checkpoint at startup; debug saves and saves for other game data are
+    skipped;
+  - field text speed (Normal / Fast / Instant) — **done**. Fast types each
+    dialogue line at twice its original rate, Instant shows the whole line at
+    once; page waits and Confirm handling are original. Battle messages keep
+    the original Config → Message Speed;
+  - fast-forward of scenes already seen — **done** (`src/scene_fast_forward.h`).
+    "Seen" is tracked per piece of dialogue, not per event: a fingerprint of
+    the speaker and laid-out lines of every field message and sentence the
+    player has had on screen, kept in `seen-text.txt` beside the other
+    preferences, so an event that later shows new text stops there. The
+    Fast-forward control (default F, no controller default) runs the scene
+    at 8 steps per frame and presses Confirm on alternate steps; it stops at
+    new dialogue, any choice or text entry, menus, shops, saving, battles and
+    when the player regains control. These are ordinary recorded inputs, so
+    no Assisted mark. Checked on the real opening: it runs from the first
+    scene frame to the name entry (frame 2744; watched: 2747) and stops at
+    once when nothing has been seen;
+  - on-screen speed indicator (top-right "2x" / "4x") and a remappable Game
+    speed control (default G, no controller default) that cycles 1x / 2x / 4x
+    during play — **done**. Control files written before it load unchanged and
+    gain G, or the first free letter when a player already bound G.
+- Rules for those options:
+  - each is off unless the player turns it on;
+  - none of them forks gameplay code per platform;
+  - an option that only changes how the game is shown or stored needs no
+    marker. Game speed is one: it runs extra 30 Hz steps per displayed frame
+    and records every step's input, so journals, suspends and replays are
+    unchanged. Autosave and resume on launch are others;
+  - an option that changes what happens in the game (encounters, text speed)
+    is an **assist**, decided 2026-12-14:
+    - the frontend applies it only through a recorded input
+      (`StoryInput::Kind::assists`), so native suspends replay it exactly;
+    - the runtime marks the session as assisted for good, even after
+      switching back to Normal; the mark joins the story fingerprint, so
+      original-play fingerprints are unchanged;
+    - native saves carry a required `ASST` chunk (older builds refuse the save
+      instead of silently dropping the mark) and save cards say "Assisted";
+    - legacy Replay States (`.ffs`), which are original-play regression
+      evidence, refuse assisted sessions, and automatic rolling Replay
+      States stop for them.
+
+## Screens that are not 16:9
+
+- Scale pixel art by an integer with nearest-neighbour only, and show more of
+  the field in the extra space (the expanded field view), instead of
+  stretching or letterboxing by default.
+
+## Continuous integration
+
+- GitHub Actions is manual-only (`workflow_dispatch`) until January 2027,
+  because the owner's monthly minutes are spent. Restore the `push` and
+  `pull_request` triggers then.

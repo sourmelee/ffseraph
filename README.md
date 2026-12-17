@@ -86,6 +86,8 @@ combatant while choosing a target.
 | Pause gameplay | P | Start |
 | Toggle the minimap | Tab | View / Back |
 | Switch between available artwork | F1 | LT + RT |
+| Game speed 1x / 2x / 4x | G | (bind under Controls) |
+| Fast-forward a scene whose dialogue you have seen | F | (bind under Controls) |
 
 **Party menu → Config → Desktop** opens Display, Controls, Window Colors,
 and soundtrack selection. Switch tabs with Q/E or LB/RB. Configure remappable
@@ -95,8 +97,18 @@ follow the active device and bindings. On the first run after upgrading to
 **Window Colors** applies presets or
 an RGB color for each corner across the frontend, with a live preview.
 On Windows, **F4** opens Debug Tools with
-story inspection, recovery, bookmarks, and issue capture. **F5/F6** open
-the separate Replay State screens on Windows.
+story inspection, recovery, bookmarks, and issue capture. Old Replay States
+(`.ffs`) stay readable from the Windows title's **Load State**; nothing writes
+new ones.
+
+The Display list is the same on Windows and Linux. **Options → Gameplay** sets
+game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
+and replays are unaffected. **Resume on launch** opens your newest game file,
+Quick Save or automatic checkpoint when the game starts. Automatic checkpoints
+are written on every map entry and after 30 seconds of safe idle. The assists
+**Encounters** (Normal, Half, Off) and **Text speed** (Normal, Fast, Instant)
+do change the game: once used, saves are marked "Assisted" and older FFSeraph
+builds will not load them.
 
 [Presentation options](docs/PRESENTATION.md) · [Issue capture and recovery](docs/AUTOMATIC_CAPTURE.md)
 
@@ -114,13 +126,19 @@ python -m venv .\build\launcher-venv
 
 The default output is `build/portable-launcher/`. To rebuild only the game
 in an existing portable install, use `./build-launcher.ps1 -GameOnly`.
+The packaged game is the SDL frontend, the same game as Linux, Android and
+macOS. `build-game.ps1` builds it alone; on first use it downloads the pinned
+SDL2 and SDL2_ttf packages and checks their SHA-256. The GDI+ build
+(`build-narration.ps1`, `ffseraph_narration.exe`) remains the developer and
+research tool; `-GdiGame` packages it instead. macOS: see
+[docs/MACOS_BUILD.md](docs/MACOS_BUILD.md).
 Tests that use retail data need a local asset directory. Configure
 `SERAPH_ANDROID_ASSETS` in CMake to point to it.
 
 [Build requirements and FFOracle checkout](launcher/README.md#build-locally) ·
 [Changelog](CHANGELOG.md) · [Development handoff](HANDOFF.md)
 
-On Linux, configure with `-DSERAPH_LINUX_DESKTOP=ON` and build the
+On Linux, configure with `-DSERAPH_SDL_FRONTEND=ON` and build the
 `ffseraph_desktop` target for a native game executable. To bundle the
 launcher and converter as well, use the Linux packaging script.
 
@@ -134,6 +152,39 @@ PYTHON="$PWD/build/linux-launcher-venv/bin/python" bash build-launcher-linux.sh
 The script uses the pinned FFOracle checkout at `../Python` by default.
 Set `FFORACLE_ROOT` to use another checkout and `OUTPUT_DIR` to choose
 the package directory. The default output is `build/portable-launcher-linux/`.
+
+For 64-bit ARM devices that run without the launcher (Raspberry Pi,
+R36S-class handhelds), `bash build-linux-device.sh` cross-builds the game
+and writes `build/linux-device-arm64/FFSeraph-linux-arm64/`. Players add the
+`FFSeraph-data` folder exported by the launcher's **Export for device…**.
+[Linux device build](docs/LINUX_DEVICE_BUILD.md)
+
+For Android, `bash build-android.sh` builds `build/android/FFSeraph.apk`
+(NDK r27c, SDK platform 34, a JDK). [Android build](docs/ANDROID_BUILD.md)
+
+### Tests without retail data
+
+CMake presets build into `build/` and run only the tests that need no retail
+data. FFOracle evidence is read from the history of the `../Python` checkout,
+so clone it in full (not shallow). Imports whose pinned inputs are absent are
+skipped, and their tests are reported as disabled with the label `provenance`.
+
+~~~sh
+cmake --preset linux-desktop && cmake --build --preset linux-desktop
+ctest --preset contract-linux
+~~~
+
+On Windows use the `windows-x64` and `contract-windows` presets. The same
+checks run in GitHub Actions on Linux x64, Linux ARM64 and Windows x64.
+
+To check that the Windows frontends and tests still compile and link without a
+Windows machine, cross-build them from Linux with MinGW-w64 (Debian/Ubuntu
+package `g++-mingw-w64-x86-64`). This is a link check only; Windows releases
+are built with MSVC.
+
+~~~sh
+cmake --preset windows-mingw-cross && cmake --build --preset windows-mingw-cross
+~~~
 
 ## Project boundaries
 

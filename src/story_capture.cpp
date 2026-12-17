@@ -1,12 +1,13 @@
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
-#else
+#elif SERAPH_HAVE_FLOCK
 #include <sys/file.h>
 #include <fcntl.h>
 #include <unistd.h>
 #endif
 #include "story_capture.h"
+#include "file_replace.h"
 #include "native_save.h"
 #include <algorithm>
 #include <chrono>
@@ -17,11 +18,19 @@
 #include <iostream>
 #include <mutex>
 #include <sstream>
+#include <set>
 #include <string_view>
 #include <thread>
 
 namespace seraph {
 namespace {
+#if !defined(_WIN32) && !SERAPH_HAVE_FLOCK
+// Consoles run one process and their C libraries have no flock(): the
+// directory lock is an in-process registry, which still refuses a second
+// writer in the same game.
+std::mutex lockedMutex;
+std::set<std::filesystem::path> lockedDirectories;
+#endif
 constexpr std::size_t diagnosticLimit=65536;
 constexpr std::size_t stopLogLimit=65536;
 constexpr const char* stopLogName="stop-history.log";
@@ -61,8 +70,10 @@ class Files {
     unsigned recent_=0,stop_=0;
 #ifdef _WIN32
     HANDLE lock_=INVALID_HANDLE_VALUE;
-#else
+#elif SERAPH_HAVE_FLOCK
     int lock_=-1;
+#else
+    bool lock_=false;
 #endif
     void check(const std::filesystem::path& p)const {
         require(p.parent_path()==root_,"Automatic capture target escaped its managed directory");
@@ -72,13 +83,8 @@ class Files {
     }
     void remove(const std::string& name){const auto p=root_/name;check(p);std::filesystem::remove(p);}
     void textFile(const std::string& name,const std::string& text){
-        const auto p=root_/name,tmp=root_/(name+".tmp");check(p);check(tmp);
-        {std::ofstream out(tmp,std::ios::binary|std::ios::trunc);out<<text;out.close();require(bool(out),"Automatic report could not be written");}
-#ifdef _WIN32
-        require(MoveFileExW(tmp.c_str(),p.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Automatic report could not be replaced");
-#else
-        std::filesystem::rename(tmp,p);
-#endif
+        const auto p=root_/name;check(p);
+        replaceFileContents(p,text,{},"Automatic report");
     }
     void checkpoint(const std::string& name,const StoryCheckpoint& c){check(root_/name);writeStoryCheckpoint(root_/name,c);}
     void logStop(const Job& job,std::uint64_t assets,std::uint64_t id,const std::string& bundle) {
@@ -115,9 +121,16 @@ public:
 #ifdef _WIN32
         lock_=CreateFileW(lockPath.c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
         require(lock_!=INVALID_HANDLE_VALUE,"Another writer owns the automatic capture directory");
-#else
+#elif SERAPH_HAVE_FLOCK
         lock_=::open(lockPath.c_str(),O_CREAT|O_RDWR,0600);
         if(lock_<0||flock(lock_,LOCK_EX|LOCK_NB)!=0){if(lock_>=0)::close(lock_);lock_=-1;throw std::runtime_error("Another writer owns the automatic capture directory");}
+#else
+        {
+            std::lock_guard<std::mutex> guard(lockedMutex);
+            require(lockedDirectories.insert(root_).second,"Another writer owns the automatic capture directory");
+            lock_=true;
+        }
+        if(!std::filesystem::exists(lockPath)){std::ofstream touch(lockPath,std::ios::binary);}
 #endif
         try{
             if(!owned){for(const auto& e:std::filesystem::directory_iterator(root_))require(e.path().filename()=="writer.lock","Automatic capture directory changed before ownership");
@@ -147,12 +160,15 @@ public:
     void unlock(){
 #ifdef _WIN32
         if(lock_!=INVALID_HANDLE_VALUE){CloseHandle(lock_);lock_=INVALID_HANDLE_VALUE;}
-#else
+#elif SERAPH_HAVE_FLOCK
         if(lock_>=0){flock(lock_,LOCK_UN);::close(lock_);lock_=-1;}
+#else
+        if(lock_){std::lock_guard<std::mutex> guard(lockedMutex);lockedDirectories.erase(root_);lock_=false;}
 #endif
     }
     ~Files(){unlock();}
-    std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData){
+    std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData,
+        std::optional<std::uint64_t> content={}){
         require(sequence_!=UINT64_MAX,"Automatic capture sequence is exhausted");const auto id=++sequence_;
         const char* kind=job.recovery?"recovery":job.stop?"stop":"recent";
         auto& cursor=job.recovery?recovery_:job.stop?stop_:recent_;
@@ -161,7 +177,7 @@ public:
         textFile(base+".meta",header+" 0\n"); // Invalidate the old bundle before replacing any member.
         if(job.recovery) {
             require(replayData.has_value()&&job.native.has_value(),"Recovery is missing its game data identity");
-            job.native->gameData=*replayData;job.native->artwork=assets;
+            job.native->gameData=*replayData;job.native->gameDataContent=content;job.native->artwork=assets;
             const auto path=root_/(base+".ffsave");check(path);writeNativeSave(path,*job.native);
             textFile(base+".meta",header+" 1\n");
             return {};
@@ -224,12 +240,16 @@ struct StoryCapture::Impl {
             queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;}));
         queue.push_back(std::move(job));status.queued=unsigned(queue.size());wake.notify_one();
     }
-    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;std::optional<std::uint64_t> replayData;
+    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;std::optional<std::uint64_t> replayData,content;
         for(;;){Job job;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
                 job=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
             try{if(!files)files=std::make_unique<Files>(config);if(!assets)assets=storyAssetFingerprint(config.assets);
                 if((config.portable||config.nativeRecovery) && !replayData)replayData=storyReplayDataFingerprint(config.assets);
-                const auto report=files->write(job,*assets,job.recovery||config.portable?replayData:std::nullopt);
+                // Recovery saves also carry the content identity (GDID) so they
+                // survive repackaging the same game data, like player saves.
+                if(job.recovery && !content)content=storyGameDataContent(config.assets);
+                const auto report=files->write(job,*assets,job.recovery||config.portable?replayData:std::nullopt,
+                    job.recovery?content:std::nullopt);
                 std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
             }catch(const std::exception& e){warning(e);}
             {std::lock_guard<std::mutex> lock(mutex);status.busy=false;if(queue.empty())idle.notify_all();}
@@ -272,9 +292,12 @@ void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
                 impl_->push(std::move(job));impl_->recoveredAt=s.frame;
             }
         }
+        // Rolling Replay States are original-play evidence; assisted sessions
+        // keep native recovery and stop logs only.
+        if(s.assists.used)impl_->replayable=false;
         if(!impl_->replayable&&!impl_->nativeAnchor)return;
         impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);
-        if(impl_->replayable&&s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
+        if(impl_->replayable&&impl_->config.legacyReplayStates&&s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
     }catch(const std::exception& e){impl_->warning(e);}
 }
 void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,const std::string& reason,StoryStopKind kind,const std::string& diagnostic){
@@ -289,13 +312,13 @@ void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,cons
                 auto& save=*job.nativeBefore;
                 save.frame=previous.frame;save.map=previous.map;save.state=previous.state;
                 save.journal=std::move(previous.journal);
-            }else job.before=std::move(previous);
+            }else if(impl_->config.legacyReplayStates)job.before=std::move(previous);
         }
-        if(impl_->replayable&&kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
+        if(impl_->replayable&&impl_->config.legacyReplayStates&&kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
         impl_->push(std::move(job));impl_->lastStop=key.str();
     }catch(const std::exception& e){impl_->warning(e);}
 }
-std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path& directory,std::uint64_t data) {
+std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path& directory,const GameDataIdentity& data) {
     std::optional<std::filesystem::path> latest;std::uint64_t newest=0;
     for(unsigned i=1;i<=2;++i) {
         const auto base=slotName("recovery",i);const auto path=directory/(base+".ffsave");
@@ -305,7 +328,7 @@ std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem:
         try {
             const auto s=readNativeSave(path);
             if(s.kind==NativeSaveKind::normal&&!s.suspend&&!s.debugProfile&&
-               nativeSaveGameDataCompatible(s.gameData,data)){latest=path;newest=id;}
+               nativeSaveGameDataCompatible(s,data)){latest=path;newest=id;}
         }catch(const std::exception&){}
     }
     return latest;

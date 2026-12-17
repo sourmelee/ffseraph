@@ -374,6 +374,12 @@ struct UiSpace {
     int marginX=0,marginY=0;          // effective safe margins (UI pixels)
     bool adaptive=true;
     int clippedTop=0,clippedBottom=0; // classic battle, in whole scene pixels
+    // Re-flow (adaptive only): the 640x384 design block spans 640*stretchX by
+    // 384*stretchY canvas pixels. Positions and window sizes stretch; text
+    // and pictures keep their whole-pixel size (frontends draw them so).
+    double stretchX=1,stretchY=1;
+    int blockWidth()const{return int(std::lround(presentationNativeWidth*stretchX));}
+    int blockHeight()const{return int(std::lround(presentationNativeHeight*stretchY));}
     // Offset of a 640x384 design block for an anchor, in canvas pixels.
     std::array<int,2> offset(UiAnchor a)const {
         if(!adaptive){
@@ -383,7 +389,7 @@ struct UiSpace {
             default:return {0,(clippedTop-clippedBottom)/2};
             }
         }
-        const int spareX=width-presentationNativeWidth,spareY=height-presentationNativeHeight;
+        const int spareX=width-blockWidth(),spareY=height-blockHeight();
         int dx=spareX/2,dy=spareY/2;
         switch(a){case UiAnchor::topLeft:case UiAnchor::left:case UiAnchor::bottomLeft:dx=std::min(marginX,std::max(0,spareX));break;
         case UiAnchor::topRight:case UiAnchor::right:case UiAnchor::bottomRight:dx=spareX-std::min(marginX,std::max(0,spareX));break;default:break;}
@@ -395,13 +401,19 @@ struct UiSpace {
     // width; returned in the design coordinates of `a`.
     PixelRect band(UiAnchor a,int y,int h)const {
         const auto o=offset(a);if(!adaptive)return {0,y,presentationNativeWidth,h};
-        const int mx=std::min(marginX,std::max(0,(width-presentationNativeWidth)/2));
-        return {mx-o[0],y,width-2*mx,h};
+        const int mx=std::min(marginX,std::max(0,(width-blockWidth())/2));
+        return {int(std::floor((mx-o[0])/stretchX)),y,int(std::ceil((width-2*mx)/stretchX)),h};
     }
     // Whole canvas in the design coordinates of `a` (backgrounds).
-    PixelRect canvas(UiAnchor a)const {const auto o=offset(a);return {-o[0],-o[1],width,height};}
+    PixelRect canvas(UiAnchor a)const {
+        const auto o=offset(a);
+        if(stretchX==1&&stretchY==1)return {-o[0],-o[1],width,height};
+        // Floor, never past the screen: full-screen menus keep their right
+        // and bottom borders visible.
+        return {int(std::ceil(-o[0]/stretchX)),int(std::ceil(-o[1]/stretchY)),int(std::floor(width/stretchX)),int(std::floor(height/stretchY))};
+    }
     std::array<double,2> toCanvas(double px,double py)const{return {(px-originX)/scale,(py-originY)/scale};}
-    std::array<double,2> toDesign(double px,double py,UiAnchor a)const{const auto c=toCanvas(px,py);const auto o=offset(a);return {c[0]-o[0],c[1]-o[1]};}
+    std::array<double,2> toDesign(double px,double py,UiAnchor a)const{const auto c=toCanvas(px,py);const auto o=offset(a);return {(c[0]-o[0])/stretchX,(c[1]-o[1])/stretchY};}
     std::array<double,4> physicalCanvas()const{return {originX,originY,width*scale,height*scale};}
 };
 inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily family) {
@@ -437,6 +449,24 @@ inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily
     return u;
 }
 
+// Re-flow at a whole scale (owner decision, 15 December): the largest whole
+// scale at which the 640x384 design block, stretched or squeezed by at most
+// the given factors, fills `v`. Windows and spacing stretch to fill; glyphs and
+// pictures keep the whole scale. Returns a UiSpace with stretch set.
+inline UiSpace reflowUiSpace(const PixelRect& v,double minStretch=0.84,double maxStretch=1.5) {
+    UiSpace u;u.clip=v;u.adaptive=true;u.integer=true;
+    int scale=1;
+    for(int s=presentationMaxScale;s>1;--s)
+        if(v.width>=presentationNativeWidth*s*minStretch&&v.height>=presentationNativeHeight*s*minStretch){scale=s;break;}
+    u.integerScale=scale;u.scale=scale;
+    u.width=std::max(1,v.width/scale);u.height=std::max(1,v.height/scale);
+    u.stretchX=std::clamp(double(u.width)/presentationNativeWidth,std::min(1.0,minStretch),maxStretch);
+    u.stretchY=std::clamp(double(u.height)/presentationNativeHeight,std::min(1.0,minStretch),maxStretch);
+    u.originX=v.x+presentationFloorDiv(v.width-u.width*scale,2);
+    u.originY=v.y+presentationFloorDiv(v.height-u.height*scale,2);
+    return u;
+}
+
 // ---------------------------------------------------------------- complete layout
 struct PresentationLayout {
     PixelRect region;    // available game region (client minus debug chrome)
@@ -469,6 +499,16 @@ inline void applyClassicBattleLayout(PresentationLayout& layout,const Presentati
         options.battleZoom=BattleZoomMode::autoFit;
         battle=battleSceneTransform(viewport,options);
     }
+    // A cropped picture loses rows from the top first (owner polish,
+    // 16 December): the windows then cover the same bottom rows as in the
+    // original 640x384 screen, so the lowest fighter stays clear of them.
+    // Only while every fighter and enemy (the focus box) keeps its top.
+    if(battle.crop[1]+battle.crop[3]>0){
+        const double bottomAligned=viewport.bottom()-presentationNativeHeight*battle.scale;
+        if(!focus||bottomAligned+focus->top*battle.scale>=viewport.y){
+            battle.originY=std::floor(bottomAligned);presentation_detail::finishFrameCrop(battle);
+        }
+    }
     layout.battle=battle;
     const auto bounds=battle.physicalRect(battle.logical);
     UiSpace ui;
@@ -478,6 +518,22 @@ inline void applyClassicBattleLayout(PresentationLayout& layout,const Presentati
     ui.clippedTop=presentationCeilDiv(battle.crop[1],battle.integerScale);
     ui.clippedBottom=presentationCeilDiv(battle.crop[3],battle.integerScale);
     layout.overlay=layout.panel=ui;
+}
+// Classic battle windows that would cover a fighter (owner decision,
+// 16 December): the bottom windows shrink a little in proportion, their
+// bottom edge fixed, until the lowest fighter (the focus box's bottom) clears
+// them, by at most 20%. Glyphs and icons keep the whole scale; only window
+// heights and row gaps shrink. Returns the overlay to draw the windows with.
+constexpr int classicBattleHudTop=275; // battle_hud.cpp windows: y 275..384
+inline UiSpace classicHudSpace(const UiSpace& overlay,const std::optional<SceneBox>& focus) {
+    if(!focus||overlay.clippedBottom!=0||overlay.adaptive)return overlay; // only the bottom-aligned classic picture
+    const int visibleBottom=presentationNativeHeight;
+    const double clear=focus->bottom+2.0;
+    if(clear<=classicBattleHudTop||visibleBottom<=classicBattleHudTop)return overlay;
+    auto u=overlay;
+    u.stretchY=std::clamp((visibleBottom-clear)/double(visibleBottom-classicBattleHudTop),0.8,1.0);
+    u.originY+=visibleBottom*(1-u.stretchY)*u.scale;
+    return u;
 }
 // The game region inside the desktop chrome. Debug panels keep the 960x736
 // desktop layout's (0,48,960,576) game area; hidden panels use the client.

@@ -101,6 +101,24 @@ void testFiles(const std::filesystem::path& directory) {
           loaded.pad[art]==(padX|left),"X/Y migration lost a custom binding, chord or enablement");
     const auto migratedPad=loaded.pad;
     check(loaded.save()&&loaded.load()&&!loaded.migrated&&loaded.pad==migratedPad,"X/Y migration repeated after saving");
+    {
+        // Files written before the Game speed control keep every binding and
+        // give the new control G, or the first free letter if G is taken.
+        auto keys=defaults.keys;
+        std::ofstream before(controls.file);before<<"FFSERAPH_CONTROLS_6 1\n";
+        for(int i=0;i<firstAddedControl;++i)before<<controlIds[i]<<' '<<keys[i]<<' '<<defaults.pad[i]<<'\n';
+        before.close();
+        check(loaded.load()&&loaded.keys[gameSpeedControl]=='G'&&loaded.pad[gameSpeedControl]==0,"Old controls did not gain the Game speed key");
+        keys[sortControl]='G';
+        std::ofstream taken(controls.file);taken<<"FFSERAPH_CONTROLS_6 1\n";
+        for(int i=0;i<firstAddedControl;++i)taken<<controlIds[i]<<' '<<keys[i]<<' '<<defaults.pad[i]<<'\n';
+        taken.close();
+        check(loaded.load()&&loaded.keys[sortControl]=='G'&&loaded.keys[gameSpeedControl]=='A',"Game speed took a key the player already bound");
+        std::ofstream missing(controls.file);missing<<"FFSERAPH_CONTROLS_6 1\n";
+        for(int i=1;i<controlCount;++i)missing<<controlIds[i]<<' '<<defaults.keys[i]<<' '<<defaults.pad[i]<<'\n';
+        missing.close();
+        check(!loaded.load(),"A file missing an original control still loaded");
+    }
     std::filesystem::remove(controls.file);
 }
 void testColorFile(const std::filesystem::path& directory){

@@ -100,7 +100,7 @@ void save(Gdiplus::Bitmap& bitmap,const std::filesystem::path& path) {
     std::vector<std::uint8_t> data(size);auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(data.data());
     Gdiplus::GetImageEncoders(n,size,codecs);
     for(UINT i=0;i<n;++i) if(wcscmp(codecs[i].MimeType,L"image/png")==0) {
-        if(bitmap.Save(path.c_str(),&codecs[i].Clsid)!=Gdiplus::Ok) throw std::runtime_error("Cannot save field snapshot");
+        if(bitmap.Save(path.c_str(),&codecs[i].Clsid,nullptr)!=Gdiplus::Ok) throw std::runtime_error("Cannot save field snapshot");
         return;
     }
     throw std::runtime_error("PNG encoder unavailable");

@@ -42,12 +42,55 @@ paused advances no gameplay/fade clock. Small effects retain their existing cach
 
 The pinned stb_vorbis source is unchanged. A cancellable pull-API wrapper matches
 four complete Original/Chiptune decoder outputs byte for byte (IDs 1 and 31).
-This remains full-buffer PC playback, not Android streaming/mixing parity. Cold
-tracks may start shortly after a request; warm variants use cached PCM.
+Cold tracks may start shortly after a request; warm variants use cached clips.
+
+## Streamed music (SDL output)
+
+Since 2026-12-14 the SDL output (Linux, and later the SDL ports) plays music
+streamed. `openVorbisStreamFile` validates the Ogg, reads its length and loop
+tags, and keeps only the compressed bytes; the cache then counts those bytes.
+Each voice owns an `AudioStreamCursor` that decodes about 4,096 frames at a
+time in the audio callback and seeks with `stb_vorbis_seek` at a loop or jump.
+The mixing arithmetic is unchanged.
+
+| Evidence | Result |
+| --- | --- |
+| `audio_stream_contracts` (synthetic clips) | Every frame equal to the full decode, sequentially, across three loop passes and after 64 random seeks |
+| `audio_stream_retail` (all 86 Original and Chiptune music clips) | Same checks, every 7th frame; all equal |
+| Longest track, `snd0_43` (567 s) | Peak process memory 141 MiB decoded, 19.6 MiB streamed |
+
+Since 2026-12-15 Windows streams music the same way (below). Effects stay
+fully decoded and cached.
+
+## One shared mixer (G3, H5)
+
+Since 2026-12-15 every output is a sink of `AudioMixer` (`src/audio_mixer.h`).
+SDL fills its device buffer from `mix()`. XAudio2 plays one 48 kHz stereo
+source voice that the mixer refills, three blocks of 1,024 frames ahead.
+Console backends will do the same. The mixer owns the three voices (music and
+both effect channels), their gains, the master gain, loop wrapping and the
+played-frame clock that `framesPlayed` reports.
+
+| Behaviour | Rule | Before |
+| --- | --- | --- |
+| Clip at 48 kHz | Samples pass through unchanged | Same |
+| Other rates (22,050 and 44,100 Hz in the retail data) | Linear interpolation; at a loop end the next sample is the loop start | SDL held each sample (no interpolation); XAudio2 used its own resampler |
+| One-shot clip with loop tags | Stops at the loop end; the tail after it never plays | Same on XAudio2; SDL played the tail |
+| Many voices | Summed with their gains, times the master gain, clamped to 16 bits | Same |
+
+Confidence MEDIUM for how close this sounds to the Android original: its
+resampler is not known. The interpolation and the loop seam are exact by
+test. (`audio_mixer_contracts`: passthrough, mono, loop tags, interpolation
+across the seam, downsampling, gains and clamping, refused formats, and
+streamed mixes identical to decoded mixes for both fixtures.)
+
+Cost on x86-64: 60 s of three looping streamed 44.1 kHz tracks, decoding
+included, mix in 0.27 s (0.45% of one core). Handheld timings are still to
+be measured on hardware.
 
 ## Existing contracts and inspection
 
-Three independent XAudio2 voices retain music and both effect channels, repeated
+Three independent mixer voices retain music and both effect channels, repeated
 effects, original loop flags, mute without cursor reset, and pause/close cleanup.
 The native fade clock remains separate from visual fade and wait11. Logical
 requests are accepted once; readiness cannot retick the clock. All 512 unchanged

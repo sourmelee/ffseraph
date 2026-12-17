@@ -78,6 +78,9 @@ public:
     FieldScriptTimer timer;
     std::function<std::int32_t(std::int32_t)> randomReference;
     std::function<std::int32_t(int,int)> encounterReference;
+    // Optional player assist on GetReferenceMap(0) (encount ratio, read only by
+    // common event 262). Absent or identity in original play.
+    std::function<std::int32_t(std::int32_t)> encounterRatioReference;
     std::function<std::int32_t(int,std::uint32_t)> mapPositionReference;
     std::optional<FieldMapReferences> map;
     std::optional<FieldControlMotion> controlMotion;

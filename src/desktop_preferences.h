@@ -4,9 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
-#ifdef _WIN32
-#include <windows.h>
-#endif
+#include "file_replace.h"
 
 namespace seraph {
 inline std::filesystem::path desktopPreferenceTemporary(const std::filesystem::path& file){
@@ -18,16 +16,8 @@ inline std::filesystem::path desktopPreferenceTemporary(const std::filesystem::p
 }
 inline bool finishDesktopPreference(const std::ofstream& stream,const std::filesystem::path& temporary,
     const std::filesystem::path& file){
-    std::error_code error;
-    if(stream){
-#ifdef _WIN32
-        if(MoveFileExW(temporary.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))return true;
-#else
-        std::filesystem::rename(temporary,file,error);
-        if(!error)return true;
-#endif
-    }
-    std::filesystem::remove(temporary,error);
+    if(stream)return commitReplacement(temporary,file);
+    std::error_code error;std::filesystem::remove(temporary,error);
     return false;
 }
 }

@@ -11,7 +11,9 @@ param(
     [string]$Python = 'python',
     [string]$OracleRoot = (Join-Path $PSScriptRoot '../Python'),
     [string]$Output = (Join-Path $PSScriptRoot 'build/portable-launcher'),
-    [switch]$GameOnly
+    [switch]$GameOnly,
+    # Package the GDI+ developer build as the game instead of the SDL game.
+    [switch]$GdiGame
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,13 +52,26 @@ if ($GameOnly) {
     $pin = (Get-Content -Raw -LiteralPath $recipeSource | ConvertFrom-Json).commit
 }
 
-& (Join-Path $PSScriptRoot 'build-narration.ps1')
+if ($GdiGame) {
+    & (Join-Path $PSScriptRoot 'build-narration.ps1')
+} else {
+    & (Join-Path $PSScriptRoot 'build-game.ps1')
+}
 $buildRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot 'build')).ProviderPath
-$game = Join-Path $buildRoot 'Release/ffseraph_narration.exe'
+if ($GdiGame) {
+    $game = Join-Path $buildRoot 'Release/ffseraph_narration.exe'
+    $gameFiles = @()
+} else {
+    # The SDL game needs its DLLs and pixel font beside it.
+    $gameDir = Join-Path $buildRoot 'sdl/Release'
+    $game = Join-Path $gameDir 'ffseraph_desktop.exe'
+    $gameFiles = @('SDL2.dll', 'SDL2_ttf.dll', 'PixelMplus12-Regular.ttf') | ForEach-Object { Join-Path $gameDir $_ }
+}
 
 if ($GameOnly) {
     Assert-PortableBinariesClosed 'FFSeraphGame'
     Copy-Item -LiteralPath $game -Destination (Join-Path $Output $gameName)
+    if ($gameFiles) { Copy-Item -LiteralPath $gameFiles -Destination $Output }
 } else {
     $work = Join-Path $buildRoot ('launcher-package-' + [guid]::NewGuid().ToString('N'))
     $oracle = Join-Path $work 'oracle'
@@ -83,6 +98,7 @@ if ($GameOnly) {
         Assert-PortableBinariesClosed 'FFSeraphLauncher','FFOracleConverter','FFSeraphGame'
         New-Item -ItemType Directory -Path $Output -Force | Out-Null
         Copy-Item -LiteralPath $binaries -Destination $Output
+        if ($gameFiles) { Copy-Item -LiteralPath $gameFiles -Destination $Output }
     } finally {
         $resolvedWork = (Resolve-Path -LiteralPath $work).ProviderPath
         if ($resolvedWork -eq $work -and [IO.Path]::GetDirectoryName($resolvedWork) -eq $buildRoot) {

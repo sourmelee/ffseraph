@@ -17,7 +17,8 @@ bool storyCheckpointRuntimeSupported(const std::string& runtime);
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
-    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile,chapterGateProfile,battlePointer,scriptButton,weaponFlagsProfile,actorLongWaitProfile,mapFlagsProfile,clearSaveResult};
+    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile,chapterGateProfile,battlePointer,scriptButton,weaponFlagsProfile,actorLongWaitProfile,mapFlagsProfile,clearSaveResult,
+        assists}; // assists: amount = encounters | text << 4 (FieldStoryRuntime::Assists).
     Kind kind=Kind::tick;
     std::uint32_t keys=0;
     bool confirm=false;
@@ -36,6 +37,10 @@ FieldDispatch applyStoryInput(FieldStoryRuntime&,const StoryInput&);
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime&);
 std::uint64_t storyAssetFingerprint(const std::filesystem::path&);
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path&);
+// Content-based identity (GDID chunk); see docs/NATIVE_SAVE_IDENTITY.md.
+std::uint64_t storyGameDataContent(const std::filesystem::path&);
+// Both identities of one game-data folder, as saves record and compare them.
+GameDataIdentity storyGameDataIdentity(const std::filesystem::path&);
 
 // A short input suffix from a known native load, optionally with an armed
 // retail encounter. The saved endpoint is verified before it becomes live.
@@ -59,7 +64,7 @@ struct SuspendRecording {
     }
 };
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend&,const std::filesystem::path&,
-    const std::function<void(FieldStoryRuntime&)>&,std::uint64_t gameData);
+    const std::function<void(FieldStoryRuntime&)>&,const GameDataIdentity& gameData);
 StorySuspend readStorySuspend(const std::filesystem::path&);
 // Unified FFSV container: native persistent anchor plus required SUSP continuation.
 StorySuspend storySuspendFromNativeSave(NativeSaveState);
@@ -73,7 +78,7 @@ class StorySuspendReplay {
     unsigned repetition_=0;
 public:
     StorySuspendReplay(StorySuspend,const std::filesystem::path&,
-        const std::function<void(FieldStoryRuntime&)>&,std::uint64_t gameData,std::uint64_t layout);
+        const std::function<void(FieldStoryRuntime&)>&,const GameDataIdentity& gameData,std::uint64_t layout);
     bool step(unsigned maxActions=256);
     std::unique_ptr<FieldStoryRuntime> take(bool verify=true);
     StorySuspend releaseSave(){return std::move(save_);}

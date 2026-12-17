@@ -9,6 +9,10 @@ struct StoryCaptureConfig {
     unsigned interval=900,recentSlots=3,stopSlots=5;
     bool portable=false;
     bool nativeRecovery=false;
+    // Legacy Replay States (*.ffs): rolling recent captures and the .ffs
+    // members of stop bundles. Off everywhere since H3 (.ffsave only); kept
+    // so the regression tests can still exercise the historical writer.
+    bool legacyReplayStates=false;
 };
 struct StoryCaptureStatus {
     std::string warning;
@@ -38,5 +42,7 @@ public:
     void flush(); // Tests/shutdown only; live input never waits for disk I/O.
 };
 // Only completed recovery bundles are offered by the launcher.
-std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path&,std::uint64_t gameData);
+// Accepts recoveries whose content identity matches, or whose original
+// fingerprint is compatible (see nativeSaveGameDataCompatible).
+std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path&,const GameDataIdentity& gameData);
 }

@@ -10,6 +10,8 @@
 
 namespace seraph {
 struct Unsupported : std::runtime_error { using std::runtime_error::runtime_error; };
+// Observe every Bytes::load path (tests of the save game-data identity).
+void setAssetReadObserver(std::function<void(const std::filesystem::path&)> observer);
 struct Bytes {
     std::vector<std::uint8_t> data;
     static Bytes load(const std::filesystem::path& path);

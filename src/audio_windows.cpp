@@ -2,58 +2,67 @@
 #include <windows.h>
 #include <xaudio2.h>
 #include <wrl/client.h>
+#include "audio_mixer.h"
 #include "audio_runtime.h"
-#include <cmath>
+#include <array>
 
 namespace seraph {
 namespace {
 void checked(HRESULT result,const char* message) {if(FAILED(result))throw std::runtime_error(std::string(message)+" ("+std::to_string(unsigned(result))+")");}
-class WindowsAudio final:public AudioOutput {
+// XAudio2 is only a sink: one 48 kHz stereo source voice that the shared
+// AudioMixer refills whenever a block finishes (milestone G3, H5).
+class WindowsAudio final:public AudioOutput,private IXAudio2VoiceCallback {
+    static constexpr UINT32 blockFrames=1024;
+    static constexpr unsigned blockCount=3;
+    AudioMixer mixer_{48000};
+    std::array<std::array<std::int16_t,2*blockFrames>,blockCount> blocks_{};
+    unsigned nextBlock_=0;
     Microsoft::WRL::ComPtr<IXAudio2> engine_;
     IXAudio2MasteringVoice* master_=nullptr;
-    std::array<IXAudio2SourceVoice*,3> voices_{};
-    std::array<std::shared_ptr<const AudioClip>,3> clips_{};
+    IXAudio2SourceVoice* voice_=nullptr;
     bool com_=false;
+    // Runs on the XAudio2 thread (or before Start()).
+    void submit() {
+        auto& block=blocks_[nextBlock_];nextBlock_=(nextBlock_+1)%blockCount;
+        mixer_.mix(block.data(),blockFrames);
+        XAUDIO2_BUFFER buffer{};buffer.AudioBytes=UINT32(sizeof(block));buffer.pAudioData=reinterpret_cast<const BYTE*>(block.data());
+        voice_->SubmitSourceBuffer(&buffer);
+    }
+    void STDMETHODCALLTYPE OnBufferEnd(void*) noexcept override {submit();}
+    void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) noexcept override {}
+    void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() noexcept override {}
+    void STDMETHODCALLTYPE OnStreamEnd() noexcept override {}
+    void STDMETHODCALLTYPE OnBufferStart(void*) noexcept override {}
+    void STDMETHODCALLTYPE OnLoopEnd(void*) noexcept override {}
+    void STDMETHODCALLTYPE OnVoiceError(void*,HRESULT) noexcept override {}
+    void release() {
+        if(voice_){voice_->DestroyVoice();voice_=nullptr;} // Waits for a running callback.
+        if(master_){master_->DestroyVoice();master_=nullptr;}
+        engine_.Reset();if(com_)CoUninitialize();com_=false;
+    }
 public:
     WindowsAudio() {
         const auto result=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
         if(FAILED(result) && result!=RPC_E_CHANGED_MODE)checked(result,"Audio COM initialization failed");com_=SUCCEEDED(result);
-        try {checked(XAudio2Create(engine_.GetAddressOf(),0,XAUDIO2_DEFAULT_PROCESSOR),"Windows audio engine unavailable");
-            checked(engine_->CreateMasteringVoice(&master_),"Windows audio output unavailable");}
-        catch(...) {engine_.Reset();if(com_)CoUninitialize();throw;}
-    }
-    ~WindowsAudio() override {
-        for(unsigned i=0;i<3;++i)stop(i);
-        if(master_)master_->DestroyVoice();engine_.Reset();if(com_)CoUninitialize();
-    }
-    void play(unsigned n,std::shared_ptr<const AudioClip> clip,bool loop) override {
-        if(n>=3 || !clip || !clip->frames() || clip->samples.size()>UINT32_MAX/2)throw Unsupported("Invalid Windows audio clip");
-        WAVEFORMATEX format{};format.wFormatTag=WAVE_FORMAT_PCM;format.nChannels=WORD(clip->channels);format.nSamplesPerSec=clip->rate;
-        format.wBitsPerSample=16;format.nBlockAlign=WORD(2*clip->channels);format.nAvgBytesPerSec=format.nSamplesPerSec*format.nBlockAlign;
-        XAUDIO2_BUFFER buffer{};buffer.AudioBytes=UINT32(clip->samples.size()*2);buffer.pAudioData=reinterpret_cast<const BYTE*>(clip->samples.data());
-        buffer.Flags=XAUDIO2_END_OF_STREAM;buffer.LoopCount=loop?XAUDIO2_LOOP_INFINITE:0;
-        if(clip->loop) {
-            const auto [start,length]=*clip->loop;
-            if(!length || start>=clip->frames() || length>clip->frames()-start)
-                throw Unsupported("Invalid Windows audio loop interval");
-            // Play the intro once and skip the tail beyond the original loop end.
-            buffer.PlayLength=start+length;
-            if(loop){buffer.LoopBegin=start;buffer.LoopLength=length;}
+        try {
+            checked(XAudio2Create(engine_.GetAddressOf(),0,XAUDIO2_DEFAULT_PROCESSOR),"Windows audio engine unavailable");
+            checked(engine_->CreateMasteringVoice(&master_),"Windows audio output unavailable");
+            WAVEFORMATEX format{};format.wFormatTag=WAVE_FORMAT_PCM;format.nChannels=2;format.nSamplesPerSec=mixer_.outputRate();
+            format.wBitsPerSample=16;format.nBlockAlign=4;format.nAvgBytesPerSec=format.nSamplesPerSec*format.nBlockAlign;
+            checked(engine_->CreateSourceVoice(&voice_,&format,0,XAUDIO2_DEFAULT_FREQ_RATIO,this),"Audio voice creation failed");
+            for(unsigned i=0;i<blockCount;++i)submit();
+            checked(voice_->Start(),"Audio voice start failed");
         }
-        IXAudio2SourceVoice* fresh=nullptr;checked(engine_->CreateSourceVoice(&fresh,&format),"Audio voice creation failed");
-        try {checked(fresh->SubmitSourceBuffer(&buffer),"Audio buffer submission failed");stop(n);checked(fresh->Start(),"Audio voice start failed");}
-        catch(...) {fresh->DestroyVoice();throw;}
-        voices_[n]=fresh;clips_[n]=std::move(clip);
+        catch(...) {release();throw;}
     }
-    void stop(unsigned n) override {auto& voice=voices_.at(n);if(voice){voice->DestroyVoice();voice=nullptr;}clips_.at(n).reset();}
-    void gain(unsigned n,float value) override {
-        if(!std::isfinite(value) || value<0 || value>XAUDIO2_MAX_VOLUME_LEVEL)throw Unsupported("Audio gain outside Windows voice range");
-        if(voices_.at(n))checked(voices_[n]->SetVolume(value),"Audio volume update failed");
-    }
-    bool playing(unsigned n) const override {XAUDIO2_VOICE_STATE state{};if(voices_.at(n))voices_[n]->GetState(&state,XAUDIO2_VOICE_NOSAMPLESPLAYED);return state.BuffersQueued!=0;}
-    std::uint64_t framesPlayed(unsigned n) const override {XAUDIO2_VOICE_STATE state{};if(voices_.at(n))voices_[n]->GetState(&state);return state.SamplesPlayed;}
+    ~WindowsAudio() override {release();}
+    void play(unsigned n,std::shared_ptr<const AudioClip> clip,bool loop) override {mixer_.play(n,std::move(clip),loop);}
+    void stop(unsigned n) override {mixer_.stop(n);}
+    void gain(unsigned n,float value) override {mixer_.gain(n,value);}
+    bool playing(unsigned n) const override {return mixer_.playing(n);}
+    std::uint64_t framesPlayed(unsigned n) const override {return mixer_.framesPlayed(n);}
     void pause(bool value) override {if(value)engine_->StopEngine();else checked(engine_->StartEngine(),"Audio engine resume failed");}
-    void master(float value) override {checked(master_->SetVolume(value),"Audio master volume update failed");}
+    void master(float value) override {mixer_.master(value);}
 };
 }
 std::unique_ptr<AudioOutput> createWindowsAudioOutput(){return std::make_unique<WindowsAudio>();}

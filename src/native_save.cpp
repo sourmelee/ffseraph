@@ -1,8 +1,5 @@
-#ifdef _WIN32
-#define NOMINMAX
-#include <windows.h>
-#endif
 #include "native_save.h"
+#include "file_replace.h"
 #include "story_save.h"
 #include "field_actors.h"
 #include <algorithm>
@@ -88,6 +85,8 @@ constexpr char mapEntryChunk[]="MOVE";
 constexpr char suspendChunk[]="SUSP";
 constexpr char entryChunk[]="ENTR"; // Required when present: op 0x14 entry bits, GameClass+0x2172c.
 constexpr char fieldResumeChunk[]="ACTR"; // Required when present: idle field actor resume.
+constexpr char gameDataChunk[]="GDID"; // Optional: content identity version 2 (GameDataIdentity).
+constexpr char assistChunk[]="ASST"; // Required when present: version 1, encounters, text.
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
     std::uint64_t value=14695981039346656037ULL;
@@ -201,6 +200,15 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
         const auto has=in.u8();require(flagValue(has),"Save dungeon marker is invalid");std::array<std::int32_t,4> d{};in.words(d);if(has)s.dungeon=d;in.words(s.miniMapOptions);
     } else if(id=="RAND") {
         s.randomIndex=in.u32();require(s.randomIndex<=PortableMt19937::stateSize,"Save random state is invalid");in.words(s.random);s.randomDraws=in.u32();s.battleRandomUsed=in.u64();
+    } else if(id==assistChunk) {
+        require(in.u32()==1,"This save needs a newer FFSeraph (assist settings)");
+        const auto encounters=in.u8(),text=in.u8();in.u16();
+        require(encounters<=2&&text<=2,"Save assist settings are invalid");
+        s.assists=std::array<std::int32_t,2>{std::int32_t(encounters),std::int32_t(text)};
+    } else if(id==gameDataChunk) {
+        // Optional: an identity version this build does not know is ignored.
+        if(in.u32()==2)s.gameDataContent=in.u64();
+        else in.at=in.n;
     } else if(id==mapNameChunk) {
         const auto name=in.i32();require(name>=-32768&&name<=32767,"Save map name id is invalid");s.mapNameId=name;
     } else if(id==mapEntryChunk) {
@@ -274,7 +282,8 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         if(id==thirdBagChunk){
             require(flags==requiredChunk,"Third bag must be required data");
             out.thirdBag=data;
-        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk||id==fieldResumeChunk){
+        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk||id==fieldResumeChunk||id==gameDataChunk||id==assistChunk){
+            if(id==assistChunk)require(flags==requiredChunk,"Assist settings must be required data");
             if(id==suspendChunk)require(flags==requiredChunk,"Session continuation must be required data");
             if(id==entryChunk)require(flags==requiredChunk,"Party entry list must be required data");
             if(id==fieldResumeChunk)require(flags==requiredChunk,"Field resume must be required data");
@@ -299,6 +308,7 @@ std::vector<std::uint8_t> readFile(const std::filesystem::path& path) {
 // Unchecked capture: the persistent owners as they are. captureNativeSave adds the safe-point gate.
 NativeSaveState capture(const FieldStoryRuntime& r) {
     NativeSaveState s;
+    if(r.assists.used)s.assists=std::array<std::int32_t,2>{r.assists.encounters,r.assists.text};
     s.frames=r.frame;s.map=r.mapId;s.debugProfile=r.debugProfile;
     const auto& player=r.actors->at(0);
     s.layer=player[A::layer];s.x=player[A::x];s.y=player[A::y];s.direction=player[A::moveDirection];s.facing=player[A::facing];
@@ -370,14 +380,14 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
         r.menuHostAction!=FieldMenuHostAction::quickSave&&(mode.current>>16)==3&&fieldIdle(r))return {};
     return "Saving is available when the party is standing still on the field.";
 }
-NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt) {
+NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,const GameDataIdentity& gameData,std::uint64_t artwork,std::uint64_t savedAt) {
     const auto why=nativeSaveBlocker(r);if(!why.empty())throw std::runtime_error(why);
-    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData;s.artwork=artwork;s.savedAt=savedAt;
+    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData.replay;s.gameDataContent=gameData.content;s.artwork=artwork;s.savedAt=savedAt;
     if(epilogueCompletionSave(r))s.story=*r.banks.messageBank; // Original SetGameData byte 0x13.
     s.mapNameId=r.work.mapNameId;
     return s;
 }
-NativeSaveState captureNativeFieldResume(const FieldStoryRuntime& r,NativeSaveKind kind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt) {
+NativeSaveState captureNativeFieldResume(const FieldStoryRuntime& r,NativeSaveKind kind,const GameDataIdentity& gameData,std::uint64_t artwork,std::uint64_t savedAt) {
     auto saved=captureNativeSave(r,kind,gameData,artwork,savedAt);
     require(fieldIdle(r),"Field resume requires an idle player and completed field event.");
     auto& resume=saved.fieldResume.emplace();
@@ -416,6 +426,9 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     if(needsThirdBag(s)){chunk(body,thirdBagChunk,encodeChunk(s,thirdBagChunk));++count;}
     if(s.entryMembers){Out entry;entry.u32(s.entryMembers);chunk(body,entryChunk,entry);++count;}
     if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
+    if(s.gameDataContent){Out identity;identity.u32(2);identity.u64(*s.gameDataContent);chunk(body,gameDataChunk,identity,0);++count;}
+    if(s.assists){require((*s.assists)[0]>=0&&(*s.assists)[0]<=2&&(*s.assists)[1]>=0&&(*s.assists)[1]<=2,"Assist settings are invalid");
+        Out a;a.u32(1);a.u8(unsigned((*s.assists)[0]));a.u8(unsigned((*s.assists)[1]));a.u16(0);chunk(body,assistChunk,a);++count;}
     if(s.mapEntry){
         const auto& entry=*s.mapEntry;Out move;
         move.words(entry.request);move.u32(entry.generation);move.words(entry.flags0);move.words(entry.vars0);
@@ -440,7 +453,7 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk&&id!=fieldResumeChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk&&id!=fieldResumeChunk&&id!=gameDataChunk&&id!=assistChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -462,12 +475,12 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
 }
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
-    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
+    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id==gameDataChunk||id==assistChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
     if(parsed.thirdBag)decodeChunk(s,thirdBagChunk,*parsed.thirdBag);
     else require(s.walletSide!=2,"Save is missing third-bag data");
     NativeSaveSummary out;out.suspended=std::any_of(parsed.known.begin(),parsed.known.end(),[](const auto& c){return c.first==suspendChunk;});
-    out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
-    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;
+    out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.gameDataContent=s.gameDataContent;out.savedAt=s.savedAt;
+    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;out.assisted=s.assists.has_value();
     out.gil=s.wallets.at(s.walletSide);out.story=s.story;
     const auto& group=s.groups.at(s.activeParty);
     for(unsigned i=0;i<out.party.size();++i){
@@ -477,20 +490,48 @@ NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file)
     }
     return out;
 }
-NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readFile(path));}
-NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readFile(path));}
+namespace {
+// Header, length and checksum only: an intact file may still be from a newer
+// FFSeraph or for other game data, and must then be reported, not replaced.
+bool intactSaveFile(const std::vector<std::uint8_t>& file) {
+    if(file.size()<headerSize||file.size()>maxFile||std::memcmp(file.data(),"FFSV",4)!=0)return false;
+    In h(file.data(),headerSize);h.u32();h.u16();h.u16();h.u32();h.u32();const auto length=h.u64(),checksum=h.u64();
+    if(length!=file.size()-headerSize)return false;
+    Fnv f;f.bytes(file.data(),24);f.bytes(file.data()+headerSize,file.size()-headerSize);return f.value==checksum;
+}
+// The newest intact copy: the file itself, else the backup kept by its last
+// replacement (interrupted write, torn file or storage error).
+std::vector<std::uint8_t> readSaveBytes(const std::filesystem::path& path) {
+    restoreInterruptedReplace(path);
+    std::vector<std::uint8_t> bytes;bool readable=true;
+    try{bytes=readFile(path);}catch(const std::exception&){readable=false;}
+    if(readable&&intactSaveFile(bytes))return bytes;
+    std::error_code error;const auto backup=replaceBackupPath(path);
+    if(std::filesystem::is_regular_file(backup,error)) {
+        try{auto older=readFile(backup);if(intactSaveFile(older))return older;}catch(const std::exception&){}
+    }
+    return readable?bytes:readFile(path); // Report the original problem.
+}
+}
+NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readSaveBytes(path));}
+NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readSaveBytes(path));}
+bool nativeSaveExists(const std::filesystem::path& path){return restoreInterruptedReplace(path);}
+std::optional<std::filesystem::path> newestResumableNativeSave(
+    const std::vector<std::filesystem::path>& candidates,const GameDataIdentity& selected) {
+    std::optional<std::filesystem::path> newest;std::uint64_t newestAt=0;
+    for(const auto& path:candidates) {
+        try {
+            if(!nativeSaveExists(path))continue;
+            const auto summary=readNativeSaveSummary(path);
+            if(summary.debugProfile||!nativeSaveGameDataCompatible(summary,selected))continue;
+            if(!newest||summary.savedAt>newestAt){newest=path;newestAt=summary.savedAt;}
+        }catch(const std::exception&){}
+    }
+    return newest;
+}
 void writeNativeSave(const std::filesystem::path& path,const NativeSaveState& s) {
     const auto bytes=encodeNativeSave(s);decodeNativeSave(bytes); // Never write what this build cannot read back.
-    if(path.has_parent_path())std::filesystem::create_directories(path.parent_path());
-    auto temporary=path;temporary+=".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    try {
-        {std::ofstream out(temporary,std::ios::binary|std::ios::trunc);out.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size()));out.close();require(bool(out),"Save could not be written");}
-#ifdef _WIN32
-        require(MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Save could not be replaced");
-#else
-        std::filesystem::rename(temporary,path);
-#endif
-    }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
+    replaceFileContents(path,bytes,ReplaceOptions{true},"Save");
 }
 std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     Fnv f;
@@ -508,6 +549,10 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     if(s.entryMembers){
         Out o;o.u32(s.entryMembers);
         f.bytes(reinterpret_cast<const std::uint8_t*>(entryChunk),4);f.bytes(o.b.data(),o.b.size());
+    }
+    if(s.assists){ // Absent in original play, so original fingerprints are unchanged.
+        Out o;o.i32((*s.assists)[0]);o.i32((*s.assists)[1]);
+        f.bytes(reinterpret_cast<const std::uint8_t*>(assistChunk),4);f.bytes(o.b.data(),o.b.size());
     }
     return f.value;
 }
@@ -544,10 +589,22 @@ bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected) {
     constexpr std::uint64_t android119=0x6dc8a8b544445e17ULL,android120=0x14c8a8c6dd5661dfULL;
     return saved==selected||(saved==android119&&selected==android120)||(saved==android120&&selected==android119);
 }
+namespace {
+bool compatibleIdentity(std::uint64_t replay,const std::optional<std::uint64_t>& content,const GameDataIdentity& selected) {
+    if(content&&selected.content&&*content==*selected.content)return true;
+    return nativeSaveGameDataCompatible(replay,selected.replay);
+}
+}
+bool nativeSaveGameDataCompatible(const NativeSaveState& saved,const GameDataIdentity& selected) {
+    return compatibleIdentity(saved.gameData,saved.gameDataContent,selected);
+}
+bool nativeSaveGameDataCompatible(const NativeSaveSummary& saved,const GameDataIdentity& selected) {
+    return compatibleIdentity(saved.gameData,saved.gameDataContent,selected);
+}
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
+    const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData) {
     require(!s.suspend,"This file is a suspended session; restore its verified continuation instead of loading only its anchor.");
-    require(nativeSaveGameDataCompatible(s.gameData,gameData),"This save needs compatible game data.");
+    require(nativeSaveGameDataCompatible(s,gameData),"This save needs compatible game data.");
     auto r=std::make_unique<FieldStoryRuntime>(root);
     if(configure)configure(*r);
     NativeSaveAccess::selectStory(*r,s);
@@ -574,6 +631,7 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
     r->scene.dungeon=s.dungeon;std::copy(s.miniMapOptions.begin(),s.miniMapOptions.end(),r->work.miniMap.begin()+2);
     r->useLegacyActorFrequencyWaits(s.legacyFrequencyWaits);r->useLegacyActorRelativeWaits(s.legacyRelativeWaits);r->useLegacyFieldTeleport(s.legacyTeleport);
     r->debugProfile=s.debugProfile;r->frame=s.frames;
+    if(s.assists){r->assists.encounters=(*s.assists)[0];r->assists.text=(*s.assists)[1];r->assists.used=true;}
     NativeSaveAccess::random(*r).restore(s.random,s.randomIndex);r->randomDraws=s.randomDraws;
     NativeSaveAccess::battleRandomUsed(g.random,s.battleRandomUsed);
     // Everything applied must read back identically before the map is entered.

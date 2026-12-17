@@ -28,6 +28,18 @@ def installation():
     return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else REPO
 
 
+def user_data():
+    """Where launcher data and saves live. Inside a macOS app bundle the
+    installation folder is read-only (and may be translocated), so the Mac app
+    uses ~/Library/Application Support/FFSeraph (owner decision, 16 December).
+    Everywhere else the portable folder beside the programs is kept."""
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        folder = Path.home() / "Library" / "Application Support" / "FFSeraph"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+    return installation()
+
+
 def sha256(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()

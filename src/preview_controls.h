@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-#include <Xinput.h>
+#include <xinput.h> // Lower case: MinGW headers are case-sensitive; Windows is not.
 #include "desktop_controls.h"
 
 namespace seraph {

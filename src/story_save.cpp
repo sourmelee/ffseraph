@@ -14,7 +14,10 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "gameplay_files.h"
+#include "field_modes.h"
 #include <cstring>
+#include <map>
 #include "field_party_reference.h"
 #include "field_sentence.h"
 #include "field_auto.h"
@@ -50,7 +53,7 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::clearSaveResult),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::assists),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|battleAutoToggleInput|battleRunHeldInput|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput|fieldReserveInput|fieldScriptButtonOnlyInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
@@ -63,6 +66,7 @@ void validate(const StoryInput& a) {
     else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::actorLongWaitProfile||a.kind==StoryInput::Kind::mapFlagsProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::weaponFlagsProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind==StoryInput::Kind::clearSaveResult)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid clear-save result");
+    else if(a.kind==StoryInput::Kind::assists)require(a.text.empty()&&(a.amount&~0x33)==0&&(a.amount&15)<=2&&(a.amount>>4)<=2,"Invalid assist setting");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
     if((a.kind==StoryInput::Kind::restore || a.kind==StoryInput::Kind::fieldMenu || a.kind==StoryInput::Kind::fieldMenuItems || a.kind==StoryInput::Kind::fieldMenuMagic || a.kind==StoryInput::Kind::fieldMenuEquipment || a.kind==StoryInput::Kind::debugProfileSolNacht || a.kind==StoryInput::Kind::fieldMenuEquipmentAuto))require(a.text.empty(),"Invalid checkpoint restore");
@@ -85,6 +89,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::fieldMenuSystem:s.requestFieldSystemMenu(a.amount);break;
     case StoryInput::Kind::menuHostAcknowledgement:s.acknowledgeMenuHostAction(FieldMenuHostAction(a.amount));break;
     case StoryInput::Kind::clearSaveResult:s.clearSaveResult(a.amount!=0);break;
+    case StoryInput::Kind::assists:s.setAssists(a.amount&15,a.amount>>4);break;
     case StoryInput::Kind::menuSoundtrack:s.systemMenusAdopted=true;fieldConfigChoice(s.battlePersistent,0x1cf+a.amount);break;
     case StoryInput::Kind::actorFrequencyWaitProfile:s.useLegacyActorFrequencyWaits(a.amount!=0);break;
     case StoryInput::Kind::actorRelativeWaitProfile:s.useLegacyActorRelativeWaits(a.amount!=0);break;
@@ -131,6 +136,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         if(s.fieldMenu.active()){h.number(s.fieldMenu.formationEnabled);const auto& w=s.fieldMenu.formationWidget;
             h.number(w.active);h.number(w.selected);h.number(w.dragRow);h.number(w.dragItem);h.words(w.marks);}
     }
+    if(s.assists.used){h.text("Assists");h.number(s.assists.encounters);h.number(s.assists.text);} // Absent in original play.
     if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
     if(const auto p=s.pendingBattlePointer()){h.text("BattlePointer248");h.number(p->list);h.number(p->row);h.number(p->pick);} // Transient; absent before 0.1.248.
     if(s.scene.scriptButtons&&std::any_of(s.scene.scriptButtons->begin(),s.scene.scriptButtons->end(),[](const auto& b){return bool(b);})){
@@ -362,13 +368,47 @@ std::uint64_t assetFingerprint(const std::filesystem::path& root,bool replayData
     for(const auto& e:std::filesystem::recursive_directory_iterator(root))
         if(e.is_regular_file() && (!replayDataOnly || !previewArtwork(e.path().lexically_relative(root))))files.push_back(e.path());
     std::sort(files.begin(),files.end());Fingerprint h;
+    std::vector<char> buf(65536); // Heap, not stack: handheld stacks are small (M1).
     for(const auto& p:files){h.text(p.lexically_relative(root).generic_string());h.number(std::filesystem::file_size(p));
-        std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");char buf[65536];
-        while(in){in.read(buf,sizeof(buf));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[i]));}
+        std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");
+        while(in){in.read(buf.data(),std::streamsize(buf.size()));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[std::size_t(i)]));}
         require(in.eof(),"Game data could not be read");
     }
     require(!files.empty(),"No game data found");return h.value;
 }
+}
+namespace {
+// Content identity v2 (docs/NATIVE_SAVE_IDENTITY.md): the listed gameplay
+// files by lower-case name, independent of folder layout, file-name case,
+// stray files, artwork and audio encoding.
+std::uint64_t gameDataContent(const std::filesystem::path& root) {
+    std::map<std::string,std::filesystem::path> present;
+    for(const auto& e:std::filesystem::directory_iterator(root)) {
+        if(!e.is_regular_file())continue;
+        auto name=e.path().filename().string();
+        for(auto& c:name)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
+        present.emplace(std::move(name),e.path());
+    }
+    Fingerprint h;h.text("ffseraph.gamedata/2");std::size_t found=0;
+    for(const auto& entry:gameplay_files::entries) {
+        h.text(entry.name);
+        const auto file=present.find(entry.name);
+        if(file==present.end()){h.byte(0);continue;}
+        ++found;h.byte(1);
+        const auto data=Bytes::load(file->second);
+        if(entry.use==gameplay_files::Use::duration) {
+            std::uint64_t frames=~0ULL;
+            try{frames=fieldVorbisFrames(data);}catch(const std::exception&){}
+            h.number(frames);
+        }else{h.number(data.data.size());for(const auto b:data.data)h.byte(b);}
+    }
+    require(found!=0,"No game data found");
+    return h.value;
+}
+}
+std::uint64_t storyGameDataContent(const std::filesystem::path& root) {return gameDataContent(root);}
+GameDataIdentity storyGameDataIdentity(const std::filesystem::path& root) {
+    return GameDataIdentity{assetFingerprint(root,true),gameDataContent(root)};
 }
 std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,false);}
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,true);}
@@ -459,6 +499,9 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(!(data>>extra),"Unexpected data in save");return c;
 }
 void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoint& c) {
+    // Replay States are exact regression evidence of original play.
+    require(std::none_of(c.journal.inputs.begin(),c.journal.inputs.end(),[](const StoryInput& a){return a.kind==StoryInput::Kind::assists;}),
+        "Replay States record only original play; this session uses gameplay assists.");
     std::ostringstream data;data<<"FFSERAPH_CHECKPOINT "<<(c.replayData?2:1)<<' '<<std::quoted(c.runtime)<<'\n'<<c.assets<<' '<<c.layout<<' '<<c.state<<' '<<c.savedAt<<' '<<c.seed<<' '<<c.frame<<' '<<c.map<<' '<<c.generation<<' '<<std::quoted(c.boundary)<<' '<<c.journal.inputs.size();
     if(c.replayData)data<<' '<<*c.replayData;
     data<<'\n';
@@ -519,7 +562,7 @@ void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) 
     writeCheckedPayload(path,data.str());
 }
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
+    const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData) {
     auto candidate=loadNativeSave(s.anchor,root,configure,gameData);
     const int patch=checkpointCompatibilityPatch(s.runtime);
     candidate->battlePersistent.legacyWeaponPriceFlags=patch<251;
@@ -533,7 +576,7 @@ std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,
     return candidate;
 }
 StorySuspendReplay::StorySuspendReplay(StorySuspend s,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData,std::uint64_t layout):save_(std::move(s)) {
+    const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData,std::uint64_t layout):save_(std::move(s)) {
     validateSuspend(save_);
     require(save_.layout==layout,"Suspend needs compatible text layout.");
     candidate_=loadStorySuspendAnchor(save_,root,configure,gameData);

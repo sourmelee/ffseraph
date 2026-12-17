@@ -1,0 +1,83 @@
+// Device game-data packages (game_data_package.h). No game data needed: a
+// synthetic folder stands in for prepared data.
+#include "game_data_package.h"
+#include "story_save.h"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <stdexcept>
+#include <string>
+
+using namespace seraph;
+namespace fs=std::filesystem;
+namespace {
+void check(bool condition,const std::string& reason){if(!condition)throw std::runtime_error(reason);}
+void write(const fs::path& path,const std::string& text){std::ofstream(path,std::ios::binary)<<text;}
+bool mentions(const GameDataCheck& c,const std::string& words){
+    for(const auto& p:c.problems)if(p.find(words)!=std::string::npos)return true;
+    return false;
+}
+}
+
+int main(int argc,char** argv) {
+    try {
+        const auto work=fs::temp_directory_path()/("ffseraph-package-"+std::to_string(std::random_device{}()));
+        const auto source=work/"profile"/"android";
+        fs::create_directories(source);
+        write(source/"boot_data.dat",std::string(512,'\1'));     // A gameplay file: part of the content identity.
+        write(source/"msg0.msd","dialogue");
+        write(source/"field_constant.dat",std::string(64,'\2'));
+        write(source/"chr0.png","not really a picture");          // Artwork: copied, not identity.
+        write(work/"profile"/gameDataMusicLoopsName,"loops");
+
+        const auto described=describeGameData(source,"test");
+        check(described.files.size()==4&&described.musicLoops&&described.files.front().name=="boot_data.dat","describe lists flat files by name");
+        const auto parsed=parseGameDataPackage(serializeGameDataPackage(described));
+        check(parsed.replay==described.replay&&parsed.content==described.content&&parsed.files.size()==4&&
+              parsed.files[0].size==512&&parsed.musicLoops,"manifest round trip");
+        bool refused=false;
+        try{parseGameDataPackage("FFSeraph game data package 1\nreplay=12\n");}catch(const std::exception&){refused=true;}
+        check(refused,"a bad manifest is refused");
+
+        const auto package=work/"export";
+        const auto exported=exportGameData(source,package,"test");
+        check(exported.content==described.content&&fs::exists(package/gameDataManifestName)&&
+              fs::exists(package/"game"/"chr0.png")&&fs::exists(package/gameDataMusicLoopsName),"export copies data, loops and manifest");
+        auto result=verifyGameDataPackage(package);
+        check(result.ok,"a fresh export verifies: "+(result.problems.empty()?std::string():result.problems.front()));
+        refused=false;
+        try{exportGameData(source,package,"test");}catch(const std::exception&){refused=true;}
+        check(refused,"export refuses a folder that already holds a package");
+
+        write(package/"game"/"Thumbs.db","device junk");
+        check(verifyGameDataPackage(package).ok,"stray device files do not fail the check");
+        write(package/"game"/"msg0.msd","dial");
+        result=verifyGameDataPackage(package);
+        check(!result.ok&&mentions(result,"Incomplete file: game/msg0.msd"),"a short copy is reported");
+        write(package/"game"/"msg0.msd","DIALOGUE");
+        result=verifyGameDataPackage(package);
+        check(!result.ok&&mentions(result,"content identity"),"different data of the same size is reported");
+        write(package/"game"/"msg0.msd","dialogue");
+        fs::remove(package/"game"/"chr0.png");
+        result=verifyGameDataPackage(package);
+        check(!result.ok&&mentions(result,"Missing file: game/chr0.png"),"a missing file is reported");
+        check(!verifyGameDataPackage(work).ok&&mentions(verifyGameDataPackage(work),"No ffseraph-data.txt"),"a folder without a manifest is explained");
+
+        fs::create_directories(source/"nested");
+        refused=false;
+        try{describeGameData(source,"test");}catch(const std::exception&){refused=true;}
+        check(refused,"nested folders in game data are refused");
+
+        if(argc==2) {
+            // Retail data: identities match the ones the game computes in place.
+            const auto real=describeGameData(argv[1],"test");
+            const auto identity=storyGameDataIdentity(argv[1]);
+            check(real.replay==identity.replay&&real.content==*identity.content,"retail identities");
+            std::cout<<"retail data: "<<real.files.size()<<" files\n";
+        }
+        fs::remove_all(work);
+        std::cout<<"game data package OK\n";
+        return 0;
+    }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

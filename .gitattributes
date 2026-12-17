@@ -762,3 +762,6 @@ reports/lux-reunion-*.json text eol=lf
 reports/lux-reunion-*.md text eol=lf
 reports/lux-reunion-*.txt text eol=lf
 reports/lux-reunion-*.log text eol=lf
+
+# Native saves are binary; byte-exact golden fixtures must not be normalized.
+*.ffsave binary

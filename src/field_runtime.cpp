@@ -295,6 +295,7 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
     case 17:
         if(type==0 && index>=0 && index<12) {
             if(!state.map) throw Unsupported("Field map reference requires loaded metadata");
+            if(index==0&&state.encounterRatioReference)return state.encounterRatioReference(state.map->values[0]);
             return state.map->values[std::size_t(index)];
         }
         if(type==1 && (index==0 || index==1)) {

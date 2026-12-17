@@ -1,0 +1,126 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-release",
+      "displayName": "Linux release (Ninja, <repo>/build)",
+      "description": "Repository tools assume the build directory is <repo>/build.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "linux-desktop",
+      "inherits": "linux-release",
+      "displayName": "Linux release with the SDL2 desktop",
+      "cacheVariables": {
+        "SERAPH_SDL_FRONTEND": "ON"
+      }
+    },
+    {
+      "name": "windows-x64",
+      "displayName": "Windows x64 (Visual Studio 2022, <repo>/build)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-arm64",
+      "inherits": "windows-x64",
+      "displayName": "Windows ARM64 (Visual Studio 2022, <repo>/build-arm64)",
+      "architecture": "ARM64",
+      "binaryDir": "${sourceDir}/build-arm64"
+    },
+    {
+      "name": "windows-mingw-cross",
+      "displayName": "Windows x64 (MinGW cross from Linux, link check)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-mingw-cross",
+      "toolchainFile": "${sourceDir}/cmake/mingw-w64-x86_64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release"
+    },
+    {
+      "name": "linux-desktop",
+      "configurePreset": "linux-desktop"
+    },
+    {
+      "name": "windows-x64",
+      "configurePreset": "windows-x64",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-arm64",
+      "configurePreset": "windows-arm64",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-mingw-cross",
+      "configurePreset": "windows-mingw-cross"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "contract-linux",
+      "displayName": "Asset-free tests (no retail data needed)",
+      "configurePreset": "linux-release",
+      "filter": {
+        "exclude": {
+          "label": "retail"
+        }
+      },
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "timeout": 900
+      }
+    },
+    {
+      "name": "contract-windows",
+      "displayName": "Asset-free tests (no retail data needed)",
+      "configurePreset": "windows-x64",
+      "configuration": "Release",
+      "filter": {
+        "exclude": {
+          "label": "retail"
+        }
+      },
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "timeout": 900
+      }
+    }
+  ]
+}

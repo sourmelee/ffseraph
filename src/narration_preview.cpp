@@ -22,6 +22,12 @@
 #include "preview_buffer.h"
 #include "preview_scale.h"
 #include "preview_display.h"
+#include "app_display_menu.h"
+#include "app_gameplay_menu.h"
+#include "app_title_menu.h"
+#include "pixel_text.h"
+#include "scene_fast_forward.h"
+#include "game_data_package.h"
 #include "preview_controls.h"
 #include "desktop_save_files.h"
 #include "desktop_battle_layout.h"
@@ -67,7 +73,14 @@ std::unique_ptr<AudioRuntime> audio;
 bool audioEnabled=true,audioMuted=false;int audioVolume=50;
 std::string audioError;
 Soundtrack audioSoundtrack=Soundtrack::original;
-std::filesystem::path audioSettingsFile;
+std::filesystem::path audioSettingsFile,gameplaySettingsFile;
+GameplayPreferences gameplayOptions;
+bool developerFlag=false; // --developer
+bool developerMode(){return gameplayOptions.developer||developerFlag;}
+SceneFastForward fastForward;
+void flushSeen() {
+    try{fastForward.flush();}catch(const std::exception& e){std::cerr<<"Seen scenes: "<<e.what()<<'\n';}
+}
 std::string settingsError;
 bool audioOptionsOpen=false;
 FieldSceneServices* scene=nullptr;
@@ -76,6 +89,12 @@ std::unique_ptr<Gdiplus::Font> font;
 std::unique_ptr<Gdiplus::Font> layoutFont;
 std::unique_ptr<Gdiplus::PrivateFontCollection> pixelFonts;
 std::unique_ptr<Gdiplus::FontFamily> pixelFamily;
+// Pixel-font em size for g's current transform: whole device pixels per
+// font pixel, the same rule as the SDL frontend (pixel_text.h).
+Gdiplus::REAL pixelEm(const Gdiplus::Graphics& g,Gdiplus::REAL size){
+    Gdiplus::Matrix m;g.GetTransform(&m);Gdiplus::REAL e[6]{};m.GetElements(e);
+    return Gdiplus::REAL(pixelFontEm(size,std::hypot(e[0],e[1])));
+}
 std::unique_ptr<Gdiplus::Bitmap> measuringImage;
 std::unique_ptr<Gdiplus::Graphics> measuring;
 std::unique_ptr<Gdiplus::StringFormat> format;
@@ -116,7 +135,7 @@ unsigned capturedChord=0;
 unsigned capturedPadHeld=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options,windowColorsBack=FrontPage::options,displayBack=FrontPage::options;
-int controlsBackRow=4,windowColorsBackRow=5,displayBackRow=3,partyConfigRow=0;
+int controlsBackRow=4,windowColorsBackRow=5,displayBackRow=3,gameplayBackRow=6,partyConfigRow=0;
 bool controllerPrompts=false;
 std::wstring actionPrompt(int action);
 std::wstring menuPrompts();
@@ -212,9 +231,17 @@ std::filesystem::path testDiagnosticDirectory;
 std::filesystem::path recoveryDirectory;
 std::filesystem::path legacyTestCheckpoint,testCheckpoint,debugTestCheckpoint;
 std::optional<std::uint64_t> assetFingerprint,replayDataFingerprint;
+std::optional<GameDataIdentity> gameDataIdentity;
 std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
 bool quickSaveValid=false;
+// The title rows shared with Linux, plus the Windows-only Replay States row.
+// Developer mode (owner decision): debug tools, panels, Replay States and
+// technical stop text only when turned on in Gameplay, by --developer, or in
+// the built-in tests.
+bool developerMode();
+bool debugPanels(){return display.debug&&developerMode();}
+TitleState titleState(){front.replayStates=developerMode();return {front.hasGame,front.hasQuickSave,quickSaveValid,front.hasRecovery,front.replayStates};}
 FrontPage loadingReturn=FrontPage::load;
 int loadingRow=0;
 // The in-game party menu (Save, Quick Save) is the only writer of native
@@ -237,6 +264,7 @@ void openDebugTools();
 void captureManualIssue();
 std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
+const GameDataIdentity& checkedIdentity();
 Soundtrack effectiveSoundtrack(){return story&&story->battlePersistent.configSoundtrack>=0?Soundtrack(story->battlePersistent.configSoundtrack):audioSoundtrack;}
 bool debugScenarioActive(){return story&&story->debugProfile==scenarioDebugProfile;}
 void synchronizeConfigAudio(){if(audio&&story){audio->setCategoryVolumes(story->battlePersistent.configBgmVolume,story->battlePersistent.configSeVolume);audio->setSoundtrack(effectiveSoundtrack());}}
@@ -279,6 +307,11 @@ std::wstring wideSaveLabel(const std::string& text) {
 }
 const std::string previewTitle=std::string("FFSeraph ")+checkpointRuntime;
 const std::wstring previewWindowTitle=wide(previewTitle);
+void saveGameplayOptions() {
+    if(gameplaySettingsFile.empty())return;
+    try{saveGameplayPreferences(gameplaySettingsFile,gameplayOptions);settingsError.clear();}
+    catch(const std::exception& e){settingsError=e.what();std::cerr<<"Gameplay options: "<<settingsError<<'\n';}
+}
 void saveAudioOptions() {
     if(audioSettingsFile.empty())return;
     try{saveAudioPreferences(audioSettingsFile,{audioVolume,audioMuted,audioSoundtrack});settingsError.clear();}
@@ -292,7 +325,7 @@ bool battleQuickAvailable(){
     return v.i32(0x6de8)==2&&v.i32(0x6dfc)==2&&!v.u8(0x7d78);
 }
 void resetBattleQuickMenu(){battleQuickRow=-1;battleRunRequested=battleAutoRequested=false;battleBack.reset();}
-void updateAudioPause(){if(audio)audio->pause(paused || (gameplayPaused&&!inBattle()) || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
+void updateAudioPause(){if(audio)audio->pause(paused || (gameplayPaused&&!inBattle()) || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display&&front.page!=FrontPage::gameplay) || front.back==FrontPage::title)));}
 void setGameplayPaused(bool value) {
     gameplayPaused=value;battleBack.reset();heldKeys.fill(false);padKeys.fill(false);
     updateAudioPause();
@@ -332,9 +365,9 @@ std::unique_ptr<StorySuspendReplay> desktopSuspendReplay(StorySuspend save) {
     // including any later inputs added to its bounded journal.
     if(save.layout==storyFixedWidth10Layout)
         return std::make_unique<StorySuspendReplay>(std::move(save),root,configureStoryFixedWidth10,
-            checkedReplayData(),storyFixedWidth10Layout);
+            checkedIdentity(),storyFixedWidth10Layout);
     return std::make_unique<StorySuspendReplay>(std::move(save),root,configureStory,
-        checkedReplayData(),layoutFingerprint());
+        checkedIdentity(),layoutFingerprint());
 }
 void startAudio(bool restore=false) {
     audio.reset();audioError.clear();
@@ -346,7 +379,8 @@ void startAudio(bool restore=false) {
         if(scene->bgmFade)scene->bgmFade->mode=-1;
     }
     if(audioEnabled)try {
-        audio=std::make_unique<AudioRuntime>(root,createWindowsAudioOutput());
+        // Music streams from its Ogg (G3); memory no longer grows with track length.
+        audio=std::make_unique<AudioRuntime>(root,createWindowsAudioOutput(),createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));
         audio->setVolume(audioVolume);audio->setMuted(audioMuted);synchronizeConfigAudio();
         if(restore)audio->synchronize(*scene);
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
@@ -381,14 +415,14 @@ void reset() {
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
     debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
     storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
-    frame=0;paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
+    frame=0;paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();fastForward.stop();audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
 }
 bool showTitleAfterDefeat() {
     if(!story || story->battleGame.current!=1)return false;
     audio.reset();scene=nullptr;story.reset();journal.clear();suspendRecording.reset();
     issueInputs.clear();presentedGameFrame.reset();
-    heldKeys.fill(false);paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();audioOptionsOpen=false;stopped.clear();
+    heldKeys.fill(false);paused=false;resetBattleQuickMenu();gameplayPaused=false;desktopWorldMap.reset();fastForward.stop();audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
     if(debugReturn){
@@ -529,8 +563,15 @@ bool choosingFieldMember() {
     const auto menu=story->fieldMenu.state.view();
     return menu.i32(0x10)==0&&menu.i32(0x40)==1;
 }
+// Gameplay assists reach the game only as a recorded input (exact replays).
+void syncAssists() {
+    if(!story||!stopped.empty()||story->retainedBoundary)return;
+    if(story->assists.encounters==gameplayOptions.encounters&&story->assists.text==gameplayOptions.textSpeed)return;
+    StoryInput a;a.kind=StoryInput::Kind::assists;a.amount=gameplayAssistAmount(gameplayOptions);recordedInput(a);
+}
 void advance(bool confirm=false,bool sortItems=false,bool scriptButtonOnly=false) {
     if(!story || gameplayPaused || desktopWorldMap || fieldConfirmChoice || !stopped.empty()) return;
+    syncAssists();
     try {
         if(!battleQuickAvailable())resetBattleQuickMenu();
         const auto pressed=[](unsigned key){return battleQuickRow<0&&(heldKeys[key]||padKeys[key]);};
@@ -576,7 +617,18 @@ void advance(bool confirm=false,bool sortItems=false,bool scriptButtonOnly=false
         if(story->fieldMenu.active()&&*scene->heldKeys)input.keys|=fieldMenuConsoleInput;
         if(itemSortScreen()&&*scene->heldKeys)input.keys|=fieldItemsSortInput;
         if(story->fieldMenu.active())input.keys|=fieldReserveInput;
+        {
+            // Fast-forward replaces player input with auto-advance (recorded as usual).
+            const auto skip=fastForward.advance(*story);
+            if(fastForward.active()){
+                input=StoryInput{};
+                if(skip.confirm){input.confirm=true;input.keys=0x100000U;}
+                if(story->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+                *scene->heldKeys=input.keys&0x100000U;
+            }
+        }
         const auto result=recordedInput(input);frame=story->frame;
+        if(fastForward.dirty()&&!SceneFastForward::sceneRunning(*story))flushSeen();
         if(showTitleAfterDefeat())return;
         if(!battleQuickAvailable())resetBattleQuickMenu();
         prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
@@ -609,12 +661,12 @@ void refreshNativeSlots() {
     for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
         if(saveDirectory.empty())continue;
         try {
-            slot.exists=std::filesystem::exists(nativeSlotPath(i));if(!slot.exists)continue;
+            slot.exists=nativeSaveExists(nativeSlotPath(i));if(!slot.exists)continue;
             const auto s=readNativeSaveSummary(nativeSlotPath(i));slot.debug=s.debugProfile!=0;
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
-            if(!nativeSaveGameDataCompatible(s.gameData,checkedReplayData())){slot.label="This save needs different game data";continue;}
+            if(!nativeSaveGameDataCompatible(s,checkedIdentity())){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
-            slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story);
+            slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story)+(s.assisted?"  (Assisted)":"");
             const auto minutes=std::min(5999U,s.frames/(30*60));
             const auto partial=minutes%60;
             slot.playTime=std::to_string(minutes/60)+":"+(partial<10?"0":"")+std::to_string(partial);
@@ -643,16 +695,20 @@ std::filesystem::path nativeQuickSavePath(){return saveDirectory/"quick-save.ffs
 void refreshQuickSave(){
     front.hasQuickSave=false;quickSaveValid=false;if(saveDirectory.empty())return;
     // A native Quick Save takes precedence; an older quick-save.ffs still replays.
-    try{if(std::filesystem::exists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()).gameData,checkedReplayData());return;}}catch(const std::exception&){return;}
+    try{if(nativeSaveExists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()),checkedIdentity());return;}}catch(const std::exception&){return;}
     try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.layout==layoutFingerprint()&&storyReplayAssetsMatch(c,checkedAssets(),checkedReplayData());}}catch(const std::exception&){}
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}
 std::uint64_t checkedReplayData(){if(!replayDataFingerprint)replayDataFingerprint=storyReplayDataFingerprint(root);return *replayDataFingerprint;}
+const GameDataIdentity& checkedIdentity(){
+    if(!gameDataIdentity)gameDataIdentity=GameDataIdentity{checkedReplayData(),storyGameDataContent(root)};
+    return *gameDataIdentity;
+}
 void refreshRecovery() {
     front.hasRecovery=false;
     if(recoveryDirectory.empty())return;
     const bool exists=std::filesystem::exists(recoveryDirectory/"recovery-01.meta")||std::filesystem::exists(recoveryDirectory/"recovery-02.meta");
-    if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedReplayData()).has_value();
+    if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedIdentity()).has_value();
 }
 void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
     fieldConfirmChoice.reset();battleBack.reset();
@@ -675,6 +731,10 @@ void switchPartyConfig(bool desktop) {
 void openDisplay() {
     displayBack=front.page;displayBackRow=front.row;
     front.open(FrontPage::display);frontNotice.clear();heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
+void openGameplay() {
+    gameplayBackRow=front.row;
+    front.open(FrontPage::gameplay);frontNotice.clear();heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
 void openWindowColors(FrontPage back) {
     windowColorsBack=back;windowColorsBackRow=front.row;windowColorCorner=0;
@@ -729,6 +789,7 @@ void returnFromMenu() {
         front.row=front.slot;confirmingGameLoad=false;
     }
     else if(front.page==FrontPage::display){front.open(displayBack);front.row=displayBackRow;}
+    else if(front.page==FrontPage::gameplay){front.open(FrontPage::options);front.row=gameplayBackRow;}
     else if(front.page==FrontPage::partyConfig)switchPartyConfig(false);
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
     else if(front.page==FrontPage::pause){front.open(FrontPage::game);}
@@ -744,8 +805,8 @@ NativeSaveState captureCurrentGame(NativeSaveKind kind) {
     if(!stopped.empty())throw std::runtime_error("Saving is unavailable while a display error is active.");
     const auto savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if(kind==NativeSaveKind::quick)
-        return captureNativeFieldResume(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
-    return captureNativeSave(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
+        return captureNativeFieldResume(*story,kind,checkedIdentity(),checkedAssets(),std::uint64_t(savedAt));
+    return captureNativeSave(*story,kind,checkedIdentity(),checkedAssets(),std::uint64_t(savedAt));
 }
 void saveNativeSlot(int slot) {
     if(!story)throw std::runtime_error("Save location is unavailable.");
@@ -852,7 +913,7 @@ void openCheckpointComparison(){
             if(!std::filesystem::is_regular_file(std::filesystem::symlink_status(path)))return;
             try{
                 const auto save=readNativeSaveSummary(path);
-                if(!save.suspended&&nativeSaveGameDataCompatible(save.gameData,checkedReplayData()))label+=" / "+saveLocationName(save.map,save.mapNameId,save.story);
+                if(!save.suspended&&nativeSaveGameDataCompatible(save,checkedIdentity()))label+=" / "+saveLocationName(save.map,save.mapNameId,save.story);
                 compareSources.push_back({std::move(label),path});
             }catch(const std::exception&){}
         };
@@ -914,13 +975,27 @@ void pumpCheckpointComparison(){
     }catch(const std::exception& e){frontNotice=std::string("Could not compare checkpoints: ")+e.what();}
     compareReading.reset();front.open(FrontPage::checkpointCompare);front.row=loadingRow;updateAudioPause();
 }
+// Resume on launch: newest game file, Quick Save or automatic checkpoint.
+void resumeLatest() {
+    try {
+        std::vector<std::filesystem::path> candidates;
+        if(!recoveryDirectory.empty())if(const auto recovery=latestNativeRecovery(recoveryDirectory,checkedIdentity()))candidates.push_back(*recovery);
+        if(!saveDirectory.empty()){
+            candidates.push_back(nativeQuickSavePath());
+            for(int slot=0;slot<normalSaveSlots;++slot)candidates.push_back(nativeSlotPath(slot));
+        }
+        if(const auto path=newestResumableNativeSave(candidates,checkedIdentity()))beginNativeLoad(*path,FrontPage::title,0);
+    }catch(const std::exception& e){frontNotice=std::string("Could not resume: ")+e.what();}
+}
 void beginRecovery(FrontPage page,int row) {
-    const auto path=latestNativeRecovery(recoveryDirectory,checkedReplayData());
+    const auto path=latestNativeRecovery(recoveryDirectory,checkedIdentity());
     if(!path){frontNotice="No completed field recovery is available.";return;}
     beginNativeLoad(*path,page,row);
 }
 void saveSlot(int slot) {
     if(!replayStates){saveNativeSlot(slot);return;}
+    // Legacy Replay State writer: no key or menu reaches it since H3; the
+    // frontend test still uses it to make regression fixtures.
     if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
     if(nativeSession)throw std::runtime_error("Replay States need a game started from New Game or a Replay State.");
     if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
@@ -964,7 +1039,7 @@ void playDebugScenario() {
     StorySuspend save;
     save.anchor=prepareDebugScenario(*story,captureCurrentGame(NativeSaveKind::normal),debugScenario);
     save.formation=debugScenario.formation;save.background=debugScenario.background;save.layout=layoutFingerprint();
-    auto candidate=loadStorySuspendAnchor(save,root,configureStory,checkedReplayData());
+    auto candidate=loadStorySuspendAnchor(save,root,configureStory,checkedIdentity());
     retainDebugReturn();
     parkedScenario.reset();
     audio.reset();
@@ -1000,23 +1075,27 @@ void activateMenu(HWND window) {
     try {
         const auto page=front.page;const int row=front.row;
         if(page==FrontPage::title) {
-            if(row==0)reset();
-            else if(row==1){replayStates=false;openMenu(FrontPage::load);}
-            else if(row==2)openMenu(FrontPage::options);
-            else if(front.hasGame && row==3){front.open(FrontPage::game);heldKeys.fill(false);updateAudioPause();}
-            else if(front.hasQuickSave&&row==(front.hasGame?4:3)){
+            // Shared rows (app_title_menu.h): act on the row, never on its index.
+            const auto rows=titleRows(titleState());
+            switch(rows.at(std::size_t(std::clamp(row,0,int(rows.size())-1)))){
+            case TitleRow::newGame:reset();break;
+            case TitleRow::loadGame:replayStates=false;openMenu(FrontPage::load);break;
+            case TitleRow::options:openMenu(FrontPage::options);break;
+            case TitleRow::resume:front.open(FrontPage::game);heldKeys.fill(false);updateAudioPause();break;
+            case TitleRow::quickSave:
                 if(!quickSaveValid){frontNotice="This Quick Save needs compatible game data and text layout.";return;}
                 if(std::filesystem::exists(nativeQuickSavePath())){beginNativeLoad(nativeQuickSavePath(),FrontPage::title,row);return;}
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
                 loadingReturn=FrontPage::title;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+                break;
+            case TitleRow::recovery:beginRecovery(page,row);break;
+            case TitleRow::loadState:replayStates=true;openMenu(FrontPage::load);break;
+            case TitleRow::quit:if(window)DestroyWindow(window);break;
             }
-            else if(front.hasRecovery&&row==front.rows()-3)beginRecovery(page,row);
-            else if(row==front.rows()-2){replayStates=true;openMenu(FrontPage::load);}
-            else if(window)DestroyWindow(window);
         }else if(page==FrontPage::pause) {
             if(row==0)returnFromMenu();
-            else if(row==1){replayStates=true;openMenu(FrontPage::save);}
-            else if(row==2){replayStates=true;openMenu(FrontPage::load);}
+            else if(row==1){replayStates=false;openMenu(FrontPage::save);}
+            else if(row==2){replayStates=false;openMenu(FrontPage::load);}
             else if(row==3)openMenu(FrontPage::options);
             else if(row==4){front.open(FrontPage::title);refreshRecovery();frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
             else if(row==5&&front.hasRecovery)beginRecovery(page,row);
@@ -1129,6 +1208,8 @@ void activateMenu(HWND window) {
             frontNotice=copyDebugText(window,wide(text.str()))?"Comparison copied.":"Clipboard is unavailable.";
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
+        }else if(page==FrontPage::gameplay) {
+            if(adjustGameplayMenu(gameplayOptions,row,1))saveGameplayOptions();else returnFromMenu();
         }else if(page==FrontPage::partyConfig) {
             if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
             else if(row==1)openDisplay();
@@ -1138,7 +1219,8 @@ void activateMenu(HWND window) {
             if(row==3)openDisplay();
             else if(row==4)openControls(FrontPage::options);
             else if(row==5)openWindowColors(FrontPage::options);
-            else if(row==6)returnFromMenu();
+            else if(row==6)openGameplay();
+            else if(row==7)returnFromMenu();
             else if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
             else if(row==1){audioVolume=std::min(100,audioVolume+10);if(audio)audio->setVolume(audioVolume);saveAudioOptions();}
             else {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);saveAudioOptions();}
@@ -1173,7 +1255,7 @@ void pumpLoad() {
                     suspendReplay=desktopSuspendReplay(storySuspendFromNativeSave(std::move(recording.save.anchor)));
                     return;
                 }
-                candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedReplayData());
+                candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedIdentity());
             }
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
@@ -1216,52 +1298,25 @@ int frontRowsBottom(){return frontRowTop()+front.rows()*frontRowStep();}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
 void displayAdjust(HWND window,int row,int d) {
-    auto& p=display.presentation;
-    switch(row) {
-    case 0:p.mode=p.mode==PresentationMode::adaptive?PresentationMode::original:PresentationMode::adaptive;break;
-    case 1:cycleAspect(p,d);break;
-    case 2:cycleWindowPreset(p,d);break;
-    case 3:display.fullscreen=!display.fullscreen;if(window)display.applyFullscreen(window);break;
-    case 4:cycleBattleZoomMode(p,d);break;
-    case 5:if(p.battleZoom==BattleZoomMode::fractional)p.battleFraction+=d*presentationFractionStep;else{p.battleZoom=BattleZoomMode::manual;p.battleScale+=d;}break;
-    case 6:p.battleVisibilitySafe=!p.battleVisibilitySafe;break;
-    case 7:cycleFieldZoomMode(p,d);break;
-    case 8:if(p.fieldZoom==FieldZoomMode::fractional)p.fieldFraction+=d*presentationFractionStep;else{p.fieldZoom=FieldZoomMode::manual;p.fieldScale+=d;}break;
-    case 9:display.expanded=!display.expanded;break;
-    case 10:p.uiLayout=p.uiLayout==UiLayoutMode::adaptive?UiLayoutMode::original:UiLayoutMode::adaptive;break;
-    case 11:stepUiScale(p,d);break;
-    case 12:p.uiFractional=!p.uiFractional;break;
-    case 13:p.safeMargin=std::clamp(p.safeMargin+d*8,0,presentationMaxSafeMargin);break;
-    case 14:p.fieldPerspective=!p.fieldPerspective;break;
-    case 15:p.classicBattleLayout=!p.classicBattleLayout;break;
-    default:returnFromMenu();return;
-    }
+    // Shared with every frontend: app_display_menu.h.
+    const auto effect=adjustDisplayMenu(display.presentation,display.fullscreen,display.expanded,row,d);
+    if(effect==DisplayMenuEffect::back){returnFromMenu();return;}
+    if(effect==DisplayMenuEffect::fullscreen&&window)display.applyFullscreen(window);
     display.changed(window);
-    if(window&&row==2&&!display.fullscreen)display.applyWindowSize(window);
+    if(window&&effect==DisplayMenuEffect::windowSize&&!display.fullscreen)display.applyWindowSize(window);
 }
 std::vector<std::wstring> displayLabels() {
-    const auto& p=display.presentation;const auto on=[](bool b){return std::wstring(b?L"On":L"Off");};
-    const std::wstring window=p.windowWidth?std::to_wstring(p.windowWidth)+L" x "+std::to_wstring(p.windowHeight):L"Current";
-    const std::wstring battleLevel=p.battleZoom==BattleZoomMode::fractional?wide(presentationFractionText(p.battleFraction))+L"x":std::to_wstring(p.battleScale)+L"x";
-    const std::wstring fieldLevel=p.fieldZoom==FieldZoomMode::fractional?wide(presentationFractionText(p.fieldFraction))+L"x":std::to_wstring(p.fieldScale)+L"x";
-    const auto aspect=p.aspect==AspectPreset::automatic?std::wstring(L"Auto (window)"):p.aspect==AspectPreset::original5x3?std::wstring(L"5:3 (Original)"):wide(aspectName(p));
-    return {L"Presentation    "+std::wstring(p.mode==PresentationMode::adaptive?L"Adaptive":L"Original"),
-        L"Aspect ratio    "+aspect,L"Window size    "+window,L"Full screen    "+on(display.fullscreen),
-        L"Battle zoom    "+wide(p.battleZoom==BattleZoomMode::autoCover?"Auto Cover":p.battleZoom==BattleZoomMode::autoFit?"Auto Fit":p.battleZoom==BattleZoomMode::manual?"Manual":"Fractional"),
-        L"Battle zoom level    "+battleLevel,L"Keep combatants visible    "+on(p.battleVisibilitySafe),
-        L"Field zoom    "+wide(p.fieldZoom==FieldZoomMode::automatic?"Auto":p.fieldZoom==FieldZoomMode::manual?"Manual":"Fractional"),
-        L"Field zoom level    "+fieldLevel,L"Expanded field view    "+on(display.expanded),
-        L"UI layout    "+std::wstring(p.uiLayout==UiLayoutMode::adaptive?L"Adaptive":L"Original"),
-        L"UI scale    "+std::to_wstring(p.uiScalePercent)+L"%",L"Fractional UI    "+on(p.uiFractional),
-        L"Safe margin    "+std::to_wstring(p.safeMargin)+L" px",L"Experimental field perspective    "+on(p.fieldPerspective),
-        L"Battle layout    "+std::wstring(p.classicBattleLayout?L"Classic":L"Adaptive"),L"Back"};
+    std::vector<std::wstring> labels;
+    for(const auto& label:displayMenuLabels(display.presentation,display.fullscreen,display.expanded))labels.push_back(wide(label));
+    return labels;
 }
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
-    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
-    case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
-    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Back"};
+    case FrontPage::title:{std::vector<std::wstring> labels;for(const auto& label:titleLabels(titleState()))labels.push_back(std::wstring(label.begin(),label.end()));return labels;}
+    case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save Game",L"Load Game",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
+    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Window Colors",L"Gameplay",L"Back"};
     case FrontPage::display:return displayLabels();
+    case FrontPage::gameplay:{std::vector<std::wstring> labels;for(const auto& label:gameplayMenuLabels(gameplayOptions))labels.push_back(wide(label));return labels;}
     case FrontPage::partyConfig:return {effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original",L"Display",L"Controls",L"Window Colors"};
     case FrontPage::debug:{
         std::vector<std::wstring> rows{debugScenarioActive()?L"Capture Scenario Checkpoint":L"Capture Field Checkpoint",
@@ -1325,7 +1380,7 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY,cons
     SolidBrush backdrop(Color(255,12,24,58));
     const auto& area=placement.target;
     g.FillRectangle(&backdrop,area.x,area.y,area.width,area.height);
-    Font labels(pixelFamily.get(),12,FontStyleRegular,UnitPixel);
+    Font labels(pixelFamily.get(),pixelEm(g,12),FontStyleRegular,UnitPixel);
     const auto window=[&](int x,int y,int w,int h){
         const auto r=placement.rect(x,y,w,h);previewWindow(g,r.x,r.y,r.width,r.height);
     };
@@ -1487,7 +1542,7 @@ FrontMenuSpace frontMenuSpace(int width,int height) {
     return {viewport,scale,{original,resized}};
 }
 PixelRect frontContentBounds(const MenuCanvas& placement) {
-    return display.debug?placement.rect(0,48,canvasWidth,canvasHeight-48):placement.target;
+    return debugPanels()?placement.rect(0,48,canvasWidth,canvasHeight-48):placement.target;
 }
 void drawSaveScene(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     if(!replayStates){
@@ -1498,8 +1553,8 @@ void drawSaveScene(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     const MenuPaint paint{g,placement};
     using namespace Gdiplus;
     SolidBrush ink(Color(255,235,244,255)),muted(Color(255,178,197,221)),accent(Color(255,255,232,169));
-    Font heading(pixelFamily.get(),19,FontStyleRegular,UnitPixel);
-    Font label(pixelFamily.get(),16,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    Font heading(pixelFamily.get(),pixelEm(g,19),FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),pixelEm(g,16),FontStyleRegular,UnitPixel),detail(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
     StringFormat text;
     text.SetTrimming(StringTrimmingEllipsisCharacter);
     text.SetFormatFlags(StringFormatFlagsNoWrap);
@@ -1586,31 +1641,32 @@ void controlsKey(unsigned key) {
     }
 }
 void drawControls(Gdiplus::Graphics& g,const MenuCanvas& placement) {
+    Gdiplus::Font body(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     const auto content=expandedFrontMenu()?MenuCanvas{{170,86,620,600},frontContentBounds(placement)}:placement;
     const MenuPaint paint{g,content};
     using namespace Gdiplus;
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
-    Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
+    Font heading(pixelFamily.get(),pixelEm(g,18),FontStyleRegular,UnitPixel);
     const auto draw=[&](const std::wstring& text,int x,int y,Font* face){paint.text(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
     paint.window(170,86,620,600);
     draw(L"Controls",194,101,&heading);
-    draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
+    draw(bindController?L"Controller":L"Keyboard",639,107,&body);
     constexpr int visible=16;
     const int first=std::clamp(bindingRow-visible+1,0,controlCount+3-visible);
     for(int row=first;row<std::min(first+visible,controlCount+3);++row){
         const int y=140+(row-first)*27;
         if(row==bindingRow)paint.selection(185,y,588,25);
         if(row<controlCount){
-            draw(controlActions[row].label,209,y+5,font.get());
+            draw(controlActions[row].label,209,y+5,&body);
             const auto pad=controlPadName(controls.pad[row]);
-            draw(bindController?(pad.empty()?L"Unassigned":pad):controlKeyName(controls.keys[row]),575,y+5,font.get());
-        }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,font.get());
-        else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,font.get());
+            draw(bindController?(pad.empty()?L"Unassigned":pad):controlKeyName(controls.keys[row]),575,y+5,&body);
+        }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,&body);
+        else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,&body);
     }
     const auto hint=capturingBinding?(bindController?(bindingRow>=gameplayControlCount?L"Hold two buttons together, then release.":L"Press a controller button."):L"Press a keyboard key."):
         (bindController?L"Left / Right switches device. Delete clears a shortcut chord.":L"Left / Right switches device. Confirm changes the binding.");
-    paint.text(hint,-1,font.get(),PointF(194,636),&accent);
-    if(!frontNotice.empty())draw(wide(frontNotice),194,659,font.get());
+    paint.text(hint,-1,&body,PointF(194,636),&accent);
+    if(!frontNotice.empty())draw(wide(frontNotice),194,659,&body);
 }
 constexpr int colorRowX=520,colorRowY=168,colorRowWidth=348,colorRowHeight=58;
 constexpr int colorSliderX=600,colorSliderWidth=202,swatchX=76,swatchWidth=96,swatchY=457;
@@ -1653,8 +1709,8 @@ bool windowColorsPointer(double x,double y,bool click) {
 void drawWindowColors(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
-    Font title(pixelFamily.get(),24,FontStyleRegular,UnitPixel),label(pixelFamily.get(),17,FontStyleRegular,UnitPixel),
-        caption(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    Font title(pixelFamily.get(),pixelEm(g,24),FontStyleRegular,UnitPixel),label(pixelFamily.get(),pixelEm(g,17),FontStyleRegular,UnitPixel),
+        caption(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
     SolidBrush ink(Color(255,245,249,255)),dim(Color(255,180,199,225)),accent(Color(255,255,232,169)),
         editor(Color(255,15,24,43)),track(Color(255,4,10,22));
     const auto text=[&](const wchar_t* value,int x,int y,const Font& face,const Brush& brush){
@@ -1734,7 +1790,7 @@ void drawPartyConfig(Gdiplus::Graphics& g,const MenuCanvas& placement){
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226));
-    Font label(pixelFamily.get(),20,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),pixelEm(g,20),FontStyleRegular,UnitPixel),detail(pixelFamily.get(),pixelEm(g,15),FontStyleRegular,UnitPixel);
     paint.window(0,0,960,86);
     paint.window(0,86,960,530);
     paint.window(0,616,960,120);
@@ -1761,7 +1817,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         if(expandedFrontMenu())paint.window(0,0,canvasWidth,canvasHeight);
         paint.window(230,260,500,175);
         SolidBrush ink(Color(255,240,245,255));
-        Font label(pixelFamily.get(),18,FontStyleRegular,UnitPixel),caption(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+        Font label(pixelFamily.get(),pixelEm(g,18),FontStyleRegular,UnitPixel),caption(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
         paint.text(compareReading?L"Reading Checkpoints":L"Verifying Exact Bookmark",-1,&label,PointF(252,286),&ink);
         const auto source=compareReading?compareSources.at(compareSelection[compareReading->side]).label:*pendingRetryCapture;
         paint.text(wideSaveLabel(source).c_str(),-1,&caption,RectF(252,329,448,30),nullptr,&ink);
@@ -1777,8 +1833,8 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         paint.window(502,0,canvasWidth-502,canvasHeight);
     }
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
-    Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
-    Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    Font logo(pixelFamily.get(),pixelEm(g,26),FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),pixelEm(g,15),FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),pixelEm(g,19),FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),pixelEm(g,13),FontStyleRegular,UnitPixel);
     if(front.page==FrontPage::checkpointCompare){
         paint.window(60,110,430,470);
         paint.text(L"Compare Checkpoints",-1,&label,PointF(82,130),&ink);
@@ -1985,9 +2041,10 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         g.DrawImage(titleLogo.get(),RectF(float(placement.x(237))-width/2,float(placement.y(293))-height/2,width,height));
     }else paint.text(L"FFSeraph",-1,&logo,PointF(160,280),&ink);
     const bool displayPage=front.page==FrontPage::display,optionsPage=front.page==FrontPage::options;
-    const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":L"Options";
+    const bool gameplayPage=front.page==FrontPage::gameplay;
+    const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":gameplayPage?L"Gameplay":L"Options";
     paint.text(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
-    const auto rows=menuLabels();Font compact(pixelFamily.get(),14,FontStyleRegular,UnitPixel);
+    const auto rows=menuLabels();Font compact(pixelFamily.get(),pixelEm(g,14),FontStyleRegular,UnitPixel);
     constexpr int footerStep=20,footerGap=6;
     const int optionsFooter=optionsPage?footerGap+3*footerStep:0;
     paint.window(510,frontRowTop()-10,390,frontRowsBottom()-frontRowTop()+20+optionsFooter);
@@ -1997,6 +2054,10 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     if(displayPage) {
         paint.text(gameplayPromptText("{horizontal}: change    {confirm}: next    {cancel}: back").c_str(),-1,&captionFont,PointF(540,562),&muted);
         paint.text(display.saveError.empty()?L"Applies immediately; not part of saves or replays.":L"Display preferences could not be saved.",-1,&captionFont,PointF(540,582),&muted);
+    }
+    if(gameplayPage) {
+        paint.text(gameplayPromptText("{horizontal}: change    {confirm}: next    {cancel}: back").c_str(),-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap)),&muted);
+        paint.text(settingsError.empty()?wide(gameplayMenuHint(front.row)).c_str():L"Gameplay options could not be saved.",-1,&captionFont,PointF(540,float(frontRowsBottom()+footerGap+20)),&muted);
     }
     if(optionsPage) {
         const float y=float(frontRowsBottom()+footerGap);
@@ -2105,6 +2166,10 @@ void menuKey(HWND window,WPARAM key) {
     }
     else if(front.page==FrontPage::display) {
         if(key==VK_LEFT||key==VK_RIGHT)displayAdjust(window,front.row,key==VK_LEFT?-1:1);
+        else if(key==VK_BACK)returnFromMenu();
+    }
+    else if(front.page==FrontPage::gameplay) {
+        if((key==VK_LEFT||key==VK_RIGHT)&&adjustGameplayMenu(gameplayOptions,front.row,key==VK_LEFT?-1:1))saveGameplayOptions();
         else if(key==VK_BACK)returnFromMenu();
     }
     else if(front.page==FrontPage::options) {
@@ -2577,7 +2642,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());g.DrawImage(&bitmap,int(position[0]),int(position[1]),pixels.width,pixels.height);
     };
     const auto hud=[&](Gdiplus::Graphics& g,const std::vector<BattleHudDraw>& commands){
-        Gdiplus::Font hudFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font hudFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& d:commands){const auto& r=d.rect;
             if(d.kind==BattleHudKind::window){previewWindow(g,r[0],r[1],r[2],r[3]);continue;}
             if(d.kind==BattleHudKind::border){if(d.value==2)previewSelection(g,r[0],r[1],r[2],r[3]);continue;}
@@ -2631,7 +2696,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 const auto& r=classicCommandPanel;
                 previewWindow(g,r.x,r.y,r.width,r.height);
                 const auto quick=actionPrompt(shopModeControl)+L" Menu";
-                Gdiplus::Font hint(pixelFamily.get(),9,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+                Gdiplus::Font hint(pixelFamily.get(),pixelEm(g,9),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
                 Gdiplus::StringFormat right;right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
                 g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(float(r.x+10),float(r.y+4),75,18),&middle,&accent);
                 g.DrawString(quick.c_str(),-1,&hint,Gdiplus::RectF(float(r.x+83),float(r.y+4),50,18),&right,&disabled);
@@ -2747,7 +2812,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         [&](int id){return story->battleSystemMessage(id);},[&](unsigned slot){return story->battleResultMemberText(slot);})) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         for(const auto& r:result->windows)previewWindow(g,r[0],r[1],r[2],r[3]);
-        Gdiplus::Font resultFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font resultFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:result->text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255U,t.color>>24,(t.color>>16)&255U,(t.color>>8)&255U));
             Gdiplus::StringFormat align;align.SetAlignment(t.flags==0x14?Gdiplus::StringAlignmentFar:Gdiplus::StringAlignmentNear);align.SetLineAlignment(Gdiplus::StringAlignmentCenter);
             g.DrawString(wide(t.text).c_str(),-1,&resultFont,Gdiplus::RectF(float(t.x-(t.flags==0x14?140:0)),float(t.y-10),140,20),&align,&ink);
@@ -2785,7 +2850,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         [&](int id){return story->battleSystemMessage(id);},[&](int id){return std::make_pair(story->battleControls.items.at(id)[0],int(story->battlePersistent.items.at(id).view().u8(0x10)));})) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         const auto& body=result->windows[1];previewWindow(g,body[0],body[1],body[2],body[3]);
-        Gdiplus::Font itemFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font itemFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
         Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::StringFormat right;right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
@@ -2988,7 +3053,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         using namespace Gdiplus;
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         SolidBrush ink(Color(255,245,248,255)),hint(Color(255,169,188,212));
-        Font label(pixelFamily.get(),14,FontStyleRegular,UnitPixel),detail(pixelFamily.get(),11,FontStyleRegular,UnitPixel);
+        Font label(pixelFamily.get(),pixelEm(g,14),FontStyleRegular,UnitPixel),detail(pixelFamily.get(),pixelEm(g,11),FontStyleRegular,UnitPixel);
         previewWindow(g,fieldChoiceX,fieldChoiceY,fieldChoiceWidth,82);
         std::wstring vehicle;
         for(const auto& button:*story->scene.scriptButtons)
@@ -3069,7 +3134,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 }
             }
         }
-        Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font menuFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:menu.text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255,t.color>>24,(t.color>>16)&255,(t.color>>8)&255));
             Gdiplus::StringFormat alignment;alignment.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
             int x=t.x,y=t.y,width=t.width;
@@ -3143,7 +3208,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             Gdiplus::Pen cursor(Gdiplus::Color(255,255,255,255),2.0f);g.DrawRectangle(&cursor,at[0]-mark-3,at[1]-mark-3,mark*3+6,mark*3+6);
         }
         g.ResetClip();
-        Gdiplus::Font font(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font font(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255)),dim(Gdiplus::Color(255,150,158,176));
         Gdiplus::StringFormat centred;centred.SetAlignment(Gdiplus::StringAlignmentCenter);centred.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         Gdiplus::StringFormat left;left.SetLineAlignment(Gdiplus::StringAlignmentCenter);left.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
@@ -3174,7 +3239,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     if(battleQuickRow>=0||battleRunRequested||(battleQuickAvailable()&&story->battle.autoOn())){
         auto& g=layers.ui(UiFamily::panel,UiAnchor::topLeft);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255));
-        Gdiplus::Font label(pixelFamily.get(),14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font label(pixelFamily.get(),pixelEm(g,14),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         const auto row=[&](int i,const wchar_t* text){
             const int y=battleQuickY+4+i*battleQuickRowHeight;
@@ -3183,7 +3248,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         };
         if(battleQuickRow>=0){
             previewWindow(g,battleQuickX,battleQuickY,battleQuickWidth,2*battleQuickRowHeight+23);
-            Gdiplus::Font hint(pixelFamily.get(),9,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+            Gdiplus::Font hint(pixelFamily.get(),pixelEm(g,9),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
             g.DrawString(gameplayPromptText("{confirm}: select    {cancel}: back").c_str(),-1,&hint,
                 Gdiplus::RectF(battleQuickX+8,battleQuickY+2*battleQuickRowHeight+6,battleQuickWidth-16,14),&middle,&ink);
             row(0,story->battle.autoOn()?L"Auto  On":L"Auto  Off");
@@ -3191,6 +3256,23 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         }else if(!battleTopMessageText(story->battle)){
             previewWindow(g,battleQuickX,battleQuickY,battleQuickWidth,battleQuickRowHeight+8);
             row(0,battleRunRequested?(L"Run   "+actionPrompt(cancelControl)+L" Stop").c_str():L"Auto Mode");
+        }
+    }
+    if(story&&(fastForward.active()||gameplayOptions.gameSpeed>1||(!gameplayPaused&&gameplayOptions.sceneSkip&&fastForward.available(*story)))) {
+        // Fast-forward / seen-scene hint / game speed indicator, top right.
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::topRight);
+        Gdiplus::SolidBrush accentInk(Gdiplus::Color(255,255,230,140)),mutedInk(Gdiplus::Color(255,200,205,220));
+        Gdiplus::StringFormat center;
+        center.SetAlignment(Gdiplus::StringAlignmentCenter);center.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        if(fastForward.active()){
+            previewWindow(g,566,4,70,22);
+            g.DrawString((L">> "+std::to_wstring(SceneFastForward::speed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(566,4,70,22),&center,&accentInk);
+        }else if(!gameplayPaused&&gameplayOptions.sceneSkip&&fastForward.available(*story)){
+            previewWindow(g,526,4,110,22);
+            g.DrawString(L"Seen scene  >>",-1,font.get(),Gdiplus::RectF(526,4,110,22),&center,&mutedInk);
+        }else{
+            previewWindow(g,586,4,50,22);
+            g.DrawString((std::to_wstring(gameplayOptions.gameSpeed)+L"x").c_str(),-1,font.get(),Gdiplus::RectF(586,4,50,22),&center,&accentInk);
         }
     }
     if(gameplayPaused&&!audioOptionsOpen) {
@@ -3218,7 +3300,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
 }
 // Adaptive presentation: scene and UI with independent transforms.
 void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
-    const auto region=presentationRegion(w,h,display.debug,canvasHeight);
+    const auto region=presentationRegion(w,h,debugPanels(),canvasHeight);
     const bool expandField=!showingBattleArt && display.expanded && fieldExpansionAllowed();
     // Unused presentation space (aspect bars, letterbox, pillarbox) is black.
     presentationFrame.reset(region);
@@ -3358,7 +3440,7 @@ void draw(HDC dc,int w,int h) {
     }
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    if(display.debug&&front.page!=FrontPage::partyConfig) {
+    if(debugPanels()&&front.page!=FrontPage::partyConfig) {
     g.DrawString(previewWindowTitle.c_str(),-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
@@ -3397,7 +3479,7 @@ void draw(HDC dc,int w,int h) {
     {Gdiplus::Matrix m;g.GetTransform(&m);std::array<float,6> e{};m.GetElements(e.data());originalUiTransform=e;}
     g.DrawImage(&gameImage,Gdiplus::Rect(area.x,area.y,area.width,area.height),0,0,area.width,area.height,Gdiplus::UnitPixel);g.Restore(saved);
     } else drawAdaptiveGame(g,w,h,showingBattleArt);
-    if(display.debug) {
+    if(debugPanels()) {
     g.DrawString(presentationStatus().c_str(),-1,&body,Gdiplus::RectF(220,18,530,22),nullptr,&muted);
     std::wstring status=L"Opening story running";
     if(scene->sentences.awaitingInput()) status=actionPrompt(confirmControl)+L" to continue";
@@ -3447,6 +3529,19 @@ void draw(HDC dc,int w,int h) {
     g.DrawString(controls.c_str(),-1,&body,Gdiplus::PointF(20,710),&muted);
     g.DrawString(L"F4 Debug Tools   F8 expanded map   F9 panels   F11 full screen   F7 aspect   [ ] zoom   \\ auto fit   Shift+[ ] UI scale",-1,&body,Gdiplus::PointF(20,689),&muted);
     }
+    if(!stopped.empty()&&!developerMode()) {
+        // The player-facing stop page; the technical text stays in the report.
+        Gdiplus::SolidBrush shade(Gdiplus::Color(200,0,0,0)),ink(Gdiplus::Color(255,255,255,255)),accentInk(Gdiplus::Color(255,255,230,140));
+        Gdiplus::Font title(pixelFamily.get(),pixelEm(g,24),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),
+            body(pixelFamily.get(),pixelEm(g,12),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::StringFormat center;center.SetAlignment(Gdiplus::StringAlignmentCenter);
+        g.FillRectangle(&shade,0,0,canvasWidth,canvasHeight);previewWindow(g,180,250,600,210);
+        g.DrawString(L"Something went wrong",-1,&title,Gdiplus::RectF(180,280,600,34),&center,&ink);
+        const bool recovery=latestNativeRecovery(recoveryDirectory,checkedIdentity()).has_value();
+        g.DrawString(recovery?L"Your game was saved just before this point.":L"Choose a save to continue.",-1,&body,Gdiplus::RectF(200,335,560,20),&center,&ink);
+        const auto line=actionPrompt(confirmControl)+L" Continue      "+actionPrompt(cancelControl)+L" Title";
+        g.DrawString(line.c_str(),-1,&body,Gdiplus::RectF(200,405,560,20),&center,&accentInk);
+    }
     if(audioOptionsOpen) {
         Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
         g.FillRectangle(&shade,0,48,960,576);previewWindow(g,170,145,620,400);
@@ -3472,7 +3567,7 @@ template<class Paint> void writePreviewPng(const std::filesystem::path& path,int
     UINT count=0,size=0;Gdiplus::GetImageEncodersSize(&count,&size);std::vector<std::uint8_t> data(size);
     auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(data.data());Gdiplus::GetImageEncoders(count,size,codecs);
     for(UINT i=0;i<count;++i) if(wcscmp(codecs[i].MimeType,L"image/png")==0) {
-        if(bitmap.Save(path.c_str(),&codecs[i].Clsid)!=Gdiplus::Ok) throw std::runtime_error("Snapshot save failed");return;
+        if(bitmap.Save(path.c_str(),&codecs[i].Clsid,nullptr)!=Gdiplus::Ok) throw std::runtime_error("Snapshot save failed");return;
     }
     throw std::runtime_error("PNG encoder missing");
 }
@@ -3527,7 +3622,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             return 0;
         }
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
-        if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?canvasHeight:576);return 0;}
+        if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),debugPanels()?canvasHeight:576);return 0;}
         if(message==WM_DPICHANGED) {resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {const auto key=controls.logicalKey(unsigned(wp));if(key<heldKeys.size())heldKeys[key]=false;return 0;}
@@ -3564,7 +3659,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_MOUSEMOVE && front.playing()) {
             // Debug readout of the inverse scene/UI transforms, and the battle list hover.
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};
-            if(pointBattle((*pointer)[0],(*pointer)[1],false)||fieldMenuMouse((*pointer)[0],(*pointer)[1],false)||display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
+            if(pointBattle((*pointer)[0],(*pointer)[1],false)||fieldMenuMouse((*pointer)[0],(*pointer)[1],false)||debugPanels())InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_LBUTTONUP && front.playing()) {
             if(gameplayPaused&&inBattle()&&!audioOptionsOpen){setGameplayPaused(false);InvalidateRect(window,nullptr,FALSE);return 0;}
@@ -3711,7 +3806,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             pollController(window);
             const bool loading=audio && audio->loading();pollMusic();
             if(front.playing()&&desktopWorldMap&&!gameplayPaused){desktopWorldMap->step(0,[](int){});InvalidateRect(window,nullptr,FALSE);}
-            else if(front.playing()&&!paused&&!gameplayPaused&&!audioOptionsOpen&&stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
+            else if(front.playing()&&!paused&&!gameplayPaused&&!audioOptionsOpen&&stopped.empty()) {
+                // Game speed: extra simulation steps, each with its own recorded input.
+                for(int step=0;step<(fastForward.active()?std::max(SceneFastForward::speed,gameplayOptions.gameSpeed):gameplayOptions.gameSpeed)&&front.playing()&&!paused&&!gameplayPaused&&stopped.empty();++step)advance();
+                InvalidateRect(window,nullptr,FALSE);
+            }
             else if(audioOptionsOpen || loading || front.page==FrontPage::controls)InvalidateRect(window,nullptr,FALSE);
             return 0;
         }
@@ -3745,7 +3844,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 snapshot(directory/("ffseraph-"+std::to_string(stamp)+".png"),client.right,client.bottom);
                 return 0;
             }
-            if(wp==VK_F4&&front.page!=FrontPage::loading){
+            if(wp==VK_F4&&front.page!=FrontPage::loading&&developerMode()){
                 if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory||front.page==FrontPage::battleInspector||front.page==FrontPage::retryBookmarks||front.page==FrontPage::checkpointCompare){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -3763,6 +3862,15 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
             }
             if(!wp)return 0;
+            // Player stop page (Developer mode off): Continue from the last
+            // recovery point, or go to the title. The report is already saved.
+            if(!stopped.empty()&&!developerMode()){
+                if(wp==VK_RETURN||wp==VK_SPACE){
+                    if(latestNativeRecovery(recoveryDirectory,checkedIdentity()))beginRecovery(FrontPage::game,0);
+                    else{replayStates=false;openMenu(FrontPage::load);}
+                }else if(wp==VK_ESCAPE||wp==VK_BACK){front.open(FrontPage::title);refreshRecovery();frontNotice.clear();updateAudioPause();}
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(audioOptionsOpen) {
                 if(wp==VK_ESCAPE || wp==VK_BACK || wp==VK_RETURN || wp==VK_SPACE) {audioOptionsOpen=false;heldKeys.fill(false);updateAudioPause();}
@@ -3821,6 +3929,15 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
+            if(wp=='F'&&story&&gameplayOptions.sceneSkip&&!(scene&&scene->nameInput.active)){
+                if(fastForward.active())fastForward.stop();
+                else if(!fastForward.start(*story))frontNotice="Fast-forward works in scenes whose dialogue you have already seen.";
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
+            if(wp=='G'&&!(scene&&scene->nameInput.active)){
+                gameplayOptions.gameSpeed=stepGameSpeed(gameplayOptions.gameSpeed,1);saveGameplayOptions();
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_TAB){
                 if(story->battleGame.current==3&&story->map.optionDc33)minimapShown=!minimapShown;
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -3829,9 +3946,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 if(!(lp&(1L<<30)))backFromGameplay();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            // Replay States: deterministic *.ffs checkpoints for debugging and regression.
-            if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
-            if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
+            // F5/F6: the native Game Files, as on Linux (H3). Replay States
+            // (*.ffs) stay loadable from the title's Load State; nothing writes new ones.
+            if(wp==VK_F5){
+                const auto why=inBattle()?std::string("Saving is unavailable in battle."):nativeSaveBlocker(*story);
+                if(why.empty()){replayStates=false;openMenu(FrontPage::save,FrontPage::game);}else showArtworkNotice(wideSaveLabel(why));
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
+            if(wp==VK_F6){replayStates=false;openMenu(FrontPage::load,FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;}
             if((wp==VK_RETURN||wp==VK_SPACE)&&fieldDashAvailable()&&story->confirmScriptButton()){
                 if(!(lp&(1L<<30)))vehicleConfirm();
                 if(fromController)suppressPadConfirm=true;
@@ -3872,7 +3994,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             else if(wp==VK_RETURN || wp==VK_SPACE) advance(true);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
-        if(message==WM_DESTROY) {audio.reset();windowBuffer.reset();gameFrameBuffer.reset();PostQuitMessage(0);return 0;}
+        if(message==WM_DESTROY) {flushSeen();audio.reset();windowBuffer.reset();gameFrameBuffer.reset();PostQuitMessage(0);return 0;}
     } catch(const std::exception& e) {if(front.playing()){stopped=e.what();paused=true;retainStopReport();}else frontNotice=e.what();std::cerr<<e.what()<<'\n';}
     return DefWindowProcW(window,message,wp,lp);
 }
@@ -3903,6 +4025,9 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto tick=[&]{SendMessageW(window,WM_TIMER,1,0);};
     const auto click=[&](LPARAM point){SendMessageW(window,WM_LBUTTONUP,0,point);};
     const auto mouseAction=[&](LPARAM point){if(!mouseInputEnabled)click(point);click(point);};
+    // Replay States (*.ffs) are regression evidence only (H3): no key or menu
+    // writes them any more, so this test opens their lists directly.
+    const auto openReplay=[&](FrontPage page){replayStates=true;openMenu(page);InvalidateRect(window,nullptr,FALSE);};
     const auto loadPoint=MAKELPARAM(580,268);
     const int initialRow=front.row;
     SendMessageW(window,WM_MOUSEMOVE,0,loadPoint);
@@ -3973,6 +4098,15 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(restoredColors.load()&&restoredColors.preset==WindowPreset::custom&&restoredColors.custom==windowColors.custom,
         "Window colors did not persist independently of the save");
     key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==5,"Window Colors did not return to its Options row");
+    front.row=6;key(VK_RETURN);check(front.page==FrontPage::gameplay&&gameplayOptions.gameSpeed==1,"Options did not open Gameplay at normal speed");
+    key(VK_RIGHT);check(gameplayOptions.gameSpeed==2&&loadGameplayPreferences(gameplaySettingsFile).gameSpeed==2,"Game speed did not persist");
+    snapshot(directory/"gameplay.png",960,736);
+    key(VK_LEFT);check(gameplayOptions.gameSpeed==1,"Game speed did not return to normal");
+    key(VK_DOWN);key(VK_RIGHT);check(gameplayOptions.resumeOnLaunch&&loadGameplayPreferences(gameplaySettingsFile).resumeOnLaunch,"Resume on launch did not persist");
+    key(VK_LEFT);check(!gameplayOptions.resumeOnLaunch,"Resume on launch did not turn off");
+    key(VK_DOWN);key(VK_LEFT);check(gameplayOptions.encounters==2&&loadGameplayPreferences(gameplaySettingsFile).encounters==2,"Encounters Off did not persist");
+    key(VK_RIGHT);check(gameplayOptions.encounters==0,"Encounters did not return to Normal");
+    key(VK_SHIFT);check(front.page==FrontPage::options&&front.row==6,"Gameplay did not return to its Options row");
     windowColors.preset=WindowPreset::seraph;saveWindowColors();
     const int optionsRow=front.row;
     const auto footerPoint=MAKELPARAM(560,frontRowsBottom()+10);
@@ -4076,6 +4210,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     }
     {
         StoryCaptureConfig cfg;cfg.directory=directory/"stop-history";cfg.assets=root;cfg.layout=layoutFingerprint();cfg.knownAssets=checkedAssets();
+        cfg.legacyReplayStates=true; // Stop History must still read the historical .ffs bundles.
         StoryCapture capture(cfg);capture.startSession(*story,journal,storySeed);
         capture.stopped(*story,journal,"Frontend stop test",StoryStopKind::display,"sample diagnostic");capture.flush();
         recoveryDirectory=cfg.directory;
@@ -4094,7 +4229,13 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             "Pinned pre-stop replay did not publish the exact paused state");
         paused=false;updateAudioPause();recoveryDirectory.clear();
     }
-    key(VK_F5);check(front.page==FrontPage::save,"F5 did not open Save Game");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
+    key(VK_F5);
+    check((front.page==FrontPage::save&&!replayStates&&front.back==FrontPage::game)||(front.playing()&&!nativeSaveBlocker(*story).empty()),
+        "F5 did not open the native Game Files");
+    if(!front.playing()){key(VK_ESCAPE);check(front.playing(),"Native Save Back did not return to the game");}
+    key(VK_F6);check(front.page==FrontPage::load&&!replayStates&&front.back==FrontPage::game,"F6 did not open the native Game Files");
+    key(VK_ESCAPE);check(front.playing(),"Native Load Back did not return to the game");
+    openReplay(FrontPage::save);check(front.page==FrontPage::save,"Replay State save list did not open");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
     key(VK_RETURN);check(saveSlots[0].valid,"Save Game did not write slot one");const auto original=Bytes::load(slotPath(0)).data;
     stopped="Test display error";bool rejected=false;try{saveSlot(0);}catch(const std::exception&){rejected=true;}stopped.clear();
     check(rejected && Bytes::load(slotPath(0)).data==original,"Display failure was written as a resumable game");
@@ -4119,12 +4260,12 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto profile=story->debugProfile;story->debugProfile=1;bool debugRejected=false;
     try{saveSlot(0);}catch(const std::exception&){debugRejected=true;}story->debugProfile=profile;
     check(debugRejected&&Bytes::load(slotPath(0)).data==original&&Bytes::load(slotPath(1)).data==normalTwo&&Bytes::load(slotPath(2)).data==normalThree,"Debug save changed a normal player slot");
-    key(VK_END);key(VK_RETURN);check(front.page==FrontPage::pause,"Save list Back row did not return to pause");key(VK_RETURN);key(VK_F5);front.row=0;frontNotice.clear();
+    key(VK_END);key(VK_RETURN);check(front.page==FrontPage::pause,"Save list Back row did not return to pause");key(VK_RETURN);openReplay(FrontPage::save);front.row=0;frontNotice.clear();
     snapshot(directory/"save.png",960,736);key(VK_RETURN);check(front.page==FrontPage::overwrite && front.row==1,"Overwrite did not default to keeping the save");
     key(VK_RETURN);check(Bytes::load(slotPath(0)).data==original,"Cancelling overwrite changed a save");
     key(VK_RETURN);key(VK_UP);key(VK_RETURN);check(readStoryCheckpoint(slotPath(0)).state==savedState,"Overwrite lost current state");
     key(VK_ESCAPE);key(VK_ESCAPE);check(front.playing(),"Save Back did not return through pause");
-    for(int i=0;i<10;++i)tick();key(VK_F6);
+    for(int i=0;i<10;++i)tick();openReplay(FrontPage::load);
     key(VK_END);
     SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
     check(front.row==front.rows()-1,"Mouse wheel overrode keyboard navigation");
@@ -4142,7 +4283,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_F10);for(int i=0;i<4;++i)key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::title && front.hasGame,"Pause Title Screen lost Resume");
     tick();check(story->frame==savedFrame,"Title advanced retained game");
     mouseAction(MAKELPARAM(580,400));check(front.playing(),"Mouse Resume did not return to game");
-    key(VK_F6);
+    openReplay(FrontPage::load);
     {std::ofstream broken(slotPath(1));broken<<"damaged";}refreshSlots();front.row=1;key(VK_RETURN);
     check(front.page==FrontPage::load && storyStateFingerprint(*story)==savedState,"Broken save changed live game");
     front.row=0;{auto c=readStoryCheckpoint(slotPath(0));c.state^=1;writeStoryCheckpoint(slotPath(0),c);}key(VK_RETURN);
@@ -4156,14 +4297,14 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             Bytes::load(slotPath(3)).data==normalFour&&Bytes::load(slotPath(29)).data==normalThirty,"Debug workflow changed a normal slot");};
         const auto loaded=[&]{unsigned n=0;while(front.page==FrontPage::loading&&n++<10000)tick();check(front.playing()&&story,"Debug workflow load failed");};
         const auto debugParty=[&]{const auto ids=story->scene.partyMembers->ids();check(story->debugProfile==1&&ids[0]==0&&ids[1]==4&&std::all_of(ids.begin()+2,ids.end(),[](int id){return id==-1;}),"Genuine debug load lost the Sol/Nacht party or profile");};
-        const auto openLoad=[&]{key(VK_F6);check(front.page==FrontPage::load&&replayStates,"Debug workflow could not open Replay States");};
+        const auto openLoad=[&]{openReplay(FrontPage::load);check(front.page==FrontPage::load&&replayStates,"Debug workflow could not open Replay States");};
         std::filesystem::copy_file(debugTestCheckpoint,slotPath(debugSaveSlot),std::filesystem::copy_options::overwrite_existing);refreshSlots();front.row=debugSaveSlot;frontNotice.clear();
         check(saveSlots[debugSaveSlot].exists&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&saveSlots[debugSaveSlot].label.find("Debug")!=std::string::npos,"Genuine fourth-slot debug metadata missing");snapshot(directory/"debug-load-slots.png",960,736);
         key(VK_RETURN);loaded();debugParty();const auto debugState=storyStateFingerprint(*story);snapshot(directory/"debug-loaded.png",960,736);unchanged();
-        key(VK_F5);front.row=0;key(VK_RETURN);check(front.page==FrontPage::save&&!frontNotice.empty(),"Genuine debug session offered a normal-slot overwrite");unchanged();
+        openReplay(FrontPage::save);front.row=0;key(VK_RETURN);check(front.page==FrontPage::save&&!frontNotice.empty(),"Genuine debug session offered a normal-slot overwrite");unchanged();
         front.row=debugSaveSlot;key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Debug overwrite must initially keep the existing save");key(VK_UP);key(VK_RETURN);
         const auto written=readStoryCheckpoint(slotPath(debugSaveSlot));check(front.page==FrontPage::save&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&written.state==debugState,"Genuine debug save did not persist its exact state");unchanged();
-        key(VK_ESCAPE);key(VK_ESCAPE);key(VK_F6);check(front.page==FrontPage::load,"Debug save Back lost Replay State navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
+        key(VK_ESCAPE);key(VK_ESCAPE);openReplay(FrontPage::load);check(front.page==FrontPage::load,"Debug save Back lost Replay State navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
         check(fieldDashAvailable(),"Debug checkpoint must start in controllable field");
         SendMessageW(window,WM_KEYDOWN,VK_SHIFT,0);
         check(heldKeys[VK_SHIFT],"Holding Shift did not arm field dash");
@@ -4529,7 +4670,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         legacy.runtime="0.1.179";legacy.replayData.reset();writeStoryCheckpoint(sourceSlot,legacy);
         const auto sourceBytes=Bytes::load(sourceSlot).data;
         const auto selectAssets=[&](const std::filesystem::path& assets) {
-            root=assets;assetFingerprint.reset();replayDataFingerprint.reset();
+            root=assets;assetFingerprint.reset();replayDataFingerprint.reset();gameDataIdentity.reset();
             fieldConstants=Bytes::load(root/"field_constant.dat");
         };
         const auto finishLoad=[&] {
@@ -4543,7 +4684,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         const auto alternateHash=checkedAssets();
         check(alternateHash!=sourceHash,"Cross-launcher test requires different asset fingerprints");
         replayStates=true;openMenu(FrontPage::load);front.row=5;key(VK_RETURN);finishLoad();
-        key(VK_F5);front.row=6;key(VK_RETURN);
+        openReplay(FrontPage::save);front.row=6;key(VK_RETURN);
         const auto mobileSlot=slotPath(6);
         const auto mobileSave=readStoryCheckpoint(mobileSlot);
         check(mobileSave.assets==alternateHash && mobileSave.replayData==checkedReplayData() && mobileSave.state==savedState,
@@ -4723,10 +4864,11 @@ void presentationMatrix(const std::filesystem::path& directory) {
 
 void checkNativeSaveData(const std::filesystem::path& assets,const std::filesystem::path& path) {
     const auto save=readNativeSave(path);
-    const auto data=storyReplayDataFingerprint(assets);
+    const auto identity=storyGameDataIdentity(assets);const auto data=identity.replay;
     std::cout<<std::hex<<std::setfill('0')
         <<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
-        <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save.gameData,data)?"true":"false")
+        <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)
+        <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save,identity)?"true":"false")
         <<",\"exact\":"<<(save.gameData==data?"true":"false")
         <<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
 }
@@ -4748,6 +4890,11 @@ static LONG WINAPI seraphCrashReport(EXCEPTION_POINTERS* e) {
 }
 int wmain(int argc,wchar_t** argv) {
     SetUnhandledExceptionFilter(seraphCrashReport);
+    {
+        // Device packages for the launcher (game_data_package.h).
+        const std::vector<std::filesystem::path> args(argv+1,argv+argc);
+        if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;
+    }
     if(argc==4&&std::wcscmp(argv[1],L"--check-native-save-data")==0) {
         try {
             checkNativeSaveData(argv[2],argv[3]);
@@ -4787,6 +4934,7 @@ int wmain(int argc,wchar_t** argv) {
             }
             if(option==L"--presentation-matrix"){presentationMatrixDirectory=argv[i+1];continue;}
             if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
+            if(option==L"--developer"){developerFlag=std::wstring(argv[i+1])==L"1";continue;}
             if(option==L"--debug-source"){debugSource=argv[i+1];continue;}
             if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
@@ -4829,6 +4977,8 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
+        // Tests, snapshots and tools always run in Developer mode.
+        if(output||frontendDirectory||presentationMatrixDirectory||stateReport||debugOutput||debugSource||captureDirectory)developerFlag=true;
         if(artworkDirectory&&useMobileArtwork)try {acceptArtwork(ArtworkOverlay(*artworkDirectory,disabledArtwork));}
         catch(const std::exception& error){rejectArtwork(error);}
         if(artworkCycle&&(!output||!artworkDirectory))throw std::runtime_error("Artwork cycle test requires a snapshot and overlay");
@@ -4845,12 +4995,24 @@ int wmain(int argc,wchar_t** argv) {
         format=std::make_unique<Gdiplus::StringFormat>(Gdiplus::StringFormat::GenericTypographic());
         format->SetFormatFlags(format->GetFormatFlags()|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
         if(!output && !frontendDirectory) {
+            // Player defaults when no display file exists yet (docs/PRESENTATION_DEFAULTS.md):
+            // borderless fullscreen, expanded field, no debug panels.
+            display.debug=false;display.expanded=true;display.fullscreen=true;
             display.interactive();
             wchar_t executable[32768];const auto count=GetModuleFileNameW(nullptr,executable,32768);
             if(count && count<32768) {audioSettingsFile=std::filesystem::path(executable).parent_path()/"opening-audio.cfg";saveDirectory=std::filesystem::path(executable).parent_path()/"saves";
             const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;
             controls.file=audioSettingsFile.parent_path()/"controls.cfg";
             windowColors.file=audioSettingsFile.parent_path()/"window-colors.cfg";
+            gameplaySettingsFile=audioSettingsFile.parent_path()/"gameplay.cfg";gameplayOptions=loadGameplayPreferences(gameplaySettingsFile);
+            fastForward.file=audioSettingsFile.parent_path()/"seen-text.txt";if(!fastForward.load())frontNotice="Seen-scene records could not be read; starting fresh.";
+            // A device package (game_data_package.h): check the copy before play.
+            if(std::filesystem::exists(root.parent_path()/gameDataManifestName)){
+                const auto check=verifyGameDataPackage(root.parent_path());
+                for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
+                if(!check.ok)frontNotice="Game data: "+check.problems.front()+(check.problems.size()>1?
+                    " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
+            }
             if(!windowColors.load())std::cerr<<"Window color preferences could not be read. Using defaults.\n";
             if(!controls.load())std::cerr<<"Control preferences could not be read. Using defaults.\n";
             else if(controls.migrated&&!controls.save())std::cerr<<"New control defaults could not be persisted.\n";
@@ -4861,6 +5023,7 @@ int wmain(int argc,wchar_t** argv) {
             std::filesystem::create_directories(*frontendDirectory);audioSettingsFile=*frontendDirectory/"audio.cfg";saveDirectory=*frontendDirectory/"saves";testDiagnosticDirectory=*frontendDirectory;
             controls.file=*frontendDirectory/"controls.cfg";
             windowColors.file=*frontendDirectory/"window-colors.cfg";
+            gameplaySettingsFile=*frontendDirectory/"gameplay.cfg";
         }
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
@@ -4883,6 +5046,7 @@ int wmain(int argc,wchar_t** argv) {
             recoveryDirectory=*captureDirectory;
             automaticCapture=std::make_unique<StoryCapture>(std::move(config));}catch(const std::exception& e){std::cerr<<"Automatic capture: "<<e.what()<<'\n';}
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();refreshQuickSave();refreshRecovery();}
+        if(!output && !frontendDirectory && gameplayOptions.resumeOnLaunch)resumeLatest();
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
             if(testCheckpoint.extension()==L".ffsave") {
