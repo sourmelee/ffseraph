@@ -33,7 +33,9 @@ jobs:
             Copy-Item "deps/$name-$ver/LICENSE.txt" "dist/Licenses/$name.txt"
           }
           # Reuse the vendored SDL superbuild. CMake's target platform selects WinMain.
-          cmake -S android -B build/native -G 'Visual Studio 18 2026' -A ARM64 "-DSDL2_SOURCE_DIR=$PWD/deps/SDL2-2.30.11" "-DSDL2_TTF_SOURCE_DIR=$PWD/deps/SDL2_ttf-2.24.0" -DSDL2_DISABLE_INSTALL=ON
+          # MSVC ARM64 emits runtime calls for Interlocked operations. SDL's
+          # no-CRT build disables the libraries that supply those helpers.
+          cmake -S android -B build/native -G 'Visual Studio 18 2026' -A ARM64 "-DSDL2_SOURCE_DIR=$PWD/deps/SDL2-2.30.11" "-DSDL2_TTF_SOURCE_DIR=$PWD/deps/SDL2_ttf-2.24.0" -DSDL2_DISABLE_INSTALL=ON -DSDL_LIBC=ON
           if ($LASTEXITCODE) { exit 1 }
           cmake --build build/native --config Release --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
           if ($LASTEXITCODE) { exit 1 }
@@ -43,6 +45,7 @@ jobs:
           Copy-Item "$dir/ffseraph_desktop.exe" dist/FFSeraphGame.exe
           Copy-Item "$dir/SDL2.dll","$dir/SDL2_ttf.dll","$dir/PixelMplus12-Regular.ttf",LICENSE,NOTICE.md -Destination dist
           Copy-Item third_party/pixelmplus/LICENSE_E dist/Licenses/PixelMplus.txt
+          Copy-Item deps/SDL2_ttf-2.24.0/external/freetype/docs/FTL.TXT dist/Licenses/FreeType.txt
           foreach ($file in 'stb_image.h','stb_vorbis.c') {
             $text = Get-Content -Raw "third_party/stb/$file"
             $text.Substring($text.LastIndexOf('This software is available under 2 licenses')) | Set-Content "dist/Licenses/$file.txt"

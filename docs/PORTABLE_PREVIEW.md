@@ -52,10 +52,9 @@ Build in a fresh checkout. The engine is C++17.
   arm64-v8a and armeabi-v7a. For an Intel device or emulator set
   `ANDROID_ABIS="x86 x86_64"` for a separate build.
 - **macOS** — use a native terminal on each of Apple silicon and Intel.
-  Install Xcode Command Line Tools and Homebrew, then run
-  `brew install cmake ninja pkg-config sdl2 sdl2_ttf dylibbundler python-tk@3.13`.
-  Create and activate a Python 3.13 environment with Tk and the packages
-  above. Run `BUNDLE=1 bash build-macos.sh` and
+  Install Xcode Command Line Tools and CMake. In a Python 3.12 environment
+  with Tk and the packages above, run `python3 -m pip install ninja`.
+  Use a fresh build directory. Run `VENDORED_SDL=1 BUNDLE=1 bash build-macos.sh` and
   `codesign --verify --deep --strict build/macos-app/FFSeraph.app`.
   Run the app from Finder. It is ad-hoc signed, without notarization.
   See [macOS instructions](MACOS_BUILD.md) for the application data directory.
