@@ -1,5 +1,6 @@
 /build/
 Run FFSeraph.cmd
 /build*/
+/reports*/
 /launcher-data/
 __pycache__/
