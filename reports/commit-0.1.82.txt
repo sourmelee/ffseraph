@@ -1,5 +1,0 @@
-Summary:
-Complete the scripted battle ending and save the real party state
-
-Description:
-Run BattleScaduleEnd's original fade and EndBattle on the live New Game route. Save Sol's actual10 HP/21 MP, release actor templates and battle images, preserve results/global assets/scene owners, and request field mode. Retain Tick5302/Map300 after PaletteSync before same-frame scene teardown and field initialization; field return remains the next milestone. Add focused ending/manager ownership and live-story tests, draw the ending fade, and preserve frozen FFOracle fixtures and expected outputs. Release, all82 CTest targets, retail regressions, fixture hashes and diff check pass.

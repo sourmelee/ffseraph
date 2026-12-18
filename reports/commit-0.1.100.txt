@@ -1,7 +1,0 @@
-Start original world-map encounters and restore multi-party battle ownership
-
-Load original encounter areas and connect map-position, coordinate and learned-job queries used by common262. Re-enter a fresh battle after releasing the preceding scene, retain independent objects for every real party member, recover pinned original static-monster image dimensions, and connect Float initialization and shared BSC RNG.
-
-The real walking route now selects formation4, initializes three party members and four monsters, and reaches the explicit static-enemy attack palette boundary at frame8149. Preserve unsupported combat/results and all original fixture expectations. Verify and resume an archived0.1.99 encounter-stop checkpoint without rewriting saves.
-
-Validation: Release build;104/104 CTest targets pass (210.61s); original ARM query/position/Float fixtures, unchanged map-info projections and607 pinned image headers. Local commit only; no push.

@@ -1,7 +1,0 @@
-Run original enemy death cleanup and battle-local drop accounting
-
-Connect original death-script checks, KO/status/guard cleanup, command queue removal, death-action selection and ATB reset to the real battle owners. Collect original EXP/gil/AP/drop totals through actual monster/member records and the shared RNG; persistent rewards still wait for victory.
-
-The first random enemy now changes the live count from four to three. Combat retains the original disappearance action24 boundary at frame8259/Map1; particle/palette death effects and victory/results remain unfinished. Verify and resume an archived0.1.101 death-stop save without rewriting old files.
-
-Validation: Release build;106/106 CTest targets pass (237.83s);58 unchanged original ARM fixture projections and two explicitly retained non-Float status cases; dedicated exact-commit fixture import; archived0.1.99/100/101 replay, actual reward collection and inspected Windows stop capture. Preserve expected outputs and integer-only rendering. Local commit only; no push.

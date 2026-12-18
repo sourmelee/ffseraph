@@ -1,7 +1,0 @@
-FFSeraph 0.1.140: implement Tornado, White Wind and HP-based formulas
-
-Tornado and White Wind previously stopped at their spell-family boundaries. Implement native max/current/missing-HP and bounded-random formulas, source selection, spread/RNG, scaling and remaining-HP markers. Connect the existing damage-application owner and shared/per-target effect paths. Preserve existing formula 1/2/6/8 contracts and explicit command/script boundaries.
-
-Verify both independently captured 0.1.139 failures before prefix reconstruction. Both precede payment; resumed casts pay once and altered states reject. Actual Tornado leaves Nacht at 8 HP and Sol at 5 HP. White Wind restores the party, then queues exactly 5 HP per member with a low-HP caster, proving current rather than maximum HP. Real Blink, Potion and Ether support the route; each item consumes once. Complete results at 9253 and controllable field return at 9269.
-
-Validation: 217/217 Release CTest targets; 5,248 original ARM comparisons, zero NULL hits and byte-identical regeneration; 20 distinct complete files fully replayed among 33 saved checkpoints; three retail effect probes and five inspected renders. Survey coverage increases from 43 to 45 player spells with 166 explicit boundaries. Preserve 1,687 earlier artifacts, 31 manifests and all four real saves. Exact upstream pins remain unchanged. Local commit only; no push.

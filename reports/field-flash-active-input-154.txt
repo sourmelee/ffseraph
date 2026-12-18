@@ -1,3 +1,0 @@
-map 500
-wait 1
-inspect

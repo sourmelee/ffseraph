@@ -1,9 +1,0 @@
-Summary:
-FFSeraph 0.1.58: fix tombstone depth and opening caption freeze
-
-Description:
-Use the original Dimensions/FFL actor-depth rule so Map200's tombstone draws behind the nearer dark knight across their different layers. Draw mode0 captions and mode1 scrolling with original integer formulas, preserving mode2 reveal and all sentence timing/waits. Paint failures now show the current diagnostic instead of leaving a stale running footer.
-
-All 43 Release CTest targets and retail regressions pass; 147 pinned source/asset hashes and three transport manifests match. Focused tests check 1,122 opaque knight pixels and 755 live sentence-slot draws, including the formerly failing mode0 naming caption. Native inventories and FFOracle expected outputs are unchanged; FFOracle/FFSmith work is preserved.
-
-The real scheduled opening reaches frame4274/Map300 before native BattleSceneInit/InitBtl. Audio, playable battle and field return remain pending. Next: persistent New Game member initialization and battle actor derivation from the frozen FFOracle contract.

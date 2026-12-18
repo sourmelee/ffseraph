@@ -1,7 +1,0 @@
-Add a protected Sol/Nacht debug slot and automatic equipment
-
-Reserve Slot 4 for an explicit replayable level-30 Sol/Nacht lab. Grant compatible mastered Light/Dark jobs, 112 learned ability records, 211 player spells/F-Abilities and 496 stocked items. Keep World Map and key records catalog-only at the user's request; preserve their unsupported services and ordinary story flags. Identify untranslated debug catalog rows and retain the original six-cell loadout.
-
-Add original Optimize and Remove All equipment actions with native capacity, locks, aliases, hand order, dual-wield and HP/MP behavior. Preserve old menu/save capabilities, integer nearest-neighbor scaling and normal-slot isolation. Loading a normal save removes the debug runtime; debug sessions cannot overwrite Slots 1–3.
-
-Validate 1536 original ARM calls, all 140 Release CTest targets, 26 member/job combinations, 299 command lists, 390 equipment lists, six complete checkpoints, actual fourth-slot save/reload and rendered UI. Preserve all 334 prior frozen artifacts and the newer normal Slot 3 observed during work. Pin immutable sources/fixture hashes. Local commit only; no push.

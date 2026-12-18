@@ -1,8 +1,0 @@
-{
-  "profiles": 128,
-  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
-  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
-  "exporter_sha256": "ebd2d653be0b0998f55622f8126e0877a053a3078da66e5ef72b63db58c742e0",
-  "fixture_sha256": "64a25d4758148f5013b238bac02f8871861863227be7590beafe657b18564c83",
-  "scope": "Synthetic actor/member/item images. SetUseWeaponParam then SetNormalPhysicAttack, whole BattleClass image, zero RNG. Independent price/flag bits, stale action flags, Toad, undead and capped drain."
-}

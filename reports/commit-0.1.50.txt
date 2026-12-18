@@ -1,9 +1,0 @@
-Summary:
-Run original stationary actor jumps in the live Map300 story
-
-Description:
-Implement stationary jump30/32 and end markers31/33, original signed32 parabola math, animation/height/duration, queue chaining and event ownership. Keep moving/turning jumps and their collision paths explicit.
-
-256 original ARM comparisons and one grouped ownership/boundary case pass; all34 Release CTest targets and retail regressions pass. No fixture expectations or portable counts change: field600/0/3225, battle2137/0/1900.
-
-The live NPC0 jumps end3449/3463, owner releases3465 and event wait resumes3466. Inputs3600/3800 reach the real name prompt at3817/Map300/event5/block16/payload4902/opcode0x6c. Initial party, inventory, resources and300 gil retain provenance. Frozen FFOracle35d1207 preserved; no battle, sibling edits or new Opus blocker.

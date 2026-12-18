@@ -1,9 +1,0 @@
-Summary:
-Run real character name entry through original field pause modes
-
-Description:
-Implement the original scene mode/pause counters, trigger ordering and menu delays. Native name entry loads actual localized member names, preserves parse/reset/backup order, accepts or restores names, and suspends the field while the PC menu runs.
-
-All200 complete frozen scene vectors pass at their original prescribed-callee scope.256 name/menu ARM records plus one grouped ownership case and10 dialog operand projections pass; all36 Release CTest targets and retail regressions pass. Field800/0/3025; battle2137/0/1900 unchanged.
-
-The real Map300 menu opens3826, confirms Sol4000, closes4005, queues pause-end4006 and resumes event5 on4007. Retain4056/event5/block21/payload4944/opcode0x00 before message63 <cha0> substitution. Party, resources, inventory and300 gil retain provenance. Frozen FFOracle35d1207 preserved; no battle, sibling edits or new Opus question.

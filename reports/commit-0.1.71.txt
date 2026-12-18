@@ -1,7 +1,0 @@
-Summary:
-Run the original battle fade-in on the live opening (0.1.71)
-
-Description:
-Continue the real Map300 encounter through its ten-frame battle fade-in. Preserve original actor tint, palette synchronization, enemy grouping and caller state changes without advancing animations, startup waits or turn gauges.
-
-The opening now retains frame4285/Map300 immediately before BattleMain. All56 Release test targets and existing retail regressions pass;285 frozen hash references verify unchanged FFOracle inputs. Original battle controls, combat, audio and field return remain pending.

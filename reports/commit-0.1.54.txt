@@ -1,9 +1,0 @@
-Summary
-Execute the real opening's battle handover to formation150
-
-Description
-Service common257's actual StartBattle request with native encounter flags, drop reset, formation ownership, battle references and the original wait/root protocol. Correct formation byte0 to Auto-off and preserve the actual lost-return flag, Sol's party and Map300 state.
-
-Run encounter effect6/45 for its real32 ticks, release controller/animation ownership while retaining texture references, and request game mode4/return3/Map300. The live New Game opening now retains frame4274 before native BattleSceneInit/InitBtl; no completed battle or field return is claimed.
-
-Import frozen field_handover180 without changing expectations.120 complete encounter/reference records pass;60 full pause records remain pending. Separate pause projections and native lifetime tests pass. Release/all39 CTest targets and existing retail checks pass; field920/0/3085, battle2137/0/1900, all150 action vectors still pending. Exact frozen hashes and reproducible evidence are in reports/battle-handover-0.1.54.md. FFOracle and FFSmith preserved.

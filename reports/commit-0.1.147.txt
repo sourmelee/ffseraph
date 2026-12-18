@@ -1,9 +1,0 @@
-FFSeraph 0.1.147: implement Boost Jump and its landing command
-
-Execute retail magic 162's takeoff, self fades and airborne flag, then transfer to its dedicated command 45/script 845 through the existing native ATB queue. Land with the original 230% physical attack, impact, background shake, damage scheduling and normal standing return. Charge 10 MP once per cast.
-
-Bind new services only to exact Boost frames. Flush owned pending actions, write the original BC command-result flags and retire the takeoff frame. Guard malformed action-stack depth before mutation. Render original orientation matrices for the two Boost effects and the actor executing Boost; keep other actor/effect boundaries and historical fingerprints.
-
-Archive the unchanged 146 failure using the original library, 113 headers and frozen helper. Verify complete failed state and reject altered state. Two real menu casts complete rewards and controllable field return without live state injection or actual save writes.
-
-Validation: 248/248 Release checks; 4,272 original ARM calls, zero NULL hits and identical regeneration; 19 saved files/18 complete replays; 887 rendered battle frames; two full retail effects and seven inspected captures. Survey grows 66→67 admitted IDs. Preserve 2,542 prior artifacts/38 manifests and all four actual saves. Upstream pins unchanged; no sibling edits or push.

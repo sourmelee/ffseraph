@@ -1,7 +1,0 @@
-FFSeraph 0.1.141: implement nine offensive F-Abilities
-
-Magic Missile, Magic Bomb/2/3, Aqua Breath, Dark, Deep Freeze, Tempest and Dark Star previously stopped at their native-family boundaries. Connect bounded category 16 HP damage to existing math, source attribution, target palettes, shared effects and screen owners. Deep Freeze combines HP damage with Stop; Aqua Breath uses its explicit tint and Dark Star restores foreground priority. Preserve script, special and mixed-family boundaries.
-
-Verify all nine independent original 140 failed states before prefix reconstruction; reject altered states and pay MP once per resumed cast. Each real menu route completes results and controllable field return. Real Shell and enemy Reflect return Deep Freeze to Sol: 615 damage, 389 HP remaining, frozen ATB and Stop expiry at 8831, then field return. Retail messages identify command 5 as F-Ability; the UI already uses this original label.
-
-Validation: all 220 Release checks pass (219 in the full run, then the corrected survey rerun); 4,176 original ARM comparisons, zero NULL hits and byte-identical regeneration; 63 distinct complete files fully replayed among 85 checkpoints; 11 retail effect probes and six inspected renders. Survey increases from 45 to 54 admitted player spells, with 157 explicit boundaries. Preserve 1,773 earlier artifacts, 32 manifests and all four real saves. Upstream pins unchanged. Local commit only; no push.

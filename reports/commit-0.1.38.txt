@@ -1,9 +1,0 @@
-Summary:
-Implement scripted actor position on the live Map 101 route
-
-Description:
-Implement opcode 0x20 with original operand indirection, coordinate clamping/recentering, elevation, packed origin and direction bookkeeping. Preserve action, appearance, image, animation and palette ownership.
-
-The live opening now raises hidden actor 6 to 64 pixels and retains frame 833, Map 101 event 10/block 2/payload 3437 before camera target selection.
-
-Release and all 19 CTest targets pass, including 260 position cases and 68 lifecycle cases. Pinned conformance remains 2,137 passing, zero failures and 1,900 pending. FFOracle/FFSmith and battle work remain unchanged.

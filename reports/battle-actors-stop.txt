@@ -1,4 +1,0 @@
-FFSeraph 0.1.60
-frame=4274 map=300 generation=9 game_mode=4
-Live battle initialization requires BattleSceneInit::InitEffectWork(0x23) ownership: formation 150 from Map 300
-Last field source event=257 block=11 payload=406

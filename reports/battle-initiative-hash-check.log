@@ -1,6 +1,0 @@
-Verified 234 frozen source/asset hashes; all three transport manifests unchanged.
-Native inventory: {"battle": {"passing": 2405, "failed": 0, "pending": 1632}, "field": {"passing": 920, "failed": 0, "pending": 3085, "transports": 17}}
-Initiative execution: {"isolated_existing_arm_init_cases": 9, "separate_grouped_contracts": 2, "real_pending_encounter": true, "whole_InitBtl_completed": false, "whole_ARM_InitBtl": false, "boundary": "frame4274/Map300/game4 before battle background load", "starting_boundary": "frame4274/Map300/game4 before InitBtlStatus", "party_average": 3, "enemy_average": 2, "start_flags": 26, "escape_frames": 59, "enemy_turns": 1, "time_unit": 90, "phase": 0, "escape_count": 0, "background_texture12_installed": false, "live_actors_visible": false, "script1000_executed": false, "appearance_executed": false, "battle_rng_draws": 0}
-Opening executable SHA-256: 147f2e7c0ceb9f7409a8c51e28d4d3c3207f752957acede7935ae034f6c419dd
-Observed sibling HEAD: b962eb16829c730d346c5604513eac674957430d (excluded from intake)
-Sibling status: ''

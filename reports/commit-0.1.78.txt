@@ -1,9 +1,0 @@
-Summary
-Complete the opening encounter's first enemy action
-
-Description
-Run the original hurt reaction, damage number, deferred HP application and return/action cleanup through the real New Game battle. Sol's HP changes from71 to63; both action stacks finish and the original enemy script and formation monitor continue to frame4393 before counter-response checks.
-
-Preserve the borrowed system number texture, exact effect timing and original sine table. Keep current FFOracle fixture hashes and expectations unchanged, with no whole-action promotion. Add focused damage/movement/lifetime tests and a real-story regression; validation and remaining scope are recorded in reports/battle-damage-0.1.78.md.
-
-Validation: Release build, all72 CTest targets, existing retail regressions, frozen fixture hashes and git diff check pass. Player controls and encounter completion remain ahead.

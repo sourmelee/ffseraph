@@ -1,4 +1,0 @@
-SCRIPT 158 frame=7717 MP=111->102 targets=1 power=0 instructions=15
-SCRIPT 159 frame=8003 MP=102->95 targets=1 power=72 instructions=19
-SCRIPT 159 frame=7789 MP=111->104 targets=2 power=72 instructions=18
-SCRIPTED_PHYSICAL files=20 full_replays=0 returns=2

@@ -1,3 +1,0 @@
-Pending field service 54: event 1, block 6, payload 2528, operands 66
-frame=1289 map=100 generation=3 awaiting_input=0 awaiting_key=0 sentence_enabled=0
-STOP: Pending field service 54: event 1, block 6, payload 2528, operands 66

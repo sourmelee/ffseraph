@@ -1,9 +1,0 @@
-FFSeraph 0.1.136: implement Confuse and Berserk battle turns
-
-Confuse and Berserk previously stopped at spell-family boundaries. They now apply original automatic party/enemy attacks, target selection, charge timing, status icons, cures and natural expiry. Preserve command/menu cleanup, optional enemy Confuse scripts, self-target eligibility and combined-status all-enemy attacks. Reuse existing attack, damage, timer and recovery owners.
-
-Real inputs apply both statuses to Nacht and Goblins, execute automatic attacks and use two Remedies. Eight nonlethal Frog/Berserk turns prove natural expiry, followed by Maiden's Kiss, victory/results at frame 10048 and a controllable field at 10064. Verify both original 0.1.135 spell failures and the archived 0.1.131 friendly-target failure before rebuilding their successful prefixes. The resumed friendly hit damages and wakes Nacht; altered old states reject. No live gameplay-state injection or player-slot writes.
-
-Validation: 199/199 Release CTest targets; 7,856 original ARM comparisons with complete normalized images, RNG and ordered services; 6,496 complete palette/texture frames; zero NULL hits and byte-identical regeneration. Check 50 saved files and fully replay all 38 globally distinct complete files (40 per-session replays). Three retail effects restore resource owners; four inspected renders match replayed checkpoints.
-
-Preserve 1,259 prior artifacts, 27 manifests and all four real saves. Review exact upstream commits, including the Memorandom remembered-command correction, without adopting moving code or fixtures. Keep unsupported owners bounded. Local commit only; no push.

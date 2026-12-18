@@ -1,9 +1,0 @@
-{
-  "scope": "Explicit isolated Doom setup; actual runtime timer/death/model/render adapters, not live player selection or input replay",
-  "slot": 1,
-  "native_duration": 0,
-  "ko_frame": 7659,
-  "digit_draws": 47,
-  "hp": 0,
-  "ko_sequence": 9
-}

@@ -1,3 +1,0 @@
-Live battle requires native BattleSceneInit/InitBtl ownership: formation 150 from Map 300
-frame=4274 map=300 generation=9 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0 name_menu=0
-STOP: Live battle requires native BattleSceneInit/InitBtl ownership: formation 150 from Map 300

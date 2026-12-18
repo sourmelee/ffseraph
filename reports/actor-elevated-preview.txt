@@ -1,3 +1,0 @@
-frame=2255 map=1 generation=6 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0
-STOP: Map flag selection requires unsupported field owners
-Map flag selection requires unsupported field owners

@@ -1,4 +1,0 @@
-CAST 15 target=1 frame=7782 MP=111->101 palettes=0
-CAST 15 target=0 frame=8107 MP=101->91 palettes=0
-SHELL 0 status=0
-FAIL Actual Shell prepares surviving Sap targets

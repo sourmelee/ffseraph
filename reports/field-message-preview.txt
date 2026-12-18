@@ -1,3 +1,0 @@
-frame=1407 map=101 generation=4 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0
-STOP: Actor queue command 37 is not implemented for actor 6 slot 6 owner 7 index 0
-Actor queue command 37 is not implemented for actor 6 slot 6 owner 7 index 0

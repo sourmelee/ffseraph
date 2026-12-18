@@ -1,9 +1,0 @@
-Summary:
-Enter Map300 through native persistent item-stock ownership
-
-Description:
-Implement GetReferenceItem stock using the real New Game item catalog and three persistent bags. Preserve inventory identity through field-bank updates and map transitions.
-
-The actual opening completes Map1 camera movement and requests/enters Map300 at frames2503/2504. Retain frame2505, event3/block2/payload4431/opcode0x24 before clearing the player collision flag. Four destination actors,65 shadows and two resource images are proven; no battle yet.
-
-Import200 frozen subref vectors without changing expected outputs; full family remains pending. Ten stock-return projections and one ownership check pass. All31 Release CTest targets and retail checks pass. Field300 passing/0 failures/3525 pending; battle2137/0/1900. Frozen FFOracle35d1207; concurrent sibling work preserved.

@@ -1,9 +1,0 @@
-Summary:
-FFSeraph 0.1.57: draw loaded maps and actors in the opening
-
-Description:
-Replace the fixed blue preview fill with the real opening's loaded maps, chip textures, far backgrounds, actors/shadows and title effects. Preserve existing live owners and the exact first-battle boundary. Add type0 fade/flash composition and a clearer stop explanation with a saved diagnostic beside the executable.
-
-All 42 Release CTest targets and retail regressions pass; 143 pinned source/asset hashes and three transport manifests match. Three grouped presentation cases include 4,276 read-only live render calls. Six native snapshots were visually reviewed. FFOracle battle/field inventories and expected outputs are unchanged; no FFOracle or FFSmith work is modified.
-
-The scheduled real opening remains at frame 4274, Map 300, before native BattleSceneInit/InitBtl. Audio, playable battle and field return remain pending. Next: persistent New Game member initialization and battle actor derivation from the frozen FFOracle contract.

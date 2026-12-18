@@ -1,4 +1,0 @@
-reports/queued-jumps-before-117.ffs frame=6202 state=5601633260736400377
-ACTOR4 slot=2 flags=19458 words=4,1,0,16,24,0,0,1,0,0,2,2,2,0,0,0,2,2,19458,4,2,528,784,0,0,0,45,10,-1,2,3,3,0,0,0,0,0,0,6160,0,1,2,2,1,1,1,2,0,0,0,
-STOP Jump destination needs native moving/turning queue evaluation
-reports/queued-jumps-stop-117.ffs frame=6202 state=5693095737714462394

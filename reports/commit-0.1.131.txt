@@ -1,7 +1,0 @@
-FFSeraph 0.1.131: complete Sleep and Paralysis recovery
-
-Implement native Sleep/Paralysis additions, command/guard cancellation, ready-ring cleanup, recovery timing/RNG and compatible Basuna/Esuna cures. Preserve original threshold and signed-arithmetic quirks. Add original overhead markers, static enemy tints and neutral restoration without new gameplay texture or fingerprint state. Other actual cure bits, scripts, revival and persistent effects retain boundaries.
-
-Seven real menu casts cover Sleep, Basuna and Esuna, an enemy miss/retry, undamaged natural enemy recovery and waking Nacht through an actual enemy physical hit. The cured party route completes victory/results and field return. Complete 30 saved-checkpoint replays (16 unique states), verify the old130 partial state before prefix rebuilding and reject altered saves. Paralysis uses clearly isolated pending requests through the real runtime status/model adapters. Preserve friendly physical target mode0 with its exact failed-state replay, all four player saves and all 855 earlier frozen artifacts. Keep source pins and sibling trees unchanged.
-
-Validation: 179/179 Release CTest targets; 7,728 new original ARM calls comparing complete images, RNG/service/queue order, palette frames and draw requests. Zero NULL hits and byte-identical fixture regeneration. Six isolated retail effect probes restore all owners; actual party/enemy Sleep renders inspected. Local commit only; no push.

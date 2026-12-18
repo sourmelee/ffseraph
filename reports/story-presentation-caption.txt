@@ -1,1 +1,0 @@
-frame=3660 map=300 generation=9 awaiting_input=1 awaiting_key=0 sentence_enabled=1 message_mode=0 name_menu=0

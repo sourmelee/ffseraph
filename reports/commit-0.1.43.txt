@@ -1,9 +1,0 @@
-Summary:
-Advance live Map100 through the gil award and NPC pose
-
-Description:
-Implement persistent two-wallet AddMoney with original signed wrap/clamp and scenario-side provenance. Add native actor pose/flag commands and same-call zero-action queue continuation, preserving image/controller ownership.
-
-The real New Game route now awards300 gil, moves NPC2 down, poses and locks its animation, then retains frame1289/Map100/event1/block6/payload2528 at ReserveSE66. Map101 and Map100 still load through the original pending requests.
-
-Validate128 money and320 actor ARM records without stubs, focused native checks, all26 Release CTest targets and retail regressions. Import200 frozen field_op vectors losslessly; all2,825 field records remain pending. Preserve the FFOracle0.13.0 pin and all battle/effect expectations.

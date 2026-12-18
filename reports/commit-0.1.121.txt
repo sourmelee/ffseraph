@@ -1,7 +1,0 @@
-Implement field Equipment slots, comparisons and inventory exchanges
-
-Open Equipment for actual party members and all five slots, with native candidate sorting, quantities and thirteen before/after stats. Support real equip/unequip, member switching, empty/full-stack refusals, cancellation, active saves and return to walking. Keep Optimize and Remove All for the next equipment milestone.
-
-Preserve original duplicate-key sort behavior, preview clamping and existing two-hand exchange ownership. Record Equipment as a separate replay capability so older menu, Items and Magic saves retain their fingerprints. Keep integer nearest-neighbor scaling and existing unsupported boundaries.
-
-Validate 1536 original ARM invocations, real weapon/body/helmet changes, exact inventory conservation, six complete checkpoint replays, rendered UI and all 138 Release CTest targets. Pin immutable reference and fixture hashes; preserve all 309 prior frozen artifacts and player slots. Local commit only; no push.

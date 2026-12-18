@@ -1,7 +1,0 @@
-FFSeraph 0.1.138: implement Blink, Reflect and Dispel
-
-Blink, Reflect and Dispel previously stopped at the spell-family boundary. Connect original Blink charges, one-bounce spell targeting/hits/effects and Reflect application, expiry, palette and status display. Retail Dispel is unreflectable and uses the original selective status/factor/timer reset, including Berserk removal. Preserve native timer, reapplication and buffer quirks.
-
-Verify all three independently captured 0.1.137 failures before reconstructing their successful prefixes. Each stop precedes MP payment; continuation pays once and rejects altered old states. Real inputs consume both Blink charges without HP damage, bounce Cure with native caster attribution, wait for Reflect expiry, then remove Reflect and actual Haste/Blink. Complete victory/results at 9100 and controllable field return at 9116. Preserve archived early spell attribution and explicit legacy reflection boundaries.
-
-Validation: 211/211 Release CTest targets; 14,128 original ARM comparisons, zero NULL hits and byte-identical fixture regeneration; all 26 distinct complete checkpoints replayed among 40 saved files; three retail effect probes and five inspected renders. Survey coverage increases from 38 to 41 admitted player spells, with 170 explicit family boundaries. Preserve 1,486 earlier artifacts, 29 manifests and all four real saves. Exact upstream pins remain unchanged. Local commit only; no push.

@@ -1,7 +1,0 @@
-FFSeraph 0.1.132: complete Raise, Arise and party KO recovery
-
-Implement native pure KO-removal White Magic, original Raise HP/RNG and Arise full-heal queue, action/status/guard cleanup, job model restoration, both command queues and ATB restart. Preserve original RNG after Arise, living-target behavior and retained ownership boundaries.
-
-Four actual menu casts begin from Nacht's real Comet KO. Raise restores 64 HP; Arise restores 1,010. The revived Nacht attacks again, then completes victory/results and field return at 8419. Verify the complete old131 failed image before prefix rebuilding; reject altered saves. Complete 19 saved-checkpoint replays (12 unique states). No gameplay state injection or player save writes.
-
-Validation: 183/183 Release CTest targets, 2,048 new original ARM calls comparing complete images, RNG/service/queue order, zero NULL hits and byte-identical regeneration. Both retail effects execute and release their owners; actual recovery/effect/idle renders inspected. Preserve 929 prior frozen artifacts/23 manifests and all four player saves. Exact committed source pins remain; external dirty Oracle work is neither read nor adopted. FFOracle/FFSmith unchanged by this work. Local commit only; no push.

@@ -1,5 +1,0 @@
-CAST 166 target=-6 frame=7789 MP=111->88 palettes=0
-CAST 39 target=5 frame=8111 MP=88->38 palettes=0
-CAST 25 target=1 frame=8404 MP=38->33 palettes=1
-CAST 166 target=-6 frame=8694 MP=33->10 palettes=0
-FAIL BattleScene retained SetStatusPal requires active combat palette event: formation 1 from Map 1

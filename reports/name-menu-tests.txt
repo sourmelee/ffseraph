@@ -1,2 +1,0 @@
-10 frozen dialog name operand projections (whole family pending)
-257 name/menu cases, 0 failures

@@ -1,9 +1,0 @@
-Summary:
-Run live story dialogue and return to Map101
-
-Description:
-Implement original logical sound-effect reservation and native SetMessage/MoveMessage ownership, page/input/trigger timing and root waits. Connect the actual story text to the Windows inspection provider.
-
-The real opening displays message50, accepts confirmation1360, requests Map101 at1395 and loads it at1396 through the existing lifecycle. Retain1407/Map101/event7/block9/payload3108 before actor6's frequency/right-walk queue. Preserve wallets[300,0] and real destination actors/resources.
-
-All300 frozen MoveMessage vectors pass natively; full dialog/flow remain pending. Validate128 sound and64 fresh message ARM records, focused waits/operand checks, all27 Release CTest targets and retail regressions. Pin FFOracle0.13.0 and exact hashes; preserve all battle/effect expectations and concurrent sibling work.

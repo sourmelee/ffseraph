@@ -1,7 +1,0 @@
-FFSeraph 0.1.126: complete Slow, Haste, Protect and Shell
-
-Run the four timed battle spells through native casting, targeting, MP payment, effects, status application and expiration. Preserve immunity, duration halving, Haste/Slow opposition, automatic factor reapplication and palette priority. Existing battle HUD icons and ATB colors reflect the real modifiers. The lab survey now admits 21 learned spell IDs and retains 190 explicit family boundaries.
-
-Verify the old 0.1.125 Protect failure before rebuilding its independently captured successful prefix; reject altered saves. Six actual UI casts cover all four spells, Shell on both party members and Haste replacing Slow. Verify five expirations, persistent palette restoration and 27 complete checkpoint replays. Preserve all four player saves and all 543 earlier frozen artifacts.
-
-Validation: all 153 unique Release CTest targets pass. The full run passed 152; its single outdated Haste-boundary test was changed to still-unowned automatic Regen and passed a focused rerun, with no production changes after the full run. Three fixtures match 3,760 original ARM invocations, zero NULL hits, and regenerate byte-identically. Source pins and sibling trees remain unchanged. Local commit only; no push.

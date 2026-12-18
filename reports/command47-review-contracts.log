@@ -1,9 +1,0 @@
-Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
-    Start 1: memorandom_native_contracts
-1/2 Test #1: memorandom_native_contracts ......   Passed    0.44 sec
-    Start 3: dragoon_jump_native_contracts
-2/2 Test #3: dragoon_jump_native_contracts ....   Passed    0.75 sec
-
-100% tests passed, 0 tests failed out of 2
-
-Total Test time (real) =   1.22 sec

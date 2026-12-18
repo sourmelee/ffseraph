@@ -1,7 +1,0 @@
-Connect the live scene-effect query and resume Map1 story
-
-Implement GetReferenceEtc(_,4,4) through the real message, sentence, fade, shake and camera owners. Preserve the original all-sixteen-sentence AND, signed timer comparisons, deferred states and missing-owner boundaries.
-
-Verify 512 original ARM leaf/wrapper cases and one unchanged prescribed subref record. Retain the prior query checkpoint, then let the original fade and view tail advance both live routes to the exact actor-state query at common267/block49/payload8117 (Counter7865, established8225).
-
-Release and all 97 CTest targets pass. Both soundtracks preserve silent gameplay every tick. Preview now shows the existing Map1 raster after the real fade completes. Preserve party, members, battle results, RNG, earlier evidence, original fixture outputs and authority pins. No whole-vector promotions; FFOracle/FFSmith untouched; local commit only, never push.

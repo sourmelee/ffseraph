@@ -1,4 +1,0 @@
-FFSeraph 0.1.57
-frame=3426 map=300 generation=9 game_mode=3
-Sentence drawing currently owns mode2 with valid clip rectangle
-Last field source event=280 block=2 payload=18619

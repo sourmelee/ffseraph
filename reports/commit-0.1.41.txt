@@ -1,9 +1,0 @@
-Summary:
-Connect actor waits and player speed on the live Map 101 route
-
-Description:
-Execute owner-based action waits and preserve parallel common execution. Implement original actor-speed/player-duration behavior and stationary elevated actor ticks. The real opening now retains frame 833, Map 101, common event 261, block 13, payload 2591 at DungeonReset (0x5e).
-
-Freeze FFOracle 0.13.0 at 35d1207, document field-runtime reconciliation, and import screen/hit vectors without changing expectations. All 2,425 field vectors remain pending; battle inputs and 150 pending actions are unchanged.
-
-Release, all 23 CTest targets and retail regressions pass. Added 192 original ARM records and focused actor-wait/scheduler tests. Full frame/scheduler conformance and the first battle remain future implementation work.

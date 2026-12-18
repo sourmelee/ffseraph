@@ -1,7 +1,0 @@
-FFSeraph 0.1.123: survey battle spells and complete Goblin Punch
-
-Add a repeatable Sol/Nacht lab survey covering 211 learned spells, 111 actual menu entries and six real input routes. Cure, Libra and Poisona complete; Fire, Chocobo and a Fusion ability retain their native-family boundaries with no MP payment. Save and replay every distinct generated checkpoint, including active effects and expected stops.
-
-Implement native explicit-target enemy magic/item requests and the strictly guarded physical-backed HP spell family. The captured Goblin Punch stop now plays its target effect, damages Sol 71->57 and returns at frame 12148. Verify the original failed state before rebuilding its successful prefix; reject tampered captures. Preserve older spell fingerprints and all player slots.
-
-Validation: 561 original ARM comparisons, byte-identical fixture regeneration, 144/144 Release CTest targets, all 364 previous frozen artifacts preserved. Keep gameplay/presentation/menu pins and sibling repositories unchanged. Item-borne execution and the remaining 208 player spells remain guarded.

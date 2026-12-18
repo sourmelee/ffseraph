@@ -1,7 +1,0 @@
-FFSeraph 0.1.139: implement Drain and Osmose HP/MP transfers
-
-Drain and Osmose previously stopped at the spell-family boundary. Connect their original HP/MP donor and recovery deltas, available-resource limits, undead reversal, pending-delta/result flags and draw suppression. Preserve native self-target ordering, HP caps and the MP helper's C8 clamp quirk. Drain can reflect; retail Osmose cannot. Other formulas, mixed records and Runic/refund dependencies stay bounded.
-
-Verify both independently captured 0.1.138 failures before rebuilding their successful prefixes. Both stops precede payment; resumed casts pay once and altered states reject. Real commands injure Sol through Fire, restore HP through Drain, restore MP through Osmose, deplete the Goblin's two-MP pool and verify no recovery at zero. Enemy Drain completes, followed by victory/results at 9700 and controllable field return at 9716. Track actual MP payment separately from net recovery in the live evidence.
-
-Validation: 214/214 Release CTest targets; 4,224 original ARM comparisons, zero NULL hits and byte-identical regeneration; all 22 distinct complete checkpoints fully replayed among 39 saved files; two retail effects and five inspected renders. Survey coverage increases from 41 to 43 admitted player spells, retaining 168 explicit family boundaries. Preserve 1,593 earlier artifacts, 30 manifests and all four real saves. Exact upstream pins remain unchanged. Local commit only; no push.

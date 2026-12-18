@@ -1,4 +1,0 @@
-CASTLE_PACKET 3d 0 2 5 0 0 0 1 0 0 0 2 2 6 0 3 0 1 0 0 0 2 0 2 0 10
-GATE_QUERY frame=5423 Y=22
-CONTINUATION frame=5634 map=400 generation=13 queries=1 activeSave=1 roots=1 boundary=Unimplemented field opcode 90 at event 3 block 55 at event 3 block 55 offset 9053
-NEXT_PACKET 5a 0 8 0 a 9 6f 0 2

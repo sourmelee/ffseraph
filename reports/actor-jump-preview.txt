@@ -1,3 +1,0 @@
-Unimplemented field opcode 108 at event 5 block 16 at event 5 block 16 offset 4902
-frame=3817 map=300 generation=9 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0
-STOP: Unimplemented field opcode 108 at event 5 block 16 at event 5 block 16 offset 4902

@@ -1,2 +1,0 @@
-BATTLE_ART background=0 palette=0 actors=5,6,0,1, commands=5; read-only battle art; desktop command controls are separate
-frame=8490 map=1 generation=14 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0 name_menu=0

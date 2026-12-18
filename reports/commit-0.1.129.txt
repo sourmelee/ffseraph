@@ -1,7 +1,0 @@
-FFSeraph 0.1.129: complete Quake and Comet shared spell effects
-
-Route native shared HP effects using the first resolved target's side and single/multiple target rules. Preserve primary effects, priority, mirroring, staggering and eligible target palettes. Quake owns horizontal actor/background shake, target markers, original RNG order and full cleanup. Comet executes its original nested effect. Two player IDs and sixteen compatible enemy records share the bounded owner; other dependencies retain their boundaries.
-
-Verify the old128 Quake failure before rebuilding its independent prefix; reject altered captures. Three real menu routes pay 40 MP once each and complete 14 distinct full checkpoint replays. Quake defeats both actual Goblins, shows results and returns to the field. Friendly Comet exercises actual Nacht KO/model/palette cleanup. Preserve all four player saves and all 718 earlier frozen artifacts; keep source pins and sibling trees unchanged.
-
-Validation: 167/167 Release CTest targets; 4,280 new original ARM invocations with complete images/RNG/services, zero NULL hits and byte-identical regeneration. Four isolated asset probes restore controller/object/animation owners; runtime Quake/Comet/KO renders inspected. Final contract checks preserve earlier partial Reflect behavior. Local commit only; no push.

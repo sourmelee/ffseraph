@@ -1,7 +1,0 @@
-Summary
-Execute the real opening's first enemy swing
-
-Description
-Run the original pending/nested attack, native physical resolution and retail sword/impact effects through the live New Game encounter. Preserve actor/resource ownership and retain frame4369 before damage application, with an 8 HP hit queued against Sol.
-
-Promote 136 unchanged physical ARM vectors; keep all150 whole-action vectors pending. Add focused action/effect/lifetime/live-story coverage and record frozen FFOracle inputs. Full validation results are in reports/battle-attack-0.1.77.md.

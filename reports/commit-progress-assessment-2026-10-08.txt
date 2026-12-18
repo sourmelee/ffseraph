@@ -1,9 +1,0 @@
-Summary:
-Document FFSeraph progress timeline and complete-game roadmap
-
-Description:
-Evaluate the verified 0.1.76 opening at frame 4357 on Map 300, before the first pending attack executes.
-Add the dated milestones, supporting FFOracle/FFSmith checkpoints, exact fixture pins and known backlog through a complete playable game.
-Define the action, player-control, encounter outcome, EndBattle/reload, free field and saveable-prototype milestones, followed by broader combat, chapter and production work.
-Refresh stale current documentation while preserving historical evidence. Effort estimates are broad planning judgments.
-Documentation checks pass: 370 file links and 64 frozen hash references. Runtime and fixtures are unchanged; the latest recorded Release validation remains 66 passing CTest targets.

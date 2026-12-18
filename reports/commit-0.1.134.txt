@@ -1,7 +1,0 @@
-FFSeraph 0.1.134: complete common battle status cures
-
-Add Echo Grass, Eye Drops, Antidote, Sacred Candle and Remedy through the original item action, signed cure masks, one-time stock consumption, retail effects and palette cleanup. Reuse native Poison, Blind, Silence, Sleep and Paralysis removal; add Curse clearing in original order. Remedy checks actual removed bits and retains boundaries for Stone, transformations, Confuse/Berserk and unknown statuses. Curse infliction and its presentation remain separate.
-
-Real menu inputs cure Silence, Poison and Sleep, retaining an enemy physical wake and normal healthy-target consumption. Eight uses spend one item each and no caster MP. Nacht attacks; victory/results hand off at 11470, and a separate saved-input continuation reaches a controllable field at 11486. Fully verify the old 133 failed state before rebuilding its prefix; altered saves reject. Blind, Curse and mixed removals have explicitly isolated adapter coverage, with no replayable-looking saves.
-
-Validation: 190/190 Release CTest targets; 1,600 original ARM comparisons with full images, RNG and ordered services; zero NULL hits and byte-identical fixture regeneration. Complete 50 saved-input checkpoint replays (27 unique states), five retail effect probes and three inspected game renders. Preserve 1,063 earlier artifacts, 25 manifests and all four player slots. No newer upstream code adopted; exact source and fixture hashes recorded. Local commit only; no push.

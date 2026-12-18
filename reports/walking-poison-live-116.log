@@ -1,2 +1,0 @@
-POISON member=6 HP=25->23 max=38
-WALKING_POISON frame=9202 map=1 generation=13 period=4 walking_ticks=24 damage_events=2 old partial validated;tamper rejected;two interval saves replayed

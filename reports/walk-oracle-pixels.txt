@@ -1,5 +1,0 @@
-FFOracle compositor + original ANM spawn comparison
-map501; 640x384 viewport at(-112,144); Sol at(208,336), facing0/up
-Changed pixels: 0 / 245760
-Native RGBA SHA256: 0897088ea4f2ecac1b50b6585505b6234f15a222e8e9764bc2133be74820aa0d
-Reference RGBA SHA256: 0897088ea4f2ecac1b50b6585505b6234f15a222e8e9764bc2133be74820aa0d

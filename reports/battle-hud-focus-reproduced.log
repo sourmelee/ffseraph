@@ -1,3 +1,0 @@
-BATTLE_ART background=8 palette=0 actors=6,0,1,3, commands=5; read-only battle art; desktop command controls are separate
-frame=7168 map=1 generation=13 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0 name_menu=0
-STOP: BattleScene retained Native BattleScriptExec retained pc=144777 opcode=21 owner=3 selected=3: Opcode 21 has not been reconstructed: formation 3 from Map 1

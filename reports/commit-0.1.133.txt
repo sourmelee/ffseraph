@@ -1,7 +1,0 @@
-FFSeraph 0.1.133: complete battle recovery consumables
-
-Implement original item mapping, stock checks, one-time consumption, item pose/effects and fixed HP/MP/full/KO recovery. Support Potion, Hi-Potion, X-Potion, Ether, Dry Ether, Elixir, Phoenix Down, Megalixir and Dirty Magazine's battle MP effect. Preserve full-resource consumption, equipped/stock exceptions, playback/enemy skips, unavailable-stock action500 and the native MP-helper C8 clamp quirk. Other item/spell/weapon families keep their owners.
-
-Nine actual menu uses consume one item each without spending caster MP. Phoenix Down revives Nacht's real Comet KO; Megalixir heals both party members. Target/list cancellation consumes nothing. The revived Nacht attacks and victory/results return to the field at 10725. Verify the complete old132 failed image before rebuilding its prefix, reject altered saves and complete 41 saved-input checkpoint replays (22 unique states). No injected live gameplay or inventory state.
-
-Validation: 186/186 Release CTest targets; 1,088 original ARM action comparisons with complete images, RNG and ordered inventory/effect requests; zero NULL hits and byte-identical fixture regeneration. Eight retail effect probes release all owners; three actual renders inspected. Preserve 986 earlier frozen artifacts/24 manifests and all four player saves. Exact committed references stay pinned; no dirty Oracle source imported and neither sibling repository modified. Local commit only; no push.

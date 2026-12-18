@@ -1,7 +1,0 @@
-Use integer-only nearest-neighbor scaling in all previews
-
-Fit the native game image at centered 1x/2x/3x whole-number scales in the opening, walking/NPC and battle previews. Remove fixed 1.5x enlargement and fractional game resizing, keep nearest-neighbor filtering, and preserve readable desktop controls with borders around the game.
-
-Embed Per-Monitor V2 awareness and handle DPI changes so Windows cannot bitmap-stretch the completed preview. Keep the full native raster available at minimum window size. Add snapshot dimensions for repeatable resize verification.
-
-All 98 CTest targets pass. Verify 35 Windows presentation checks and exact real Map1 1x/2x pixel blocks with zero differences. Preserve the story checkpoint, walking-input boundary, both soundtracks, original fixture outputs and authority pins. FFOracle/FFSmith untouched. Local commit only; never push.

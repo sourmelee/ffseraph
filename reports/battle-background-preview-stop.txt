@@ -1,5 +1,0 @@
-FFSeraph 0.1.67
-frame=4274 map=300 generation=9 game_mode=4
-BattleScene::InitBtl retained before AppearBtlCharacter: formation 150 from Map 300
-Last field source event=257 block=11 payload=406
-Battle art prepared: background=0 palette=0 displayed=1; read-only setup inspection, not live appearance

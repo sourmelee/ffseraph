@@ -1,9 +1,0 @@
-FFSeraph 0.1.145: implement Thunder Slash and Gale Crescent
-
-Run both original battle scripts through the existing combat owners. Thunder Slash combines 80%-power Thundara, its lightning impact override and a real weapon-action child. Gale Crescent applies wind physical damage with original target-count scaling capped at 72, actor motion and wind impact. Charge 9/7 MP once and restore the target palettes. Enable these VM services only within exact live 158/159 records; preserve unrelated boundaries and expected outputs.
-
-Support Gale's unit-scale actor rotation with the original sine table and transform order. Preserve the final native 360-degree state and old flat drawing path. Retain scale, per-part rotation and quarter-facing guards.
-
-Independently archive both original 144 failures using the unchanged library, 112 headers and frozen helper. Verify whole failed states and reject tampering. Actual input completes Thunder, single-/two-target Gale, results and field return without live state injection or real-slot writes.
-
-Validation: 238/238 Release checks; 5,856 original ARM calls, zero NULL hits and exact fixture regeneration; 20 saved files/17 complete replays; 608 rendered battle frames; 3 full retail effect probes and 6 inspected captures. Survey grows 62→64 admitted IDs. Preserve 2,346 earlier artifacts/36 manifests and all 4 actual saves. Exact upstream pins, no sibling edits and no push.

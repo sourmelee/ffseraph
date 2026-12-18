@@ -1,5 +1,0 @@
-APPEARANCE frame=5634 actor=10 slot=8 sequence=2 texture=50
-APPEARANCE frame=5634 actor=11 slot=9 sequence=2 texture=50
-CASTLE_CONTINUATION frame=6202 map=400 generation=13 changes=2 name=1 ready=0 boundary=Jump destination needs native moving/turning queue evaluation player=16,24
-LAST_PACKET event=8 block=19 payload=9742
-NEXT frame=6202 map=400 generation=13 boundary=Jump destination needs native moving/turning queue evaluation

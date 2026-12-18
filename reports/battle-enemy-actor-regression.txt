@@ -1,2 +1,0 @@
-RETAIL numeric Sol/member0 level3 HP71 MP21 ATK12 hand20/type2; enemy48 level2 HP43 MP5; not live InitBtl completion
-16 existing original ARM actor records; 396 frozen model/source projections; 1 grouped retail/guard case, 0 failures

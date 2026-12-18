@@ -1,7 +1,0 @@
-FFSeraph 0.1.142: implement six support F-Abilities
-
-Lively Lied, Aura, Hastega, Mighty Wall, Esunaga and Dispelga previously stopped at native-family boundaries. Connect bounded support records to existing healing, factor, cure, Dispel and effect owners. Add native slot-order group targeting, including both-side mode 8, and attack-up queue/refresh/expiry with cyan status-palette priority. Preserve old factor APIs, frozen expected outputs, script/special boundaries and exact upstream pins.
-
-Verify all six independent original 141 failed states before prefix reconstruction; reject altered states and pay MP once. Actual Tornado/Fire injury followed by Lively Lied heals Nacht 915→1010 and Goblin 8→21. Real Aura refresh and Aura/Hastega/Mighty Wall expiry work with HUD icons. Esunaga removes Silence/Mini; unreflectable Dispelga clears enemy Shell/Reflect. Each Dry Ether consumes one stock. All six routes complete results and controllable field return.
-
-Validation: 225/225 full Release checks, plus final focused spell/live reruns after the native ordering correction; 6,696 original ARM comparisons and 16 ordering diagnostics, zero NULL hits and byte-identical regeneration;60 complete files fully replayed among 95 checkpoints; 10 retail effect probes and 8 inspected renders. Survey grows 54→60 admitted spells, with 151 explicit boundaries. Preserve 1,942 earlier artifacts, 33 manifests and all 4 real saves. Local commit only; no push.

@@ -1,7 +1,0 @@
-FFSeraph 0.1.144: implement scripted Mega Raise
-
-Mega Raise previously stopped before payment at its native-family boundary. Run its original bank 1/script 202 through the actual battle runtime: shared effect 4:170, KO targeting, direct Raise 9, damage/apply yields, saved target loop, half-max-HP setter and modifier cleanup. Charge 99MP once; nested Raise consumes no additional MP. Restore existing character models/wait animations and preserve facing. Enable the new VM services only for exact live script 202 frames; other scripts and ATTACK operations retain explicit boundaries.
-
-Archive both original 143 failures using the unchanged library, 111 headers and frozen helper. Verify whole failed states before rebuilding successful prefixes and reject altered states. Input-only routes leave living Nacht at 1010 HP and revive real Comet-KO Nacht to 505/1010. Both spend 111→12 MP, let Nacht attack, and complete victory/results and controllable field return. No live state injection or player-save write.
-
-Validation: 232/232 Release checks; 2,208 original ARM whole-image/RNG/service comparisons, zero NULL hits and exact regeneration; 18 saved files/14 complete input replays; 2 retail effect probes and 6 inspected renders. Survey grows 61→62 admitted IDs with 149 explicit family boundaries. Preserve 2,254 prior artifacts/35 manifests and all 4 real saves. Exact upstream pins, no sibling edits and no push.

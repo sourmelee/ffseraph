@@ -1,7 +1,0 @@
-FFSeraph 0.1.127: complete Regen and periodic battle updates
-
-Run Regen through original casting, black-background prelude, target effect/palette, timed application, healing numbers and all 32 healing ticks. Preserve immunity, refresh rules, native countdown order and final-tick expiry. Add signed periodic HP/MP arithmetic, timer reloads and ordered critical-display refreshes; retain periodic HP death, field-element and other status boundaries. The lab survey now admits 22 player spell IDs and retains 189 explicit family boundaries.
-
-Verify the controlled old 0.1.126 Regen stop before rebuilding its independently captured successful prefix; reject altered captures. Two actual UI routes cover normal cap behavior and an injury created through Fire. They complete 64 healing ticks/number effects and 17 full checkpoint replays. Keep all four player saves and all 606 earlier frozen artifacts unchanged.
-
-Validation: 157/157 Release CTest targets; 5,850 new original ARM invocations with full images/controller work, zero NULL hits and byte-identical regeneration. Runtime renders are visually inspected. Existing source pins and sibling trees remain unchanged. Local commit only; no push.

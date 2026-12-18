@@ -1,3 +1,0 @@
-MEGA scenario=0 frame=7802 MP=111->12 HP=1010->1010 instructions=20
-MEGA scenario=1 frame=8419 MP=111->12 HP=0->505 instructions=32
-MEGA_RAISE files=18 full_replays=0 returns=2

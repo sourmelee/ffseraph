@@ -1,9 +1,0 @@
-FFSeraph 0.1.146: implement Smash and Piercing Blast
-
-Execute the original battle scripts through existing combat owners. Piercing Blast uses its native strength-based direct spell attack, front draw order, retail motion and target palette, then restores actor order before damage/apply yields. Smash queues a real 175% weapon-action child with impact override 1:31, reversed target fade and original power/override cleanup. Charge 18/10 MP once; nested attacks are free.
-
-Enable services only inside exact live bank 1/script 161/164 frames, preserving earlier family predicates and unsupported dependencies. Connect native ACTOR_ORDER 0xE6 to owned model priorities and hash that new state only while script 161 owns it, retaining historical checkpoint fingerprints.
-
-Archive both original 145 stops using the unchanged library, 113 headers and frozen helper. Verify complete failed states, reject altered states, and continue both real menu routes through damage, results and controllable field return without live state injection or real-slot writes.
-
-Validation: 243/243 Release checks; 4,384 original ARM calls, zero NULL hits and identical fixture regeneration; 17 saved files/16 complete replays; 602 rendered battle frames; 2 full retail effect probes and 6 canonical inspected captures, plus later Piercing motion. Survey grows 64→66 admitted IDs. Preserve 2,451 prior artifacts/37 manifests and all 4 actual saves. Exact upstream pins, no sibling edits and no push.

@@ -1,5 +1,0 @@
-FFSeraph 0.1.72: execute the real BattleMain startup wait
-
-Continue the actual opening from frame4285 to frame4290/Map300, immediately before BattleScadule. Implement neutral controls, original wait gates and the complete reached status/object/effect/screen/palette frame tail. Preserve real Sol/enemy owners, field state and zero RNG; retain unsupported input and late-tail phases without replay.
-
-Pass40 unchanged FFOracle ARM screen records; measured battle inventory2483 passing/0 failures/1554 pending. All150 whole actions remain pending. Release/all59 CTest and retail regressions pass;314 frozen hash references verify, all transports unchanged. Inspect updated battle/field previews and record exact source/fixture/build hashes. FFOracle and FFSmith remain untouched; no push.

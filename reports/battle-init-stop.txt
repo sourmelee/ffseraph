@@ -1,4 +1,0 @@
-FFSeraph 0.1.62
-frame=4274 map=300 generation=9 game_mode=4
-BattleScene::InitBtl retained before SetBtlPlayerModel: actor 0, member 0, formation 150 from Map 300
-Last field source event=257 block=11 payload=406

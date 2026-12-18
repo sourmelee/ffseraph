@@ -1,5 +1,0 @@
-256 source-derived appearance branches, 0 failures; not ARM cases
-RETAIL player0/member0/object31 texture14 image13/palette0/sub0; image 256x512 frames=19 sequences=20 controller box32x48/priority2; complete tail hand20/type2; invisible before appearance; no RNG
-3 grouped model/palette/retail contracts, 0 failures; no new ARM conformance cases
-6 complete-image InitBtl source/timing comparisons; 21 extracted stores; actor leaf reused; not whole ARM InitBtl
-30 complete ARM btlability actors/pools/RNG/member images; 2 grouped edge/retail contracts, 0 failures

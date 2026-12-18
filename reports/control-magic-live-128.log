@@ -1,6 +1,0 @@
-CAST 38 target=1 frame=7794 MP=111->100 palettes=1
-CAST 36 target=1 frame=7802 MP=111->91 palettes=1
-CAST 36 target=-2 frame=7805 MP=111->91 palettes=2
-ROUTE 0 ticks=450 expiry=8449
-ROUTE 1 ticks=16 expiry=8170
-ROUTE 2 ticks=8 expiry=7987

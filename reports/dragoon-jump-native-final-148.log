@@ -1,9 +1,0 @@
-Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
-    Start 1: dragoon_jump_native_contracts
-1/2 Test #1: dragoon_jump_native_contracts ....   Passed    1.58 sec
-    Start 2: dragoon_jump_effect_assets
-2/2 Test #2: dragoon_jump_effect_assets .......   Passed    5.17 sec
-
-100% tests passed, 0 tests failed out of 2
-
-Total Test time (real) =   6.99 sec

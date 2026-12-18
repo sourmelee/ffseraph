@@ -1,7 +1,0 @@
-FFSeraph 0.1.149: correct Memorandom command memory
-
-Keep the original cleared remembered record after a confirmed Memorandom pick when command memory is 1. Preserve ordinary command/pass/target writes, cancellation, other settings, native untouched bytes and release order. Adopt only this correction from exact FFOracle commit f2b061fcabb7b15fe212040406983e415ed1e5f7.
-
-Add a separate recorded Memorist lab profile and real menu route. Verify the complete original failure using the unchanged 148 combat library with two setup-only translation units before safe continuation; reject tampered state. Keep the old stop only for archived replay validation.
-
-Validation: 253/253 Release CTests (1071.91s); 768 original ARM comparisons, zero NULL hits and identical regeneration; 8 original checkpoint replays; 17 output files/17 complete replays; 1,626 rendered battle frames and seven inspected captures. Both routes complete Memorandom/Change, the next menu, a normal Defend memory write, results and field return. Preserve 2,734 previous frozen files, 40 manifests, all four saves, display controls and both Jump milestones. FFOracle/FFSmith read-only. General Auto-battle and remembered-target cursor boundaries remain. Never push.

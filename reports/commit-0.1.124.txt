@@ -1,7 +1,0 @@
-FFSeraph 0.1.124: execute plain White/Black HP spells and target palettes
-
-Enable Cura, Curaja, Curaga, Fire, Blizzard, Thunder, Fira, Blizzara, Thundara and Flare through native casting, damage/healing, effects and action return. Use original model-aware all-target ordering and mode2 target palettes with exact restoration. Preserve earlier spell/physical contracts and explicit unsupported dependencies.
-
-Verify the archived Fire failure before rebuilding its successful prefix; reject altered captures. All ten new spells complete live input routes. Blizzard affects both Goblins; normal UI Fire injures both lab members and Cura heals both. Replay 22 new checkpoints and the broader 15 distinct survey states. Keep all four player slots unchanged.
-
-Validation: 147/147 Release CTest targets, 2,456 original ARM calls with zero NULL hits, exact fixture regeneration, and all 417 earlier frozen artifacts preserved. The 211-spell survey has 13 admitted execution IDs and 198 guarded spells. Global tint is native-fixture coverage; these retail records do not request it. Existing upstream pins and sibling trees are unchanged.

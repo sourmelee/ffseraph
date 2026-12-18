@@ -1,5 +1,0 @@
-BOUNDARY 0 BattleScene retained Spell 202 execution requires its native family owner: formation 1 from Map 1
-FRAME 0 7706 MP 111 NachtHP 1010
-ITEM 424 magic=302 target=0 frame=8066 stock=99->98 MP=71->111
-BOUNDARY 1 BattleScene retained Spell 202 execution requires its native family owner: formation 1 from Map 1
-FRAME 1 8319 MP 111 NachtHP 0

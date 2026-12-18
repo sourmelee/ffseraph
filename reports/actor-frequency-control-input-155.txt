@@ -1,4 +1,0 @@
-map 500
-go 33 32
-go 33 31
-inspect

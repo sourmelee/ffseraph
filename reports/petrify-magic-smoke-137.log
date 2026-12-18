@@ -1,9 +1,0 @@
-RESUMED 6 frame=8079 already-paid MP=99
-ITEM 429 magic=307 target=5 frame=8369 stock=99->98 MP=99->99
-CAST 6 target=5 frame=8649 MP=99->93 palettes=1
-CAST 20 target=5 frame=9033 MP=93->78 palettes=1
-RESUMED 30 frame=8083 already-paid MP=95
-ITEM 428 magic=306 target=5 frame=8389 stock=99->98 MP=95->95
-CAST 30 target=5 frame=8671 MP=95->87 palettes=1
-CAST 20 target=5 frame=9073 MP=87->72 palettes=1
-ENEMY FORMS files=33 unique_replays=0 field=9356

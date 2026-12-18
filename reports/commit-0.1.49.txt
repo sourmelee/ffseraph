@@ -1,9 +1,0 @@
-Summary:
-Run original screen shake through the real Map300 return path
-
-Description:
-Implement ScriptShake, native per-frame shake and completion waits, original ordering before scroll/far, and fade/flash counter ownership. Keep presentation tables and shared RNG as explicit providers.
-
-All300 complete frozen screen vectors pass native replay;64 additional original ARM setup cases and one grouped boundary case pass. Field600/0/3225; battle2137/0/1900 remains unchanged. All33 Release CTest targets and retail regressions pass.
-
-The live story runs the triangle shake, enters Map1 at3206 and returns to Map300 at3372 through real pending requests. Retain3436/Map300/event5/block9/payload4834/opcode0x68 before NPC0's jump commands30/31. Party, inventory, resources and300 gil retain real provenance. Frozen FFOracle35d1207 preserved; no battle or new Opus blocker.

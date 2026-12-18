@@ -1,7 +1,0 @@
-Summary:
-Complete live battle initialization and first manager update (0.1.70)
-
-Description:
-Finish the original InitBtl tail on the real opening encounter: reserve BGM31, apply scene-state stores, restore allocation categories and execute animation/object managers in original order. Sol and enemy48 each advance once; preserve their owners, the field scene and zero RNG. Correct object release ownership being mistaken for visibility.
-
-The opening now retains frame4275/Map300 before the original scene fade-in, after InitBtl returns1. All55 Release test targets and existing retail regressions pass.275 frozen hashes verify unchanged FFOracle inputs; no vector expectations or whole-action inventory are changed. Audio, combat and field return remain pending.

@@ -1,3 +1,0 @@
-RETAIL_COMMANDS count=50 Attack1 play=1 flags=28737 source LoadCommandAbility; no expected vectors changed
-RETAIL_REQUEST bank0/script48 PC6795 IF false; TARGET02 at6821 ->Sol0 draw1; ACTION64000001 at6823 ->pending5/action18; yield savedPC6827; no damage
-Battle target/action request:6 grouped source-derived contracts passed; separate from ARM vector totals

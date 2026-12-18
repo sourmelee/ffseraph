@@ -1,9 +1,0 @@
-Summary:
-Advance live Map 101 through camera and immediate view commands
-
-Description:
-Implement camera actor selection, immediate oblique angle changes and the original map option 0x200 update using existing scene owners. Preserve player/control identity, actors, images and unrelated map mirrors.
-
-The opening selects actor 8, sets angle 70, schedules its fade and retains frame 833, Map 101 event 10/block 6/payload 3464 before the actor command sequence.
-
-Release and all 20 CTest targets pass, including 196 view cases and 68 lifecycle cases. Pinned conformance remains 2,137 passing, zero failures and 1,900 pending. No FFOracle/FFSmith edits or battle changes.

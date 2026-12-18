@@ -1,7 +1,0 @@
-Run original static-enemy attacks in random encounters
-
-Connect the fixed original attack flash, six-tick wait and status-palette restoration to live monster textures. Draw its verified white/neutral profile with correct alpha and command tint; reuse original Float status application during damage completion.
-
-The real formation4 encounter now opens commands and reaches the enemy death boundary at frame8258/Map1. Preserve unfinished death/drop/results ownership, existing expected outputs and integer-only rendering. Verify and resume an archived0.1.100 attack-stop save, alongside the0.1.99 encounter upgrade and new-version replay.
-
-Validation: Release build;105/105 CTest targets pass (203.41s);32 original ARM profiles/256 exact timing and colour projections;14 live flash rasters and inspected Windows preview captures. Local commit only; no push.
