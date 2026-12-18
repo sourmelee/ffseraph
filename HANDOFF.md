@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+0.2.19 preview follows PR #10. Windows SDL passed ten focused tests and Linux
+x64 six, including the opening battle, repeated save corruption, fast-forward
+and #1519 at frame 2811238. The replay now checks its saved fingerprint with
+the player constructor. Keep unknown layouts blocked. The legacy metrics
+cover Latin-1 printable text and U+2000–203F punctuation. New ordinary loads
+use layout 10. The GDI build remains available for research.
+
+Next, share portrait card and battle command rectangles with hit testing.
+Until then use direction buttons for file selection in portrait. Test data
+package validation on incomplete imports before promoting device builds.
+See [portable builds](docs/PORTABLE_PREVIEW.md) for reproduction.
+
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 

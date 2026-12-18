@@ -1,0 +1,92 @@
+name: Portable preview builds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            cpu: arm64
+          - runner: macos-15-intel
+            cpu: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: sourmelee/ffl-ffd-analysis
+          ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
+          path: build/oracle
+      - name: Build and verify app bundle
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          BUNDLE: '1'
+          BUILD_JOBS: '3'
+        run: |
+          test "$(uname -m)" = "${{ matrix.cpu }}"
+          brew install cmake ninja pkg-config sdl2 sdl2_ttf dylibbundler python-tk@3.13
+          "$(brew --prefix python@3.13)/bin/python3.13" -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install PyInstaller==6.16.0 Pillow numpy
+          FFORACLE_ROOT="$PWD/build/oracle" bash build-macos.sh
+          app=build/macos-app/FFSeraph.app
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/FFSeraphGame" --version
+          cmake --build build/macos --parallel 3 --target seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
+          ctest --test-dir build/macos -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --output-on-failure
+          ditto -c -k --keepParent "$app" "macOS-${{ matrix.cpu }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS-${{ matrix.cpu }}
+          path: macOS-*.zip
+          retention-days: 1
+  linux-arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check ARM64 game
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsdl2-dev libsdl2-ttf-dev ninja-build
+          cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF
+          cmake --build build/native --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
+          ctest --test-dir build/native -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --output-on-failure
+          mkdir build/licenses
+          cp /usr/share/doc/libsdl2-2.0-0/copyright build/licenses/SDL2.txt
+          cp /usr/share/doc/libsdl2-ttf-2.0-0/copyright build/licenses/SDL2_ttf.txt
+          SDL_LICENSE_DIR=build/licenses GAME=build/native/ffseraph_desktop SDL_LIB_DIR=/usr/lib/aarch64-linux-gnu ARCH=arm64 bash package-linux-device.sh
+          build/FFSeraph-linux-arm64/FFSeraphGame --version
+          tar -C build/FFSeraph-linux-arm64 -czf linux-arm64.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64
+          path: linux-arm64.tar.gz
+          retention-days: 1
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build both Android ABIs for local signing
+        run: |
+          test -d "$ANDROID_HOME/build-tools/34.0.0" && test -d "$ANDROID_HOME/platforms/android-34" || sdkmanager 'build-tools;34.0.0' 'platforms;android-34'
+          ndk=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -name '27.*' | sort -V | tail -1)
+          if [ -z "$ndk" ]; then ndk="$ANDROID_NDK_HOME"; fi
+          ANDROID_NDK="$ndk" ANDROID_SDK="$ANDROID_HOME" bash build-android.sh
+          unzip -l build/android/stage/aligned.apk | grep libmain.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: build/android/stage/aligned.apk
+          retention-days: 1

@@ -12,6 +12,12 @@ the original releases are still being tested.
 
 ## Play the campaign
 
+The **0.2.19 prerelease** uses the SDL player on Windows and Linux. Back up
+your saves first. Pick a download for your platform on the
+[prereleases page](../../releases). [Build and install instructions](docs/PORTABLE_PREVIEW.md)
+cover device exports, Android signing and macOS. Preview availability depends
+on the builds that passed for the release.
+
 ### Windows x64
 
 1. Download the Windows x64 portable ZIP from [GitHub Releases](../../releases).
@@ -209,6 +215,10 @@ cmake --preset windows-mingw-cross && cmake --build --preset windows-mingw-cross
   [FFOracle research credits](https://github.com/sourmelee/ffl-ffd-analysis/blob/main/docs/reference/credits.md)
 - **itouhiro's PixelMplus** provides the pixel font. **Sean Barrett and the
   stb contributors** provide image and Vorbis decoders. The launcher tools use
-  Python, Tcl/Tk, Pillow, NumPy and PyInstaller. The Linux frontend uses SDL and
+  Python, Tcl/Tk, Pillow, NumPy and PyInstaller. The shared player uses SDL and
   SDL_ttf.
   [Font attribution and license](third_party/pixelmplus/README.md) · [stb source and notices](third_party/stb/)
+
+## License and disclaimer
+
+Original code is licensed under [GPL-3.0-or-later](LICENSE). This independent project is unaffiliated with Square Enix. The license excludes game content and separately licensed components. See [credits, third-party terms and usage notes](NOTICE.md).

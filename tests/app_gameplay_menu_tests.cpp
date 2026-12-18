@@ -1,5 +1,6 @@
 // The shared Gameplay options page (app_gameplay_menu.h). No game data needed.
 #include "app_gameplay_menu.h"
+#include "desktop_preferences.h"
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -57,7 +58,13 @@ int main(int argc,char** argv) {
         const auto file=std::filesystem::path(argv[1])/"gameplay-options-test.txt";
         std::filesystem::remove(file);
         check(loadGameplayPreferences(file).gameSpeed==1,"missing file gives defaults");
+        const auto legacy=file.parent_path()/"legacy-gameplay-test.cfg";
+        saveGameplayPreferences(legacy,p);
+        const auto source=[&]{return desktopPreferenceSource(file,"legacy-gameplay-test.cfg");};
+        check(source()==legacy&&loadGameplayPreferences(source()).gameSpeed==4,"legacy preferences ignored");
         saveGameplayPreferences(file,p);
+        check(source()==file&&std::filesystem::exists(legacy),"current preference must win without deleting legacy");
+        std::filesystem::remove(legacy);
         check(loadGameplayPreferences(file).gameSpeed==4&&loadGameplayPreferences(file).resumeOnLaunch,"saved preferences load");
         std::filesystem::remove(file);
         std::cout<<"app gameplay menu OK\n";

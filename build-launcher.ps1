@@ -106,4 +106,5 @@ if ($GameOnly) {
         }
     }
 }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE'),(Join-Path $PSScriptRoot 'NOTICE.md') -Destination $Output
 Write-Host "Open $(Join-Path $Output $launcherName) to play."

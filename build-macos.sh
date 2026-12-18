@@ -63,6 +63,16 @@ mkdir -p "$app/Contents/Frameworks"
 # the bundle and the game is pointed at them.
 dylibbundler -od -b -x "$macos/FFSeraphGame" -d "$app/Contents/Frameworks" -p "@executable_path/../Frameworks/" >/dev/null
 mkdir -p "$app/Contents/Resources/Licenses"
+install -m 644 "$repo/LICENSE" "$repo/NOTICE.md" "$app/Contents/Resources/"
+for file in stb_image.h stb_vorbis.c; do
+    sed -n '/This software is available under 2 licenses/,$p' "$repo/third_party/stb/$file" > "$app/Contents/Resources/Licenses/$file.txt"
+done
+for lib in sdl2 sdl2_ttf freetype harfbuzz; do
+    prefix=$(brew --prefix "$lib")
+    for notice in "$prefix"/LICENSE* "$prefix"/COPYING*; do
+        if [[ -f "$notice" ]]; then cp "$notice" "$app/Contents/Resources/Licenses/$lib-$(basename "$notice")"; fi
+    done
+done
 install -m 644 "$repo/third_party/pixelmplus/LICENSE_E" "$app/Contents/Resources/Licenses/PixelMplus.txt"
 install -m 644 "$repo/README.md" "$repo/CHANGELOG.md" "$app/Contents/Resources/"
 # Ad-hoc signature: required on Apple silicon, keeps Gatekeeper's checks

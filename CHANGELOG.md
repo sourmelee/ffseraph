@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.19 preview
+
+- Keep the last intact backup when saving after a torn or damaged primary.
+  Add repeated interruption coverage and a recovery notice in the SDL player.
+- Restore the historical Windows 16 px session layout with measured advances
+  and endpoint verification. Preserve 0.2.18 checkpoints. Read existing
+  Windows audio and gameplay preferences until SDL saves its own settings.
+- Write the fast-forward test fixture in binary mode to avoid Windows
+  double carriage returns. Use the same verified replay path for stop #1519
+  as the SDL player.
+- License original project code under GPL-3.0-or-later. See NOTICE.md.
+
 - Add live sweeps for exact battle Item selections and focused player abilities.
   Reports include payment, action return, effect evidence and state fingerprints.
 - Write saves, recovery reports and settings through one crash-safe replace:

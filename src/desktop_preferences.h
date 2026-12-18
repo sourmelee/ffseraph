@@ -7,6 +7,14 @@
 #include "file_replace.h"
 
 namespace seraph {
+// The GDI desktop saved the same formats under earlier names. Read those
+// until SDL writes its own preference. Never move or overwrite the old file.
+inline std::filesystem::path desktopPreferenceSource(const std::filesystem::path& current,const char* previous){
+    std::error_code error;
+    if(std::filesystem::exists(current,error)||error)return current;
+    return current.parent_path()/previous;
+}
+
 inline std::filesystem::path desktopPreferenceTemporary(const std::filesystem::path& file){
     static std::atomic<unsigned> sequence{0};
     auto temporary=file;

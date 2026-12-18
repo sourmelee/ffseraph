@@ -16,9 +16,18 @@ int main(int argc,char** argv){
         if(argc!=3)throw std::runtime_error("Expected game data and fixtures folders");
         const std::filesystem::path root=argv[1],fixtures=argv[2];
         const auto saved=readStorySuspend(fixtures/"pc_stop_world_map_zoom.ffsave");
-        StorySuspendReplay replay(saved,root,configureStoryFixedWidth10,storyGameDataIdentity(root),saved.layout);
+        const auto data=storyGameDataIdentity(root);
+        check(saved.layout==storyWindows16Layout,"fixture lost historical layout");
+        auto bad=saved;bad.layout=12345;
+        bool rejected=false;
+        try{StorySuspendReplay invalid(bad,root,data);}catch(const std::exception&){rejected=true;}
+        check(rejected,"unknown layout was accepted");
+        StorySuspendReplay replay(saved,root,data);
         while(!replay.step()){}
-        auto story=replay.take(false);
+        auto story=replay.take();
+        check(story->fieldStringWidth("Wi ...")==30,"legacy glyph metrics not retained");
+        auto again=replay.releaseSave();
+        check(again.layout==saved.layout,"session lost its layout");
         check(storyStateFingerprint(*story)==9633759587041989981ULL&&story->worldMap,"The fixture no longer restores the stopped world map");
         const auto step=[&](std::uint32_t keys){StoryInput input;input.keys=keys;applyStoryInput(*story,input);};
         const float before=story->worldMap->zoom[0];

@@ -501,19 +501,28 @@ bool intactSaveFile(const std::vector<std::uint8_t>& file) {
 }
 // The newest intact copy: the file itself, else the backup kept by its last
 // replacement (interrupted write, torn file or storage error).
-std::vector<std::uint8_t> readSaveBytes(const std::filesystem::path& path) {
-    restoreInterruptedReplace(path);
+std::vector<std::uint8_t> readSaveBytes(const std::filesystem::path& path,bool* recovered=nullptr) {
+    std::error_code error;
+    const bool missing=!std::filesystem::exists(path,error);
+    const bool restored=restoreInterruptedReplace(path);
+    if(recovered)*recovered=missing&&restored;
     std::vector<std::uint8_t> bytes;bool readable=true;
     try{bytes=readFile(path);}catch(const std::exception&){readable=false;}
     if(readable&&intactSaveFile(bytes))return bytes;
-    std::error_code error;const auto backup=replaceBackupPath(path);
+    const auto backup=replaceBackupPath(path);
     if(std::filesystem::is_regular_file(backup,error)) {
-        try{auto older=readFile(backup);if(intactSaveFile(older))return older;}catch(const std::exception&){}
+        try{
+            auto older=readFile(backup);
+            if(intactSaveFile(older)){
+                if(recovered)*recovered=true;
+                return older;
+            }
+        }catch(const std::exception&){}
     }
     return readable?bytes:readFile(path); // Report the original problem.
 }
 }
-NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readSaveBytes(path));}
+NativeSaveState readNativeSave(const std::filesystem::path& path,bool* recovered){return decodeNativeSave(readSaveBytes(path,recovered));}
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readSaveBytes(path));}
 bool nativeSaveExists(const std::filesystem::path& path){return restoreInterruptedReplace(path);}
 std::optional<std::filesystem::path> newestResumableNativeSave(
@@ -531,7 +540,10 @@ std::optional<std::filesystem::path> newestResumableNativeSave(
 }
 void writeNativeSave(const std::filesystem::path& path,const NativeSaveState& s) {
     const auto bytes=encodeNativeSave(s);decodeNativeSave(bytes); // Never write what this build cannot read back.
-    replaceFileContents(path,bytes,ReplaceOptions{true},"Save");
+    // A previous read may have recovered from .bak without repairing a torn
+    // primary. Never rotate that damaged primary over the last good copy.
+    const bool rotate=restoreInterruptedReplace(path)&&intactSaveFile(readFile(path));
+    replaceFileContents(path,bytes,ReplaceOptions{rotate},"Save");
 }
 std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     Fnv f;

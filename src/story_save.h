@@ -6,12 +6,14 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.2.18";
+inline constexpr const char* checkpointRuntime="0.2.19";
 // Archived runtimes a checkpoint may carry besides the current one: 0.1.97 through this
 // patch, without 0.1.176 (absent from the per-version lists this range replaces). Raise the
 // last patch to the outgoing version whenever checkpointRuntime changes.
 inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=333,checkpointAbsentPatch=176;
 inline constexpr std::uint64_t storyFixedWidth10Layout=10;
+inline constexpr std::uint64_t storyWindows16Layout=3088041598417776957ULL;
+void configureStoryWindows16(FieldStoryRuntime&);
 void configureStoryFixedWidth10(FieldStoryRuntime&);
 bool storyCheckpointRuntimeSupported(const std::string& runtime);
 struct StoryInput {
@@ -77,6 +79,8 @@ class StorySuspendReplay {
     std::size_t index_=0;
     unsigned repetition_=0;
 public:
+    // Player loads select a known layout from the session, never an arbitrary ID.
+    StorySuspendReplay(StorySuspend,const std::filesystem::path&,const GameDataIdentity&);
     StorySuspendReplay(StorySuspend,const std::filesystem::path&,
         const std::function<void(FieldStoryRuntime&)>&,const GameDataIdentity& gameData,std::uint64_t layout);
     bool step(unsigned maxActions=256);

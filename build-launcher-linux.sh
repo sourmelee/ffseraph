@@ -33,6 +33,7 @@ install -m 755 -- "$work/dist/FFSeraphLauncher" "$work/dist/FFOracleConverter" "
 install -m 644 -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" \
     "$repo/README.md" "$repo/CHANGELOG.md" "$output"
 mkdir -p -- "$output/Licenses"
+install -m 644 -- "$repo/LICENSE" "$repo/NOTICE.md" "$output"
 mkdir -p -- "$output/lib"
 dependencies=$(ldd "$build/ffseraph_desktop")
 for soname in libSDL2-2.0.so.0 libSDL2_ttf-2.0.so.0; do

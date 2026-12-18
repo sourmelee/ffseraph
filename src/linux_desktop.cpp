@@ -10,6 +10,7 @@
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "desktop_controls.h"
+#include "desktop_preferences.h"
 #include "desktop_save_files.h"
 #include "desktop_battle_layout.h"
 #include "desktop_layout_probe.h"
@@ -635,7 +636,7 @@ class Desktop {
         if(capture_)capture_->startNativeSession(*story_,recording_->save);
     }
     void installSuspend(StorySuspend saved){
-        StorySuspendReplay replay(std::move(saved),settings_.root,configureStoryFixedWidth10,identity(),storyFixedWidth10Layout);
+        StorySuspendReplay replay(std::move(saved),settings_.root,identity());
         while(!replay.step(256)){}
         auto candidate=replay.take();
         auto anchor=replay.releaseSave();
@@ -645,21 +646,25 @@ class Desktop {
         if(audio_)audio_->pause(true);
     }
     void load(const fs::path& path,std::optional<int> slot={}){
-        auto saved=readNativeSave(path);
+        bool recovered=false;
+        auto saved=readNativeSave(path,&recovered);
         if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
-        if(saved.suspend){installSuspend(storySuspendFromNativeSave(std::move(saved)));return;}
-        auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,identity());
-        game(std::move(candidate));
-        StorySuspend anchor;
-        anchor.anchor=std::move(saved);anchor.layout=storyFixedWidth10Layout;
-        beginRecording(std::move(anchor));
+        if(saved.suspend)installSuspend(storySuspendFromNativeSave(std::move(saved)));
+        else{
+            auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,identity());
+            game(std::move(candidate));
+            StorySuspend anchor;
+            anchor.anchor=std::move(saved);anchor.layout=storyFixedWidth10Layout;
+            beginRecording(std::move(anchor));
+        }
+        if(recovered)notice_="Recovered the previous save from backup.";
     }
     void saveSession(){
         require(story_&&!stopped_&&recording_.has_value(),"Load a native save before capturing a session.");
         require(recording_->actions<=StorySuspend::maxInputs,"The session is too far from its anchor. Save and reload at a field safe point.");
         auto session=recording_->save;
         session.frame=story_->frame;session.map=story_->mapId;session.state=storyStateFingerprint(*story_);
-        StorySuspendReplay validator(session,settings_.root,configureStoryFixedWidth10,identity(),storyFixedWidth10Layout);
+        StorySuspendReplay validator(session,settings_.root,identity());
         while(!validator.step(256)){}
         validator.take();
         fs::create_directories(settings_.saveDir);
@@ -2765,9 +2770,10 @@ public:
             try{acceptArtwork(ArtworkOverlay(settings_.overlay,excludedArtworkSet()));}
             catch(const std::exception& e){rejectArtwork(e);}
         }
-        const auto preferences=loadAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt");
+        const auto preferences=loadAudioPreferences(desktopPreferenceSource(
+            settings_.saveDir.parent_path()/"audio-options.txt","opening-audio.cfg"));
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
-        gameplay_=loadGameplayPreferences(gameplayFile());
+        gameplay_=loadGameplayPreferences(desktopPreferenceSource(gameplayFile(),"gameplay.cfg"));
         // A device package (game_data_package.h): check the copy before play.
         if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
             const auto check=verifyGameDataPackage(settings_.root.parent_path());

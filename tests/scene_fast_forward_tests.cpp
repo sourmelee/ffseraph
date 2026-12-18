@@ -59,7 +59,8 @@ int main(int argc,char** argv) {
         fs::create_directories(work);
         SceneFastForward a;a.file=work/"seen-text.txt";
         check(a.load()&&!a.dirty(),"a missing file is an empty record");
-        {std::ofstream(a.file)<<"FFSeraph seen text 1\n00000000000000ff\r\n\n";}
+        // Write the exact test bytes. Windows text mode expands CRLF to CRCRLF.
+        {std::ofstream(a.file,std::ios::binary)<<"FFSeraph seen text 1\n00000000000000ff\r\n\n";}
         check(a.load()&&a.seen(0xff),"seen text loads (CRLF and blank lines allowed)");
         {std::ofstream(a.file)<<"FFSeraph seen text 1\nnot-a-hash\n";}
         check(!a.load()&&!a.seen(0xff),"a damaged file is reported and ignored");

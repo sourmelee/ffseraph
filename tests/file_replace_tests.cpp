@@ -75,6 +75,29 @@ void plainWrites(const fs::path& root){
     for(const auto& e:fs::directory_iterator(root))
         check(e.path().filename().string().find(".tmp-")==std::string::npos,"temporary left behind: "+e.path().filename().string());
 }
+void recoveredResave(const fs::path& root){
+    for(bool refuse:{false,true})for(auto step:{ReplaceStep::temporaryWritten,ReplaceStep::backupWritten,
+                                                ReplaceStep::targetRemoved,ReplaceStep::installed}){
+        setRenameRefusesExistingForTesting(refuse);
+        const auto path=root/(std::string(refuse?"fallback-":"atomic-")+name(step)+".ffsave");
+        writeNativeSave(path,sample(100));writeNativeSave(path,sample(200));
+        const auto good=text(replaceBackupPath(path));
+        for(int attempt=0;attempt<2;++attempt){
+            put(path,attempt?"FFSV":text(path).substr(0,40));
+            bool recovered=false;
+            check(readNativeSave(path,&recovered).frames==100&&recovered,"backup recovery not reported");
+            setReplaceFaultForTesting([&](ReplaceStep at){if(at==step)throw Stop{};});
+            try{writeNativeSave(path,sample(300));}catch(const Stop&){}
+            setReplaceFaultForTesting({});
+            check(text(replaceBackupPath(path))==good,"resave replaced good backup with damaged bytes");
+            const auto frame=readNativeSave(path).frames;
+            check(frame==100||frame==300,"neither generation survived resave");
+        }
+        writeNativeSave(path,sample(400));writeNativeSave(path,sample(500));
+        check(readNativeSave(replaceBackupPath(path)).frames==400,"rotation did not resume");
+    }
+    setRenameRefusesExistingForTesting(false);
+}
 void nativeSaves(const fs::path& root){
     for(bool refuse:{false,true}){
         setRenameRefusesExistingForTesting(refuse);
@@ -105,7 +128,7 @@ int main(int argc,char** argv){
         check(argc==2,"usage: seraph_file_replace_tests <scratch-directory>");
         const fs::path root=fs::path(argv[1])/"file-replace";
         std::error_code ignored;fs::remove_all(root,ignored);fs::create_directories(root);
-        faultMatrix(root/"faults");plainWrites(root/"plain");nativeSaves(root/"native");
+        faultMatrix(root/"faults");plainWrites(root/"plain");nativeSaves(root/"native");recoveredResave(root/"recovered");
         fs::remove_all(root,ignored);
         std::cout<<"file replacement survives every stop point, with and without replace-on-rename\n";
         return 0;

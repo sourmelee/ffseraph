@@ -66,6 +66,13 @@ mapfile -t classes < <(find "$stage/classes" -name '*.class')
 "$tools/d8" --release --min-api "$min_api" --lib "$platform" --output "$stage/dex" "${classes[@]}"
 
 cp -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$stage/assets/"
+mkdir -p "$stage/assets/licenses"
+cp "$repo/LICENSE" "$repo/NOTICE.md" "$repo/third_party/pixelmplus/LICENSE_E" "$stage/assets/licenses/"
+cp "$work/sources/SDL2-$sdl_version/LICENSE.txt" "$stage/assets/licenses/SDL.txt"
+cp "$work/sources/SDL2_ttf-$ttf_version/LICENSE.txt" "$stage/assets/licenses/SDL_ttf.txt"
+for file in stb_image.h stb_vorbis.c; do
+    sed -n '/This software is available under 2 licenses/,$p' "$repo/third_party/stb/$file" > "$stage/assets/licenses/$file.txt"
+done
 "$tools/aapt2" link -o "$stage/base.apk" -I "$platform" --manifest "$repo/android/AndroidManifest.xml" \
     -A "$stage/assets" --min-sdk-version "$min_api" --target-sdk-version 34
 cp -- "$stage/dex/classes.dex" "$stage/apk/"

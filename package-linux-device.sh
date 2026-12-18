@@ -33,6 +33,7 @@ sdl2=$(find_library libSDL2-2.0)
 ttf=$(find_library libSDL2_ttf-2.0)
 
 mkdir -p -- "$output/lib" "$output/Licenses"
+install -m 644 -- "$repo/LICENSE" "$repo/NOTICE.md" "$output"
 install -m 755 -- "$game" "$output/FFSeraphGame"
 install -m 644 -- "$sdl2" "$output/lib/libSDL2-2.0.so.0"
 install -m 644 -- "$ttf" "$output/lib/libSDL2_ttf-2.0.so.0"

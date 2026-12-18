@@ -14,6 +14,7 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "text_utf8.h"
 #include "gameplay_files.h"
 #include "field_modes.h"
 #include <cstring>
@@ -351,6 +352,51 @@ void configureStoryFixedWidth10(FieldStoryRuntime& runtime) {
     runtime.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});
 }
 namespace {
+// Historical GDI+ MeasureString, one UTF-16 unit at a time, Segoe UI 16 px,
+// GenericTypographic with trailing spaces. These advances affect pagination
+// and replay only. The SDL pixel font remains the renderer.
+constexpr unsigned char windowsAdvances[]={
+    4,4,6,9,8,13,12,3,4,4,6,10,3,6,3,6,
+    8,8,8,8,8,8,8,8,8,8,3,3,10,10,10,7,
+    15,10,9,9,11,8,7,10,11,4,5,9,7,14,11,12,
+    8,12,9,8,8,10,9,14,9,8,9,4,6,4,10,6,
+    4,8,9,7,9,8,5,9,9,3,3,7,3,13,9,9,
+    9,9,5,6,5,9,7,11,7,7,7,4,3,4,10,4,
+    10,10,10,10,4,0,10,10,10,10,10,10,10,10,10,10,
+    10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,
+    4,4,8,8,8,8,3,7,6,14,6,8,10,0,14,6,
+    6,10,5,5,4,9,7,3,3,5,6,8,14,14,15,7,
+    10,10,10,10,10,10,13,9,8,8,8,8,4,4,4,4,
+    11,11,12,12,12,12,12,10,12,10,10,10,10,8,8,8,
+    8,8,8,8,8,8,13,7,8,8,8,8,3,3,3,3,
+    8,9,9,9,9,9,9,10,9,9,9,9,9,7,9,7
+};
+constexpr unsigned char windowsPunctuation[]={
+    8,16,8,16,5,4,2,8,3,3,2,0,0,0,0,0,
+    6,6,8,8,16,16,7,6,3,3,3,3,6,6,6,6,
+    6,6,6,6,4,9,11,4,0,0,0,0,0,0,0,2,
+    19,23,3,6,8,5,5,5,6,5,5,12,7,7,6,13
+};
+constexpr std::uint64_t historicalLayoutId(){
+    std::uint64_t h=14695981039346656037ULL;
+    for(int c=33;c<127;++c)h=(h^windowsAdvances[c-32])*1099511628211ULL;
+    return h;
+}
+static_assert(historicalLayoutId()==storyWindows16Layout);
+}
+void configureStoryWindows16(FieldStoryRuntime& runtime){
+    runtime.setFieldTextLayout([](const std::string& text){
+        int width=0;
+        for(const auto c:utf8ToWide(text)){
+            if(c=='\n')continue;
+            if(c>=32&&c<=255)width+=windowsAdvances[c-32];
+            else if(c>=0x2000&&c<=0x203f)width+=windowsPunctuation[c-0x2000];
+            else throw Unsupported("Legacy Windows session needs a glyph outside its measured layout.");
+        }
+        return width;
+    });
+}
+namespace {
 bool previewArtwork(const std::filesystem::path& relative) {
     if(relative.extension()==".png" || relative=="sysanm.dat")return true;
     if(relative.has_parent_path() || relative.extension()!=".dat")return false;
@@ -472,6 +518,7 @@ void validateSuspend(const StorySuspend& s) {
 }
 }
 bool storyCheckpointRuntimeSupported(const std::string& runtime) {
+    if(runtime=="0.2.18")return true;
     if(runtime==checkpointRuntime||runtime=="0.2.0"||runtime=="0.2.1"||runtime=="0.2.2"||runtime=="0.2.3"||runtime=="0.2.4"||runtime=="0.2.5"||runtime=="0.2.6"||runtime=="0.2.7"||runtime=="0.2.8"||runtime=="0.2.9"||runtime=="0.2.10"||runtime=="0.2.11"||runtime=="0.2.12"||runtime=="0.2.13"||runtime=="0.2.14"||runtime=="0.2.15"||runtime=="0.2.16"||runtime=="0.2.17")return true;
     static constexpr std::string_view prefix="0.1.";
     if(runtime.size()<=prefix.size()||runtime.size()>prefix.size()+3||runtime.compare(0,prefix.size(),prefix)!=0||runtime[prefix.size()]=='0')return false;
@@ -575,6 +622,10 @@ std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,
     }
     return candidate;
 }
+StorySuspendReplay::StorySuspendReplay(StorySuspend s,const std::filesystem::path& root,const GameDataIdentity& data)
+    :StorySuspendReplay(std::move(s),root,
+        s.layout==storyWindows16Layout?configureStoryWindows16:configureStoryFixedWidth10,
+        data,s.layout==storyWindows16Layout?storyWindows16Layout:storyFixedWidth10Layout){}
 StorySuspendReplay::StorySuspendReplay(StorySuspend s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData,std::uint64_t layout):save_(std::move(s)) {
     validateSuspend(save_);

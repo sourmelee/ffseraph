@@ -140,7 +140,7 @@ NativeSaveState captureNativeMapEntry(const FieldStoryRuntime&,std::uint64_t sav
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState&);
 NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>&);
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>&);
-NativeSaveState readNativeSave(const std::filesystem::path&);
+NativeSaveState readNativeSave(const std::filesystem::path&,bool* recovered=nullptr);
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path&);
 // Reads fall back to "<name>.bak" when the file is missing, torn or damaged.
 // Saves are written with that backup; see file_replace.h.
