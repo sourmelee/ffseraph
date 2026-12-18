@@ -31,6 +31,10 @@ Build in a fresh checkout. The engine is C++17.
   [build-game.ps1](../build-game.ps1). Build the Release `ffseraph_desktop`
   target and keep both DLLs and the font together with it. The pinned Windows
   SDL packages contain x86 and x64 libraries only.
+- **Windows ARM64 game** — the [additional builds](../.github/workflows/extra-preview.yml)
+  workflow builds SDL from its hash-checked sources using the vendored
+  CMake project under `android/`. Select ARM64 in Visual Studio 2022 and
+  run the Windows PowerShell steps in that workflow on an ARM64 host.
 - **Linux x86-64** — install CMake, GCC, pkg-config, SDL2 and SDL2_ttf
   development headers and Python with Tk. Run `bash build-launcher-linux.sh`,
   then `build/portable-launcher-linux/FFSeraphLauncher`.
@@ -44,7 +48,9 @@ Build in a fresh checkout. The engine is C++17.
   Preserve the signing key outside Git. A local build has its own signature.
   The preview APK is for sideloading. If signatures differ, export your
   saves before uninstalling. Android removes app data on uninstall.
-  Launch the app and choose the exported folder.
+  Launch the app and choose the exported folder. The default APK contains
+  arm64-v8a and armeabi-v7a. For an Intel device or emulator set
+  `ANDROID_ABIS="x86 x86_64"` for a separate build.
 - **macOS** — use a native terminal on each of Apple silicon and Intel.
   Install Xcode Command Line Tools and Homebrew, then run
   `brew install cmake ninja pkg-config sdl2 sdl2_ttf dylibbundler python-tk@3.13`.

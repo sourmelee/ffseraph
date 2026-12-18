@@ -1,0 +1,79 @@
+name: Additional preview architectures
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [both, windows, android]
+        default: both
+permissions:
+  contents: read
+
+jobs:
+  windows-arm:
+    if: inputs.target != 'android'
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native ARM64 game with SDL from pinned source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path deps,dist,dist/Licenses | Out-Null
+          foreach ($pkg in @(
+            @('SDL','SDL2','2.30.11','8b8d4aef2038533da814965220f88f77d60dfa0f32685f80ead65e501337da7f'),
+            @('SDL_ttf','SDL2_ttf','2.24.0','0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd')
+          )) {
+            $project,$name,$ver,$sha = $pkg
+            $file = "$name-$ver.tar.gz"
+            Invoke-WebRequest "https://github.com/libsdl-org/$project/releases/download/release-$ver/$file" -OutFile $file
+            if ((Get-FileHash $file).Hash -ne $sha) { throw 'Unexpected SDL archive' }
+            tar -C deps -xzf $file
+            Copy-Item "deps/$name-$ver/LICENSE.txt" "dist/Licenses/$name.txt"
+          }
+          # Reuse the vendored SDL superbuild. CMake's target platform selects WinMain.
+          cmake -S android -B build/native -G 'Visual Studio 17 2022' -A ARM64 "-DSDL2_SOURCE_DIR=$PWD/deps/SDL2-2.30.11" "-DSDL2_TTF_SOURCE_DIR=$PWD/deps/SDL2_ttf-2.24.0" -DSDL2_DISABLE_INSTALL=ON
+          if ($LASTEXITCODE) { exit 1 }
+          cmake --build build/native --config Release --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
+          if ($LASTEXITCODE) { exit 1 }
+          ctest --test-dir build/native/ffseraph -C Release -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --no-tests=error --output-on-failure
+          if ($LASTEXITCODE) { exit 1 }
+          $dir = 'build/native/ffseraph/Release'
+          Copy-Item "$dir/ffseraph_desktop.exe" dist/FFSeraphGame.exe
+          Copy-Item "$dir/SDL2.dll","$dir/SDL2_ttf.dll","$dir/PixelMplus12-Regular.ttf",LICENSE,NOTICE.md -Destination dist
+          Copy-Item third_party/pixelmplus/LICENSE_E dist/Licenses/PixelMplus.txt
+          foreach ($file in 'stb_image.h','stb_vorbis.c') {
+            $text = Get-Content -Raw "third_party/stb/$file"
+            $text.Substring($text.LastIndexOf('This software is available under 2 licenses')) | Set-Content "dist/Licenses/$file.txt"
+          }
+          $run = Start-Process ./dist/FFSeraphGame.exe -ArgumentList '--version' -Wait -PassThru -RedirectStandardOutput version.txt
+          if ($run.ExitCode -or !(Get-Content version.txt)) { throw 'Game startup failed' }
+          Compress-Archive dist/* windows-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm64
+          path: windows-arm64.zip
+          retention-days: 1
+  android-intel:
+    if: inputs.target != 'windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build Android x86 and x86_64 for local signing
+        run: |
+          test -d "$ANDROID_HOME/build-tools/34.0.0" && test -d "$ANDROID_HOME/platforms/android-34" || sdkmanager 'build-tools;34.0.0' 'platforms;android-34'
+          ndk=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -name '27.*' | sort -V | tail -1)
+          if [ -z "$ndk" ]; then ndk="$ANDROID_NDK_HOME"; fi
+          ANDROID_ABIS="x86 x86_64" ANDROID_NDK="$ndk" ANDROID_SDK="$ANDROID_HOME" bash build-android.sh
+          unzip -l build/android/stage/aligned.apk | grep libmain.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-intel-unsigned
+          path: build/android/stage/aligned.apk
+          retention-days: 1
