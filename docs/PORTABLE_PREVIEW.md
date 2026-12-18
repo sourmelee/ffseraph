@@ -33,7 +33,7 @@ Build in a fresh checkout. The engine is C++17.
   SDL packages contain x86 and x64 libraries only.
 - **Windows ARM64 game** — the [additional builds](../.github/workflows/extra-preview.yml)
   workflow builds SDL from its hash-checked sources using the vendored
-  CMake project under `android/`. Select ARM64 in Visual Studio 2022 and
+  CMake project under `android/`. Select ARM64 in Visual Studio 2026 and
   run the Windows PowerShell steps in that workflow on an ARM64 host.
 - **Linux x86-64** — install CMake, GCC, pkg-config, SDL2 and SDL2_ttf
   development headers and Python with Tk. Run `bash build-launcher-linux.sh`,

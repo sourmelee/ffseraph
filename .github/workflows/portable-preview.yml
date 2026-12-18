@@ -1,6 +1,11 @@
 name: Portable preview builds
 on:
   workflow_dispatch:
+    inputs:
+      mac_only:
+        description: Build only the two macOS bundles
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -23,23 +28,25 @@ jobs:
           repository: sourmelee/ffl-ffd-analysis
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
           path: build/oracle
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Build and verify app bundle
         env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
+          VENDORED_SDL: '1'
           BUNDLE: '1'
           BUILD_JOBS: '3'
         run: |
           test "$(uname -m)" = "${{ matrix.cpu }}"
-          brew install cmake ninja pkg-config sdl2 sdl2_ttf dylibbundler python-tk@3.13
-          "$(brew --prefix python@3.13)/bin/python3.13" -m venv "$RUNNER_TEMP/venv"
-          source "$RUNNER_TEMP/venv/bin/activate"
-          pip install PyInstaller==6.16.0 Pillow numpy
+          python3 -c 'import tkinter'
+          python3 -m pip install PyInstaller==6.16.0 Pillow numpy ninja
           FFORACLE_ROOT="$PWD/build/oracle" bash build-macos.sh
-          app=build/macos-app/FFSeraph.app
-          codesign --verify --deep --strict "$app"
+          app="$PWD/build/macos-app/FFSeraph.app"
+          ls -la "$app/Contents/MacOS"
+          codesign --verify --deep --strict --verbose=3 "$app"
           "$app/Contents/MacOS/FFSeraphGame" --version
           cmake --build build/macos --parallel 3 --target seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
-          ctest --test-dir build/macos -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --output-on-failure
+          ctest --test-dir build/macos/ffseraph -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --no-tests=error --output-on-failure
           ditto -c -k --keepParent "$app" "macOS-${{ matrix.cpu }}.zip"
       - uses: actions/upload-artifact@v4
         with:
@@ -47,6 +54,7 @@ jobs:
           path: macOS-*.zip
           retention-days: 1
   linux-arm:
+    if: inputs.mac_only != true
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
@@ -70,6 +78,7 @@ jobs:
           path: linux-arm64.tar.gz
           retention-days: 1
   android:
+    if: inputs.mac_only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     steps:
