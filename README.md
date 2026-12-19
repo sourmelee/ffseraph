@@ -12,13 +12,17 @@ the original releases are still being tested.
 
 ## Play the campaign
 
-The **0.2.19 prerelease** uses the SDL player on Windows and Linux. Back up
-your saves first. Pick a download for your platform on the
-[prereleases page](../../releases). [Build and install instructions](docs/PORTABLE_PREVIEW.md)
-cover device exports, Android signing and macOS. Preview availability depends
-on the builds that passed for the release.
+Pick the FFSeraph package for your platform on the [releases page](../../releases).
+See the [build and install instructions](docs/PORTABLE_PREVIEW.md) for
+device exports, Android signing and macOS.
 
-In the **0.2.20 development build**, the SDL player reads the animated Android
+Starting with **0.2.21**, the SDL game checks GitHub once in the background
+each time it starts. If there is a compatible newer build, choose **Install
+update** or **Later**. Restart the desktop game when installation finishes.
+On Android, confirm in the system package installer. Linux needs `curl`
+and `sha256sum` for updates.
+
+The SDL player reads the animated Android
 title and music from your game files. Press Confirm or tap to reveal the menu.
 **Resume** returns to an open session. **More** holds Options, field recovery
 when available, and Quit. Choose **More → Options → Soundtrack** to switch
@@ -102,7 +106,7 @@ combatant while choosing a target.
 | Game speed 1x / 2x / 4x | G | (bind under Controls) |
 | Fast-forward a scene whose dialogue you have seen | F | (bind under Controls) |
 
-**Party menu → Config → FFSeraph** in 0.2.20 opens audio settings, Display,
+**Party menu → Config → FFSeraph** opens audio settings, Display,
 Controls, Window Colors, and Gameplay, including assists. Switch between
 Game and FFSeraph with Q/E, LB/RB, or the tabs. Music keeps playing while
 you browse. Back returns to the party menu from either tab and to the

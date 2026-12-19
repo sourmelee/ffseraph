@@ -35,6 +35,40 @@ public class FFSeraphActivity extends SDLActivity {
         return new String[] {"SDL2", "SDL2_ttf", "main"};
     }
 
+    public String updateCachePath(String unused) {
+        return getCacheDir().getAbsolutePath();
+    }
+
+    public String fetchUpdateFile(String url, String path, int limit) {
+        return UpdatePackageProvider.fetch(url, new File(path), limit);
+    }
+
+    public String hashUpdateFile(String path) {
+        return UpdatePackageProvider.sha256(new File(path));
+    }
+
+    public String installUpdateFile(String path) {
+        try {
+            // The provider exposes only this private, verified file.
+            File source = new File(path);
+            File staged = File.createTempFile("update-", ".apk", getCacheDir());
+            try {
+                if (!source.renameTo(staged)) throw new IOException("Could not stage the verified APK.");
+                Uri uri = Uri.parse("content://org.ffseraph.game.update/" + staged.getName());
+                Intent install = new Intent(Intent.ACTION_VIEW);
+                install.setDataAndType(uri, "application/vnd.android.package-archive");
+                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(install);
+            } catch (Exception error) {
+                staged.delete();
+                throw error;
+            }
+            return "";
+        } catch (Exception error) {
+            return "Android's package installer could not open the update. " + error.getMessage();
+        }
+    }
+
     /** Called from the game thread. Shows the explanation, then the picker. */
     public static void requestGameData() {
         final FFSeraphActivity activity = (FFSeraphActivity) mSingleton;

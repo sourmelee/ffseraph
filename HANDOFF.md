@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+0.2.21 adds a shared SDL startup update check. Compare the release tag and
+the matching platform payload, then verify its GitHub-provided SHA-256.
+Windows and Linux install the game executable and retain a backup. macOS
+swaps the app bundle and Android invokes the package installer. The
+[portable build guide](docs/PORTABLE_PREVIEW.md#updating) documents the
+release asset names, channel setting and update requirements.
+Windows x64 and Linux x86-64 passed the release selector, bad digest,
+running executable replacement, save preservation and opening smoke tests.
+
 0.2.20 development build on `d37a4840195cdc4ce234ffa7270157760ffe9756`.
 The shared SDL player now presents Game and FFSeraph as matching Config
 tabs. The second uses the same settings as title Options. Keep the live

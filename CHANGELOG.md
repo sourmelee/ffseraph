@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-### 0.2.20
+## 0.2.21
+
+- Check GitHub in the background when the SDL game starts. Offer newer
+  compatible releases with separate stable and prerelease behavior.
+- Verify downloads using GitHub's published SHA-256. Install the desktop game
+  with a backup or hand Android updates to the system package installer.
+
+## 0.2.20
 
 - Match both Config tabs in the SDL party menu. Keep the field music playing
   across tabs and submenus, expose Gameplay assists, and restore the selected

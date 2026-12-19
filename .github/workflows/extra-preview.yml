@@ -37,9 +37,9 @@ jobs:
           # no-CRT build disables the libraries that supply those helpers.
           cmake -S android -B build/native -G 'Visual Studio 18 2026' -A ARM64 "-DSDL2_SOURCE_DIR=$PWD/deps/SDL2-2.30.11" "-DSDL2_TTF_SOURCE_DIR=$PWD/deps/SDL2_ttf-2.24.0" -DSDL2_DISABLE_INSTALL=ON -DSDL_LIBC=ON
           if ($LASTEXITCODE) { exit 1 }
-          cmake --build build/native --config Release --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
+          cmake --build build/native --config Release --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests seraph_release_update_tests seraph_update_install_tests
           if ($LASTEXITCODE) { exit 1 }
-          ctest --test-dir build/native/ffseraph -C Release -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --no-tests=error --output-on-failure
+          ctest --test-dir build/native/ffseraph -C Release -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts|release_update_contracts|release_update_install)$' --no-tests=error --output-on-failure
           if ($LASTEXITCODE) { exit 1 }
           $dir = 'build/native/ffseraph/Release'
           Copy-Item "$dir/ffseraph_desktop.exe" dist/FFSeraphGame.exe

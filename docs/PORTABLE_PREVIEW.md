@@ -1,4 +1,4 @@
-# FFSeraph 0.2.19 portable preview
+# FFSeraph portable builds
 
 Download the package matching your CPU from [GitHub Releases](https://github.com/sourmelee/ffseraph/releases).
 Keep your old installation and a separate copy of saves. Extract desktop
@@ -7,6 +7,33 @@ No retail game data is supplied. Open FFSeraphLauncher and import your own
 OBB or select an extracted folder. Optional Mobile artwork needs your own
 scratchpads. Game-only packages use the launcher's **Export for device**
 folder, named `FFSeraph-data`, beside the executable.
+
+## Updating
+
+The SDL game checks the public GitHub release list at startup. Stable builds
+offer stable releases and preview builds can also offer previews. Declining
+keeps the game on the current version. An offline or rate-limited check does
+not prevent play. The game verifies the published SHA-256 before installing.
+
+On Windows and Linux, the updater replaces the portable `FFSeraphGame`
+executable and keeps a `.previous` copy beside it. Windows uses the system
+`curl.exe`. Linux uses `/usr/bin/curl` and `/usr/bin/sha256sum`. The update
+leaves the launcher, saves and imported data in place. If a release changes
+the required support files, download the new portable package.
+
+On macOS, the updater needs a writable location for the complete
+`FFSeraph.app`. It verifies the new bundle and keeps the previous one in its
+staging folder beside the app. On Android, the system installer may first
+ask to allow FFSeraph to install apps and checks that the signing key matches.
+
+For release builds, publish the complete packages and the compatible
+Windows and Linux executable payloads used by the updater. Use names
+`FFSeraph-<tag>-Windows-<arch>-game-update.exe` and
+`FFSeraph-<tag>-Linux-<arch>-game-update`. macOS ZIPs and Android APKs use the
+same names for manual and in-game installation. Change the desktop payload
+suffix when a release requires new support libraries so older games do
+not install an incompatible executable. Set `SERAPH_RELEASE_PRERELEASE`
+to a suffix such as `rc.1` when configuring a preview.
 
 Use the D-pad or keyboard on portrait file pages. Pointer selection can
 disagree with the visible card. Check the slot number before confirming.
@@ -66,7 +93,7 @@ APK and signs it locally with the persistent preview key using `apksigner`.
 
 ## Source and notices
 
-The [tagged source](https://github.com/sourmelee/ffseraph/tree/v0.2.19-rc.1)
+The [source attached to each release](https://github.com/sourmelee/ffseraph/releases)
 contains the build scripts. The launcher bundles converter code from
 [FFOracle 23097ad](https://github.com/sourmelee/ffl-ffd-analysis/tree/23097ad745a7b48c151f6b89e1dc8e3deea3ff49).
 See [LICENSE](../LICENSE) and [NOTICE.md](../NOTICE.md). SDL and SDL_ttf

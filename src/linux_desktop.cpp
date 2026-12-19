@@ -3,6 +3,7 @@
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
 #include "player_title.h"
+#include "player_update.h"
 #include "game_data_package.h"
 #include "device_layout.h"
 #include "pixel_text.h"
@@ -2963,6 +2964,7 @@ public:
             catch(const std::exception& e){std::cerr<<"Automatic recovery unavailable. "<<e.what()<<'\n';}
         }
         if(!settings_.smoke.empty())return smoke();
+        PlayerUpdate updater(true);
         if(!settings_.load.empty())load(settings_.load);
         else if(gameplay_.resumeOnLaunch)resumeLatest();
         if(!story_&&!intro_)open(FrontPage::title);
@@ -2976,6 +2978,7 @@ public:
                 event(e);while(SDL_PollEvent(&e))event(e);
             }
             if(!live_)break;
+            updater.poll(window_);
             if(Clock::now()<next)continue;
             if(Clock::now()-next>4*tickLength)next=Clock::now();
             next+=tickLength;
@@ -3602,7 +3605,7 @@ bool androidImportGameData(std::string& why){
 int main(int argc,char** argv){
     using namespace seraph;
     try{
-        if(argc==2&&std::string(argv[1])=="--version"){std::cout<<checkpointRuntime<<'\n';return 0;}
+        if(argc==2&&std::string(argv[1])=="--version"){std::cout<<SERAPH_RELEASE_VERSION<<'\n';return 0;}
         {
             const std::vector<fs::path> args(argv+1,argv+argc);
             if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;

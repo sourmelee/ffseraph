@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.2.20 LANGUAGES CXX)
+project(FFSeraph VERSION 0.2.21 LANGUAGES CXX)
+set(SERAPH_RELEASE_PRERELEASE "" CACHE STRING "Release prerelease identifier, for example rc.1")
+set(seraph_release_version "${PROJECT_VERSION}")
+if(SERAPH_RELEASE_PRERELEASE)
+  string(APPEND seraph_release_version "-${SERAPH_RELEASE_PRERELEASE}")
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -257,6 +262,11 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
   endif()
   target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
+  target_sources(ffseraph_desktop PRIVATE src/release_update.cpp src/player_update.cpp)
+  target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_RELEASE_VERSION="${seraph_release_version}")
+  if(WIN32)
+    target_link_libraries(ffseraph_desktop PRIVATE bcrypt)
+  endif()
   if(WIN32)
     # SDL2.dll and SDL2_ttf.dll beside the game.
     foreach(sdl_target SDL2::SDL2 SDL2_ttf::SDL2_ttf)
@@ -275,7 +285,24 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
       "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
 endif()
 enable_testing()
+add_executable(seraph_release_update_tests tests/release_update_tests.cpp src/release_update.cpp)
+seraph_test(NAME release_update_contracts COMMAND seraph_release_update_tests)
 if(TARGET ffseraph_desktop)
+  if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(seraph_update_install_tests tests/player_update_install_tests.cpp
+      src/release_update.cpp src/player_update.cpp)
+    target_compile_definitions(seraph_update_install_tests PRIVATE
+      SERAPH_TEST_UPDATE_INSTALL SERAPH_RELEASE_VERSION="${seraph_release_version}" SDL_MAIN_HANDLED)
+    target_link_libraries(seraph_update_install_tests PRIVATE ${seraph_sdl_libraries})
+    if(WIN32)
+      target_link_libraries(seraph_update_install_tests PRIVATE bcrypt)
+    endif()
+    add_test(NAME release_update_install COMMAND "${CMAKE_COMMAND}"
+      "-DPROBE=$<TARGET_FILE:seraph_update_install_tests>"
+      "-DSTAGE=${CMAKE_CURRENT_BINARY_DIR}/update-install-test"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/player_update_install.cmake")
+    set_tests_properties(release_update_install PROPERTIES LABELS contract)
+  endif()
   seraph_test(NAME linux_desktop_opening COMMAND ffseraph_desktop
     "${SERAPH_ANDROID_ASSETS}" --smoke "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-opening"
     --save-dir "${CMAKE_CURRENT_BINARY_DIR}/linux-desktop-opening/saves")

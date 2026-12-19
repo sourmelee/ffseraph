@@ -45,8 +45,8 @@ jobs:
           ls -la "$app/Contents/MacOS"
           codesign --verify --deep --strict --verbose=3 "$app"
           "$app/Contents/MacOS/FFSeraphGame" --version
-          cmake --build build/macos --parallel 3 --target seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
-          ctest --test-dir build/macos/ffseraph -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --no-tests=error --output-on-failure
+          cmake --build build/macos --parallel 3 --target seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests seraph_release_update_tests
+          ctest --test-dir build/macos/ffseraph -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts|release_update_contracts)$' --no-tests=error --output-on-failure
           ditto -c -k --keepParent "$app" "macOS-${{ matrix.cpu }}.zip"
       - uses: actions/upload-artifact@v4
         with:
@@ -64,8 +64,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libsdl2-dev libsdl2-ttf-dev ninja-build
           cmake -S . -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF
-          cmake --build build/native --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests
-          ctest --test-dir build/native -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts)$' --output-on-failure
+          cmake --build build/native --parallel 4 --target ffseraph_desktop seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests seraph_release_update_tests seraph_update_install_tests
+          ctest --test-dir build/native -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts|release_update_contracts|release_update_install)$' --no-tests=error --output-on-failure
           mkdir build/licenses
           cp /usr/share/doc/libsdl2-2.0-0/copyright build/licenses/SDL2.txt
           cp /usr/share/doc/libsdl2-ttf-2.0-0/copyright build/licenses/SDL2_ttf.txt
