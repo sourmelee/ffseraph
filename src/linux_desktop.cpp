@@ -2,6 +2,7 @@
 #include "app_display_menu.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
+#include "player_title.h"
 #include "game_data_package.h"
 #include "device_layout.h"
 #include "pixel_text.h"
@@ -53,7 +54,8 @@
 #include <tuple>
 
 namespace seraph {
-std::unique_ptr<AudioOutput> createLinuxAudioOutput();
+class SdlPlayback;
+std::unique_ptr<AudioOutput> createLinuxAudioOutput(std::shared_ptr<SdlPlayback>&);
 
 namespace {
 namespace fs=std::filesystem;
@@ -456,7 +458,11 @@ class Desktop {
     std::chrono::steady_clock::time_point artworkNoticeUntil_{};
     std::optional<BattleHudAssets> hud_;
     std::unique_ptr<FieldStoryRuntime> story_;
+    std::shared_ptr<SdlPlayback> playback_;
     std::unique_ptr<AudioRuntime> audio_;
+    std::unique_ptr<AudioRuntime> titleAudio_;
+    std::unique_ptr<PlayerTitle> intro_;
+    bool more_=false;
     std::unique_ptr<StoryCapture> capture_;
     std::optional<SuspendRecording> recording_;
     std::vector<DebugStopBundle> stops_;
@@ -503,7 +509,8 @@ class Desktop {
     bool replacingSession_=false;
     int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
     bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
-    bool stopped_=false,optionsFromConfig_=false,stopRecovery_=false;
+    bool stopped_=false,stopRecovery_=false;
+    int configCursor_=0,settingsTop_=0;
     bool playerView_=false; // Smoke only: check the player-facing pages inside a test run.
     bool revealEnemies_=false;
     bool pointerEnabled_=false,ignoreClick_=false;
@@ -589,11 +596,32 @@ class Desktop {
     }
     std::string confirmHint()const{return touchPad_&&!padPrompt_?"Tap / A":prompt(confirmControl);}
     std::string backHint()const{return prompt(cancelControl);}
+    bool settingsList()const{
+        return page_==FrontPage::options||page_==FrontPage::partyConfig||
+            page_==FrontPage::display||page_==FrontPage::gameplay;
+    }
+    bool inPartySettings()const{
+        return page_==FrontPage::partyConfig||(settingsParent_==FrontPage::partyConfig&&
+            (page_==FrontPage::display||page_==FrontPage::gameplay||
+             page_==FrontPage::controls||page_==FrontPage::windowColors));
+    }
+    bool pauseAudio()const{return stopped_||paused_||(page_!=FrontPage::game&&!inPartySettings());}
     void open(FrontPage page){
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
-        if(page==FrontPage::title)refreshTitle();
+        settingsTop_=0;
+        if(page==FrontPage::game||stopped_){titleAudio_.reset();intro_.reset();more_=false;}
+        if(page==FrontPage::title){
+            refreshTitle();
+            if(!stopped_&&!intro_){
+                intro_=std::make_unique<PlayerTitle>(settings_.root);
+                if(!settings_.noAudio)try{
+                    titleAudio_=makeAudio();
+                    if(titleAudio_)titleAudio_->startTitle();
+                }catch(const std::exception& e){std::cerr<<"Title music: "<<e.what()<<'\n';}
+            }
+        }
         pressedGame_=false;fieldHoverMiss_.reset();battleHover_.reset();
-        if(audio_)audio_->pause(page_!=FrontPage::game||paused_||stopped_);
+        if(audio_)audio_->pause(pauseAudio());
     }
     // Shared title rows (app_title_menu.h); file checks happen when the title opens.
     TitleState title_;
@@ -610,19 +638,25 @@ class Desktop {
         try{title_.hasRecovery=latestNativeRecovery(reports(),identity()).has_value();}catch(const std::exception&){}
     }
     TitleRow titleRow()const{
-        const auto rows=titleRows(title_);
+        const auto rows=playerTitleRows(title_,more_);
         return rows.at(std::size_t(std::clamp(cursor_,0,int(rows.size())-1)));
     }
+    std::unique_ptr<AudioRuntime> makeAudio(){
+        if(settings_.noAudio)return {};
+        try{
+            auto audio=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput(playback_),
+                createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));
+            audio->setSoundtrack(soundtrack_);audio->setVolume(volume_);audio->setMuted(muted_);
+            return audio;
+        }catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';return {};}
+    }
     void game(std::unique_ptr<FieldStoryRuntime> next){
+        titleAudio_.reset();
         audio_.reset();story_=std::move(next);map_.reset();fastForward_.stop();
         recording_.reset();
         paused_=run_=stopped_=false;vehicleRow_=quick_=-1;notice_.clear();
         if(capture_)capture_->startNativeSession();
-        if(!settings_.noAudio){
-            try{audio_=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput(),createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));}
-            catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';}
-        }
-        if(audio_){audio_->setSoundtrack(soundtrack_);audio_->setVolume(volume_);audio_->setMuted(muted_);}
+        audio_=makeAudio();
         open(FrontPage::game);
     }
     void newGame(){
@@ -724,11 +758,11 @@ class Desktop {
         }
     }
     std::vector<std::string> frontRows()const{
-        if(page_==FrontPage::options)return {
-            "Soundtrack   "+std::string(soundtrack_==Soundtrack::original?"Original":"Chiptune"),
-            "Volume   "+std::to_string(volume_)+"%",
-            std::string("Sound   ")+(muted_?"Off":"On"),"Display","Controls","Window Colors","Gameplay","Back"};
-        if(page_==FrontPage::partyConfig)return {"Display","Controls","Window Colors","Soundtrack"};
+        if(page_==FrontPage::options||page_==FrontPage::partyConfig){
+            std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay"};
+            if(page_==FrontPage::options)rows.push_back("Back");
+            return rows;
+        }
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
         if(page_==FrontPage::pause){
@@ -749,7 +783,9 @@ class Desktop {
             if(!developer())return {"Continue","Title"}; // Friendly stop (owner decision).
             return {"Load Game","Recover Field Checkpoint","Debug Tools","Return to Title","Quit"};
         }
-        return titleLabels(title_);
+        std::vector<std::string> labels;
+        for(auto row:playerTitleRows(title_,more_))labels.push_back(titleLabel(row,title_));
+        return labels;
     }
     void fullscreen(){
         display_.fullscreen=!(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP);
@@ -854,6 +890,7 @@ class Desktop {
     }
     void closeSettings(){
         open(settingsParent_);cursor_=settingsParentRow_;notice_.clear();
+        settingsTop_=std::max(0,cursor_-6);
     }
     void saveBindings(){
         keys_.clear();pending_.clear();
@@ -895,25 +932,43 @@ class Desktop {
         }else return;
         notice_=windowColors.save()?"":"Window color preferences could not be saved.";
     }
+    Soundtrack activeSoundtrack()const{
+        if(story_&&inPartySettings()&&story_->battlePersistent.configSoundtrack>=0)
+            return Soundtrack(story_->battlePersistent.configSoundtrack);
+        return soundtrack_;
+    }
     void option(int delta){
         if(cursor_==0){
-            soundtrack_=soundtrack_==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original;
-            if(story_&&optionsFromConfig_){
+            soundtrack_=activeSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original;
+            if(story_&&inPartySettings()){
                 StoryInput choice;choice.kind=StoryInput::Kind::menuSoundtrack;choice.amount=int(soundtrack_);
                 recordInput(choice);
             }
-            if(audio_)audio_->setSoundtrack(soundtrack_);
+            if(audio_&&(!intro_||story_->battlePersistent.configSoundtrack<0))audio_->setSoundtrack(soundtrack_);
         }else if(cursor_==1){volume_=std::clamp(volume_+10*delta,0,100);if(audio_)audio_->setVolume(volume_);}
         else if(cursor_==2){muted_=!muted_;if(audio_)audio_->setMuted(muted_);}
         else return;
-        saveAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt",{volume_,muted_,soundtrack_});
+        if(titleAudio_){
+            titleAudio_->setSoundtrack(soundtrack_);titleAudio_->setVolume(volume_);titleAudio_->setMuted(muted_);
+        }
+        if(settings_.smoke.empty())saveAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt",{volume_,muted_,soundtrack_});
     }
     void frontAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+        if(page_==FrontPage::title&&intro_&&!intro_->ready()){
+            if(action==Action::confirm){
+                if(titleAudio_&&intro_->waitingForStart()){
+                    try{titleAudio_->titleConfirmCue();}
+                    catch(const std::exception& e){std::cerr<<"Title confirmation: "<<e.what()<<'\n';}
+                }
+                intro_->confirm();
+            }
+            return;
+        }
         if(page_==FrontPage::controls){controlsAction(action);return;}
         if(page_==FrontPage::windowColors){colorAction(action);return;}
         if(page_==FrontPage::partyConfig&&(action==Action::previous||action==Action::next)){
-            open(FrontPage::game);return;
+            configCursor_=cursor_;open(FrontPage::game);return;
         }
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
@@ -936,8 +991,13 @@ class Desktop {
             return;
         }
         if(action==Action::cancel||action==Action::menu){
-            if(page_==FrontPage::overwrite)cancelFilePrompt();
-            else if(page_==FrontPage::options||page_==FrontPage::partyConfig||page_==FrontPage::pause)open(returnPage_);
+            if(page_==FrontPage::title&&more_)closeMore();
+            else if(page_==FrontPage::overwrite)cancelFilePrompt();
+            else if(page_==FrontPage::partyConfig){
+                configCursor_=0;open(FrontPage::game);
+                pointerPulse(actionMask(Action::cancel));
+            }
+            else if(page_==FrontPage::options||page_==FrontPage::pause)open(returnPage_);
             else if(page_==FrontPage::display||page_==FrontPage::gameplay)closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
@@ -963,6 +1023,7 @@ class Desktop {
         }
         const int rows=int(frontRows().size());
         if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
+        if(settingsList())settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
         if(page_==FrontPage::display){
             const int back=int(DisplayMenuRow::back);
             if(cursor_<back&&(action==Action::left||action==Action::right||action==Action::confirm))
@@ -972,11 +1033,6 @@ class Desktop {
             if(action==Action::left||action==Action::right||action==Action::confirm){
                 if(adjustGameplayMenu(gameplay_,cursor_,action==Action::left?-1:1))saveGameplay();
                 else if(action==Action::confirm)closeSettings();
-            }
-        }else if(page_==FrontPage::partyConfig){
-            if(action==Action::confirm){
-                if(cursor_==3){const int row=cursor_;cursor_=0;option(1);cursor_=row;}
-                else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_));
             }
         }else if(page_==FrontPage::debug){
             if(action==Action::confirm){
@@ -996,11 +1052,11 @@ class Desktop {
             if(action==Action::confirm){
                 if(cursor_==0)open(FrontPage::game);
                 else if(cursor_==1)files(FrontPage::load);
-                else if(cursor_==2){optionsFromConfig_=false;returnPage_=FrontPage::pause;open(FrontPage::options);}
+                else if(cursor_==2){returnPage_=FrontPage::pause;open(FrontPage::options);}
                 else if(cursor_==3&&developer())openDebug();
                 else open(FrontPage::title);
             }
-        }else if(page_==FrontPage::options){
+        }else if(page_==FrontPage::options||page_==FrontPage::partyConfig){
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
             if(action==Action::confirm){
                 if(cursor_<3)option(1);
@@ -1028,9 +1084,11 @@ class Desktop {
                 else if(row==3){stopped_=false;story_.reset();audio_.reset();notice_.clear();open(FrontPage::title);}
                 else live_=false;
             }else switch(titleRow()){
+            case TitleRow::more:more_=true;cursor_=0;break;
+            case TitleRow::back:closeMore();break;
             case TitleRow::newGame:newGame();break;
             case TitleRow::loadGame:files(FrontPage::load);break;
-            case TitleRow::options:returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);break;
+            case TitleRow::options:returnPage_=page_;open(FrontPage::options);break;
             case TitleRow::resume:open(FrontPage::game);break;
             case TitleRow::quickSave:
                 if(title_.quickSaveValid)load(quickPath());
@@ -1041,6 +1099,7 @@ class Desktop {
             }
         }
     }
+    void closeMore(){more_=false;cursor_=int(playerTitleRows(title_,false).size())-1;}
     void cancelFilePrompt(){
         if(replacingSession_){open(FrontPage::debug);cursor_=1;replacingSession_=false;}
         else{open(confirmingLoad_?FrontPage::load:FrontPage::save);cursor_=slot_;}
@@ -1072,7 +1131,7 @@ class Desktop {
         if(action==Action::artwork){toggleArtwork();return;}
         if(action==Action::minimap){minimap_=!minimap_;return;}
         if(action==Action::options){
-            returnPage_=page_;optionsFromConfig_=false;open(FrontPage::options);return;
+            returnPage_=page_;open(FrontPage::options);return;
         }
         if(map_){
             const auto mask=action==Action::map?actionMask(Action::cancel):actionMask(action);
@@ -1119,8 +1178,8 @@ class Desktop {
             recordInput(input);return;
         }
         const auto menu=story_->fieldMenu.state.view();
-        if((action==Action::previous||action==Action::next)&&story_->fieldMenu.active()&&menu.i32(0x10)==8){
-            returnPage_=page_;optionsFromConfig_=true;open(FrontPage::partyConfig);return;
+        if((action==Action::previous||action==Action::next)&&fieldPage()&&menu.i32(0x10)==8){
+            open(FrontPage::partyConfig);cursor_=configCursor_;return;
         }
         if(action==Action::map){
             if(quickAvailable()){quick_=0;battleBack_.reset();return;}
@@ -1235,16 +1294,28 @@ class Desktop {
             if(page_!=page||capturingBinding_)break;
         }
     }
-    // The Display list (17 rows) shows six at a time, clear of the footer
-    // notice, and scrolls with the cursor; other front pages are unchanged.
-    static constexpr int displayVisibleRows=6;
+    static constexpr Rect gameTab{352,4,140,24},seraphTab{492,4,140,24};
+    static constexpr int switchTab=-1;
+    static constexpr Rect settingRect(int row){return {8,40+row*36,624,32};}
     int frontShown()const{
         const int rows=int(frontRows().size());
-        return page_==FrontPage::display||page_==FrontPage::gameplay?std::min(rows,displayVisibleRows):rows;
+        return settingsList()?std::min(rows,7):rows;
     }
-    int frontFirst()const{return std::clamp(cursor_-frontShown()/2,0,int(frontRows().size())-frontShown());}
-    Rect frontList()const{const int width=page_==FrontPage::display?400:260;return {320-width/2,124,width,frontShown()*33+12};}
+    int frontFirst()const{return settingsList()?settingsTop_:0;}
+    Rect frontList()const{
+        const int h=frontShown()*33+12;
+        if(page_==FrontPage::title&&intro_)return {454,172-h/2,180,h};
+        return {190,124,260,h};
+    }
     std::optional<int> rowAt(int x,int y)const{
+        if(page_==FrontPage::title&&intro_&&!intro_->ready())return 0;
+        if(settingsList()){
+            const auto point=fieldPanel().toSource(x,y);
+            if(page_==FrontPage::partyConfig&&inside(point,gameTab))return switchTab;
+            const int first=frontFirst(),shown=frontShown();
+            for(int i=0;i<shown;++i)if(inside(point,settingRect(i)))return first+i;
+            return {};
+        }
         if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||
             page_==FrontPage::stopHistory||page_==FrontPage::storyInspector||page_==FrontPage::battleInspector)return {};
         if(page_==FrontPage::load||page_==FrontPage::save){
@@ -1393,8 +1464,8 @@ class Desktop {
         const auto menu=story_->fieldMenu.state.view();
         const int mode=menu.i32(0x10),phase=menu.i32(0x40);
         const auto hit=[&](Rect r){return inside(point,r);};
-        if(mode==8&&hit({492,4,140,24})){
-            if(pick)input(Action::next);
+        if(mode==8&&point[1]<32){
+            if(pick&&hit(seraphTab))input(Action::next);
             return true;
         }
         if((mode==3&&phase==5)||(mode==4&&phase==2)){
@@ -1539,6 +1610,11 @@ class Desktop {
         if(pick&&fieldTextWaiting())input(Action::confirm);
     }
     void pointerWheel(const SDL_MouseWheelEvent& wheel){
+        if(pointerEnabled_&&settingsList()){
+            cursor_=std::clamp(cursor_-std::clamp(wheel.y,-7,7),0,int(frontRows().size())-1);
+            settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
+            return;
+        }
         if(!pointerEnabled_||page_!=FrontPage::game||!story_||paused_||stopped_||map_||quick_>=0||vehicleRow_>=0)return;
         const int steps=std::clamp(wheel.y,-8,8);
         const int count=wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-steps:steps;
@@ -1566,7 +1642,7 @@ class Desktop {
         if(motion){
             if(!pointerEnabled_)return;
             if(page_==FrontPage::game)gamePointer(physical,false);
-            else if(point)if(const auto row=rowAt(int((*point)[0]),int((*point)[1])))cursor_=*row;
+            else if(point)if(const auto row=rowAt(int((*point)[0]),int((*point)[1]));row&&*row>=0)cursor_=*row;
             return;
         }
         const bool left=e.button.button==SDL_BUTTON_LEFT,right=e.button.button==SDL_BUTTON_RIGHT;
@@ -1576,7 +1652,7 @@ class Desktop {
             if(ignoreClick_)return;
             pressedGame_=page_==FrontPage::game;
             pressedRow_=!pressedGame_&&point?rowAt(int((*point)[0]),int((*point)[1])):std::nullopt;
-            if(pressedRow_&&left)cursor_=*pressedRow_;
+            if(pressedRow_&&left&&*pressedRow_>=0)cursor_=*pressedRow_;
             return;
         }
         if(ignoreClick_){ignoreClick_=false;return;}
@@ -1593,7 +1669,10 @@ class Desktop {
         if(!point||page_==FrontPage::game)return;
         if(right){input(Action::cancel);return;}
         const auto target=rowAt(int((*point)[0]),int((*point)[1]));
-        if(origin&&origin==target){cursor_=*origin;input(Action::confirm);}
+        if(origin&&origin==target){
+            if(*origin==switchTab)input(Action::previous);
+            else{cursor_=*origin;input(Action::confirm);}
+        }
     }
     std::array<double,2> pointerPixels(int x,int y)const{
         int w=0,h=0;SDL_GetWindowSize(window_,&w,&h);
@@ -1749,6 +1828,7 @@ class Desktop {
     }
     void tick(){
         for(auto& [id,state]:pad_)samplePad(id,state);
+        if(page_==FrontPage::title&&intro_)intro_->advance();
         if(!story_||page_!=FrontPage::game||paused_||map_||vehicleRow_>=0)return;
         if(quick_>=0&&!quickAvailable())quick_=-1;
         syncAssists();
@@ -2177,6 +2257,47 @@ class Desktop {
             canvas_.text(rows[i],{r[0]+11,r[1],r[2]-22,r[3]},14,i==selection?accent:ink,16);
         }
     }
+    Rect configBox(Rect r)const{return rect(fieldPanel().rect(r[0],r[1],r[2],r[3]));}
+    void configTabs(bool game){
+        canvas_.panel(configBox(gameTab),game);
+        canvas_.panel(configBox(seraphTab),!game);
+        canvas_.text("Game",configBox(gameTab),12,ink,18);
+        canvas_.text("FFSeraph",configBox(seraphTab),12,ink,18);
+        canvas_.text(prompts("{members}  Switch page"),configBox({14,352,600,20}),12,muted);
+    }
+    void settingsFrame(const std::string& heading){
+        canvas_.fill(rect(layout_.panel.canvas(UiAnchor::center)),0x0c183aff);
+        canvas_.panel(configBox({0,0,640,32}));
+        canvas_.panel(configBox({0,32,640,280}));
+        canvas_.panel(configBox({0,312,640,72}));
+        canvas_.text(heading,configBox({14,5,320,20}),12);
+    }
+    void drawSettings(){
+        const bool tabs=page_==FrontPage::partyConfig;
+        const bool root=tabs||page_==FrontPage::options;
+        settingsFrame(tabs?"Config":root?"Options":page_==FrontPage::display?"Display":"Gameplay");
+        if(tabs)configTabs(false);
+        const auto rows=frontRows();
+        const int first=frontFirst(),shown=frontShown();
+        if(shown<int(rows.size()))canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(rows.size()),
+            configBox({440,5,174,20}),12,muted,4);
+        for(int i=0;i<shown;++i){
+            const int index=first+i,y=settingRect(i)[1]+3;
+            if(index==cursor_)canvas_.panel(configBox(settingRect(i)),true);
+            canvas_.text(rows[index],configBox({24,y,root?330:580,20}),12);
+            if(root){
+                std::string value;
+                if(index==0)value=activeSoundtrack()==Soundtrack::original?"Original":"Chiptune";
+                if(index==1)value=std::to_string(volume_)+"%";
+                if(index==2)value=muted_?"Off":"On";
+                canvas_.text(index<3?"<  "+value+"  >":index==7?"":" >",configBox({360,y,254,20}),12,ink,4);
+            }
+        }
+        canvas_.text(prompts("{vertical} Select    {horizontal} Change    {confirm} Choose    {cancel} Back"),
+            configBox({14,326,612,20}),12);
+        if(!tabs)canvas_.text(notice_.empty()&&page_==FrontPage::gameplay?gameplayMenuHint(cursor_):notice_,
+            configBox({14,352,612,20}),12,notice_.empty()?muted:accent);
+    }
     void fieldMenu(){
         auto& s=*story_;auto& scene=s.scene;
         ui();
@@ -2218,10 +2339,7 @@ class Desktop {
             canvas_.text(prompts(t.text),box({x,t.y,w,t.height}),12,t.color,t.flags);
         }
         if(!stock&&s.fieldMenu.state.view().i32(0x10)==8){
-            canvas_.panel(box({352,4,140,24}),true);
-            canvas_.panel(box({492,4,140,24}));
-            canvas_.text("Game",box({365,4,120,24}),12,ink,16);
-            canvas_.text("Desktop",box({505,4,120,24}),12,ink,16);
+            configTabs(true);
         }
     }
     std::string prompts(std::string text)const{
@@ -2491,6 +2609,25 @@ class Desktop {
         catch(const std::out_of_range&){ /* Save metadata may reference a newer job record. */ }
     }
     void drawFront(){
+        if(settingsList()){drawSettings();return;}
+        if(page_==FrontPage::title&&intro_){
+            const auto& pixels=intro_->pixels();
+            canvas_.fill(rect(layout_.panel.canvas(UiAnchor::center)),intro_->background());
+            if(intro_->animated())canvas_.image(pixels,{0,0,width,height},true);
+            else if(pixels.width>0&&pixels.height>0){
+                const double factor=std::min(418./pixels.width,272./pixels.height);
+                const int w=int(pixels.width*factor),h=int(pixels.height*factor);
+                canvas_.image(pixels,{320-intro_->shift()-w/2,172-h/2,w,h});
+            }else canvas_.text("FFSeraph",{110-intro_->shift(),125,420,82},32,accent,18);
+            if(intro_->ready())listPanel(frontList(),frontRows(),cursor_,33);
+            else if(intro_->prompt())canvas_.text(touchPad_&&!padPrompt_?"Tap to start":prompts("Press {confirm} to start"),
+                {20,316,600,32},16,ink,18);
+            if(!notice_.empty()){
+                canvas_.panel({8,349,624,32});
+                canvas_.text(notice_,{16,352,608,26},12,accent,18);
+            }
+            return;
+        }
         canvas_.fill({0,0,width,height},0x101b39ff);
         if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
             const bool inBattle=page_==FrontPage::battleInspector;
@@ -2532,44 +2669,47 @@ class Desktop {
             return;
         }
         if(page_==FrontPage::controls){
-            canvas_.panel({0,0,width,height});
-            canvas_.text("Controls",{20,8,400,29},19,ink,16);
-            canvas_.text(bindController_?"Controller":"Keyboard",{450,8,170,29},14,accent,20);
-            constexpr int visible=11;
+            settingsFrame("Controls");
+            canvas_.text(bindController_?"Controller":"Keyboard",configBox({450,5,164,20}),12,accent,20);
+            constexpr int visible=10;
             const int count=int(bindingRows_.size()),first=std::clamp(cursor_-visible+1,0,count+3-visible);
             for(int row=first;row<std::min(first+visible,count+3);++row){
-                const int y=44+25*(row-first);
-                if(row==cursor_)canvas_.panel({12,y,616,25},true);
+                const int y=37+27*(row-first);
+                if(row==cursor_)canvas_.panel(configBox({8,y,624,26}),true);
                 if(row<count){
                     const int binding=bindingRows_[row];
                     const auto label=binding==bindingFor(Action::save)?"Save Game":binding==bindingFor(Action::load)?
                         "Load Game":asText(controlActions[binding].label);
-                    canvas_.text(label,{22,y,350,25},14,ink,16);
-                    canvas_.text(bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]),{378,y,232,25},14,accent,20);
+                    canvas_.text(label,configBox({24,y,350,25}),12,ink,16);
+                    canvas_.text(bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]),configBox({378,y,236,25}),12,accent,20);
                 }else canvas_.text(row==count?(controls_.controller?"Controller enabled":"Controller disabled"):
-                    row==count+1?"Restore defaults":"Back",{22,y,580,25},14,ink,16);
+                    row==count+1?"Restore defaults":"Back",configBox({24,y,580,25}),12,ink,16);
             }
             const auto hint=capturingBinding_?(bindController_?(bindingRows_[cursor_]>=gameplayControlCount?
                 "Hold two buttons together, then release. Esc cancels.":"Press a controller button. Esc cancels."):
                 "Press a keyboard key."):prompts("{horizontal} Device    {confirm} Set binding    {cancel} Back");
-            canvas_.text(hint,{18,326,604,24},12,accent,16);
-            canvas_.text(notice_,{18,350,604,24},12,muted,16);
+            canvas_.text(hint,configBox({14,326,612,20}),12,ink);
+            canvas_.text(notice_,configBox({14,352,612,20}),12,muted);
             return;
         }
         if(page_==FrontPage::windowColors){
-            canvas_.panel({12,12,616,360});
-            canvas_.text("Window Colors",{28,22,580,36},20,ink,16);
-            canvas_.panel({30,81,276,186});
-            canvas_.text("Preview",{40,89,256,31},16,ink,18);
-            canvas_.text("The new colors apply immediately.",{42,147,252,35},12,ink,18);
+            settingsFrame("Window Colors");
+            canvas_.panel(configBox({18,64,276,216}));
+            canvas_.text("Preview",configBox({28,88,256,31}),16,ink,18);
+            canvas_.text("Colors apply immediately.",configBox({28,147,256,35}),12,ink,18);
             for(int i=0;i<4;++i){
-                const Rect swatch{39+61*i,211,43,30};
-                if(unsigned(i)==windowCorner_)canvas_.panel({swatch[0]-3,208,49,36},true);
-                canvas_.fill(swatch,(windowColors.corners()[i]<<8)|255);
+                const Rect swatch{43+61*i,211,43,30};
+                if(unsigned(i)==windowCorner_)canvas_.panel(configBox({swatch[0]-3,208,49,36}),true);
+                canvas_.fill(configBox(swatch),(windowColors.corners()[i]<<8)|255);
             }
-            listPanel({326,80,282,192},frontRows(),cursor_,30);
-            canvas_.text(prompts("{horizontal} Adjust    {members} Fine tune    {cancel} Back"),{30,287,578,28},12,ink,16);
-            canvas_.text(notice_,{30,316,578,28},12,accent,16);
+            const auto rows=frontRows();
+            for(int i=0;i<int(rows.size());++i){
+                const int y=64+36*i;
+                if(i==cursor_)canvas_.panel(configBox({308,y,324,32}),true);
+                canvas_.text(rows[i],configBox({324,y,290,32}),12,ink,16);
+            }
+            canvas_.text(prompts("{horizontal} Adjust    {members} Fine tune    {cancel} Back"),configBox({14,326,612,20}),12);
+            canvas_.text(notice_,configBox({14,352,612,20}),12,accent);
             return;
         }
         if(page_==FrontPage::overwrite){
@@ -2610,8 +2750,8 @@ class Desktop {
                 {532,338,91,21},12,muted,4);
             canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,338,610,21},12);
         }else{
-            const char* title=page_==FrontPage::debug?"Debug Tools":page_==FrontPage::display?"Display":page_==FrontPage::gameplay?"Gameplay":page_==FrontPage::partyConfig?"Config  /  Desktop":
-                page_==FrontPage::pause?"Pause":page_==FrontPage::options?"Options":page_==FrontPage::overwrite?"Replace this save?":
+            const char* title=page_==FrontPage::debug?"Debug Tools":
+                page_==FrontPage::pause?"Pause":page_==FrontPage::overwrite?"Replace this save?":
                 stopped_&&page_==FrontPage::title?(developer()?"Gameplay stopped":"Something went wrong"):"FFSeraph";
             canvas_.text(title,
                 {30,35,580,55},28,ink,18);
@@ -2622,14 +2762,7 @@ class Desktop {
             listPanel(frontList(),rows,cursor_,33,frontFirst(),frontShown());
             if(frontShown()<int(rows.size()))canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(rows.size()),
                 {frontList()[0],104,frontList()[2],16},12,muted,4);
-            const auto hint=page_==FrontPage::partyConfig?"{members} Game tab    {confirm} Select    {cancel} Back":
-                page_==FrontPage::display||page_==FrontPage::gameplay?"{horizontal} Change    {confirm} Next    {cancel} Back":
-                "{confirm} Select    {cancel} Back";
-            if(page_==FrontPage::display&&notice_.empty())
-                canvas_.text("Applies immediately; not part of saves or replays.",{30,349,580,20},12,muted,18);
-            if(page_==FrontPage::gameplay&&notice_.empty())
-                canvas_.text(gameplayMenuHint(cursor_),{30,349,580,20},12,muted,18);
-            canvas_.text(prompts(hint),{30,369,580,15},12,ink,18);
+            canvas_.text(prompts("{confirm} Select    {cancel} Back"),{30,369,580,15},12,ink,18);
         }
         const bool stopTitle=stopped_&&page_==FrontPage::title;
         // Players get a plain explanation; the technical reason stays in the
@@ -2648,6 +2781,10 @@ class Desktop {
             !story_->battleOpeningStage&&!story_->fieldSceneReleased&&!story_->fieldShopOpen();
         place_.reset();
         layout_=presentationFor(expand);
+        if(page_==FrontPage::title&&intro_){
+            auto& panel=layout_.panel;
+            panel.stretchX=panel.stretchY=std::min(panel.stretchX,panel.stretchY);
+        }
         ui();
         pollArtwork();
         if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawTouchPad();return;}
@@ -2828,6 +2965,7 @@ public:
         if(!settings_.smoke.empty())return smoke();
         if(!settings_.load.empty())load(settings_.load);
         else if(gameplay_.resumeOnLaunch)resumeLatest();
+        if(!story_&&!intro_)open(FrontPage::title);
         using Clock=std::chrono::steady_clock;
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
         auto next=Clock::now();
@@ -2848,7 +2986,11 @@ public:
             }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
             if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
-            try{if(audio_)audio_->pump(story_?&story_->scene:nullptr);draw();}
+            try{
+                if(titleAudio_)titleAudio_->pump();
+                if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
+                draw();
+            }
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             SDL_RenderPresent(renderer_);
         }
@@ -2960,14 +3102,48 @@ int Desktop::smoke(){
     const auto down=[](Uint8 code){
         SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=code;return e;
     };
+    open(FrontPage::title);
+    for(int i=0;i<60;++i){tick();if(titleAudio_)titleAudio_->pump();draw();}
+    if(titleAudio_){
+        for(int i=0;i<500&&titleAudio_->loading();++i){SDL_Delay(5);titleAudio_->pump();}
+        const auto& music=titleAudio_->channels()[0];
+        require(music.kind==0&&music.id==1&&music.starts==1,"Title music did not start exactly once");
+    }
+    require(intro_->animated()&&intro_->prompt(),"Retail title effect did not reach its start prompt");
+    const auto logoBounds=[&]{
+        const auto& pixels=intro_->pixels();
+        int left=640,right=-1,top=384,bottom=-1;
+        for(int y=0;y<384;++y)for(int x=0;x<640;++x){
+            const auto* rgb=&pixels.rgba[4*(640*y+x)];
+            if(*std::max_element(rgb,rgb+3)-*std::min_element(rgb,rgb+3)<64)continue;
+            left=std::min(left,x);right=std::max(right,x);
+            top=std::min(top,y);bottom=std::max(bottom,y);
+        }
+        return Rect{left,top,right-left+1,bottom-top+1};
+    };
+    const auto logo=logoBounds();
+    require(logo[0]>90&&logo[0]<170&&logo[1]<85&&logo[2]>300&&logo[3]>180,
+        "Title logo was clipped or displaced");
     frame("title");
+    key(SDLK_RETURN);
+    if(titleAudio_){
+        const auto& cue=titleAudio_->channels()[1];
+        require(cue.kind==2&&cue.id==1&&cue.starts==1,"Missing title confirmation sound");
+    }
+    for(int i=0;i<19;++i)tick();
+    require(!intro_->ready()&&intro_->shift()==76,"Title slide changed timing");
+    tick();require(intro_->ready()&&!story_,"Title input started gameplay");
+    frame("title-menu");
+    const auto shifted=logoBounds();
+    require(std::abs(logo[0]-shifted[0]-80)<6&&shifted[0]+shifted[2]<frontList()[0],
+        "Title logo did not clear the menu");
     const auto point=[&](Uint32 type,int x,int y,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center,
         Uint8 mouse=SDL_BUTTON_LEFT){
         const auto& panel=family==UiFamily::panel?layout_.panel:layout_.overlay;
         const auto offset=panel.offset(anchor);
         int ww=0,wh=0;SDL_GetWindowSize(window_,&ww,&wh);
-        x=int(std::lround((panel.originX+(offset[0]+x)*panel.scale)*ww/region_.width));
-        y=int(std::lround((panel.originY+(offset[1]+y)*panel.scale)*wh/region_.height));
+        x=int(std::lround((panel.originX+(offset[0]+x*panel.stretchX)*panel.scale)*ww/region_.width));
+        y=int(std::lround((panel.originY+(offset[1]+y*panel.stretchY)*panel.scale)*wh/region_.height));
         SDL_Event e{};e.type=type;
         if(type==SDL_MOUSEMOTION){e.motion.x=x;e.motion.y=y;}
         else{e.button.button=mouse;e.button.x=x;e.button.y=y;}
@@ -2977,18 +3153,30 @@ int Desktop::smoke(){
         point(SDL_MOUSEBUTTONDOWN,x,y,family,anchor,mouse);
         point(SDL_MOUSEBUTTONUP,x,y,family,anchor,mouse);
     };
-    point(SDL_MOUSEMOTION,210,240);
+    const auto titleList=frontList();
+    const int tx=titleList[0]+30,ty=titleList[1]+83;
+    point(SDL_MOUSEMOTION,tx,ty);
     require(cursor_==0,"Mouse drift moved keyboard focus before activation");
-    point(SDL_MOUSEBUTTONDOWN,210,240);point(SDL_MOUSEBUTTONUP,210,240);
+    click(tx,ty);
     require(page_==FrontPage::title&&cursor_==0,"First click activated an option");
-    point(SDL_MOUSEMOTION,210,240);require(cursor_==3,"Activated mouse could not focus an option");
-    key(SDLK_UP);point(SDL_MOUSEMOTION,210,240);
-    require(cursor_==2,"Mouse movement stole keyboard focus");
-    key(SDLK_UP);key(SDLK_UP);
-    for(int i=0;i<2;++i)key(SDLK_DOWN); // New Game, Load Game, Options (app_title_menu.h)
-    require(titleRow()==TitleRow::options,"Title rows are not in the shared order");
+    point(SDL_MOUSEMOTION,tx,ty);require(cursor_==2,"Activated mouse could not focus More");
+    key(SDLK_UP);point(SDL_MOUSEMOTION,tx,ty);
+    require(cursor_==1,"Mouse movement stole keyboard focus");
+    key(SDLK_DOWN);key(SDLK_RETURN);
+    require(more_&&titleRow()==TitleRow::options,"More did not expose Options");
     key(SDLK_RETURN);
     require(page_==FrontPage::options,"Title options did not open");
+    if(titleAudio_){
+        const auto original=soundtrack_;
+        for(auto direction:{SDLK_RIGHT,SDLK_LEFT}){
+            key(direction);
+            for(int i=0;i<500&&titleAudio_->loading();++i){SDL_Delay(5);titleAudio_->pump();}
+            const bool alternate=soundtrack_==Soundtrack::chiptune&&std::filesystem::exists(settings_.root/"sndc0_1.ogg");
+            require(titleAudio_->channels()[0].file.filename()==(alternate?"sndc0_1.ogg":"snd0_1.ogg"),
+                "Title music ignored the selected soundtrack");
+        }
+        require(original==soundtrack_,"Title soundtrack restoration failed");
+    }
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);
     require(page_==FrontPage::controls,"Controls did not open");
@@ -3064,7 +3252,10 @@ int Desktop::smoke(){
         key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
     }
     key(SDLK_ESCAPE);
-    require(page_==FrontPage::title,"Back did not restore the title options parent");
+    require(page_==FrontPage::title&&more_,"Back did not restore the title options parent");
+    key(SDLK_ESCAPE);
+    require(!more_&&titleRow()==TitleRow::more,"More lost focus on Back");
+    key(SDLK_DOWN);
     controls_.reset();saveBindings();pad_.clear();
     axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone);
     require(cursor_==0,"Left stick drift moved title focus");
@@ -3080,8 +3271,9 @@ int Desktop::smoke(){
     key(SDLK_F10);require(page_==FrontPage::pause,"Desktop pause menu did not open");
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);require(page_==FrontPage::title&&story_,"Returning to title discarded the session");
-    for(int i=0;i<3;++i)key(SDLK_DOWN);
-    require(titleRow()==TitleRow::resume,"Title Resume is not after Options");
+    require(!audio_||titleAudio_,"Title could not share the parked session's audio device");
+    button(SDL_CONTROLLER_BUTTON_A);button(SDL_CONTROLLER_BUTTON_A);
+    require(intro_->ready()&&titleRow()==TitleRow::resume,"Resume must lead a suspended title");
     key(SDLK_RETURN);require(page_==FrontPage::game&&storyStateFingerprint(*story_)==beforeTitle,"Title Resume changed the running session");
     frame("opening");
     {
@@ -3136,6 +3328,62 @@ int Desktop::smoke(){
         require(page_==FrontPage::game&&paused_&&story_->fieldMenu.active()&&storyStateFingerprint(*story_)==exactMenu,
             "Exact session did not restore the open party menu");
         key(SDLK_p);
+        {
+            const auto config=fieldMenuLayout(Bytes::load(settings_.root/"layout.dat"),0x3a);
+            draw();
+            const auto tap=[&](int x,int y){
+                if(!pointerEnabled_)click(x,y);
+                click(x,y);
+            };
+            const auto panel=fieldPanel();
+            tap(int(panel.x(config.x+config.width/2)),int(panel.y(config.y+config.height/2)));
+            const auto menu=story_->fieldMenu.state.view();
+            for(int i=0;i<12&&menu.i32(0x10)!=8;++i)tick();
+            require(menu.i32(0x10)==8,"Party Config did not open");
+            frame("config-game");
+            if(audio_)for(int i=0;i<500&&audio_->loading();++i){SDL_Delay(5);audio_->pump(&story_->scene);}
+            const auto fingerprint=storyStateFingerprint(*story_);
+            const auto starts=audio_?audio_->channels()[0].starts:0;
+            const auto samples=audio_?audio_->musicFramesPlayed():0;
+            key(SDLK_e);
+            require(page_==FrontPage::partyConfig&&!pauseAudio()&&frontRows().size()==7,"FFSeraph tab paused music or lost settings");
+            frame("config-player");
+            if(starts){
+                for(int i=0;i<100&&audio_->musicFramesPlayed()==samples;++i)SDL_Delay(5);
+                require(audio_->musicFramesPlayed()>samples,"Config tab silenced the live music mixer");
+                std::cout<<"config_music_frames="<<samples<<"->"<<audio_->musicFramesPlayed()<<" starts="<<starts<<'\n';
+            }
+            button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+            require(fieldPage()&&menu.i32(0x10)==8,"Left shoulder did not return to Game");
+            button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+            require(page_==FrontPage::partyConfig,"Right shoulder did not select FFSeraph");
+            for(int i=0;i<3;++i)key(SDLK_DOWN);
+            for(auto child:{FrontPage::display,FrontPage::controls,FrontPage::windowColors,FrontPage::gameplay}){
+                const int row=cursor_;
+                key(SDLK_RETURN);
+                require(page_==child&&!pauseAudio(),"Config child paused music");
+                button(SDL_CONTROLLER_BUTTON_B);
+                require(page_==FrontPage::partyConfig&&cursor_==row&&!pauseAudio(),"Lost parent Config selection");
+                key(SDLK_DOWN);
+            }
+            require(storyStateFingerprint(*story_)==fingerprint&&(!audio_||audio_->channels()[0].starts==starts),
+                "Switching Config tabs changed gameplay or restarted music");
+            for(const auto region:desktopParityRegions){
+                SDL_SetWindowSize(window_,region.width,region.height);draw();
+                const auto p=fieldPanel();
+                tap(int(p.x(420)),int(p.y(16)));
+                if(!fieldPage()||menu.i32(0x10)!=8)throw std::runtime_error("Game tab hit test at "+std::to_string(region.width)+"x"+std::to_string(region.height)+" page "+std::to_string(int(page_)));
+                tap(int(p.x(562)),int(p.y(16)));
+                require(page_==FrontPage::partyConfig,"FFSeraph tab hit test");
+            }
+            const auto music=activeSoundtrack();
+            key(SDLK_RIGHT);require(activeSoundtrack()!=music,"Soundtrack setting disagrees with the save");
+            key(SDLK_LEFT);require(activeSoundtrack()==music,"Soundtrack restoration failed");
+            key(SDLK_q);key(SDLK_e);
+            button(SDL_CONTROLLER_BUTTON_B);
+            for(int i=0;i<12&&menu.i32(0x10)!=0;++i)tick();
+            require(fieldPage()&&menu.i32(0x10)==0&&!pauseAudio(),"Back did not return to party commands");
+        }
         const auto listRect=fieldMenuLayout(Bytes::load(settings_.root/"layout.dat"),0x35);
         for(const auto region:desktopParityRegions){
             SDL_SetWindowSize(window_,region.width,region.height);draw();

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 0.2.20
+
+- Match both Config tabs in the SDL party menu. Keep the field music playing
+  across tabs and submenus, expose Gameplay assists, and restore the selected
+  row on Back.
+- Play the Android title effect, music and start cue from player files.
+  Keep Resume on the main list and group Options, recovery and Quit under
+  More. The title and a suspended game now share one audio device.
+
 ## 0.2.19 preview
 
 - Keep the last intact backup when saving after a torn or damaged primary.

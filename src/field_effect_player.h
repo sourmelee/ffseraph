@@ -18,9 +18,11 @@ public:
     void drawEffect(int controller,ImagePixels& opaqueCanvas,int originX,int originY) const;
     bool isScreenCounter(int controller) const;
     int playEncounter(int bank,int entry);
+    int playTitle();
     void releaseSceneResources(); // Completed field effects' prepared image owners.
     const PaletteControllers* palettes=nullptr; // Texture palette colours of the slots EffectPlay referenced.
 private:
+    int titleController_=-1;
     std::shared_ptr<std::vector<std::shared_ptr<PreparedFieldEffect>>> prepared_;
     std::function<void(const FieldEffectCommand&)> prepare_;
 };

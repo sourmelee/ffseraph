@@ -338,6 +338,14 @@ void FieldEffectPlayer::releaseSceneResources() {
     // effect teardown never returns them in the original.
     prepared_->clear();runtime->textureReferences.clear();
 }
+int FieldEffectPlayer::playTitle() {
+    // TitleSceneInit uses the localized direct-image effect without field actors.
+    FieldEffectCommand command{};command.bank=7;command.entry=runtime->language?75:71;
+    prepare_(command);
+    titleController_=runtime->playControlled(command.bank,command.entry);
+    if(titleController_<0)throw Unsupported("Could not allocate the title effect");
+    return titleController_;
+}
 int FieldEffectPlayer::playEncounter(int bank,int entry) {
     if(bank!=6 || (entry!=44 && entry!=45)) throw Unsupported("Encounter effect outside original effect table");
     FieldEffectCommand c;c.bank=bank;c.entry=entry;prepare_(c);
@@ -364,7 +372,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
     if(out.width<1 || out.height<1 || out.rgba.size()!=std::size_t(out.width)*out.height*4) throw Unsupported("Invalid opening effect canvas");
     auto integral=[](double x) {if(!std::isfinite(x) || x<INT32_MIN || x>INT32_MAX || x!=std::trunc(x)) throw Unsupported("Opening effect needs a noninteger transform");return int(x);};
     const auto& root=runtime->controllers.at(id);
-    if(root.externallyDriven) return; // Encounter drawing is a separate presentation seam.
+    if(root.externallyDriven&&id!=titleController_) return; // Encounters draw separately.
     const auto preparedOf=[&](const EffectController& c)->const PreparedFieldEffect& {
         const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
         if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
@@ -457,7 +465,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const auto& image=artworkPixels(texture.asset);
             const int w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
             const auto color=std::uint32_t(a.at(7));
-            if(attached) {
+            if(attached||id==titleController_) {
                 // DrawImageEx positions a direct image at its centred quad in
                 // the current layer matrix, just like the animation parts.
                 const auto origin=m.at(a.at(0),a.at(1));

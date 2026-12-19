@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph is **0.2.19 preview**, following the portability merge at
+- FFSeraph **0.2.20** is in development. The shared SDL player has two
+  matching Config tabs, continuous field audio and a player-supplied Android
+  title sequence. The last published preview is **0.2.19**, following the portability merge at
   `6d3f73047ffb2376c104fe6ad9c0b084ca874bb7`. Windows now defaults to SDL.
   Recovery keeps the last intact backup across interrupted resaves. SDL
   restores the measured Windows 16 px session layout, including stop #1519.

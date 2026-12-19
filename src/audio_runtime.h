@@ -37,6 +37,10 @@ class AudioRuntime {
 public:
     AudioRuntime(std::filesystem::path,std::unique_ptr<AudioOutput>,std::unique_ptr<MusicLoader> = {});
     void synchronize(FieldSceneServices&);
+    // TitleScene case 0 reserves bank 0, track 1 independently of any saved field.
+    void startTitle(){requestMusic(0,1,false);}
+    void titleConfirmCue(){request(1,2,1,true);}
+    std::uint64_t musicFramesPlayed()const{return output_->framesPlayed(0);}
     bool pump(FieldSceneServices* playbackOwner=nullptr); // PCM/status handoff only; never tick gameplay/fade clocks.
     void setSoundtrack(Soundtrack);
     void pause(bool value){output_->pause(value);}

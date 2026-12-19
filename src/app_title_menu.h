@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace seraph {
-enum class TitleRow {newGame,loadGame,options,resume,quickSave,recovery,loadState,quit};
+enum class TitleRow {newGame,loadGame,options,resume,quickSave,recovery,loadState,quit,more,back};
 struct TitleState {
     bool hasGame=false;       // A session is running behind the title.
     bool hasQuickSave=false;  // A Quick Save file exists.
@@ -32,8 +32,26 @@ inline std::string titleLabel(TitleRow row,const TitleState& s) {
     case TitleRow::quickSave:return s.quickSaveValid?"Continue Quick Save":"Quick Save unavailable";
     case TitleRow::recovery:return "Resume Field Recovery";
     case TitleRow::loadState:return "Load State";
+    case TitleRow::more:return "More";
+    case TitleRow::back:return "Back";
     default:return "Quit";
     }
+}
+// Group the existing commands for the SDL player. The research frontend
+// retains its flat order and legacy Replay States indices.
+inline std::vector<TitleRow> playerTitleRows(const TitleState& s,bool more){
+    if(more){
+        std::vector<TitleRow> rows{TitleRow::options};
+        if(s.hasRecovery)rows.push_back(TitleRow::recovery);
+        rows.push_back(TitleRow::quit);
+        rows.push_back(TitleRow::back);
+        return rows;
+    }
+    std::vector<TitleRow> rows;
+    if(s.hasGame)rows.push_back(TitleRow::resume);
+    if(s.hasQuickSave)rows.push_back(TitleRow::quickSave);
+    rows.insert(rows.end(),{TitleRow::newGame,TitleRow::loadGame,TitleRow::more});
+    return rows;
 }
 inline std::vector<std::string> titleLabels(const TitleState& s) {
     std::vector<std::string> labels;

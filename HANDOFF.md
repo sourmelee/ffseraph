@@ -1,5 +1,25 @@
 # FFSeraph next-session handoff
 
+0.2.20 development build on `d37a4840195cdc4ce234ffa7270157760ffe9756`.
+The shared SDL player now presents Game and FFSeraph as matching Config
+tabs. The second uses the same settings as title Options. Keep the live
+field mixer selected for both tabs and their children. Title audio and a
+parked session share one SDL output device with separate mixers.
+
+Android TitleSceneInit, TitleScene and TitleSceneDraw provide effect 7/75
+(English), BGM 1, SE 1 and the 20-tick transition. Resources come from the
+selected game folder. This covers the title reveal and local commands, not
+platform services or a verified recording of the complete boot sequence.
+
+Focused checks passed on Windows x64 (10) and Linux x64 under WSL (11).
+Windows SDL smoke with an isolated File 1 at Map 1651 checked both tabs,
+four children, Back, controller and pointer navigation, plus advancing
+music samples and unchanged start count. The packaged launcher also ran
+the opening battle through field return against the local import.
+See `build/ui020-final.log`, `build/ui020-linux.log` and
+`build/ui020-field-639332497006982679/frames` locally. Test with physical
+audio and touch on devices next. The existing portrait tasks below remain.
+
 0.2.19 preview follows PR #10. Windows SDL passed ten focused tests and Linux
 x64 six, including the opening battle, repeated save corruption, fast-forward
 and #1519 at frame 2811238. The replay now checks its saved fingerprint with

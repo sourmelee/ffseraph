@@ -8,7 +8,7 @@ developed against documented behavior and test vectors from FFOracle.
 The main campaign has been verified through the final battle, ending, credits,
 and a reload of the completed game. Optional content and differences between
 the original releases are still being tested.
-[Campaign verification](reports/campaign-milestone-020.md) · [Current development](CURRENT.md)
+[Campaign verification](https://github.com/sourmelee/ffseraph/blob/8475012dccad44b81f90dda1d9778a64ea0c8a8d/reports/campaign-milestone-020.md) · [Current development](CURRENT.md)
 
 ## Play the campaign
 
@@ -17,6 +17,13 @@ your saves first. Pick a download for your platform on the
 [prereleases page](../../releases). [Build and install instructions](docs/PORTABLE_PREVIEW.md)
 cover device exports, Android signing and macOS. Preview availability depends
 on the builds that passed for the release.
+
+In the **0.2.20 development build**, the SDL player reads the animated Android
+title and music from your game files. Press Confirm or tap to reveal the menu.
+**Resume** returns to an open session. **More** holds Options, field recovery
+when available, and Quit. Choose **More → Options → Soundtrack** to switch
+between Original and Chiptune. The logo stays the same with Mobile artwork.
+If **Resume on launch** is enabled, the game can skip the title.
 
 ### Windows x64
 
@@ -95,17 +102,19 @@ combatant while choosing a target.
 | Game speed 1x / 2x / 4x | G | (bind under Controls) |
 | Fast-forward a scene whose dialogue you have seen | F | (bind under Controls) |
 
-**Party menu → Config → Desktop** opens Display, Controls, Window Colors,
-and soundtrack selection. Switch tabs with Q/E or LB/RB. Configure remappable
+**Party menu → Config → FFSeraph** in 0.2.20 opens audio settings, Display,
+Controls, Window Colors, and Gameplay, including assists. Switch between
+Game and FFSeraph with Q/E, LB/RB, or the tabs. Music keeps playing while
+you browse. Back returns to the party menu from either tab and to the
+parent setting from a submenu. Configure remappable
 buttons and two-button controller shortcuts under **Controls**. Menu prompts
 follow the active device and bindings. On the first run after upgrading to
 0.2.16, saved bindings exchange X and Y, including in two-button shortcuts.
 **Window Colors** applies presets or
 an RGB color for each corner across the frontend, with a live preview.
-On Windows, **F4** opens Debug Tools with
-story inspection, recovery, bookmarks, and issue capture. Old Replay States
-(`.ffs`) stay readable from the Windows title's **Load State**; nothing writes
-new ones.
+**F4** opens Debug Tools with story inspection and recovery.
+The older Windows research frontend retains **Load State** for archived
+Replay States (`.ffs`).
 
 The Display list is the same on Windows and Linux. **Options → Gameplay** sets
 game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
