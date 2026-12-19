@@ -36,7 +36,9 @@ namespace fs = std::filesystem;
 
 struct Target { const char* platform; const char* suffix; };
 Target target() {
-#ifdef __ANDROID__
+#ifdef SERAPH_ROCKNIX_R36S
+    return {"ROCKNIX-R36S-arm64", "-game-update"};
+#elif defined(__ANDROID__)
 #if defined(__aarch64__) || defined(__arm__)
     return {"Android-arm", ".apk"};
 #else
@@ -281,10 +283,10 @@ void install(const fs::path& file) {
 #endif
     Scratch stage(executable.parent_path());
     const auto next = stage.path / executable.filename();
-    fs::copy_file(file, next);
     auto previous = executable;
     previous += ".previous";
 #ifdef _WIN32
+    fs::copy_file(file, next);
     if (!MoveFileExW(executable.c_str(), previous.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
         throw std::runtime_error("Could not set aside the old game. Check its folder permissions.");
     if (!MoveFileExW(next.c_str(), executable.c_str(), MOVEFILE_WRITE_THROUGH)) {
@@ -293,8 +295,21 @@ void install(const fs::path& file) {
         throw std::runtime_error("Could not install the new game executable.");
     }
 #else
-    fs::permissions(next, fs::status(executable).permissions() & fs::perms::all);
-    fs::create_hard_link(executable, stage.path / "previous");
+    const auto permissions = fs::status(executable).permissions() & fs::perms::all;
+    const auto stageExecutable = [permissions](const fs::path& source, const fs::path& destination) {
+        // On FAT and exFAT the mount controls permission bits and hard links
+        // are unavailable. Copy bytes and keep the mode if it already matches.
+        std::ifstream input(source, std::ios::binary);
+        std::ofstream output(destination, std::ios::binary);
+        output << input.rdbuf();
+        output.close();
+        if (!input || !output || fs::file_size(source) != fs::file_size(destination))
+            throw std::runtime_error("Could not stage the game executable.");
+        if ((fs::status(destination).permissions() & fs::perms::all) != permissions)
+            fs::permissions(destination, permissions);
+    };
+    stageExecutable(file, next);
+    stageExecutable(executable, stage.path / "previous");
     fs::rename(stage.path / "previous", previous);
     fs::rename(next, executable);
 #endif
@@ -338,6 +353,7 @@ struct PlayerUpdate::State {
     std::future<std::optional<ReleaseUpdate>> check;
     std::future<std::unique_ptr<Scratch>> download;
     std::optional<ReleaseUpdate> accepted;
+    std::string error;
 };
 
 PlayerUpdate::PlayerUpdate(bool enabled) {
@@ -356,34 +372,38 @@ PlayerUpdate::PlayerUpdate(bool enabled) {
     });
 }
 
-void PlayerUpdate::poll(SDL_Window* window) {
-    if (!state_) return;
+std::optional<UpdatePrompt> PlayerUpdate::nextPrompt() {
+    if (!state_) return {};
+    if (!state_->error.empty()) {
+        std::string message;
+        message.swap(state_->error);
+        return UpdatePrompt{std::move(message), false, true};
+    }
     if (ready(state_->download)) {
         try {
             auto files = state_->download.get();
             install(files->path / state_->accepted->asset);
 #ifndef __ANDROID__
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "FFSeraph update",
-                "Update installed. Save your progress and restart FFSeraph when ready.", window);
+            return UpdatePrompt{"Update installed. Save your progress and restart FFSeraph."};
 #endif
         } catch (const std::exception& e) {
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Could not install the FFSeraph update", e.what(), window);
+            return UpdatePrompt{e.what(), false, true};
         }
     }
-    if (!ready(state_->check)) return;
-    const auto offer = state_->check.get();
-    if (!offer) return;
-    const std::string text = "FFSeraph " + offer->tag + " is available. Download and install it?";
-    const SDL_MessageBoxButtonData buttons[] = {
-        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Later"},
-        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Install update"}
-    };
-    const SDL_MessageBoxData dialog{SDL_MESSAGEBOX_INFORMATION, window, "FFSeraph update", text.c_str(), 2, buttons, nullptr};
-    int choice = 0;
-    if (SDL_ShowMessageBox(&dialog, &choice) != 0 || choice != 1) return;
-    state_->accepted = offer;
+    if (!ready(state_->check)) return {};
+    state_->accepted = state_->check.get();
+    if (!state_->accepted) return {};
+    return UpdatePrompt{"FFSeraph " + state_->accepted->tag + " is available.", true};
+}
+
+void PlayerUpdate::respond(bool install) {
+    if (!state_ || !state_->accepted || state_->download.valid()) return;
+    if (!install) {
+        state_->accepted.reset();
+        return;
+    }
     try {
-        state_->download = std::async(std::launch::async, [offer = *offer] {
+        state_->download = std::async(std::launch::async, [offer = *state_->accepted] {
             auto files = std::make_unique<Scratch>(scratchParent());
             const auto download = files->path / offer.asset;
             fetch(offer.downloadUrl(), download, offer.size, false);
@@ -391,7 +411,25 @@ void PlayerUpdate::poll(SDL_Window* window) {
             return files;
         });
     } catch (const std::exception& e) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Could not start the FFSeraph update", e.what(), window);
+        state_->error = e.what();
     }
+}
+
+void PlayerUpdate::poll(SDL_Window* window) {
+    const auto prompt = nextPrompt();
+    if (!prompt) return;
+    if (!prompt->offer) {
+        SDL_ShowSimpleMessageBox(prompt->error ? SDL_MESSAGEBOX_WARNING : SDL_MESSAGEBOX_INFORMATION,
+            "FFSeraph update", prompt->text.c_str(), window);
+        return;
+    }
+    const std::string text = prompt->text + " Download and install it?";
+    const SDL_MessageBoxButtonData buttons[] = {
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Later"},
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Install update"}
+    };
+    const SDL_MessageBoxData dialog{SDL_MESSAGEBOX_INFORMATION, window, "FFSeraph update", text.c_str(), 2, buttons, nullptr};
+    int choice = 0;
+    respond(SDL_ShowMessageBox(&dialog, &choice) == 0 && choice == 1);
 }
 }

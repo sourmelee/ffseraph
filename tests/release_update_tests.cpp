@@ -5,10 +5,11 @@
 
 namespace {
 std::string release(std::string tag, std::string platform = "Windows-x64",
-    bool preview = false, bool draft = false, std::string digest = "sha256:" + std::string(64, '0')) {
+    bool preview = false, bool draft = false, std::string digest = "sha256:" + std::string(64, '0'),
+    std::string suffix = "-game-update.exe") {
     return "{\"tag_name\":\"" + tag + "\",\"draft\":" + (draft ? "true" : "false") +
         ",\"prerelease\":" + (preview ? "true" : "false") + ",\"assets\":[{\"name\":\"FFSeraph-" +
-        tag + "-" + platform + "-game-update.exe\",\"size\":4096,\"state\":\"uploaded\",\"digest\":\"" +
+        tag + "-" + platform + suffix + "\",\"size\":4096,\"state\":\"uploaded\",\"digest\":\"" +
         digest + "\",\"browser_download_url\":\"https://example.com/ignored\"}]}";
 }
 void check(bool value) {
@@ -37,6 +38,10 @@ int main() {
         check(!select("[" + release("v0.2.22/..") + "]", "0.2.20"));
         check(!select("[" + release("v0.2.22", "Windows-x64", false, false, "bad hash") + "]", "0.2.20"));
         check(select("[" + release("v0.2.22") + "]", "0.2.22-rc.1").has_value());
+        const auto handheld = "[" + release("v0.2.22", "ROCKNIX-R36S-arm64", false, false,
+            "sha256:" + std::string(64, '0'), "-game-update") + "]";
+        check(seraph::selectReleaseUpdate(handheld, "0.2.21", "ROCKNIX-R36S-arm64", "-game-update").has_value());
+        check(!seraph::selectReleaseUpdate(handheld, "0.2.21", "Linux-arm64", "-game-update"));
         return 0;
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

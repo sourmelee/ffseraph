@@ -1,5 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.sh text eol=lf
 build-launcher-linux.sh text eol=lf
 tests/fixtures/*.ffs -text
 tests/fixtures/*.txt text eol=lf

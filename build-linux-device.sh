@@ -18,6 +18,9 @@ zig_version=0.17.1
 sdl_wheel=pysdl2-dll==2.32.10
 sdl_hash=sha256:248b1c6c6ba1f43e964f2f9bc723ee4ce39892aca840aee6de25da90c46f685d
 target=aarch64-linux-gnu.2.27
+rocknix=${ROCKNIX_R36S:-0}
+cpu_flags=()
+if [[ "$rocknix" == 1 ]]; then cpu_flags=(-mcpu=cortex_a35); fi
 
 mkdir -p -- "$work"
 work=$(cd -- "$work" && pwd)
@@ -30,7 +33,7 @@ if [[ ! -x "$deps/zig/ziglang/zig" ]]; then
 fi
 zig="$deps/zig/ziglang/zig"
 for tool in cc c++; do
-    printf '#!/bin/sh\nexec "%s" %s -target %s "$@"\n' "$zig" "$tool" "$target" > "$deps/bin/zig-$tool"
+    printf '#!/bin/sh\nexec "%s" %s -target %s %s "$@"\n' "$zig" "$tool" "$target" "${cpu_flags[*]}" > "$deps/bin/zig-$tool"
 done
 for tool in ar ranlib; do printf '#!/bin/sh\nexec "%s" %s "$@"\n' "$zig" "$tool" > "$deps/bin/zig-$tool"; done
 chmod +x "$deps"/bin/zig-*
@@ -74,6 +77,7 @@ EOF
 export PKG_CONFIG_LIBDIR="$deps/pc"
 cmake -S "$repo" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$deps/toolchain.cmake" -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF \
+    "-DSERAPH_ROCKNIX_R36S=$rocknix" \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON '-DCMAKE_INSTALL_RPATH=$ORIGIN/lib' -DCMAKE_EXE_LINKER_FLAGS=-s
 cmake --build "$work/build" --target ffseraph_desktop --parallel "$jobs"
 

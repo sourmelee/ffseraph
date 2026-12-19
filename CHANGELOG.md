@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.22
+
+- Package an ARM64 FFSeraph port for the R36S on ROCKNIX with the 640×480
+  viewport, firmware SDL mappings and a controller-driven update prompt.
+- Save a copy of the previous executable when updating on Linux. This works
+  on game cards that do not support hard links.
+
 ## 0.2.21
 
 - Check GitHub in the background when the SDL game starts. Offer newer

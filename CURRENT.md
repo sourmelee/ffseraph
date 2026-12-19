@@ -2,7 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph **0.2.21** adds a startup updater to the shared SDL player.
+- FFSeraph **0.2.22** adds the [R36S ROCKNIX port](docs/ROCKNIX_R36S.md).
+  Other platforms use the 0.2.21 release, which adds a startup updater to
+  the shared SDL player.
   The player has two
   matching Config tabs, continuous field audio and a player-supplied Android
   title sequence. The last published preview is **0.2.19**, following the portability merge at

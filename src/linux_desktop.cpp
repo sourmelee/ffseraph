@@ -463,6 +463,10 @@ class Desktop {
     std::unique_ptr<AudioRuntime> audio_;
     std::unique_ptr<AudioRuntime> titleAudio_;
     std::unique_ptr<PlayerTitle> intro_;
+#ifdef SERAPH_ROCKNIX_R36S
+    PlayerUpdate updater_{false};
+    std::optional<UpdatePrompt> updatePrompt_;
+#endif
     bool more_=false;
     std::unique_ptr<StoryCapture> capture_;
     std::optional<SuspendRecording> recording_;
@@ -527,6 +531,9 @@ class Desktop {
 
     bool battle()const{return story_&&story_->battleGame.current==4;}
     bool dashAvailable()const{
+#ifdef SERAPH_ROCKNIX_R36S
+        if(updatePrompt_)return false;
+#endif
         if(!story_||story_->battleGame.current!=3)return false;
         const auto& scene=story_->scene;
         return scene.eventMode&&scene.eventMode->current==0x20000&&scene.eventMode->next==0x20000&&
@@ -636,7 +643,11 @@ class Desktop {
                 title_.quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(quickPath()),identity());
             }
         }catch(const std::exception&){title_.hasQuickSave=true;}
-        try{title_.hasRecovery=latestNativeRecovery(reports(),identity()).has_value();}catch(const std::exception&){}
+        try{
+            const auto directory=reports();
+            if(fs::is_directory(directory)&&!fs::is_empty(directory))
+                title_.hasRecovery=latestNativeRecovery(directory,identity()).has_value();
+        }catch(const std::exception&){}
     }
     TitleRow titleRow()const{
         const auto rows=playerTitleRows(title_,more_);
@@ -1202,6 +1213,16 @@ class Desktop {
     }
     void input(Action action){
         try{
+#ifdef SERAPH_ROCKNIX_R36S
+            if(updatePrompt_){
+                if(action==Action::confirm||action==Action::cancel||action==Action::menu){
+                    if(updatePrompt_->offer)updater_.respond(action==Action::confirm);
+                    updatePrompt_.reset();
+                    pending_.clear();
+                }
+                return;
+            }
+#endif
             if(action==Action::aspect)displayAdjust(int(DisplayMenuRow::aspect),1);
             else if(action==Action::expanded)displayAdjust(int(DisplayMenuRow::expandedField),1);
             else if(action==Action::screenshot){
@@ -1681,6 +1702,10 @@ class Desktop {
     }
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT){live_=false;return;}
+#ifdef SERAPH_ROCKNIX_R36S
+        if(updatePrompt_&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||
+            e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL))return;
+#endif
         if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
             keys_.clear();pad_.clear();pending_.clear();disarmPointer();fingers_.clear();touchHeld_.clear();
         }
@@ -2773,6 +2798,20 @@ class Desktop {
                 "Continue lets you choose a save to load, or return to the title."):notice_;
         canvas_.paragraph(shown,{16,stopTitle?305:349,608,stopTitle?58:20},12,accent);
     }
+#ifdef SERAPH_ROCKNIX_R36S
+    void drawUpdatePrompt(){
+        if(!updatePrompt_)return;
+        const auto& prompt=*updatePrompt_;
+        ui();
+        canvas_.panel({56,108,528,168});
+        canvas_.text("FFSeraph update",{70,121,500,24},18,accent,18);
+        canvas_.text(prompt.error?"The update could not be installed.":prompt.text,
+            {70,157,500,25},14,ink,18);
+        if(prompt.error)canvas_.text("Details are in rocknix.log.",{70,184,500,22},14,muted,18);
+        canvas_.text(prompt.offer?prompts("{confirm} Install update       {cancel} Later"):
+            prompts("{confirm} OK"),{70,230,500,24},14,ink,18);
+    }
+#endif
     void draw(){
         canvas_.clear();
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
@@ -2945,6 +2984,9 @@ public:
         }
         for(int i=0;i<controlCount;++i)if(desktopActions[i]!=Action::unavailable)bindingRows_.push_back(i);
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
+#ifdef SERAPH_ROCKNIX_R36S
+        padPrompt_=controls_.controller&&!controllers_.empty();
+#endif
         touchPad_=settings_.touchPad;
 #ifdef __ANDROID__
         bool controller=false;
@@ -2964,7 +3006,11 @@ public:
             catch(const std::exception& e){std::cerr<<"Automatic recovery unavailable. "<<e.what()<<'\n';}
         }
         if(!settings_.smoke.empty())return smoke();
+#ifdef SERAPH_ROCKNIX_R36S
+        updater_=PlayerUpdate(true);
+#else
         PlayerUpdate updater(true);
+#endif
         if(!settings_.load.empty())load(settings_.load);
         else if(gameplay_.resumeOnLaunch)resumeLatest();
         if(!story_&&!intro_)open(FrontPage::title);
@@ -2978,12 +3024,21 @@ public:
                 event(e);while(SDL_PollEvent(&e))event(e);
             }
             if(!live_)break;
+            bool simulate=true;
+#ifdef SERAPH_ROCKNIX_R36S
+            if(!updatePrompt_&&!capturingBinding_&&!nameEditing_){
+                updatePrompt_=updater_.nextPrompt();
+                if(updatePrompt_&&updatePrompt_->error)std::cerr<<"Update: "<<updatePrompt_->text<<'\n';
+            }
+            simulate=!updatePrompt_;
+#else
             updater.poll(window_);
+#endif
             if(Clock::now()<next)continue;
             if(Clock::now()-next>4*tickLength)next=Clock::now();
             next+=tickLength;
             // Game speed: extra simulation steps, each with its own recorded input.
-            for(int step=0;step<(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
+            for(int step=0;simulate&&step<(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
                 tick();
                 if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
             }
@@ -2993,6 +3048,9 @@ public:
                 if(titleAudio_)titleAudio_->pump();
                 if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
                 draw();
+#ifdef SERAPH_ROCKNIX_R36S
+                drawUpdatePrompt();
+#endif
             }
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             SDL_RenderPresent(renderer_);
@@ -3106,6 +3164,19 @@ int Desktop::smoke(){
         SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=code;return e;
     };
     open(FrontPage::title);
+#ifdef SERAPH_ROCKNIX_R36S
+    updatePrompt_=UpdatePrompt{"FFSeraph v0.2.23 is available.",true};
+    padPrompt_=true;
+    require(confirmHint()=="A"&&backHint()=="B","ROCKNIX update prompts did not use controller bindings");
+    draw();
+    drawUpdatePrompt();
+    canvas_.capture(settings_.smoke/"rocknix-update.bmp");
+    button(SDL_CONTROLLER_BUTTON_B);
+    require(!updatePrompt_&&intro_->waitingForStart(),"ROCKNIX update Back leaked into the title");
+    updatePrompt_=UpdatePrompt{"FFSeraph v0.2.23 is available.",true};
+    button(SDL_CONTROLLER_BUTTON_A);
+    require(!updatePrompt_&&intro_->waitingForStart(),"ROCKNIX update Confirm leaked into the title");
+#endif
     for(int i=0;i<60;++i){tick();if(titleAudio_)titleAudio_->pump();draw();}
     if(titleAudio_){
         for(int i=0;i<500&&titleAudio_->loading();++i){SDL_Delay(5);titleAudio_->pump();}
@@ -3667,8 +3738,15 @@ int main(int argc,char** argv){
         const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
         const fs::path fontFile=base?fs::u8path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
         const auto title=std::string("FFSeraph ")+checkpointRuntime;
+        int windowWidth=1280,windowHeight=768;
+#ifdef SERAPH_ROCKNIX_R36S
+        if(options.matrix.empty()){
+            windowWidth=640;
+            windowHeight=480;
+        }
+#endif
         Owned<SDL_Window,SDL_DestroyWindow> window(checked(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
-            options.shots.empty()?1280:2400,options.shots.empty()?768:2400, // Shots: big enough for every size (offscreen drivers cannot grow).
+            options.shots.empty()?windowWidth:2400,options.shots.empty()?windowHeight:2400,
             SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
 #ifdef __ANDROID__
             SDL_WINDOW_FULLSCREEN|
