@@ -79,6 +79,36 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         for(float px:{x,x+w})for(float py:{y,y+h}){const double xx=double(m[0])*px+double(m[2])*py+m[4],yy=double(m[1])*px+double(m[3])*py+m[5];minx=std::min(minx,xx);maxx=std::max(maxx,xx);miny=std::min(miny,yy);maxy=std::max(maxy,yy);}}
     const int left=int(std::clamp(std::ceil(minx-0.5),0.,double(dst.width))),top=int(std::clamp(std::ceil(miny-0.5),0.,double(dst.height)));
     const int right=int(std::clamp(std::ceil(maxx-0.5),0.,double(dst.width))),bottom=int(std::clamp(std::ceil(maxy-0.5),0.,double(dst.height)));
+    if(left>=right||top>=bottom)return;
+    // Axis-aligned, untinted draws (including ordinary battle backgrounds)
+    // reuse the same horizontal samples on every row.
+    if(!c.transform&&!c.sourceUV&&(c.color>>8)==0xffffffU&&palette.blend==0x2100&&
+        palette.multiply==std::array<float,4>{1,1,1,1}&&palette.add[0]==0&&palette.add[1]==0&&palette.add[2]==0){
+        std::vector<std::size_t> columns(right-left);
+        for(int column=left;column<right;++column){
+            const int u=std::clamp(int((float(column)+0.5f-x)*float(sw)/w),0,sw-1);
+            columns[column-left]=std::size_t(sx+(c.flip&1?sw-1-u:u))*4;
+        }
+        const unsigned opacity=c.color&255U;
+        for(int row=top;row<bottom;++row){
+            const int v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
+            const auto* source=src.rgba.data()+std::size_t(sy+(c.flip&2?sh-1-v:v))*src.width*4;
+            auto* pixel=dst.rgba.data()+(std::size_t(row)*dst.width+left)*4;
+            for(const auto offset:columns){
+                const auto* sample=source+offset;
+                const unsigned alpha=unsigned(sample[3])*opacity/255;
+                if(alpha==255){
+                    pixel[0]=sample[0];pixel[1]=sample[1];pixel[2]=sample[2];pixel[3]=255;
+                }else if(alpha){
+                    const unsigned inverse=255-alpha;
+                    for(unsigned k=0;k<3;++k)pixel[k]=std::uint8_t((sample[k]*alpha+pixel[k]*inverse+127)/255);
+                    pixel[3]=std::uint8_t(alpha+(unsigned(pixel[3])*inverse+127)/255);
+                }
+                pixel+=4;
+            }
+        }
+        return;
+    }
     for(int row=top;row<bottom;++row) for(int column=left;column<right;++column) {
         float localx=float(column)+0.5f,localy=float(row)+0.5f;
         if(c.transform){const auto& m=*c.transform;const double dx=localx-m[4],dy=localy-m[5];localx=float((m[3]*dx-m[2]*dy)/det);localy=float((-m[1]*dx+m[0]*dy)/det);

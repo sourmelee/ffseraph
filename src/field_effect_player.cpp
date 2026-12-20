@@ -80,10 +80,8 @@ void drawEffectFillRect(ImagePixels& out,const Transform& m,int x,int y,int w,in
     }
 }
 
-template<class Vertex>
-void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint32_t centre,int blend,
-                  const std::array<int,4>& clip,Vertex vertex) {
-    const auto channel=[](std::uint32_t rgba,unsigned shift){return double((rgba>>shift)&255U)/255.0;};
+template<class Vertex,class Pixel>
+void visitFanPixels(Point o,int count,const std::array<int,4>& clip,Vertex vertex,Pixel visit) {
     const auto render=[&](Point a,Point b) {
         for(auto p:{a,b,o}) if(!std::isfinite(p.x)||!std::isfinite(p.y)||std::abs(p.x)>1000000||std::abs(p.y)>1000000)
             throw Unsupported("Field effect circle is outside the supported coordinate range");
@@ -98,14 +96,7 @@ void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint
             const Point pixel{x+0.5,y+0.5};
             const double e0=edge(a,b,pixel),e1=edge(b,o,pixel),e2=edge(o,a,pixel);
             if(!covered(e0,a,b)||!covered(e1,b,o)||!covered(e2,o,a)) continue;
-            const auto color=[&](unsigned shift){const auto outer=channel(rim,shift);return outer+(channel(centre,shift)-outer)*(e0/area);};
-            const double alpha=color(0);
-            if(blend!=0 && alpha<=0.01) continue;
-            const auto offset=(std::size_t(y)*out.width+x)*4;
-            for(unsigned c=0;c<3;++c) {
-                const double ink=blendChannel(blend,color(24-8*c),alpha,double(out.rgba[offset+c])/255.0);
-                out.rgba[offset+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
-            }
+            visit(x,y,e0/area);
         }
     };
     const Point first=vertex(0);
@@ -116,6 +107,39 @@ void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint
         previous=next;
     }
     render(previous,first);
+}
+
+struct FanColor {
+    std::array<double,4> outer,delta;
+    FanColor(std::uint32_t rim,std::uint32_t centre) {
+        for(unsigned c=0;c<4;++c){
+            const auto shift=24-8*c;
+            outer[c]=double((rim>>shift)&255U)/255.0;
+            delta[c]=double((centre>>shift)&255U)/255.0-outer[c];
+        }
+    }
+    void draw(std::uint8_t* pixel,double weight,int blend) const {
+        const double alpha=outer[3]+delta[3]*weight;
+        if(blend!=0&&alpha<=0.01)return;
+        for(unsigned c=0;c<3;++c){
+            const double color=outer[c]+delta[c]*weight;
+            const double ink=blendChannel(blend,color,alpha,double(pixel[c])/255.0);
+            // The input is nonnegative. Round halves up using the fractional
+            // part so this is exact even just below a half-integer.
+            const double level=std::clamp(ink,0.,1.)*255;
+            const auto whole=unsigned(level);
+            pixel[c]=std::uint8_t(whole+(level-whole>=0.5));
+        }
+    }
+};
+
+template<class Vertex>
+void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint32_t centre,int blend,
+                  const std::array<int,4>& clip,Vertex vertex) {
+    const FanColor color(rim,centre);
+    visitFanPixels(o,count,clip,vertex,[&](int x,int y,double weight){
+        color.draw(out.rgba.data()+(std::size_t(y)*out.width+x)*4,weight,blend);
+    });
 }
 void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,std::uint32_t rim,std::uint32_t centre,int blend,
                    bool originalAngles=false) {
@@ -153,11 +177,28 @@ const std::array<std::array<float,2>,16>& fieldVignetteRim() {
     return vertices;
 }
 void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t centre,std::uint32_t rim) {
-    const auto& vertices=fieldVignetteRim();
-    const std::array<int,4> clip{std::max(0,-originX),std::max(0,-originY),std::min(out.width,640-originX),std::min(out.height,384-originY)};
-    drawColorFan(out,{320.0-originX,192.0-originY},int(vertices.size()),rim,centre,1,clip,[&](int i){
-        return Point{double(vertices[i][0])-originX,double(vertices[i][1])-originY};
-    });
+    if(std::max(centre&255U,rim&255U)<=2)return;
+    // The screen filter always uses the same canonical fan and pixel centers.
+    // Keep exact interpolation weights. Translation by an integer view origin
+    // preserves the same covered pixels in windowed and expanded scenes.
+    static const auto weights=[] {
+        std::vector<double> result(640*384,-1);
+        const auto& vertices=fieldVignetteRim();
+        visitFanPixels({320,192},int(vertices.size()),{0,0,640,384},[&](int i){
+            return Point{vertices[i][0],vertices[i][1]};
+        },[&](int x,int y,double weight){result[y*640+x]=weight;});
+        return result;
+    }();
+    const int left=std::max(0,-originX),top=std::max(0,-originY);
+    const int right=std::min(out.width,640-originX),bottom=std::min(out.height,384-originY);
+    if(left>=right||top>=bottom)return;
+    const FanColor color(rim,centre);
+    for(int y=top;y<bottom;++y){
+        const auto* weight=weights.data()+(y+originY)*640+left+originX;
+        auto* pixel=out.rgba.data()+(std::size_t(y)*out.width+left)*4;
+        for(int x=left;x<right;++x,++weight,pixel+=4)
+            if(*weight>=0)color.draw(pixel,*weight,1);
+    }
 }
 namespace {
 bool filledRectangleLayer(const EffectData& effect,const EffectLayer& layer) {

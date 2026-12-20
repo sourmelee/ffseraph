@@ -53,6 +53,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <tuple>
 
 namespace seraph {
@@ -3032,6 +3033,27 @@ public:
         using Clock=std::chrono::steady_clock;
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
         auto next=Clock::now();
+        const auto* profileSetting=SDL_getenv("FFSERAPH_PROFILE");
+#ifdef SERAPH_ROCKNIX_R36S
+        const bool profile=!profileSetting||std::string_view(profileSetting)=="1";
+#else
+        const bool profile=profileSetting&&std::string_view(profileSetting)=="1";
+#endif
+        auto profileStart=next;
+        unsigned frames=0,late=0;
+        double tickMs=0,drawMs=0,presentMs=0,peakMs=0;
+        const auto millis=[](Clock::duration elapsed){return std::chrono::duration<double,std::milli>(elapsed).count();};
+        const auto report=[&](Clock::time_point end){
+            if(!frames)return;
+            std::ostringstream line;
+            line<<std::fixed<<std::setprecision(1)<<"Frame timing: frames="<<frames
+                <<" fps="<<(1000.0*frames/std::max(1.0,millis(end-profileStart)))
+                <<" tick_ms="<<tickMs/frames<<" draw_audio_ms="<<drawMs/frames
+                <<" present_ms="<<presentMs/frames<<" peak_work_ms="<<peakMs<<" over_budget="<<late
+                <<" view="<<(page_!=FrontPage::game?"title":battle()?"battle":"field");
+            std::cerr<<line.str()<<'\n';
+            profileStart=end;frames=late=0;tickMs=drawMs=presentMs=peakMs=0;
+        };
         while(live_){
             const auto wait=std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now());
             SDL_Event e;
@@ -3049,8 +3071,9 @@ public:
 #else
             updater.poll(window_);
 #endif
-            if(Clock::now()<next)continue;
-            if(Clock::now()-next>4*tickLength)next=Clock::now();
+            const auto start=Clock::now();
+            if(start<next)continue;
+            if(start-next>4*tickLength)next=start;
             next+=tickLength;
             // Game speed: extra simulation steps, each with its own recorded input.
             for(int step=0;simulate&&step<(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
@@ -3059,6 +3082,7 @@ public:
             }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
             if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
+            const auto beforeDraw=profile?Clock::now():start;
             try{
                 if(titleAudio_)titleAudio_->pump();
                 if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
@@ -3068,8 +3092,20 @@ public:
 #endif
             }
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
+            const auto beforePresent=profile?Clock::now():start;
             SDL_RenderPresent(renderer_);
+            if(profile){
+                const auto end=Clock::now();
+                tickMs+=millis(beforeDraw-start);
+                drawMs+=millis(beforePresent-beforeDraw);
+                presentMs+=millis(end-beforePresent);
+                peakMs=std::max(peakMs,millis(end-start));
+                ++frames;
+                late+=end-start>tickLength;
+                if(frames==120)report(end);
+            }
         }
+        if(profile)report(Clock::now());
         flushSeen();
         return 0;
     }
@@ -3914,10 +3950,38 @@ int main(int argc,char** argv){
             options.shots.empty()?windowWidth:2400,options.shots.empty()?windowHeight:2400,
             windowFlags)),SDL_DestroyWindow);
         if(!consoleFullscreen)SDL_SetWindowMinimumSize(window.get(),width,height);
-        auto* renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED);
-        if(!renderer)renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_SOFTWARE);
-        Owned<SDL_Renderer,SDL_DestroyRenderer> render(checked(renderer),SDL_DestroyRenderer);
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"nearest");
+#ifdef SERAPH_ROCKNIX_R36S
+        if(!SDL_GetHint(SDL_HINT_RENDER_DRIVER))SDL_SetHint(SDL_HINT_RENDER_DRIVER,"opengles2");
+        // SDL normally disables batching when a renderer is named explicitly.
+        if(!SDL_GetHint(SDL_HINT_RENDER_BATCHING))SDL_SetHint(SDL_HINT_RENDER_BATCHING,"1");
+#endif
+        const auto* driver=SDL_GetHint(SDL_HINT_RENDER_DRIVER);
+        const bool software=driver&&std::string_view(driver)=="software";
+        auto* renderer=SDL_CreateRenderer(window.get(),-1,software?SDL_RENDERER_SOFTWARE:SDL_RENDERER_ACCELERATED);
+        if(!renderer&&!software){
+            std::cerr<<"Accelerated renderer unavailable: "<<SDL_GetError()<<'\n';
+            for(int index=0;index<SDL_GetNumRenderDrivers();++index){
+                SDL_RendererInfo candidate{};
+                if(SDL_GetRenderDriverInfo(index,&candidate)==0&&(candidate.flags&SDL_RENDERER_SOFTWARE)){
+                    renderer=SDL_CreateRenderer(window.get(),index,SDL_RENDERER_SOFTWARE);
+                    if(renderer)break;
+                }
+            }
+        }
+        Owned<SDL_Renderer,SDL_DestroyRenderer> render(checked(renderer),SDL_DestroyRenderer);
+        SDL_RendererInfo renderInfo{};
+        check(SDL_GetRendererInfo(render.get(),&renderInfo));
+        std::cerr<<"SDL video="<<SDL_GetCurrentVideoDriver()<<" renderer="<<renderInfo.name
+            <<" accelerated="<<bool(renderInfo.flags&SDL_RENDERER_ACCELERATED)<<'\n';
+#ifdef SERAPH_ROCKNIX_R36S
+        if(SDL_GL_GetCurrentContext()){
+            using GetGlString=const unsigned char*(*)(unsigned);
+            const auto getString=reinterpret_cast<GetGlString>(SDL_GL_GetProcAddress("glGetString"));
+            constexpr unsigned glRenderer=0x1f01;
+            if(const auto* gpu=getString?getString(glRenderer):nullptr)std::cerr<<"OpenGL renderer: "<<gpu<<'\n';
+        }
+#endif
         check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
         if(probeFolder)return deviceCheck(render.get(),fontFile,*probeFolder,probeHelp,automaticCheck);
         // On the heap: small handheld main stacks (M1).

@@ -32,6 +32,17 @@ void raster() {
     c.source={0,0,1,1};c.destination={0,0,1,1};c.color=0xffffff80U;dst={1,1,{0,0,0,255}};drawBattleRectangle(dst,colors,c);
     require(dst.rgba==std::vector<std::uint8_t>{128,0,0,255},"Source alpha/tint composition");
     PaletteColor pal;pal.multiply[0]=.5f;dst={1,1,{0,0,0,255}};drawBattleRectangle(dst,colors,c,pal);require(dst.rgba[0]==64,"Palette multiply precedes alpha");
+    auto mixed=colors;
+    mixed.rgba[3]=0;mixed.rgba[7]=103;
+    for(int flip=0;flip<4;++flip)for(const auto opacity:{0xffU,0x93U}){
+        BattleDrawCommand ordinary{12,-1,0,flip,{0,0,2,2},{-1.25f,-0.25f,6.5f,4.0f},0xffffff00U|opacity};
+        auto reference=ordinary;
+        reference.transform=std::array<float,6>{1,0,0,1,0,0};
+        ImagePixels fast{5,3,std::vector<std::uint8_t>(60,73)},slow=fast;
+        drawBattleRectangle(fast,mixed,ordinary);
+        drawBattleRectangle(slow,mixed,reference);
+        require(fast.rgba==slow.rgba,"Untinted draw must equal the general raster with scaling, clipping, flips and alpha");
+    }
     c.source[2]=3;unsupported([&]{drawBattleRectangle(dst,colors,c);});c.source[2]=1;c.flip=4;unsupported([&]{drawBattleRectangle(dst,colors,c);});
     c.flip=0;pal.blend=0;unsupported([&]{drawBattleRectangle(dst,colors,c,pal);});
 }

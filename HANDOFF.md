@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+The local R36S performance preview fixes the ARM64 Linux build's missing
+Release optimization flags. The previous ARM64 renderer object contained
+Zig runtime checks. The new one builds with `-O2 -DNDEBUG`. ROCKNIX now
+prefers batched OpenGL ES and logs the actual backend, GPU name when
+available, and simulation, draw and present timings. CPU scene drawing
+reuses the field vignette geometry and battle background sample positions.
+See [the device instructions](docs/ROCKNIX_R36S.md#graphics-and-performance).
+The preview artifacts and comparison logs live under
+`build/r36s-performance-test/`. Physical R36S frame pacing is still open.
+
 0.2.22 adds the [R36S ROCKNIX port](docs/ROCKNIX_R36S.md).
 The ROCKNIX updater selects its own ARM64 asset. The generic Linux ARM64
 release is built against a different runtime. The portable Linux installer

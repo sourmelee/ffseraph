@@ -75,7 +75,11 @@ set(CMAKE_RANLIB "$deps/bin/zig-ranlib")
 EOF
 
 export PKG_CONFIG_LIBDIR="$deps/pc"
+# CMake's Zig compiler wrapper does not supply Release flags by default.
+# Set them explicitly so the ARM build has optimized code instead of Zig's
+# unoptimized, instrumented defaults.
 cmake -S "$repo" -B "$work/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    '-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG' \
     -DCMAKE_TOOLCHAIN_FILE="$deps/toolchain.cmake" -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF \
     "-DSERAPH_ROCKNIX_R36S=$rocknix" \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON '-DCMAKE_INSTALL_RPATH=$ORIGIN/lib' -DCMAKE_EXE_LINKER_FLAGS=-s

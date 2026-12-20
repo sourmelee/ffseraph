@@ -55,6 +55,31 @@ Check the **FFSeraph-data/game/boot_data.dat** path first. On an ext4 card,
 make both **FFSeraph.sh** and **ffseraph/FFSeraphGame** executable if copying
 removed their execute bits.
 
+## Graphics and performance
+
+The optimized device build prefers SDL's OpenGL ES 2 renderer with draw
+batching. `rocknix.log` records the selected SDL video and render drivers,
+the OpenGL renderer when available, and periodic timings for simulation,
+drawing, and presentation. A Mali or Panfrost renderer indicates a GPU path.
+`software`, `llvmpipe`, or `softpipe` indicates that the display path is
+running on the CPU. `over_budget` counts frames whose work exceeded the
+game's 33 ms frame budget.
+
+Try the default first. For a comparison over SSH, close the game and run
+the following from the `ports` folder. Each run replaces `rocknix.log`, so
+copy the first log before running the second command.
+
+```sh
+SDL_RENDER_DRIVER=opengles2 ./FFSeraph.sh
+SDL_RENDER_DRIVER=software ./FFSeraph.sh
+```
+
+Load the same save and try standing still, walking and one battle in each
+run. `FFSERAPH_PROFILE=0` turns off periodic frame timings. FFSeraph still
+composites scene pixels on the CPU, so the OpenGL ES renderer accelerates
+presentation, texture scaling, blending and UI. Vulkan would need a new
+rendering backend and working device drivers to move scene work to the GPU.
+
 ## Build from source
 
 On a Linux host or WSL, install CMake, Ninja, pkg-config, Python 3 with pip,
@@ -67,8 +92,9 @@ bash build-rocknix-r36s.sh
 
 The build pins the cross compiler and SDL runtime through
 [the Linux device build](LINUX_DEVICE_BUILD.md). The output ZIP, updater payload
-and checksums are in **build/rocknix-r36s/dist/**. AArch64 code is tuned for
-Cortex-A35, and the game starts with the R36S's 640×480 layout. The port prefers
+and checksums are in **build/rocknix-r36s/dist/**. The cross-build explicitly
+enables release optimization and tunes AArch64 code for Cortex-A35. The
+game starts with the R36S's 640×480 layout. The port prefers
 ROCKNIX's SDL implementation and uses the bundled runtime if needed.
 
 The archive contains the engine, font and support libraries. Supply your own

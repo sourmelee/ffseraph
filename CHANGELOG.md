@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.23 development
+
+- Add experimental SDL builds for Switch, PlayStation Vita and PS4, with
+  an asset-free controller, audio and storage diagnostic.
+- Enable compiler optimization in ARM64 Linux device builds. The ROCKNIX
+  port prefers OpenGL ES with batching and logs its renderer and frame timings.
+- Reuse field vignette geometry and battle background sampling across pixels.
+
 ## 0.2.22
 
 - Package an ARM64 FFSeraph port for the R36S on ROCKNIX with the 640×480
