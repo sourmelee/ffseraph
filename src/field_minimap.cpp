@@ -48,7 +48,8 @@ ImagePixels drawFieldMiniMap(const FieldMiniMapImage& image,const FieldMiniMapVi
     const auto& texture=image.pixels;
     ImagePixels out{pixels,pixels,std::vector<std::uint8_t>(pixels*pixels*4)};
     const unsigned alpha=unsigned(std::clamp(percent,0,100)*255/100);
-    fill(out,0,0,pixels,pixels,{0,0,0},unsigned(float(alpha)*0.7f));
+    const unsigned backingAlpha=unsigned(float(alpha)*0.7f);
+    for(std::size_t i=3;i<out.rgba.size();i+=4)out.rgba[i]=std::uint8_t(backingAlpha);
     if(image.width<=0||image.height<=0||texture.width<image.width||texture.height<image.height)return out;
     const auto [left,right,u]=sections(view.start[0],view.end[0],image.width);
     const auto [top,bottom,v]=sections(view.start[1],view.end[1],image.height);
@@ -68,7 +69,20 @@ ImagePixels drawFieldMiniMap(const FieldMiniMapImage& image,const FieldMiniMapVi
             if(tx<0||tx>=texture.width||ty<0||ty>=texture.height)continue;
             const auto at=(std::size_t(ty)*texture.width+tx)*4;
             const auto* rgba=texture.rgba.data()+at;
-            fill(out,ox+2*(x+col),oy+2*(y+row),2,2,{rgba[0],rgba[1],rgba[2]},rgba[3]*alpha/255);
+            const int dx=ox+2*(x+col),dy=oy+2*(y+row);
+            if(dx>=pixels||dy>=pixels||dx+2<=0||dy+2<=0)continue;
+            const unsigned ink=rgba[3]*alpha/255;
+            if(!ink)continue;
+            // These cells cover disjoint 2x2 blocks over the black backing.
+            const unsigned foreground=ink*255,combined=foreground+backingAlpha*(255-ink);
+            const std::array<std::uint8_t,4> dot{
+                std::uint8_t((rgba[0]*foreground+combined/2)/combined),
+                std::uint8_t((rgba[1]*foreground+combined/2)/combined),
+                std::uint8_t((rgba[2]*foreground+combined/2)/combined),
+                std::uint8_t((combined+127)/255)};
+            for(int j=std::max(0,dy);j<std::min(pixels,dy+2);++j)
+                for(int i=std::max(0,dx);i<std::min(pixels,dx+2);++i)
+                    std::copy(dot.begin(),dot.end(),out.rgba.data()+(j*pixels+i)*4);
         }
     };
     floor(showTopLeft,0,0,left,top,u,v);

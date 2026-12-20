@@ -163,9 +163,9 @@ public:
         check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));check(SDL_RenderFillRect(renderer_,nullptr));
         restoreClip();
     }
-    void scene(const ImagePixels& pixels,const SceneTransform& transform,PixelRect source){
+    void scene(const ImagePixels& pixels,const SceneTransform& transform,PixelRect source,bool opaque=false){
         space(transform.originX,transform.originY,transform.scale,transform.clip);
-        image(pixels,rect(source),true);
+        image(pixels,rect(source),true,opaque);
     }
     void fillPhysical(SDL_FRect r,std::uint32_t rgb){
         const auto c=color(rgb);
@@ -304,15 +304,15 @@ public:
         if(!line.empty())lines.push_back(line);
         return lines;
     }
-    void image(const ImagePixels& image,Rect dest,bool scene=false){
+    void image(const ImagePixels& image,Rect dest,bool scene=false,bool opaque=false){
         if(image.rgba.empty())return;
         Texture local(nullptr,SDL_DestroyTexture);
         auto& texture=scene?scene_:local;
         if(!texture||sceneWidth_!=image.width||sceneHeight_!=image.height){
             texture.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,image.width,image.height)));
-            check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_BLEND));
             if(scene){sceneWidth_=image.width;sceneHeight_=image.height;}
         }
+        check(SDL_SetTextureBlendMode(texture.get(),opaque?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND));
         check(SDL_UpdateTexture(texture.get(),nullptr,image.rgba.data(),image.width*4));
         auto r=physical(dest);
         // Re-flow moves pictures but never resizes them (whole-pixel art).
@@ -562,7 +562,7 @@ class Desktop {
         return state.i32(0x6de8)==2&&state.i32(0x6dfc)==2&&!state.u8(0x7d78);
     }
     const GameDataIdentity& identity(){if(!identity_)identity_=storyGameDataIdentity(settings_.root);return *identity_;}
-    std::uint64_t data(){return identity().replay;}
+    std::uint64_t data(){return identity().replayFingerprint();}
     std::uint64_t assets(){if(!assets_)assets_=storyAssetFingerprint(settings_.root);return *assets_;}
     fs::path slotPath(int i)const{
         return settings_.saveDir/(i==debugSaveSlot?"debug.ffsave":"save-"+std::to_string(i+1)+".ffsave");
@@ -2571,13 +2571,25 @@ class Desktop {
         auto& s=*story_;const auto& scene=s.scene;
         if(!sceneOnly_&&(map_||s.worldMap)){world(map_?*map_:*s.worldMap);return;}
         if(!sceneOnly_&&(s.fieldMenu.active()||s.fieldShopOpen())){fieldMenu();return;}
-        const auto area=layout_.field.logical;
+        const auto& transform=layout_.field;
+        auto area=transform.logical;
+        const bool plain=!s.fieldSceneReleased&&!s.battleOpeningStage&&s.effectPlayer.runtime->active.empty();
+#ifdef __3DS__
+        // The small screen sees only the center of the native field frame
+        // at whole-pixel scales. Render the visible intersection in place.
+        if(plain && transform.integer && !transform.clip.empty()){
+            const auto first=transform.toScene(transform.clip.x,transform.clip.y);
+            const auto end=transform.toScene(transform.clip.right(),transform.clip.bottom());
+            const int x=int(std::floor(first[0])),y=int(std::floor(first[1]));
+            area=intersectRect(area,{x,y,int(std::ceil(end[0]))-x,int(std::ceil(end[1]))-y});
+        }
+#endif
         const bool counter=!sceneOnly_&&std::any_of(s.effectPlayer.runtime->active.begin(),s.effectPlayer.runtime->active.end(),
             [&](int id){return s.effectPlayer.isScreenCounter(id);});
         const FieldRenderArea renderArea{area.x,area.y,area.width,area.height,counter};
         const auto image=display_.presentation.fieldPerspective?renderFieldPerspective(s,constants_,renderArea):renderFieldView(s,constants_,renderArea);
         const auto& pixels=image.pixels;
-        canvas_.scene(pixels,layout_.field,pixels.width==area.width&&pixels.height==area.height?area:PixelRect{0,0,pixels.width,pixels.height});
+        canvas_.scene(pixels,transform,pixels.width==area.width&&pixels.height==area.height?area:PixelRect{0,0,pixels.width,pixels.height},plain);
         if(sceneOnly_)return;
         ui(UiFamily::overlay,UiAnchor::topRight);
         if(minimap_&&s.map.optionDc33)
@@ -2990,7 +3002,10 @@ public:
             const auto check=verifyGameDataPackage(settings_.root.parent_path());
             if(consolePlatform()==ConsolePlatform::nintendo3ds)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")<<'\n';
             for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
-            if(!check.ok)packageProblem_=check.problems.front()+(check.problems.size()>1?
+            if(check.ok){
+                if(settings_.root.filename()=="game")
+                    identity_.emplace(check.manifest.content,[root=settings_.root]{return storyReplayDataFingerprint(root);});
+            }else packageProblem_=check.problems.front()+(check.problems.size()>1?
                 " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
         }
         fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
@@ -3063,19 +3078,20 @@ public:
         const bool profile=profileSetting&&std::string_view(profileSetting)=="1";
 #endif
         auto profileStart=next;
-        unsigned frames=0,late=0;
+        unsigned frames=0,updates=0,late=0;
         double tickMs=0,drawMs=0,presentMs=0,peakMs=0;
         const auto millis=[](Clock::duration elapsed){return std::chrono::duration<double,std::milli>(elapsed).count();};
         const auto report=[&](Clock::time_point end){
             if(!frames)return;
             std::ostringstream line;
+            const auto elapsed=std::max(1.0,millis(end-profileStart));
             line<<std::fixed<<std::setprecision(1)<<"Frame timing: frames="<<frames
-                <<" fps="<<(1000.0*frames/std::max(1.0,millis(end-profileStart)))
+                <<" fps="<<(1000.0*frames/elapsed)<<" updates_hz="<<(1000.0*updates/elapsed)
                 <<" tick_ms="<<tickMs/frames<<" draw_audio_ms="<<drawMs/frames
                 <<" present_ms="<<presentMs/frames<<" peak_work_ms="<<peakMs<<" over_budget="<<late
                 <<" view="<<(page_!=FrontPage::game?"title":battle()?"battle":"field");
             std::cerr<<line.str()<<'\n';
-            profileStart=end;frames=late=0;tickMs=drawMs=presentMs=peakMs=0;
+            profileStart=end;frames=updates=late=0;tickMs=drawMs=presentMs=peakMs=0;
         };
         while(live_){
             const auto wait=std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now());
@@ -3096,11 +3112,19 @@ public:
 #endif
             const auto start=Clock::now();
             if(start<next)continue;
-            if(start-next>4*tickLength)next=start;
-            next+=tickLength;
+            int due=1;
+#if defined(SERAPH_ROCKNIX_R36S) || defined(__3DS__)
+            // Drop old drawing deadlines before dropping simulation time.
+            // Limit catch-up so an I/O stall cannot monopolize input polling.
+            if(story_&&page_==FrontPage::game&&!paused_&&!stopped_)
+                due=1+int(std::min<std::int64_t>(3,(start-next)/tickLength));
+#endif
+            if(start-next>4*tickLength)next=start-(due-1)*tickLength;
+            next+=due*tickLength;
             // Game speed: extra simulation steps, each with its own recorded input.
-            for(int step=0;simulate&&step<(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
+            for(int step=0;simulate&&step<due*(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
                 tick();
+                if(profile)++updates;
                 if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
             }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
@@ -3862,7 +3886,7 @@ int main(int argc,char** argv){
             if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;
         }
         if(argc==4&&std::string(argv[1])=="--check-native-save-data"){
-            const auto save=readNativeSave(argv[3]);const auto identity=storyGameDataIdentity(argv[2]);const auto data=identity.replay;
+            const auto save=readNativeSave(argv[3]);const auto identity=storyGameDataIdentity(argv[2]);const auto data=identity.replayFingerprint();
             std::cout<<std::hex<<std::setfill('0')<<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
                 <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)
                 <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save,identity)?"true":"false")

@@ -1,9 +1,11 @@
 #include "game_data_package.h"
 #include "file_replace.h"
 #include "story_save.h"
+#include "sd_asset_directory.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <stdexcept>
 
@@ -36,7 +38,7 @@ fs::path named(const fs::path& dir,const std::string& name){return dir/fs::u8pat
 GameDataPackage describeGameData(const fs::path& root,const std::string& runtime){
     GameDataPackage p;p.runtime=runtime;p.files=listFiles(root);
     const auto identity=storyGameDataIdentity(root);
-    p.replay=identity.replay;p.content=identity.content.value_or(0);
+    p.replay=identity.replayFingerprint();p.content=identity.content.value_or(0);
     p.musicLoops=fs::is_regular_file(root.parent_path()/gameDataMusicLoopsName);
     return p;
 }
@@ -92,9 +94,20 @@ GameDataCheck verifyGameDataPackage(const fs::path& package){
         std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
         check.manifest=parseGameDataPackage(text);
         const auto game=package/"game";
+#ifdef __3DS__
+        std::map<std::string,std::uintmax_t> sizes;
+        if(const auto directory=sdAssetDirectory(game))
+            for(const auto& entry:*directory)
+                if(!entry.directory)sizes.emplace(entry.path.filename().string(),entry.size);
+#endif
         for(const auto& f:check.manifest.files){
-            const auto path=named(game,f.name);std::error_code error;
-            const auto size=fs::file_size(path,error);
+            std::error_code error;
+#ifdef __3DS__
+            const auto listed=sizes.find(f.name);
+            const auto size=listed!=sizes.end()?listed->second:fs::file_size(named(game,f.name),error);
+#else
+            const auto size=fs::file_size(named(game,f.name),error);
+#endif
             if(error)check.problems.push_back("Missing file: game/"+f.name);
             else if(size!=f.size)check.problems.push_back("Incomplete file: game/"+f.name+" ("+std::to_string(size)+" of "+std::to_string(f.size)+" bytes)");
             if(check.problems.size()>=20){check.problems.push_back("More files are missing or incomplete; copy the folder again.");return check;}

@@ -5,6 +5,7 @@
 #include "effect_sine_table.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace seraph {
 std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor) {
@@ -96,10 +97,13 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
             auto* pixel=dst.rgba.data()+(std::size_t(row)*dst.width+left)*4;
             for(const auto offset:columns){
                 const auto* sample=source+offset;
+                if(sample[3]==255&&opacity==255){
+                    std::memcpy(pixel,sample,4);
+                    pixel+=4;
+                    continue;
+                }
                 const unsigned alpha=unsigned(sample[3])*opacity/255;
-                if(alpha==255){
-                    pixel[0]=sample[0];pixel[1]=sample[1];pixel[2]=sample[2];pixel[3]=255;
-                }else if(alpha){
+                if(alpha){
                     const unsigned inverse=255-alpha;
                     for(unsigned k=0;k<3;++k)pixel[k]=std::uint8_t((sample[k]*alpha+pixel[k]*inverse+127)/255);
                     pixel[3]=std::uint8_t(alpha+(unsigned(pixel[3])*inverse+127)/255);

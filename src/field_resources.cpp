@@ -104,7 +104,7 @@ void FieldResources::disposeFieldSceneImages() {
     palette.controllers.disposeImage(43);
     for(unsigned i=0;i<2;++i) {
         palette.controllers.disposeImage(108+int(i));chips_[i].reset();
-        palette.targets.mapChips[i]=-1;chipPalettes_[i]=0;
+        palette.targets.mapChips[i]=-1;chipPalettes_[i]=0;opaqueChips_[i].reset();
     }
     disposeCharacterImages();disposeResourceImages();
     palette.controllers.disposeImage(110);miniMap_.reset();
@@ -177,6 +177,18 @@ void FieldResources::setChipImage(int index,int image,int variant) {
     if(palette.targets.mapChips[i]==image && chipPalettes_[i]==variant) return;
     if(image==-1) {palette.targets.mapChips[i]=-1;return;} // Original keeps the unused texture allocated.
     auto asset=loader_("mc",image,variant);
+    auto& opaque=opaqueChips_[i];
+    opaque.reset();
+    const auto& pixels=asset.pixels;
+    for(unsigned j=0;j<opaque.size();++j){
+        const int x=int(j%16)*32,y=int(j/16)*32;
+        if(x+32>pixels.width||y+32>pixels.height)continue;
+        bool solid=true;
+        for(int row=0;row<32&&solid;++row)
+            for(int col=0;col<32&&solid;++col)
+                solid=pixels.rgba[(std::size_t(y+row)*pixels.width+x+col)*4+3]==255;
+        opaque.set(j,solid);
+    }
     // LoadChipImage uses MtxTexture directly: loading does not reset PaletteCtrl.
     chips_[i]=std::move(asset);palette.targets.mapChips[i]=image;chipPalettes_[i]=variant;
     palette.controllers.replaceTexture(108+index,true,0);

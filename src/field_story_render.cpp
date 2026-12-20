@@ -51,7 +51,7 @@ std::array<int,2> spriteSample(int u,int v,int w,int h,int flip) {
 }
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
           int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255,
-          bool clampTexture=false,double waterline=INFINITY) {
+          bool clampTexture=false,double waterline=INFINITY,bool opaque=false) {
     if(src.width==0 || src.height==0) return; // Original absent texture draws nothing.
     const bool outside=sx<0||sy<0||sx>src.width-w||sy>src.height-h;
     if(flip<0||flip>7)flip=0; // DrawImageEx uses identity geometry outside its eight cases.
@@ -71,6 +71,10 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
         for(int j=top;j<bottom;++j){
             const auto* row=src.rgba.data()+(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx)*4;
             auto* out=dst.rgba.data()+(std::size_t(y+j)*dst.width+x+left)*4;
+            if(opaque&&!(flip&1)){
+                std::memcpy(out,row+left*4,std::size_t(right-left)*4);
+                continue;
+            }
             for(int i=left;i<right;++i,out+=4){
                 const auto* pixel=row+((flip&1)?w-1-i:i)*4;const unsigned alpha=pixel[3];
                 if(alpha==255){out[0]=pixel[0];out[1]=pixel[1];out[2]=pixel[2];}
@@ -282,15 +286,18 @@ void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
             const auto& chip=s.chipAttributes.at(tile>>8).at(tile&255);
             const int frame=fieldChipFrame(chip,int(tile),s.modeWork.mainFrames,c);
             if(frame<0 || unsigned(frame)>>8!=tile>>8) throw Unsupported("Live field animated chip crossed its sheet");
-            const auto* image=texture(s,108+(frame>>8));if(!image) continue;
+            const auto sheet=unsigned(frame)>>8;
+            const auto& asset=s.resources.chips().at(sheet);if(!asset) continue;
+            const auto& image=artworkPixels(*asset);
             const int dx=x*32-scroll[0],dy=y*32-scroll[1];
             // Keep the native frame identical, including its original outside
             // tile. Extra scenery beyond finite map edges stays black.
             const int left=inside?0:std::max(0,-dx),top=inside?0:std::max(0,-dy);
             const int right=inside?32:std::min(32,640-dx),bottom=inside?32:std::min(32,384-dy);
             if(right<=left || bottom<=top)continue;
-            blit(out.pixels,*image,(frame&15)*32+left,((frame&255)>>4)*32+top,right-left,bottom-top,dx+left-area.x,dy+top-area.y,0,
-                 s.resources.palette.controllers.texture(108+(frame>>8)).color);
+            blit(out.pixels,image,(frame&15)*32+left,((frame&255)>>4)*32+top,right-left,bottom-top,dx+left-area.x,dy+top-area.y,0,
+                 s.resources.palette.controllers.texture(108+sheet).color,0xffffffffU,255,false,INFINITY,
+                 &image==&asset->pixels&&s.resources.opaqueChip(sheet,unsigned(frame)&255));
         }
     out.layers.push_back(index);
 }
@@ -484,22 +491,49 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c) {
     return renderFieldView(s,c,{});
 }
 FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
-    auto out=renderFieldMap(s,c,area);
+    auto sourceArea=area;
+    int scale=1;
+    const auto sample=[](int pixel,int center,int zoom){
+        const int relative=pixel-center;
+        return center+(relative>=0?relative/zoom:(relative+1)/zoom-1);
+    };
     if(s.work.miniMapMode==1 && !s.fieldSceneReleased && !s.battleOpeningStage) {
         // Desktop world-map presentation uses the closest whole-pixel zoom.
         // Preserve the original controller/camera values in the live owners.
         const int zoom=int(s.work.selection[17]);
         if(zoom<=0)throw Unsupported("World-map zoom must be positive");
-        const int scale=std::max(1,int(std::lround(4096.0/zoom)));
-        if(scale>1){
-            auto source=out.pixels;
-            for(int y=0;y<out.pixels.height;++y)for(int x=0;x<out.pixels.width;++x){
-                const int sx=int(std::floor(double(x+area.x-320)/scale))+320-area.x;
-                const int sy=int(std::floor(double(y+area.y-192)/scale))+192-area.y;
-                const auto to=(std::size_t(y)*out.pixels.width+x)*4;
-                if(sx>=0 && sy>=0 && sx<source.width && sy<source.height)
-                    std::copy_n(source.rgba.begin()+(std::size_t(sy)*source.width+sx)*4,4,out.pixels.rgba.begin()+to);
+        scale=std::max(1,int(std::lround(4096.0/zoom)));
+        if(scale>1 && area.width>0 && area.height>0 && area.width<=16384 && area.height<=16384 &&
+           !s.map.images.farEnabled && !s.map.images.backgroundAnimationEnabled && s.effectPlayer.runtime->active.empty()){
+            const int left=sample(area.x,320,scale),right=sample(area.x+area.width-1,320,scale);
+            const int top=sample(area.y,192,scale),bottom=sample(area.y+area.height-1,192,scale);
+            if(left>=area.x && right<area.x+area.width && top>=area.y && bottom<area.y+area.height)
+                sourceArea={left,top,right-left+1,bottom-top+1,area.screenCounterOnUi};
+        }
+    }
+    auto out=renderFieldMap(s,c,sourceArea);
+    if(scale>1){
+        const auto source=std::move(out.pixels);
+        const bool cropped=sourceArea.width!=area.width || sourceArea.height!=area.height;
+        out.pixels={area.width,area.height,cropped?std::vector<std::uint8_t>(std::size_t(area.width)*area.height*4):source.rgba};
+        const auto stride=std::size_t(area.width)*4;
+        std::vector<int> columns(area.width);
+        for(int x=0;x<area.width;++x)columns[x]=sample(x+area.x,320,scale)-sourceArea.x;
+        int previous=-1;
+        for(int y=0;y<area.height;++y){
+            const int sy=sample(y+area.y,192,scale)-sourceArea.y;
+            if(sy<0||sy>=source.height)continue;
+            auto* row=out.pixels.rgba.data()+y*stride;
+            // Outside the source, retain the original pixels from this row.
+            if(cropped&&sy==previous)std::memcpy(row,row-stride,stride);
+            else{
+                const auto* from=source.rgba.data()+std::size_t(sy)*source.width*4;
+                for(int x=0;x<area.width;++x){
+                    const int sx=columns[x];
+                    if(sx>=0&&sx<source.width)std::memcpy(row+x*4,from+sx*4,4);
+                }
             }
+            previous=sy;
         }
     }
     if(s.scene.screenFilter && !s.fieldSceneReleased && !s.battleOpeningStage)

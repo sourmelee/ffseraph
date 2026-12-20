@@ -40,8 +40,8 @@ struct GameDataCheck {
     GameDataPackage manifest;
     std::vector<std::string> problems; // Plain sentences for the player.
 };
-// On the device: every listed file present with its size, nothing listed
-// missing, then both identities recomputed.
+// On the device: check the listed file sizes and recompute the gameplay
+// content identity. Legacy replay compatibility is checked when needed.
 GameDataCheck verifyGameDataPackage(const std::filesystem::path& package);
 // Shared command line for every frontend (the launcher calls the game):
 //   --export-game-data GAME_DATA DESTINATION   prints the package as JSON

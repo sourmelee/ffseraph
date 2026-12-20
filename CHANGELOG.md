@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.24 development
+
+- Batch New 3DS export file checks and reuse verified gameplay content for
+  current saves. Older saves still validate against the measured replay
+  fingerprint. Existing exports and saves remain compatible.
+- Reduce world-map drawing work on handhelds. Copy opaque map tiles by
+  row, composite only the source pixels needed at whole-pixel world zoom,
+  and draw the visible field area on New 3DS.
+- Make stop-capture fingerprints cheaper without changing their values.
+  Let New 3DS and R36S run several simulation updates between draws when
+  the renderer falls behind.
+
 ## 0.2.23 development
 
 - Build an experimental New 3DS player with SDL2, device logs and a 3DSX

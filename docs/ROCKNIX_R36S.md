@@ -63,7 +63,9 @@ the OpenGL renderer when available, and periodic timings for simulation,
 drawing, and presentation. A Mali or Panfrost renderer indicates a GPU path.
 `software`, `llvmpipe`, or `softpipe` indicates that the display path is
 running on the CPU. `over_budget` counts frames whose work exceeded the
-game's 33 ms frame budget.
+game's 33 ms frame budget. Compare `fps` with `updates_hz` to see whether
+slow drawing is affecting game speed. The world-map renderer uses the same
+default zoom and minimizes pixel work at that zoom.
 
 Try the default first. For a comparison over SSH, close the game and run
 the following from the `ports` folder. Each run replaces `rocknix.log`, so

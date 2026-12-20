@@ -45,15 +45,27 @@ struct NativeFieldResume {
     std::vector<NativeFieldActorResume> actors;
 };
 // The game data a save was made with, or that is selected now.
-// replay:  storyReplayDataFingerprint, the original byte-level identity (META).
+// replayFingerprint(): storyReplayDataFingerprint, the byte-level identity (META).
 // content: storyGameDataContent, the layout- and audio-encoding-independent
 //          identity of docs/NATIVE_SAVE_IDENTITY.md (optional GDID chunk).
 struct GameDataIdentity {
-    std::uint64_t replay=0;
+private:
+    mutable std::uint64_t replay_=0;
+    mutable std::function<std::uint64_t()> readReplay_;
+public:
     std::optional<std::uint64_t> content;
     GameDataIdentity()=default;
-    GameDataIdentity(std::uint64_t replayFingerprint):replay(replayFingerprint){}
-    GameDataIdentity(std::uint64_t replayFingerprint,std::uint64_t contentIdentity):replay(replayFingerprint),content(contentIdentity){}
+    GameDataIdentity(std::uint64_t replayFingerprint):replay_(replayFingerprint){}
+    GameDataIdentity(std::uint64_t replayFingerprint,std::uint64_t contentIdentity):replay_(replayFingerprint),content(contentIdentity){}
+    GameDataIdentity(std::uint64_t contentIdentity,std::function<std::uint64_t()> readReplay)
+        :readReplay_(std::move(readReplay)),content(contentIdentity){}
+    std::uint64_t replayFingerprint() const {
+        if(readReplay_){
+            replay_=readReplay_();
+            readReplay_=nullptr;
+        }
+        return replay_;
+    }
 };
 struct NativeSaveState {
     // META

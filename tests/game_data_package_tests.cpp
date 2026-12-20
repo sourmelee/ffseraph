@@ -46,6 +46,16 @@ int main(int argc,char** argv) {
               fs::exists(package/"game"/"chr0.png")&&fs::exists(package/gameDataMusicLoopsName),"export copies data, loops and manifest");
         auto result=verifyGameDataPackage(package);
         check(result.ok,"a fresh export verifies: "+(result.problems.empty()?std::string():result.problems.front()));
+        unsigned replayReads=0;
+        const GameDataIdentity checked(result.manifest.content,[&]{++replayReads;return storyReplayDataFingerprint(package/"game");});
+        NativeSaveSummary summary;
+        summary.gameData=result.manifest.replay;
+        summary.gameDataContent=result.manifest.content;
+        check(nativeSaveGameDataCompatible(summary,checked)&&replayReads==0,"a content-matched save needs no legacy scan");
+        summary.gameDataContent.reset();
+        check(nativeSaveGameDataCompatible(summary,checked)&&replayReads==1,"a legacy save still checks the replay identity");
+        ++summary.gameData;
+        check(!nativeSaveGameDataCompatible(summary,checked)&&replayReads==1,"the measured replay identity rejects a mismatch");
         refused=false;
         try{exportGameData(source,package,"test");}catch(const std::exception&){refused=true;}
         check(refused,"export refuses a folder that already holds a package");
@@ -73,7 +83,7 @@ int main(int argc,char** argv) {
             // Retail data: identities match the ones the game computes in place.
             const auto real=describeGameData(argv[1],"test");
             const auto identity=storyGameDataIdentity(argv[1]);
-            check(real.replay==identity.replay&&real.content==*identity.content,"retail identities");
+            check(real.replay==identity.replayFingerprint()&&real.content==*identity.content,"retail identities");
             std::cout<<"retail data: "<<real.files.size()<<" files\n";
         }
         fs::remove_all(work);

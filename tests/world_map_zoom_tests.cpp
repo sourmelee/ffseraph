@@ -4,6 +4,9 @@
 // world map. Needs retail data.
 //   seraph_world_map_zoom_tests <game-data> <fixtures>
 #include "story_save.h"
+#include "field_story_render.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -36,6 +39,25 @@ int main(int argc,char** argv){
         const float in=story->worldMap->zoom[0];
         for(int i=0;i<8;++i){step(0x8000080U);step(0x8000000U);} // Q (zoom out).
         check(story->worldMap&&story->worldMap->zoom[0]<in,"Q did not zoom the world map out");
+        const auto constants=Bytes::load(root/"field_constant.dat");
+        story->work.miniMapMode=1;
+        story->scene.screenFilter.reset();
+        for(const int scale:{1,2,3}){
+            story->work.selection[17]=4096/scale;
+            for(const auto area:{FieldRenderArea{},FieldRenderArea{-43,-17,727,418},
+                    FieldRenderArea{120,72,400,240},FieldRenderArea{-80,0,320,240}}){
+                const auto unzoomed=renderFieldStoryArea(*story,constants,area);
+                auto expected=unzoomed.pixels.rgba;
+                for(int y=0;y<area.height;++y)for(int x=0;x<area.width;++x){
+                    const int sx=int(std::floor(double(x+area.x-320)/scale))+320-area.x;
+                    const int sy=int(std::floor(double(y+area.y-192)/scale))+192-area.y;
+                    if(sx<0||sx>=area.width||sy<0||sy>=area.height)continue;
+                    std::copy_n(unzoomed.pixels.rgba.data()+(std::size_t(sy)*area.width+sx)*4,4,
+                                expected.data()+(std::size_t(y)*area.width+x)*4);
+                }
+                check(renderFieldView(*story,constants,area).pixels.rgba==expected,"zoom raster changed at scale "+std::to_string(scale));
+            }
+        }
         std::cout<<"world_map_zoom_tests passed\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"world_map_zoom_tests failed: "<<error.what()<<'\n';return 1;}

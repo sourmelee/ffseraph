@@ -1,5 +1,25 @@
 # FFSeraph next-session handoff
 
+The 0.2.24 handheld previews are in `build/new-3ds/dist/` and
+`build/r36s-performance-test/dist/`. New 3DS reads SD directory sizes in
+batches, verifies gameplay content from the files, and uses that verified
+identity to start current native saves. A save without GDID still triggers
+a measured legacy scan. Both identity values and the save format are
+preserved. Azahar checked the 2,533-file retail export within 43 seconds
+of launch and resumed Map 1 at 17.3 rendered frames and 29.8 updates per
+second over 120 frames. A separate scripted SDL run on the same core
+walked to (71,84), wrote and reloaded File 2 at persistent fingerprint
+1804015635634051731, and won the natural encounter at frame 9579 with
+300 → 308 gil. The emulator had no DSP firmware.
+
+The R36S world-map raster and minimap matched the old pixels at 640×480.
+QEMU ARM64 measured 6.91 → 4.86 ms at default zoom and 18.51 → 6.43 ms at
+2× world zoom. New 3DS and R36S can advance multiple original ticks per
+draw, with a bounded catch-up. Native save and historical replay
+regressions passed. The checkpoint reader still accepts 0.2.23. Local logs
+are in `build/handheld-performance/`. Physical frame pacing and audio
+still need device measurements.
+
 The 0.2.23 Switch NRO reaches the device check in Ryubing 1.4.0 in docked
 and handheld modes. The handheld run submitted an emulated controller
 button and read back the SD storage probe and its previous backup. SDL's

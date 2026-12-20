@@ -38,13 +38,19 @@ Device export validation now reads the gameplay content identity once and
 continues checking the manifest's file sizes and loop file. Replays still
 compute their own fingerprint when needed.
 
-Azahar reached the New 3DS opening scene using a desktop-verified data
-export. One 120-frame sample averaged 2.2 FPS, about 8 ms in simulation,
-293 ms in draw and audio, and 100 ms in present. That is an emulator
-measurement. It identifies drawing and presentation as the first places
-to split the timers. The separate device-side export scan also exceeded
-the emulator's startup test window. Time the metadata and content checks
-individually before introducing a device-specific file inventory.
+On the 2,533-file export, Azahar measured 85 seconds for file-size checks
+and 87 seconds for the content scan before the 0.2.24 changes. The packaged
+0.2.24 preview completed verification within 43 wall seconds of launch and
+resumed a current native save on Map 1. Its 120-frame sample averaged
+17.3 FPS and 29.8 simulation updates per second. It spent 35.4 ms per frame
+in drawing and audio and 3.0 ms in presentation. The emulator lacked DSP
+firmware, so the timing does not cover active audio playback.
+
+The ARM64 world-map benchmark used the same Map 1 save in the original and
+optimized cores. At 640×480, drawing the default view and minimap went from
+6.91 to 4.86 ms. The 2× world-map view went from 18.51 to 6.43 ms. The pixel
+fingerprints matched at both zooms. These are QEMU measurements. Check the
+physical R36S with the default zoom and keep its renderer and timing log.
 
 ## Platform priorities
 

@@ -31,9 +31,17 @@ physical hardware remain to be tested.
 
 Put an empty `device-check.enabled` file alongside the program to return to
 the diagnostic. Remove it to start the game. Keep `ffseraph.log` after a test.
-It records renderer startup and average simulation, draw and present time.
-`over_budget` counts frames taking more than 33 ms of work. The log is replaced
-on startup. The archive contains the engine, licensed font and notices.
+It records renderer startup, drawn frames per second (`fps`), game updates
+per second (`updates_hz`), and average simulation, draw and present time.
+`over_budget` counts frames taking more than 33 ms of work. The log is
+replaced on startup. The archive contains the engine, licensed font and
+notices.
+
+Existing exports work with the faster check. The game reads file sizes in
+batches from the SD card and recomputes the gameplay content identity on
+every launch. Current saves with a matching content identity can load from
+that result. An older save can still need a separate scan for its legacy
+fingerprint.
 
 ## Build on Linux or WSL
 

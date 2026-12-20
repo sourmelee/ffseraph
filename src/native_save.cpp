@@ -383,7 +383,7 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
 }
 NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,const GameDataIdentity& gameData,std::uint64_t artwork,std::uint64_t savedAt) {
     const auto why=nativeSaveBlocker(r);if(!why.empty())throw std::runtime_error(why);
-    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData.replay;s.gameDataContent=gameData.content;s.artwork=artwork;s.savedAt=savedAt;
+    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData.replayFingerprint();s.gameDataContent=gameData.content;s.artwork=artwork;s.savedAt=savedAt;
     if(epilogueCompletionSave(r))s.story=*r.banks.messageBank; // Original SetGameData byte 0x13.
     s.mapNameId=r.work.mapNameId;
     return s;
@@ -605,7 +605,7 @@ bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected) {
 namespace {
 bool compatibleIdentity(std::uint64_t replay,const std::optional<std::uint64_t>& content,const GameDataIdentity& selected) {
     if(content&&selected.content&&*content==*selected.content)return true;
-    return nativeSaveGameDataCompatible(replay,selected.replay);
+    return nativeSaveGameDataCompatible(replay,selected.replayFingerprint());
 }
 }
 bool nativeSaveGameDataCompatible(const NativeSaveState& saved,const GameDataIdentity& selected) {

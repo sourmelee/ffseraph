@@ -15,6 +15,7 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "sd_asset_directory.h"
 #include "text_utf8.h"
 #include "gameplay_files.h"
 #include "field_modes.h"
@@ -46,11 +47,38 @@ int checkpointCompatibilityPatch(const std::string& runtime) {
 constexpr std::uintmax_t maxFile=8*1024*1024;
 // A portable corruption/compatibility checksum, not an authentication primitive.
 struct Fingerprint {
+    static constexpr std::uint64_t prime=1099511628211ULL;
+    static constexpr auto zeroBytes=[]{
+        std::array<std::uint64_t,65> powers{};
+        powers[0]=1;
+        for(unsigned i=1;i<powers.size();++i)powers[i]=powers[i-1]*prime;
+        return powers;
+    }();
     std::uint64_t value=14695981039346656037ULL;
-    void byte(unsigned char c){value=(value^c)*1099511628211ULL;}
-    void number(std::uint64_t n){for(unsigned i=0;i<8;++i){byte(n&255U);n>>=8;}}
+    void byte(unsigned char c){value=(value^c)*prime;}
+    void number(std::uint64_t n){
+        unsigned remaining=8;
+        while(n){byte(n&255U);n>>=8;--remaining;}
+        value*=zeroBytes[remaining];
+    }
     void text(const std::string& s){number(s.size());for(unsigned char c:s)byte(c);}
-    template<class T>void words(const T& a){for(const auto n:a)number(std::uint64_t(n));}
+    template<class T>void words(const T& a){
+        // The serialized words stay eight bytes wide. A zero byte only
+        // multiplies the accumulator, so sparse arrays can skip whole runs.
+        unsigned skipped=0;
+        for(const auto word:a){
+            const auto n=std::uint64_t(word);
+            if(n!=0){
+                if(skipped)value*=zeroBytes[skipped];
+                skipped=0;
+                number(n);
+            }else if((skipped+=8)==64){
+                value*=zeroBytes[64];
+                skipped=0;
+            }
+        }
+        if(skipped)value*=zeroBytes[skipped];
+    }
 };
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
@@ -412,11 +440,33 @@ bool previewArtwork(const std::filesystem::path& relative) {
 }
 std::uint64_t assetFingerprint(const std::filesystem::path& root,bool replayDataOnly) {
     std::vector<std::filesystem::path> files;
-    for(const auto& e:std::filesystem::recursive_directory_iterator(root))
-        if(e.is_regular_file() && (!replayDataOnly || !previewArtwork(e.path().lexically_relative(root))))files.push_back(e.path());
+    const auto include=[&](const std::filesystem::path& path){
+        return !replayDataOnly || !previewArtwork(path.lexically_relative(root));
+    };
+#ifdef __3DS__
+    std::map<std::filesystem::path,std::uintmax_t> sizes;
+    const auto entries=sdAssetDirectory(root);
+    const bool flat=entries&&std::none_of(entries->begin(),entries->end(),[](const auto& entry){return entry.directory;});
+    if(flat){
+        for(const auto& entry:*entries)if(include(entry.path)){
+            files.push_back(entry.path);
+            sizes.emplace(entry.path,entry.size);
+        }
+    }else
+#endif
+    {
+        for(const auto& e:std::filesystem::recursive_directory_iterator(root))
+            if(e.is_regular_file() && include(e.path()))files.push_back(e.path());
+    }
     std::sort(files.begin(),files.end());Fingerprint h;
     std::vector<char> buf(65536); // Heap, not stack: handheld stacks are small (M1).
-    for(const auto& p:files){h.text(p.lexically_relative(root).generic_string());h.number(std::filesystem::file_size(p));
+    for(const auto& p:files){
+        h.text(p.lexically_relative(root).generic_string());
+#ifdef __3DS__
+        h.number(flat?sizes.at(p):std::filesystem::file_size(p));
+#else
+        h.number(std::filesystem::file_size(p));
+#endif
         std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");
         while(in){in.read(buf.data(),std::streamsize(buf.size()));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[std::size_t(i)]));}
         require(in.eof(),"Game data could not be read");
@@ -430,11 +480,19 @@ namespace {
 // stray files, artwork and audio encoding.
 std::uint64_t gameDataContent(const std::filesystem::path& root) {
     std::map<std::string,std::filesystem::path> present;
-    for(const auto& e:std::filesystem::directory_iterator(root)) {
-        if(!e.is_regular_file())continue;
-        auto name=e.path().filename().string();
+    const auto add=[&](const std::filesystem::path& path){
+        auto name=path.filename().string();
         for(auto& c:name)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
-        present.emplace(std::move(name),e.path());
+        present.emplace(std::move(name),path);
+    };
+#ifdef __3DS__
+    if(const auto entries=sdAssetDirectory(root)){
+        for(const auto& entry:*entries)if(!entry.directory)add(entry.path);
+    }else
+#endif
+    {
+        for(const auto& e:std::filesystem::directory_iterator(root))
+            if(e.is_regular_file())add(e.path());
     }
     Fingerprint h;h.text("ffseraph.gamedata/2");std::size_t found=0;
     for(const auto& entry:gameplay_files::entries) {
@@ -519,7 +577,7 @@ void validateSuspend(const StorySuspend& s) {
 }
 }
 bool storyCheckpointRuntimeSupported(const std::string& runtime) {
-    if(runtime=="0.2.18"||runtime=="0.2.19"||runtime=="0.2.20"||runtime=="0.2.21"||runtime=="0.2.22")return true;
+    if(runtime=="0.2.18"||runtime=="0.2.19"||runtime=="0.2.20"||runtime=="0.2.21"||runtime=="0.2.22"||runtime=="0.2.23")return true;
     if(runtime==checkpointRuntime||runtime=="0.2.0"||runtime=="0.2.1"||runtime=="0.2.2"||runtime=="0.2.3"||runtime=="0.2.4"||runtime=="0.2.5"||runtime=="0.2.6"||runtime=="0.2.7"||runtime=="0.2.8"||runtime=="0.2.9"||runtime=="0.2.10"||runtime=="0.2.11"||runtime=="0.2.12"||runtime=="0.2.13"||runtime=="0.2.14"||runtime=="0.2.15"||runtime=="0.2.16"||runtime=="0.2.17")return true;
     static constexpr std::string_view prefix="0.1.";
     if(runtime.size()<=prefix.size()||runtime.size()>prefix.size()+3||runtime.compare(0,prefix.size(),prefix)!=0||runtime[prefix.size()]=='0')return false;

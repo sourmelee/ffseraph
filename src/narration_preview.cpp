@@ -4864,7 +4864,7 @@ void presentationMatrix(const std::filesystem::path& directory) {
 
 void checkNativeSaveData(const std::filesystem::path& assets,const std::filesystem::path& path) {
     const auto save=readNativeSave(path);
-    const auto identity=storyGameDataIdentity(assets);const auto data=identity.replay;
+    const auto identity=storyGameDataIdentity(assets);const auto data=identity.replayFingerprint();
     std::cout<<std::hex<<std::setfill('0')
         <<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
         <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)

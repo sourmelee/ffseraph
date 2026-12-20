@@ -1,6 +1,5 @@
 #include "seraph.h"
 #include <fstream>
-#include <iterator>
 #include <limits>
 #include <cstring>
 #include <cstdlib>
@@ -26,8 +25,12 @@ Bytes Bytes::load(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("Cannot open " + path.string());
     Bytes bytes;
-    bytes.data.assign(std::istreambuf_iterator<char>(in), {});
-    if (in.bad()) throw std::runtime_error("Read failed: " + path.string());
+    std::array<std::uint8_t,16384> block;
+    do {
+        in.read(reinterpret_cast<char*>(block.data()),std::streamsize(block.size()));
+        bytes.data.insert(bytes.data.end(),block.begin(),block.begin()+in.gcount());
+    } while(in);
+    if (in.bad() || !in.eof()) throw std::runtime_error("Read failed: " + path.string());
     return bytes;
 }
 void Bytes::require(std::size_t at, std::size_t count) const {

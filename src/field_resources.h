@@ -1,6 +1,7 @@
 #pragma once
 #include "field_palette.h"
 #include "image_assets.h"
+#include <bitset>
 
 namespace seraph {
 struct FieldTileMap;
@@ -16,6 +17,7 @@ public:
     const std::optional<FieldImage>& systemNumberImage() const {return systemNumberImage_;}
     const std::array<FieldCharacterImage,64>& characters() const {return characters_;}
     const std::array<std::optional<FieldImage>,2>& chips() const {return chips_;}
+    bool opaqueChip(unsigned sheet,unsigned index) const {return opaqueChips_.at(sheet).test(index);}
     const std::array<FieldCharacterImage,16>& resourceImages() const {return resourceImages_;}
     const std::array<std::optional<FieldImage>,13>& battleCharacters() const {return battleCharacters_;}
     bool loadBattleCharacterImage(unsigned actorSlot,int image,int palette); // Fixed texture14+actorSlot, independent of field registry.
@@ -59,6 +61,7 @@ private:
     std::array<FieldCharacterImage,64> characters_{};
     std::array<std::optional<FieldImage>,2> chips_{};
     std::array<int,2> chipPalettes_{};
+    std::array<std::bitset<256>,2> opaqueChips_{};
     std::array<FieldCharacterImage,16> resourceImages_{};
     std::array<std::optional<FieldImage>,13> battleCharacters_{};
     std::array<std::optional<FieldImage>,16> battleEnemies_{}; // Two slots per enemy, shared textures19..34.
