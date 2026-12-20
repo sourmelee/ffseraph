@@ -250,6 +250,14 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   if(TARGET SDL2::SDL2 AND TARGET ${seraph_ttf_target})
     # A port that builds SDL itself (Android) provides these targets first.
     set(seraph_sdl_libraries ${seraph_ttf_target} SDL2::SDL2)
+    if(VITA)
+      # VitaSDK's SDL_ttf CMake target links FreeType but omits its static
+      # PNG, zlib and bzip2 dependencies. PNG::PNG brings in ZLIB::ZLIB.
+      find_package(Freetype REQUIRED)
+      find_package(PNG REQUIRED)
+      find_package(BZip2 REQUIRED)
+      list(APPEND seraph_sdl_libraries Freetype::Freetype PNG::PNG BZip2::BZip2)
+    endif()
     if((WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Nintendo3DS") AND TARGET SDL2::SDL2main)
       list(PREPEND seraph_sdl_libraries SDL2::SDL2main)
     endif()

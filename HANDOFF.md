@@ -1,5 +1,18 @@
 # FFSeraph next-session handoff
 
+The 0.2.23 Switch NRO reaches the device check in Ryubing 1.4.0 in docked
+and handheld modes. The handheld run submitted an emulated controller
+button and read back the SD storage probe and its previous backup. SDL's
+audio callback consumed samples in both modes. Physical controls, speakers,
+gameplay and ordinary save/load remain to be tested. The package and evidence
+are under `build/console-results/switch/`.
+
+The Vita and PS4 previews produce development images. VitaSDK's SDL_ttf
+CMake target needed explicit FreeType compression and PNG dependencies for
+the current Vita build. Vita3K rejected the unsigned VELF at its SELF loader.
+shadPS4 rejected the current PS4 ELF at its OS ABI check. The Sony previews
+have no hardware installers and have not reached game startup.
+
 0.2.23 builds the full SDL player for New 3DS as `FFSeraph.3dsx`.
 See [the device guide](docs/NINTENDO_3DS.md) for reproduction. The build
 uses devkitARM, upstream SDL2 2.32.10 and SDL_ttf 2.24.0. The portable
@@ -26,7 +39,8 @@ available, and simulation, draw and present timings. CPU scene drawing
 reuses the field vignette geometry and battle background sample positions.
 See [the device instructions](docs/ROCKNIX_R36S.md#graphics-and-performance).
 The preview artifacts and comparison logs live under
-`build/r36s-performance-test/`. Physical R36S frame pacing is still open.
+`build/r36s-performance-test/`. The maintainer reports that the R36S
+preview runs well on hardware. Frame timings are still open.
 
 0.2.22 adds the [R36S ROCKNIX port](docs/ROCKNIX_R36S.md).
 The ROCKNIX updater selects its own ARM64 asset. The generic Linux ARM64
