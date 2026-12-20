@@ -18,12 +18,15 @@ int main(int argc,char** argv){
         const auto first=root/"first",second=root/"second",empty=root/"empty";
         fs::create_directories(first/"FFSeraph-data"); // No game/ inside: not a package.
         fs::create_directories(second/"FFSeraph-data"/"game");
+        std::ofstream(second/"FFSeraph-data"/"game"/"boot_data.dat") << "test marker";
         fs::create_directories(empty);
         check(!findDeviceLayout({empty,first}),"A folder without FFSeraph-data/game is not a device layout");
         const auto found=findDeviceLayout({{},empty,first,second});
         check(found&&found->base==second&&found->data==second/"FFSeraph-data"/"game"&&found->saves==second/"saves",
             "The first base holding FFSeraph-data/game wins, with saves beside it");
         fs::create_directories(first/"FFSeraph-data"/"game");
+        check(findDeviceLayout({first,second})->base==second,"A partial copy cannot shadow usable data");
+        std::ofstream(first/"FFSeraph-data"/"game"/"boot_data.dat") << "test marker";
         check(findDeviceLayout({first,second})->base==first,"Bases are tried in order");
         const auto bases=deviceLayoutBases(second);
         check(!bases.empty()&&bases.front()==(platformDataFolder().empty()?second:platformDataFolder()),

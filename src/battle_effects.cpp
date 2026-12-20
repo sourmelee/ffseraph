@@ -26,8 +26,8 @@ BattleEffectTextureColor battleEffectTextureColor(const PaletteColor& p,std::uin
     std::array<float,4> mul{},add{};
     for(unsigned k=0;k<4;++k){mul[k]=p.multiply[k]*tint[k];add[k]=std::min(1.f,p.add[k]+e.add[k]);}
     for(unsigned k=0;k<3;++k) {
-        if(e.mode==1) mul[k]=std::min(1.f,std::fma(mul[k],1.f-e.multiply[3],e.multiply[3]*e.multiply[k]));
-        else if(e.mode==2) mul[k]=std::max(1.f,std::fma(e.multiply[3],e.multiply[k],mul[k]));
+        if(e.mode==1) mul[k]=std::min(1.f,std::fmaf(mul[k],1.f-e.multiply[3],e.multiply[3]*e.multiply[k]));
+        else if(e.mode==2) mul[k]=std::max(1.f,std::fmaf(e.multiply[3],e.multiply[k],mul[k]));
     }
     out.environment={mul[0],mul[1],mul[2],1};
     out.primary=out.blend==0xbe2?std::array<float,4>{add[0],add[1],add[2],mul[3]}:mul;return out;

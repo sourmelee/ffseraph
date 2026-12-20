@@ -39,7 +39,7 @@ std::array<float,2> FieldWorldMap::point(int x,int y) const {
     const auto s=scale();
     const float fw=float(image.width-0x24)/float(mapSize[0]),fh=float(image.height-0x24)/float(mapSize[1]);
     // The original fuses both multiply-adds (ARM fmadd; FFOracle worldmap_oracle).
-    return {std::fma(s[0],std::fma(fw,float(x),18.0f),view[0]),std::fma(s[1],std::fma(fh,float(y),18.0f),view[1])};
+    return {std::fmaf(s[0],std::fmaf(fw,float(x),18.0f),view[0]),std::fmaf(s[1],std::fmaf(fh,float(y),18.0f),view[1])};
 }
 void FieldWorldMap::center(int place) {
     const auto& p=places.at(std::size_t(place));
@@ -47,7 +47,7 @@ void FieldWorldMap::center(int place) {
     const float fw=float(image.width-0x24)/float(mapSize[0]),fh=float(image.height-0x24)/float(mapSize[1]);
     // ExecWorldMap list event 2: fmadd(fmadd(fw, cell, 18), scale, view), checked on ARM by
     // FFOracle's tools/worldmap_oracle.py (9,600 cases, 0 mismatches).
-    const float ax=std::fma(std::fma(fw,float(p.x),18.0f),s[0],view[0]),ay=std::fma(std::fma(fh,float(p.y),18.0f),s[1],view[1]);
+    const float ax=std::fmaf(std::fmaf(fw,float(p.x),18.0f),s[0],view[0]),ay=std::fmaf(std::fmaf(fh,float(p.y),18.0f),s[1],view[1]);
     target[0]=std::min(0.0f,std::max((192.0f-ax)+view[0],low(zoom[0])));
     target[1]=std::min(0.0f,std::max((192.0f-ay)+view[1],low(zoom[1])));
 }
@@ -56,12 +56,12 @@ void FieldWorldMap::ease() {
     target[0]=clampView(target[0],zoom[0]);
     target[1]=clampView(target[1],zoom[1]);
     if(target[0]!=view[0]) {
-        const float step=std::max(8.0f,std::min(std::fabs(target[0]-view[0])*0.25f,32.0f));
+        const float step=std::max(8.0f,std::min(::fabsf(target[0]-view[0])*0.25f,32.0f));
         view[0]=fieldMoveValue(view[0],target[0],step*zoom[0]);
     }
     if(target[1]!=view[1]) {
         // The original measures the vertical step from the horizontal target (+0xc68).
-        const float step=std::max(8.0f,std::min(std::fabs(target[0]-view[1])*0.25f,32.0f));
+        const float step=std::max(8.0f,std::min(::fabsf(target[0]-view[1])*0.25f,32.0f));
         view[1]=fieldMoveValue(view[1],target[1],step*zoom[1]);
     }
     view[0]=clampView(view[0],zoom[0]);

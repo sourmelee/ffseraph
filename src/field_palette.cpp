@@ -67,7 +67,7 @@ void PaletteControllers::setStaticDisappearance(int id){
 void PaletteControllers::setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay){
     auto& c=controllers_[paletteId(id)];c.eventEnd.blend=0xbe2;const float scale=float(strength)/255.f;
     for(unsigned k=0;k<3;++k){const float channel=float((rgba>>(24-8*k))&255U)/255.f;
-        c.eventEnd.multiply[k]=std::min(1.f,std::fma(scale,channel,1.f)*0.5f);c.eventEnd.add[k]=channel*0.4f;}
+        c.eventEnd.multiply[k]=std::min(1.f,std::fmaf(scale,channel,1.f)*0.5f);c.eventEnd.add[k]=channel*0.4f;}
     c.eventEnd.multiply[3]=float(rgba&255U)/255.f;c.eventEnd.add[3]=1;
     c.eventMode=1;c.elapsed=0;c.duration=duration;c.reverse=reverse;c.eventLoops=delay;
     c.scriptFade=true;c.staticAttackFlash=false;c.staticDisappearance=false;c.magicRotate=false;c.statusRotate=false;c.statusColor=false;

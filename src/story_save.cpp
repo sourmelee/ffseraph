@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <cmath>
 #include "battle_ailments.h"
 #include "battle_shapes.h"

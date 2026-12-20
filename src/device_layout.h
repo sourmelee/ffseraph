@@ -20,14 +20,30 @@ struct DeviceLayout {
 };
 inline constexpr const char* devicePackageFolder="FFSeraph-data";
 
+enum class ConsolePlatform {none, switchHomebrew, vita, ps4};
+inline constexpr ConsolePlatform consolePlatform() {
+#if defined(__SWITCH__)
+    return ConsolePlatform::switchHomebrew;
+#elif defined(__vita__)
+    return ConsolePlatform::vita;
+#elif defined(SERAPH_OPENORBIS)
+    return ConsolePlatform::ps4;
+#else
+    return ConsolePlatform::none;
+#endif
+}
+inline constexpr bool consoleFullscreen=consolePlatform()!=ConsolePlatform::none;
+
 // The fixed folder a console port or macOS uses, or empty where the
 // executable's folder is the place (desktop Linux, handheld Linux, Windows).
 inline std::filesystem::path platformDataFolder() {
-#if defined(__SWITCH__)
-    return "sdmc:/switch/FFSeraph";
-#elif defined(__vita__)
-    return "ux0:data/FFSeraph";
-#elif defined(__3DS__)
+    switch(consolePlatform()){
+    case ConsolePlatform::switchHomebrew:return "sdmc:/switch/FFSeraph";
+    case ConsolePlatform::vita:return "ux0:data/FFSeraph";
+    case ConsolePlatform::ps4:return "/data/FFSeraph";
+    default:break;
+    }
+#if defined(__3DS__)
     return "sdmc:/3ds/FFSeraph";
 #elif defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)
     // macOS: Application Support, the same folder the Mac launcher uses
@@ -42,13 +58,13 @@ inline std::filesystem::path platformDataFolder() {
 inline DeviceLayout deviceLayoutAt(const std::filesystem::path& base) {
     return {base,base/devicePackageFolder/"game",base/"saves"};
 }
-// The first base whose FFSeraph-data/game folder exists.
+// The first base with the exported game's boot file.
 inline std::optional<DeviceLayout> findDeviceLayout(const std::vector<std::filesystem::path>& bases) {
     for(const auto& base:bases){
         if(base.empty())continue;
         std::error_code error;
         const auto layout=deviceLayoutAt(base);
-        if(std::filesystem::is_directory(layout.data,error))return layout;
+        if(std::filesystem::is_regular_file(layout.data/"boot_data.dat",error))return layout;
     }
     return std::nullopt;
 }

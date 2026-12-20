@@ -6,6 +6,7 @@
 #include "player_update.h"
 #include "game_data_package.h"
 #include "device_layout.h"
+#include "file_replace.h"
 #include "pixel_text.h"
 #include "touch_pad.h"
 #include "scene_fast_forward.h"
@@ -196,7 +197,9 @@ public:
                 for(int y=0;y<size;++y)for(int x=0;x<size;++x)
                     pixels[y*size+x]=color((windowGradientColor(colors,x,y,size-1)<<8)|255);
                 gradient_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,size,size)));
+#if SDL_VERSION_ATLEAST(2,0,12)
                 check(SDL_SetTextureScaleMode(gradient_.get(),SDL_ScaleModeLinear));
+#endif
                 check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
                 gradientColors_=colors;
             }
@@ -225,7 +228,9 @@ public:
             Owned<SDL_Surface,SDL_FreeSurface> surface(
                 checked(TTF_RenderUTF8_Solid(font(),value.c_str(),foreground)),SDL_FreeSurface);
             Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture);
+#if SDL_VERSION_ATLEAST(2,0,12)
             check(SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeNearest));
+#endif
             check(SDL_SetTextureAlphaMod(texture.get(),Uint8(rgb)));
             found=labels_.emplace(key,Label{std::move(texture),surface->w,surface->h}).first;
         }
@@ -236,9 +241,9 @@ public:
             const auto box=physical(r);
             const float w=float(label.width*n),h=float(label.height*n);
             float x=box.x,y=box.y;
-            if((flags&7)==2)x+=std::max(0.f,std::floor((box.w-w)/2));
+            if((flags&7)==2)x+=std::max(0.f,::floorf((box.w-w)/2));
             if((flags&7)==4)x+=std::max(0.f,box.w-w);
-            if(flags&16)y+=std::max(0.f,std::floor((box.h-h)/2));
+            if(flags&16)y+=std::max(0.f,::floorf((box.h-h)/2));
             const SDL_Rect src{0,0,std::min(label.width,int(box.x+box.w-x)/n),std::min(label.height,int(box.y+box.h-y)/n)};
             const SDL_Rect dest{int(std::lround(x)),int(std::lround(y)),src.w*n,src.h*n};
             if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
@@ -800,14 +805,17 @@ class Desktop {
         return labels;
     }
     void fullscreen(){
+        if(consoleFullscreen)return;
         display_.fullscreen=!(SDL_GetWindowFlags(window_)&SDL_WINDOW_FULLSCREEN_DESKTOP);
         applyFullscreen();saveDisplay();
     }
     void applyFullscreen(){
+        if(consoleFullscreen)return;
         check(SDL_SetWindowFullscreen(window_,display_.fullscreen?SDL_WINDOW_FULLSCREEN_DESKTOP:0));
     }
     // Windowed size from the Window size preset, in device pixels.
     void applyWindowSize(){
+        if(consoleFullscreen)return;
         const auto& p=display_.presentation;
         if(display_.fullscreen||!p.windowWidth||!p.windowHeight||(SDL_GetWindowFlags(window_)&SDL_WINDOW_MAXIMIZED))return;
         int width=0,height=0,drawable=0,drawableHeight=0;SDL_GetWindowSize(window_,&width,&height);
@@ -890,6 +898,10 @@ class Desktop {
     Rect band(int y,int h,UiAnchor anchor)const{return rect(layout_.overlay.band(anchor,y,h));}
     // Shared with every frontend: app_display_menu.h.
     void displayAdjust(int row,int delta){
+        if(consoleFullscreen&&(row==int(DisplayMenuRow::fullscreen)||row==int(DisplayMenuRow::windowSize))){
+            notice_="The console sets the display size.";
+            return;
+        }
         const auto effect=adjustDisplayMenu(display_.presentation,display_.fullscreen,display_.expanded,row,delta);
         if(effect==DisplayMenuEffect::back){closeSettings();return;}
         if(effect==DisplayMenuEffect::fullscreen)applyFullscreen();
@@ -1701,7 +1713,7 @@ class Desktop {
         return {double(x)*region_.width/std::max(1,w),double(y)*region_.height/std::max(1,h)};
     }
     void event(const SDL_Event& e){
-        if(e.type==SDL_QUIT){live_=false;return;}
+        if(e.type==SDL_QUIT||e.type==SDL_APP_TERMINATING){live_=false;return;}
 #ifdef SERAPH_ROCKNIX_R36S
         if(updatePrompt_&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||
             e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL))return;
@@ -2970,13 +2982,14 @@ public:
             // no debug chrome, and borderless fullscreen on the first launch.
             display_.expanded=true;display_.debug=false;display_.fullscreen=true;
             std::ifstream in(settings_.saveDir.parent_path()/"preview-display.cfg",std::ios::binary);
-            if(!in)check(SDL_SetWindowFullscreen(window_,SDL_WINDOW_FULLSCREEN_DESKTOP));
+            if(!in)applyFullscreen();
             if(in){
                 const std::string text((std::istreambuf_iterator<char>(in)),{});
                 if(text.size()<=65536)display_=parseDisplayFile(text);
                 auto& p=display_.presentation;
-                if(p.windowWidth&&p.windowHeight)SDL_SetWindowSize(window_,p.windowWidth,p.windowHeight);
-                if(display_.fullscreen)check(SDL_SetWindowFullscreen(window_,SDL_WINDOW_FULLSCREEN_DESKTOP));
+                if(consoleFullscreen)display_.fullscreen=true;
+                else if(p.windowWidth&&p.windowHeight)SDL_SetWindowSize(window_,p.windowWidth,p.windowHeight);
+                if(display_.fullscreen)applyFullscreen();
             }
         }else{
             controls_.file=settings_.smoke/"controls.cfg";
@@ -2986,6 +2999,8 @@ public:
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
 #ifdef SERAPH_ROCKNIX_R36S
         padPrompt_=controls_.controller&&!controllers_.empty();
+#else
+        if(consoleFullscreen)padPrompt_=controls_.controller&&!controllers_.empty();
 #endif
         touchPad_=settings_.touchPad;
 #ifdef __ANDROID__
@@ -3641,6 +3656,106 @@ int Desktop::smoke(){
     std::cout<<"desktop_smoke frame="<<story_->frame<<" map="<<story_->mapId<<" state="<<storyStateFingerprint(*story_)<<'\n';
     return 0;
 }
+// Runs without retail data and writes only into a separate diagnostic directory.
+int deviceCheck(SDL_Renderer* renderer,const fs::path& font,const fs::path& folder,
+    const std::string& help,bool automatic){
+    Canvas canvas(renderer,font);
+    std::string storage="OK",audio="OK",input="Waiting for a controller button";
+    try{
+        const auto probe=folder/"storage-check.txt";
+        replaceFileContents(probe,std::string("first\n"),{},"Device check");
+        replaceFileContents(probe,std::string("second\n"),{true},"Device check");
+        const auto read=[](const fs::path& path){
+            std::ifstream stream(path,std::ios::binary);
+            return std::string(std::istreambuf_iterator<char>(stream),{});
+        };
+        require(read(probe)=="second\n"&&read(replaceBackupPath(probe))=="first\n",
+            "The write or its backup could not be read back.");
+    }catch(const std::exception& e){storage=e.what();}
+
+    std::shared_ptr<SdlPlayback> playback;
+    std::unique_ptr<AudioOutput> output;
+    try{
+        check(SDL_InitSubSystem(SDL_INIT_AUDIO));
+        output=createLinuxAudioOutput(playback);
+        auto clip=std::make_shared<AudioClip>();
+        clip->rate=48000;
+        clip->channels=1;
+        clip->samples.resize(4800);
+        for(std::size_t i=0;i<clip->samples.size();++i)
+            clip->samples[i]=std::int16_t((i/55)%2?700:-700);
+        output->play(0,clip,false);
+        for(int i=0;i<60&&!output->framesPlayed(0);++i)SDL_Delay(10);
+        require(output->framesPlayed(0)>0,"The audio callback did not consume samples.");
+    }catch(const std::exception& e){audio=e.what();}
+
+    std::map<SDL_JoystickID,Owned<SDL_GameController,SDL_GameControllerClose>> pads;
+    const auto connect=[&](int index){
+        if(!SDL_IsGameController(index))return;
+        Owned<SDL_GameController,SDL_GameControllerClose> pad(SDL_GameControllerOpen(index),SDL_GameControllerClose);
+        if(pad)pads.insert_or_assign(SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get())),std::move(pad));
+    };
+    for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
+    int w=0,h=0;
+    check(SDL_GetRendererOutputSize(renderer,&w,&h));
+    require(w>0&&h>0,"The device has no renderer output.");
+    SDL_RendererInfo info{};
+    check(SDL_GetRendererInfo(renderer,&info));
+    const auto video=std::string(info.name?info.name:"SDL")+" "+std::to_string(w)+" x "+std::to_string(h);
+    const auto report=[&]{
+        const auto text="Video: "+video+"\nStorage: "+storage+"\nAudio callback: "+audio+
+            "\nMapped controllers: "+std::to_string(pads.size())+"\nInput: "+input+"\n";
+        std::cout<<text;
+        try{replaceFileContents(folder/"report.txt",text,{},"Device report");}
+        catch(const std::exception& e){std::cerr<<e.what()<<'\n';}
+    };
+    const auto draw=[&]{
+        const double fit=std::min(w/double(width),h/double(height));
+        const double scale=fit<1?fit:std::floor(fit);
+        canvas.space((w-width*scale)/2,(h-height*scale)/2,scale,{0,0,w,h});
+        canvas.clear();
+        canvas.panel({24,24,592,336});
+        canvas.text("FFSeraph device check",{42,44,556,28},18,accent,16);
+        canvas.text(video,{42,92,556,24},14,ink,16);
+        canvas.text("Storage and backup  "+std::string(storage=="OK"?"OK":"Failed"),{42,124,556,24},14,ink,16);
+        canvas.text("Audio callback  "+std::string(audio=="OK"?"OK":"Failed"),{42,156,556,24},14,ink,16);
+        canvas.text(input,{42,188,556,24},14,ink,16);
+        canvas.paragraph(help,{42,227,556,70},12,muted);
+        canvas.text("Start or Escape to exit",{42,313,556,24},14,ink,16);
+    };
+    draw();
+    if(automatic){
+        const SDL_Rect sample{w/2,h/2,1,1};
+        std::uint32_t pixel=0;
+        check(SDL_RenderReadPixels(renderer,&sample,SDL_PIXELFORMAT_RGBA8888,&pixel,4));
+        require((pixel&0xffffff00U)!=0,"The diagnostic panel did not render.");
+    }
+    SDL_RenderPresent(renderer);
+    report();
+    if(automatic)return storage=="OK"&&audio=="OK"?0:1;
+
+    SDL_Event event{};
+    while(SDL_WaitEvent(&event)){
+        if(event.type==SDL_QUIT||event.type==SDL_APP_TERMINATING||
+            (event.type==SDL_KEYDOWN&&event.key.keysym.sym==SDLK_ESCAPE))break;
+        if(event.type==SDL_CONTROLLERDEVICEADDED)connect(event.cdevice.which);
+        if(event.type==SDL_CONTROLLERDEVICEREMOVED)pads.erase(event.cdevice.which);
+        if(event.type==SDL_CONTROLLERBUTTONDOWN){
+            const auto code=SDL_GameControllerButton(event.cbutton.button);
+            const auto* name=SDL_GameControllerGetStringForButton(code);
+            input=std::string("Controller button  ")+(name?name:"Unknown");
+            report();
+            if(code==SDL_CONTROLLER_BUTTON_START)break;
+        }
+        if(event.type==SDL_JOYBUTTONDOWN&&!pads.count(event.jbutton.which)){
+            input="Unmapped joystick button  "+std::to_string(event.jbutton.button);
+            report();
+        }
+        draw();
+        SDL_RenderPresent(renderer);
+    }
+    return 0;
+}
 }
 }
 
@@ -3690,11 +3805,27 @@ int main(int argc,char** argv){
             return 0;
         }
         const auto usage="FFSeraphGame [GAME_DATA] [--save-dir DIR] [--load-save FILE] [--no-audio]\n"
+            "FFSeraphGame --device-check DIR\n"
             "Without GAME_DATA the game uses an FFSeraph-data folder (from the launcher's Export for device...)\n"
             "beside the game or in the current folder, and keeps saves in saves/ next to it.\n";
         if(argc>=2&&std::string(argv[1])=="--help"){std::cout<<usage;return 0;}
-        auto options=parse(argc,argv);
-        if(options.root.empty()){
+        const bool automaticCheck=argc==3&&std::string(argv[1])=="--device-check";
+        auto options=automaticCheck?Options{}:parse(argc,argv);
+        std::optional<fs::path> probeFolder;
+        std::string probeHelp;
+        if(automaticCheck){
+            probeFolder=fs::u8path(argv[2]);
+            probeHelp="Automated check. No game data is used.";
+        }
+        if(consoleFullscreen&&!probeFolder){
+            const auto root=platformDataFolder();
+            std::error_code error;
+            if(fs::is_regular_file(root/"device-check.enabled",error)){
+                probeFolder=root/"device-check";
+                probeHelp="Remove device-check.enabled from "+root.string()+" to start the game.";
+            }
+        }
+        if(!probeFolder&&options.root.empty()){
             const std::unique_ptr<char,void(*)(void*)> executable(SDL_GetBasePath(),SDL_free);
             auto bases=deviceLayoutBases(executable?fs::u8path(executable.get()):fs::path());
 #ifdef __ANDROID__
@@ -3714,29 +3845,44 @@ int main(int argc,char** argv){
                 }
             }
 #endif
-            if(!layout){
+            if(!layout&&consoleFullscreen){
+                const auto root=platformDataFolder();
+                probeFolder=root/"device-check";
+                probeHelp="Copy the exported FFSeraph-data folder into "+root.string()+" to start the game.";
+            }else if(!layout){
                 const auto message="No game data found. Copy the FFSeraph-data folder from the launcher's "
                     "Export for device... into:\n"+(bases.empty()?std::string("the game's folder"):bases.front().string());
                 std::cerr<<message<<'\n'<<usage;
                 SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",message.c_str(),nullptr);
                 return 1;
             }
-            options.root=layout->data;
-            if(!options.saveDirGiven)options.saveDir=layout->saves;
-            std::cerr<<"Game data: "<<layout->data.string()<<'\n';
+            if(layout){
+                options.root=layout->data;
+                if(!options.saveDirGiven)options.saveDir=layout->saves;
+                std::cerr<<"Game data: "<<layout->data.string()<<'\n';
+            }
         }
 #ifdef __ANDROID__
         SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK,"0"); // Phones are not controllers.
         SDL_SetHint(SDL_HINT_ORIENTATIONS,"LandscapeLeft LandscapeRight Portrait"); // Owner: both orientations.
 #endif
+        if(consoleFullscreen)SDL_SetMainReady();
         check(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER));
         const std::unique_ptr<void,void(*)(void*)> sdl(reinterpret_cast<void*>(1),[](void*){SDL_Quit();});
-        if(!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';
+        if(!probeFolder&&!options.noAudio&&SDL_InitSubSystem(SDL_INIT_AUDIO)<0)
+            std::cerr<<"Audio unavailable. "<<SDL_GetError()<<'\n';
         check(TTF_Init());
         const std::unique_ptr<void,void(*)(void*)> ttf(reinterpret_cast<void*>(1),[](void*){TTF_Quit();});
         // Android has no base path: the font is an APK asset, which SDL opens by name.
         const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
-        const fs::path fontFile=base?fs::u8path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
+        fs::path fontFile=base?fs::u8path(base.get())/"PixelMplus12-Regular.ttf":fs::path("PixelMplus12-Regular.ttf");
+        if(consoleFullscreen){
+            std::error_code fontError;
+            if(consolePlatform()==ConsolePlatform::ps4)fontFile="/app0/PixelMplus12-Regular.ttf";
+            if(consolePlatform()==ConsolePlatform::vita)fontFile="app0:/PixelMplus12-Regular.ttf";
+            if(!fs::is_regular_file(fontFile,fontError))
+                fontFile=platformDataFolder()/"PixelMplus12-Regular.ttf";
+        }
         const auto title=std::string("FFSeraph ")+checkpointRuntime;
         int windowWidth=1280,windowHeight=768;
 #ifdef SERAPH_ROCKNIX_R36S
@@ -3745,19 +3891,35 @@ int main(int argc,char** argv){
             windowHeight=480;
         }
 #endif
+        Uint32 windowFlags=SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI;
+        if(consoleFullscreen){
+            SDL_DisplayMode mode{};
+            if(SDL_GetDesktopDisplayMode(0,&mode)==0&&mode.w>0&&mode.h>0){
+                windowWidth=mode.w;
+                windowHeight=mode.h;
+            }else if(consolePlatform()==ConsolePlatform::vita){
+                windowWidth=960;
+                windowHeight=544;
+            }else{
+                windowWidth=1280;
+                windowHeight=720;
+            }
+            windowFlags=SDL_WINDOW_FULLSCREEN;
+        }
+#ifdef __ANDROID__
+        windowFlags|=SDL_WINDOW_FULLSCREEN;
+#endif
+        if(automaticCheck||!options.smoke.empty()||!options.matrix.empty())windowFlags|=SDL_WINDOW_HIDDEN;
         Owned<SDL_Window,SDL_DestroyWindow> window(checked(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
             options.shots.empty()?windowWidth:2400,options.shots.empty()?windowHeight:2400,
-            SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI|
-#ifdef __ANDROID__
-            SDL_WINDOW_FULLSCREEN|
-#endif
-            (options.smoke.empty()&&options.matrix.empty()?0:SDL_WINDOW_HIDDEN))),SDL_DestroyWindow);
-        SDL_SetWindowMinimumSize(window.get(),width,height);
+            windowFlags)),SDL_DestroyWindow);
+        if(!consoleFullscreen)SDL_SetWindowMinimumSize(window.get(),width,height);
         auto* renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED);
         if(!renderer)renderer=SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_SOFTWARE);
         Owned<SDL_Renderer,SDL_DestroyRenderer> render(checked(renderer),SDL_DestroyRenderer);
         SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"nearest");
         check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
+        if(probeFolder)return deviceCheck(render.get(),fontFile,*probeFolder,probeHelp,automaticCheck);
         // On the heap: small handheld main stacks (M1).
         const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),fontFile);
         return desktop->run();

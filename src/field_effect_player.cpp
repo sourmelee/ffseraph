@@ -145,7 +145,7 @@ const std::array<std::array<float,2>,16>& fieldVignetteRim() {
         float angle=0;
         for(auto& vertex:rim) {
             const auto [x,y]=circleDirection(angle);
-            vertex={std::fma(x,381.1809f,320.0f),std::fma(y,381.1809f,192.0f)};
+            vertex={std::fmaf(x,381.1809f,320.0f),std::fmaf(y,381.1809f,192.0f)};
             angle+=0.3926991f;
         }
         return rim;
