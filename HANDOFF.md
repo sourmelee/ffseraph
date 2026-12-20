@@ -3,9 +3,21 @@
 The 0.2.23 Switch NRO reaches the device check in Ryubing 1.4.0 in docked
 and handheld modes. The handheld run submitted an emulated controller
 button and read back the SD storage probe and its previous backup. SDL's
-audio callback consumed samples in both modes. Physical controls, speakers,
-gameplay and ordinary save/load remain to be tested. The package and evidence
-are under `build/console-results/switch/`.
+audio callback consumed samples in both modes. Loading retail data then
+exposed the same SD-card canonical-path error as on New 3DS. With that fix
+the handheld preview loaded the world map, accepted emulated controller
+movement, wrote an ordinary File 2, and cold-started at the saved location.
+The package is under `build/console-results/switch/`.
+
+The shared console playtest used copies of the generated native-save test's
+first idle world-map checkpoint at frame 7866, Map 1, (66,84). Both Ryubing
+and Azahar ran the SDL frontend with scripted input and a host-verified
+asset identity. Both moved to (71,84), wrote and reloaded File 2 with
+persistent fingerprint 1804015635634051731, then replayed the same natural
+encounter from the original checkpoint. The command menu opened at frame
+9018 and the party returned to the field at frame 9579 with 308 gil from
+300. The playtest logs and screenshots are local in `build/console-gameplay/`.
+Physical input, sound and frame pacing remain open.
 
 The Vita and PS4 previews produce development images. VitaSDK's SDL_ttf
 CMake target needed explicit FreeType compression and PNG dependencies for
@@ -23,9 +35,10 @@ Emulated audio was unavailable because that environment lacked DSP firmware.
 The scratch export with desktop validation reached the opening scene in
 Azahar. Its emulated draw and present time were much greater than tick time.
 The ARM32 battle render contract reached frame 4369 on Map 300, verified ten
-pre-damage fade frames and passed. The separate device-side export scan ran
-past the test window. The preview keeps the content checks and no longer
-computes an unused legacy fingerprint during startup.
+pre-damage fade frames and passed. The extended Azahar run completed the
+normal device-side export scan and loaded the field checkpoint. It showed
+that the save list and classic battle cropped at 400×240. Both now fit the
+native design below 1×. Larger layouts keep their existing scale rules.
 Automatic capture now accepts the fixed SD-card export and report paths on
 New 3DS. Azahar verified stop-report write and readback. Test ordinary
 saves and recovery reloads on hardware.

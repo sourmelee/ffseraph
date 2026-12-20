@@ -425,9 +425,9 @@ inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily
     const int needH=family==UiFamily::panel||!u.adaptive?presentationNativeHeight:presentationNativeHeight-24;
     const double available=std::min(double(v.width)/presentationNativeWidth,double(v.height)/needH);
     const double fit=std::max(1.0,available);
-    if(u.adaptive&&family==UiFamily::panel&&available>0.0&&available<1.0) {
-        // A narrow aspect preset may produce a sub-native viewport even at
-        // the desktop minimum window size. Keep all panel controls visible.
+    if(u.adaptive&&available>0.0&&available<1.0) {
+        // A handheld display or narrow aspect preset can be smaller than the
+        // original design. Fit its panels and overlays on screen.
         u.scale=available;u.integer=false;
     } else if(s.uiFractional) {
         u.scale=std::clamp(requested,1.0,fit);
@@ -454,6 +454,9 @@ inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily
 // the given factors, fills `v`. Windows and spacing stretch to fill; glyphs and
 // pictures keep the whole scale. Returns a UiSpace with stretch set.
 inline UiSpace reflowUiSpace(const PixelRect& v,double minStretch=0.84,double maxStretch=1.5) {
+    if(v.width>0&&v.height>0&&(v.width<presentationNativeWidth*minStretch||
+        v.height<presentationNativeHeight*minStretch))
+        return uiSpace(v,PresentationSettings{},UiFamily::panel);
     UiSpace u;u.clip=v;u.adaptive=true;u.integer=true;
     int scale=1;
     for(int s=presentationMaxScale;s>1;--s)
@@ -494,6 +497,14 @@ inline void applyClassicBattleLayout(PresentationLayout& layout,const Presentati
     options.battleScale=std::clamp(int(std::lround(layout.battle.scale)),1,room);
     options.battleVisibilitySafe=true;
     auto battle=battleSceneTransform(viewport,options,focus);
+    if(viewport.width>0&&viewport.height>0&&
+        (viewport.width<presentationNativeWidth||viewport.height<compactHeight)){
+        battle.integer=false;
+        battle.scale=std::min(double(viewport.width)/presentationNativeWidth,
+            double(viewport.height)/presentationNativeHeight);
+        presentation_detail::centreOrigin(battle,viewport);
+        presentation_detail::finishFrameCrop(battle);
+    }
     if(focus&&battle.cropped()&&(battle.physicalX(focus->left)<viewport.x||battle.physicalY(focus->top)<viewport.y||
         battle.physicalX(focus->right)>viewport.right()||battle.physicalY(focus->bottom)>viewport.bottom())){
         options.battleZoom=BattleZoomMode::autoFit;
@@ -512,7 +523,7 @@ inline void applyClassicBattleLayout(PresentationLayout& layout,const Presentati
     layout.battle=battle;
     const auto bounds=battle.physicalRect(battle.logical);
     UiSpace ui;
-    ui.adaptive=false;ui.scale=battle.scale;ui.integerScale=battle.integerScale;
+    ui.adaptive=false;ui.scale=battle.scale;ui.integer=battle.integer;ui.integerScale=battle.integerScale;
     ui.originX=battle.originX;ui.originY=battle.originY;
     ui.clip=intersectRect(viewport,{int(bounds[0]),int(bounds[1]),int(bounds[2]),int(bounds[3])});
     ui.clippedTop=presentationCeilDiv(battle.crop[1],battle.integerScale);

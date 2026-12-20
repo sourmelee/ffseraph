@@ -124,6 +124,11 @@ void ui() {
     check(orig.width==640 && orig.height==384 && orig.offset(UiAnchor::bottomRight)==std::array<int,2>{0,0} && orig.originX==320 && orig.originY==156,"Original UI layout is a centred fixed 640x384 block");
     // 4:3 UI.
     s=adaptive();const auto f=uiSpace(full(1280,960),s,UiFamily::panel);check(f.integerScale==2 && f.width==640 && f.height==480,"4:3 1280x960 UI canvas 640x480");
+    const auto handheld=full(400,240);
+    for(const auto& small:{reflowUiSpace(handheld),uiSpace(handheld,s,UiFamily::overlay)})
+        check(!small.integer&&small.scale==0.625&&small.width==640&&small.height==384&&
+            small.offset(UiAnchor::center)==std::array<int,2>{0,0},
+            "400x240 save panels and battle overlays fit the design block");
     // Input: physical -> UI design coordinates and scene coordinates.
     const auto d=u.toDesign(1919,1079,UiAnchor::bottomRight);check(d[0]==639.5 && d[1]==383.5,"Mouse at the bottom-right pixel maps to the bottom-right design pixel");
     auto zoomed=adaptive();zoomed.battleZoom=BattleZoomMode::manual;zoomed.battleScale=4;
@@ -199,6 +204,12 @@ void visibility() {
     classic=computePresentationLayout(full(1280,720),s,false);
     applyClassicBattleLayout(classic,s,SceneBox{100,3,530,377});
     check(classic.battle.integerScale==1&&!classic.battle.cropped(),"Classic 720p fits the whole frame when a crop would cut combatants");
+    auto handheld=computePresentationLayout(full(400,240),s,false);
+    applyClassicBattleLayout(handheld,s,SceneBox{5,5,630,360});
+    check(!handheld.battle.cropped()&&handheld.battle.scale==0.625&&
+        !handheld.overlay.integer&&handheld.overlay.scale==handheld.battle.scale&&
+        handheld.overlay.clip==full(400,240)&&handheld.overlay.offset(UiAnchor::bottom)==std::array<int,2>{0,0},
+        "400x240 classic battle fits the actors, commands and complete HUD");
     s.battleZoom=BattleZoomMode::autoCover;
     auto active=computePresentationLayout(full(1920,1080),s,false),rewards=active;
     applyClassicBattleLayout(active,s,SceneBox{100,30,530,269});

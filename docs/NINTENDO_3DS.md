@@ -7,14 +7,14 @@ The upstream SDL2 backend renders in software and enables New 3DS clock
 and cache settings at startup. [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds)
 
 Azahar ran the diagnostic and rendered the opening scene from a
-desktop-verified data export. A separate ARM32 contract ran the opening
-route through the first battle's pre-damage transition and checked placement,
-facing and ten startup fade frames. The normal device-side export scan was
-still running when its separate emulated test ended. The preview shows a
-loading panel during that scan. Azahar also verified the fixed SD-card
-stop-report writer and readback. The emulator lacked the firmware needed for
-audio. Physical-device performance, interactive battle and ordinary
-save/load remain to be tested.
+desktop-verified data export. An extended run completed the normal export
+scan and accepted controller movement on the world map. A scripted run
+through the same SDL frontend wrote and reloaded an ordinary save at the
+same persistent-state fingerprint, won a natural encounter and returned
+to the field. The save list and classic battle fit the 400×240 display.
+Azahar also verified the SD-card stop-report writer and readback. The
+emulator lacked the firmware needed for audio. Timing, sound and input on
+physical hardware remain to be tested.
 
 ## Test on a device
 
