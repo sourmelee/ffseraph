@@ -52,7 +52,8 @@ BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
     return {12,-1,0,0,{0,0,width,height},
         {float(int(float(shake[0])+(640-w)*0.5f)),float(int(float(shake[1])+(384-h)*0.5f)),w,h},0xffffff00U|alpha};
 }
-void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDrawCommand& c,const PaletteColor& palette) {
+static void rasterBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDrawCommand& c,
+                                  const PaletteColor& palette,bool opaqueSource) {
     if(src.width==0 || src.height==0) return;
     const auto [sx,sy,sw,sh]=c.source;const auto [x,y,w,h]=c.destination;
     if(dst.width<=0 || dst.height<=0 || dst.rgba.size()!=std::size_t(dst.width)*dst.height*4
@@ -91,6 +92,25 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
             columns[column-left]=std::size_t(sx+(c.flip&1?sw-1-u:u))*4;
         }
         const unsigned opacity=c.color&255U;
+        if(opaqueSource&&opacity==255&&!(c.flip&1)){
+            // Battle backgrounds normally stretch only four pixels. Coalesce
+            // consecutive source samples and copy those spans whole.
+            struct Span {std::size_t source,output,size;};
+            std::vector<Span> spans;
+            for(std::size_t i=0;i<columns.size();++i){
+                if(!spans.empty()&&columns[i]==spans.back().source+spans.back().size)spans.back().size+=4;
+                else spans.push_back({columns[i],i*4,4});
+            }
+            if(spans.size()*4<columns.size()){
+                for(int row=top;row<bottom;++row){
+                    const int v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
+                    const auto* source=src.rgba.data()+std::size_t(sy+(c.flip&2?sh-1-v:v))*src.width*4;
+                    auto* pixel=dst.rgba.data()+(std::size_t(row)*dst.width+left)*4;
+                    for(const auto& span:spans)std::memcpy(pixel+span.output,source+span.source,span.size);
+                }
+                return;
+            }
+        }
         for(int row=top;row<bottom;++row){
             const int v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
             const auto* source=src.rgba.data()+std::size_t(sy+(c.flip&2?sh-1-v:v))*src.width*4;
@@ -136,6 +156,9 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         }
         dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);
     }
+}
+void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDrawCommand& c,const PaletteColor& palette) {
+    rasterBattleRectangle(dst,src,c,palette,false);
 }
 std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage& image,bool clampSource){
     const auto p=image.view();const auto texture=p.u64(0x1a8);if(p.i32(0x20)<1||p.i32(0x1c)!=1||!texture)return {};
@@ -241,7 +264,10 @@ static BattleRenderImage renderBattleScene(const FieldStoryRuntime& s,const Batt
     // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
     auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
-    drawBattleRectangle(out.pixels,artworkPixels(*background),bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
+    const auto& pixels=artworkPixels(*background);
+    const bool opaque=s.battleInit.backgroundCompleted&&s.resources.battleBackgroundOpaque()&&(&pixels==&background->pixels);
+    rasterBattleRectangle(out.pixels,pixels,bg,s.resources.palette.controllers.texture(12).color,opaque);
+    out.commands.push_back(bg);
     // DrawBtlBg draws both direct controllers in slot order, before its tint
     // and before BattleDraw installs the back-attack matrix.
     for(const auto offset:{0x28U,0x30U}) if(const auto handle=s.battle.view().u64(offset)) {

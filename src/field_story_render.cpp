@@ -354,10 +354,14 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     // LoadMapInfo converts serialized ARGB through GameClass::GetColor.
     // Composite its fill over the PC viewport's black clear colour.
     const unsigned alpha=s.map.images.farEnabled?0U:s.map.color>>24;
-    for(std::size_t i=0;i<out.pixels.rgba.size();i+=4) {
-        out.pixels.rgba[i]=std::uint8_t(((s.map.color>>16)&255U)*alpha/255);out.pixels.rgba[i+1]=std::uint8_t(((s.map.color>>8)&255U)*alpha/255);
-        out.pixels.rgba[i+2]=std::uint8_t((s.map.color&255U)*alpha/255);out.pixels.rgba[i+3]=255;
-    }
+    const std::array<std::uint8_t,4> color{std::uint8_t(((s.map.color>>16)&255U)*alpha/255),
+        std::uint8_t(((s.map.color>>8)&255U)*alpha/255),std::uint8_t((s.map.color&255U)*alpha/255),255};
+    auto& rgba=out.pixels.rgba;
+    std::memcpy(rgba.data(),color.data(),color.size());
+    // Replicate the solid color using bulk copies. The source and destination
+    // spans are disjoint, including the final partial copy.
+    for(std::size_t filled=color.size();filled<rgba.size();filled*=2)
+        std::memcpy(rgba.data()+filled,rgba.data(),std::min(filled,rgba.size()-filled));
     if(s.map.layers.size()!=s.scroll.size()) throw Unsupported("Live field drawing has mismatched map/scroll owners");
     far(out,s,c,area);
     background(out,s,area);

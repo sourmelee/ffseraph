@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.25 development
+
+- Speed up New 3DS drawing by reusing the scaled interiors of game windows
+  and using opaque fills for solid UI areas. Shrink opaque compact scenes
+  into the framebuffer pixel format in one pass.
+- Reduce CPU work in field clears, minimap colors, and opaque battle
+  backgrounds while preserving the original scene geometry and colors.
+
 ## 0.2.24 development
 
 - Batch New 3DS export file checks and reuse verified gameplay content for

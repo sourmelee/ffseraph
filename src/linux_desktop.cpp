@@ -94,6 +94,14 @@ class Canvas {
     Texture scene_{nullptr,SDL_DestroyTexture};
     Texture gradient_{nullptr,SDL_DestroyTexture};
     WindowCorners gradientColors_{};
+    static constexpr int gradientSize=32;
+#ifdef __3DS__
+    std::array<SDL_Color,gradientSize*gradientSize> gradientPixels_{};
+    std::map<std::pair<int,int>,Texture> panelInteriors_;
+    SDL_BlendMode drawBlend_=SDL_BLENDMODE_BLEND;
+    Texture compactScene_{nullptr,SDL_DestroyTexture};
+    int compactWidth_=0,compactHeight_=0;
+#endif
     int sceneWidth_=0,sceneHeight_=0;
     double originX_=0,originY_=0,scale_=1;
     // Re-flow: design positions and sizes stretch by (kx, ky) to fill the
@@ -114,6 +122,64 @@ class Canvas {
         const SDL_Rect box{area.x,area.y,area.width,area.height};
         check(SDL_RenderSetClipRect(renderer_,&box));
     }
+    void drawColor(SDL_Color c){
+#ifdef __3DS__
+        const auto blend=c.a==255?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND;
+        if(blend!=drawBlend_){
+            check(SDL_SetRenderDrawBlendMode(renderer_,blend));
+            drawBlend_=blend;
+        }
+#endif
+        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
+    }
+#ifdef __3DS__
+    bool drawCompactScene(const ImagePixels& pixels,SDL_FRect physical){
+        const SDL_Rect dest{int(physical.x),int(physical.y),int(physical.w),int(physical.h)};
+        if(dest.w<=0||dest.h<=0||dest.w>400||dest.h>240||pixels.width<=dest.w||pixels.height<=dest.h||
+           pixels.rgba.empty())
+            return false;
+        SDL_Rect clip{};
+        SDL_RenderGetClipRect(renderer_,&clip);
+        if(dest.x<clip.x||dest.y<clip.y||dest.x+dest.w>clip.x+clip.w||dest.y+dest.h>clip.y+clip.h||
+           SDL_GetWindowPixelFormat(SDL_RenderGetWindow(renderer_))!=SDL_PIXELFORMAT_RGBA8888)
+            return false;
+        if(!compactScene_||compactWidth_!=dest.w||compactHeight_!=dest.h){
+            compactScene_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_STREAMING,dest.w,dest.h)));
+            compactWidth_=dest.w;
+            compactHeight_=dest.h;
+        }
+        // Match SDL's 16.16 pixel-center sampler. Shrink and convert to
+        // framebuffer byte order in one pass so SDL can copy opaque rows.
+        const auto stepX=(std::uint32_t(pixels.width)<<16)/dest.w;
+        const auto stepY=(std::uint32_t(pixels.height)<<16)/dest.h;
+        std::array<std::size_t,400> columns;
+        for(int x=0;x<dest.w;++x)columns[x]=4*((stepX/2+x*stepX)>>16);
+        void* buffer=nullptr;
+        int pitch=0;
+        check(SDL_LockTexture(compactScene_.get(),nullptr,&buffer,&pitch));
+        auto* output=static_cast<std::uint8_t*>(buffer);
+        unsigned alpha=255;
+        for(int y=0;y<dest.h;++y){
+            const auto row=(stepY/2+y*stepY)>>16;
+            const auto* source=pixels.rgba.data()+std::size_t(row)*pixels.width*4;
+            for(int x=0;x<dest.w;++x){
+                std::uint32_t word;
+                std::memcpy(&word,source+columns[x],4);
+                alpha&=word>>24;
+                word=__builtin_bswap32(word);
+                std::memcpy(output+4*x,&word,4);
+            }
+            output+=pitch;
+        }
+        SDL_UnlockTexture(compactScene_.get());
+        // Scripted effects can leave transparent pixels. In that case SDL
+        // still owns the original scaled blend and its rounding.
+        if(alpha!=255)return false;
+        check(SDL_SetTextureBlendMode(compactScene_.get(),SDL_BLENDMODE_NONE));
+        check(SDL_RenderCopy(renderer_,compactScene_.get(),nullptr,&dest));
+        return true;
+    }
+#endif
     // PixelMplus12 is a 12 px bitmap design. Text is rasterized only at
     // 12 px and enlarged by a whole number of screen pixels per font pixel,
     // the size closest to the one asked for, so every glyph keeps its shape
@@ -153,23 +219,26 @@ public:
     void fill(Rect area,std::uint32_t rgb){
         if(area[2]<=0||area[3]<=0)return;
         const auto c=color(rgb);const auto r=physical(area);
-        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
+        drawColor(c);
         check(SDL_RenderFillRectF(renderer_,&r));
     }
     void clear(){check(SDL_SetRenderDrawColor(renderer_,0,0,0,255));check(SDL_RenderClear(renderer_));}
     void screen(PixelRect clip,std::uint32_t rgba){
         applyClip(clip);
         const auto c=color(rgba);
-        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));check(SDL_RenderFillRect(renderer_,nullptr));
+        drawColor(c);check(SDL_RenderFillRect(renderer_,nullptr));
         restoreClip();
     }
     void scene(const ImagePixels& pixels,const SceneTransform& transform,PixelRect source,bool opaque=false){
         space(transform.originX,transform.originY,transform.scale,transform.clip);
+#ifdef __3DS__
+        if(drawCompactScene(pixels,physical(rect(source))))return;
+#endif
         image(pixels,rect(source),true,opaque);
     }
     void fillPhysical(SDL_FRect r,std::uint32_t rgb){
         const auto c=color(rgb);
-        check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
+        drawColor(c);
         check(SDL_RenderFillRectF(renderer_,&r));
     }
     static SDL_FRect inset(SDL_FRect r,float by){return {r.x+by,r.y+by,std::max(0.f,r.w-2*by),std::max(0.f,r.h-2*by)};}
@@ -179,41 +248,64 @@ public:
             const auto outer=physical(r);const float px=float(std::max(1.0,std::round(scale_)));
             fillPhysical(outer,0xb2c7daff);fillPhysical(inset(outer,px),0x0d1830ff);
             if(r[2]<=4||r[3]<=4)return;
-            const auto saved=std::make_pair(kx_,ky_);
-            kx_=ky_=1; // gradient texture drawn into the stretched interior below
-            panelGradient();
-            kx_=saved.first;ky_=saved.second;
-            const auto interior=inset(outer,2*px);
-            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
+            panelInterior(inset(outer,2*px));
             return;
         }
         fill(r,selected?0x7fa3c9ff:0xb2c7daff);
         fill({r[0]+1,r[1]+1,r[2]-2,r[3]-2},0x0d1830ff);
         if(r[2]<=4||r[3]<=4)return;
         if(!selected){
-            panelGradient();
-            const auto interior=physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
-            check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
+            panelInterior(physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4}));
             return;
         }
         selectionBars(r);
     }
-    void panelGradient(){
-        {
-            const auto& colors=windowColors.corners();
-            if(!gradient_||gradientColors_!=colors){
-                constexpr int size=32;
-                std::array<SDL_Color,size*size> pixels{};
-                for(int y=0;y<size;++y)for(int x=0;x<size;++x)
-                    pixels[y*size+x]=color((windowGradientColor(colors,x,y,size-1)<<8)|255);
-                gradient_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,size,size)));
-#if SDL_VERSION_ATLEAST(2,0,12)
-                check(SDL_SetTextureScaleMode(gradient_.get(),SDL_ScaleModeLinear));
+    void panelInterior(SDL_FRect interior){
+        const auto& colors=windowColors.corners();
+        if(!gradient_||gradientColors_!=colors){
+            constexpr int size=gradientSize;
+#ifdef __3DS__
+            panelInteriors_.clear();
+            auto& pixels=gradientPixels_;
+#else
+            std::array<SDL_Color,size*size> pixels{};
 #endif
-                check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
-                gradientColors_=colors;
-            }
+            for(int y=0;y<size;++y)for(int x=0;x<size;++x)
+                pixels[y*size+x]=color((windowGradientColor(colors,x,y,size-1)<<8)|255);
+            gradient_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,size,size)));
+#if SDL_VERSION_ATLEAST(2,0,12)
+            check(SDL_SetTextureScaleMode(gradient_.get(),SDL_ScaleModeLinear));
+#endif
+            check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
+            gradientColors_=colors;
         }
+#ifdef __3DS__
+        // The SDL software renderer truncates its copy rectangle to pixels.
+        // Cache fully visible interiors at that size using SDL's own filter.
+        // Leave clipped draws with SDL so it retains the same sampling edges.
+        const SDL_Rect dest{int(interior.x),int(interior.y),int(interior.w),int(interior.h)};
+        SDL_Rect clip{};
+        SDL_RenderGetClipRect(renderer_,&clip);
+        if(dest.w>0&&dest.h>0&&dest.w<=400&&dest.h<=240&&dest.x>=clip.x&&dest.y>=clip.y&&
+           dest.x+dest.w<=clip.x+clip.w&&dest.y+dest.h<=clip.y+clip.h){
+            const auto key=std::make_pair(dest.w,dest.h);
+            auto cached=panelInteriors_.find(key);
+            if(cached==panelInteriors_.end()){
+                if(panelInteriors_.size()>=8)panelInteriors_.clear();
+                Owned<SDL_Surface,SDL_FreeSurface> source(checked(SDL_CreateRGBSurfaceWithFormatFrom(
+                    gradientPixels_.data(),gradientSize,gradientSize,32,gradientSize*sizeof(SDL_Color),SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
+                Owned<SDL_Surface,SDL_FreeSurface> scaled(checked(SDL_CreateRGBSurfaceWithFormat(
+                    0,dest.w,dest.h,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
+                check(SDL_SoftStretchLinear(source.get(),nullptr,scaled.get(),nullptr));
+                Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,scaled.get())),SDL_DestroyTexture);
+                check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_NONE));
+                cached=panelInteriors_.emplace(key,std::move(texture)).first;
+            }
+            check(SDL_RenderCopy(renderer_,cached->second.get(),nullptr,&dest));
+            return;
+        }
+#endif
+        check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
     }
     void selectionBars(Rect r){
         constexpr auto top=0x395f98ff;

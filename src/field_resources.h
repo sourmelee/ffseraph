@@ -24,6 +24,7 @@ public:
     const std::array<std::optional<FieldImage>,16>& battleEnemies() const {return battleEnemies_;}
     void loadBattleEnemyImage(unsigned actorSlot,unsigned controller,int image,int palette);
     const std::optional<FieldImage>& battleBackground() const {return battleBackground_;}
+    bool battleBackgroundOpaque() const {return battleBackground_&&battleBackgroundOpaque_;}
     std::array<int,2> battleBackgroundKey() const {return battleBackgroundKey_;}
     bool loadBattleBackgroundImage(int image,int palette,bool script=false); // InitBtl's (or BSC LOAD_BG's) texture12 load.
     bool battleBackgroundFromScript() const {return battleBackgroundFromScript_;}
@@ -68,6 +69,7 @@ private:
     std::optional<FieldImage> battleBackground_;
     std::array<int,2> battleBackgroundKey_{-1,-1};
     bool battleBackgroundFromScript_=false;
+    bool battleBackgroundOpaque_=false;
     std::optional<FieldMiniMapImage> miniMap_; // Texture110; ReleaseMiniMap is empty in the original.
 };
 // Fresh startup only. NPC, far background and background-animation resource

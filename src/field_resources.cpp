@@ -51,6 +51,9 @@ bool FieldResources::loadBattleBackgroundImage(int image,int variant,bool script
     palette.controllers.disposeImage(12);battleBackground_.reset();battleBackgroundKey_={-1,-1};
     battleBackgroundFromScript_=script;
     auto asset=loader_("btlbg",image,variant);const bool valid=asset.pixels.width>0 && asset.pixels.height>0;
+    battleBackgroundOpaque_=valid;
+    for(std::size_t i=3;i<asset.pixels.rgba.size()&&battleBackgroundOpaque_;i+=4)
+        battleBackgroundOpaque_=asset.pixels.rgba[i]==255;
     if(valid) {battleBackground_=std::move(asset);battleBackgroundKey_={image,variant};}
     palette.controllers.loadImage(12,valid,0);return valid;
 }

@@ -51,6 +51,13 @@ ImagePixels drawFieldMiniMap(const FieldMiniMapImage& image,const FieldMiniMapVi
     const unsigned backingAlpha=unsigned(float(alpha)*0.7f);
     for(std::size_t i=3;i<out.rgba.size();i+=4)out.rgba[i]=std::uint8_t(backingAlpha);
     if(image.width<=0||image.height<=0||texture.width<image.width||texture.height<image.height)return out;
+    // LoadMiniMap emits opaque palette cells and transparent holes. The
+    // opacity over the black backing is identical for every opaque cell.
+    const unsigned opaqueForeground=alpha*255,opaqueCombined=opaqueForeground+backingAlpha*(255-alpha);
+    std::array<std::uint8_t,256> opaqueChannel{};
+    if(opaqueCombined)for(unsigned i=0;i<opaqueChannel.size();++i)
+        opaqueChannel[i]=std::uint8_t((i*opaqueForeground+opaqueCombined/2)/opaqueCombined);
+    const auto opaqueAlpha=std::uint8_t((opaqueCombined+127)/255);
     const auto [left,right,u]=sections(view.start[0],view.end[0],image.width);
     const auto [top,bottom,v]=sections(view.start[1],view.end[1],image.height);
     const auto [x0,y0]=view.start;
@@ -63,7 +70,7 @@ ImagePixels drawFieldMiniMap(const FieldMiniMapImage& image,const FieldMiniMapVi
         (y1>=image.height?wrapX&&wrapY:y0<0?wrapX:true) : (x0>=0||y1<image.height||wrapY);
     const int ox=std::max(cells-image.width,0)/2,oy=std::max(cells-image.height,0)/2;
     const auto floor=[&](bool shown,int x,int y,int w,int h,int sx,int sy) {
-        if(!shown)return;
+        if(!shown||!alpha)return;
         for(int row=0;row<h;++row)for(int col=0;col<w;++col) {
             const int tx=sx+col,ty=sy+row;
             if(tx<0||tx>=texture.width||ty<0||ty>=texture.height)continue;
@@ -71,15 +78,17 @@ ImagePixels drawFieldMiniMap(const FieldMiniMapImage& image,const FieldMiniMapVi
             const auto* rgba=texture.rgba.data()+at;
             const int dx=ox+2*(x+col),dy=oy+2*(y+row);
             if(dx>=pixels||dy>=pixels||dx+2<=0||dy+2<=0)continue;
-            const unsigned ink=rgba[3]*alpha/255;
-            if(!ink)continue;
-            // These cells cover disjoint 2x2 blocks over the black backing.
-            const unsigned foreground=ink*255,combined=foreground+backingAlpha*(255-ink);
-            const std::array<std::uint8_t,4> dot{
-                std::uint8_t((rgba[0]*foreground+combined/2)/combined),
-                std::uint8_t((rgba[1]*foreground+combined/2)/combined),
-                std::uint8_t((rgba[2]*foreground+combined/2)/combined),
-                std::uint8_t((combined+127)/255)};
+            std::array<std::uint8_t,4> dot;
+            if(rgba[3]==255)dot={opaqueChannel[rgba[0]],opaqueChannel[rgba[1]],opaqueChannel[rgba[2]],opaqueAlpha};
+            else{
+                const unsigned ink=rgba[3]*alpha/255;
+                if(!ink)continue;
+                const unsigned foreground=ink*255,combined=foreground+backingAlpha*(255-ink);
+                dot={std::uint8_t((rgba[0]*foreground+combined/2)/combined),
+                     std::uint8_t((rgba[1]*foreground+combined/2)/combined),
+                     std::uint8_t((rgba[2]*foreground+combined/2)/combined),
+                     std::uint8_t((combined+127)/255)};
+            }
             for(int j=std::max(0,dy);j<std::min(pixels,dy+2);++j)
                 for(int i=std::max(0,dx);i<std::min(pixels,dx+2);++i)
                     std::copy(dot.begin(),dot.end(),out.rgba.data()+(j*pixels+i)*4);

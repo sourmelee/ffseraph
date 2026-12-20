@@ -293,6 +293,13 @@ void minimapGeometry() {
     texture.wrapX=false;
     const auto edge=drawFieldMiniMap(texture,fieldMiniMapView(texture,1,40),62,{},constants);
     require(edge.rgba[3]==110&&edge.rgba[58*4+3]>110,"Non-looping map has a translucent backing outside its edge");
+    // The palette lookup applies only to opaque cells. Partially transparent
+    // inputs still composite over the original backing.
+    const auto sample=10*80*4;
+    texture.pixels.rgba[sample]=137;
+    texture.pixels.rgba[sample+3]=103;
+    const auto translucent=drawFieldMiniMap(texture,fieldMiniMapView(texture,1,40),62,{},constants);
+    require(translucent.rgba[58*4]==59&&translucent.rgba[58*4+3]==146,"Partial minimap alpha remains exact");
 }
 }
 int main(int argc,char** argv) {

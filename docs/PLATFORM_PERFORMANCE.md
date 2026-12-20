@@ -52,6 +52,20 @@ optimized cores. At 640×480, drawing the default view and minimap went from
 fingerprints matched at both zooms. These are QEMU measurements. Check the
 physical R36S with the default zoom and keep its renderer and timing log.
 
+On the New 3DS preview, the 0.2.25 field sample with emulated controller
+movement reached 29.0 FPS and 30.2 simulation updates per second. In
+matched 24-frame samples, world-map drawing fell from 32.88 to 19.39 ms
+and battle-command drawing fell from 156.93 to 23.63 ms. All eight SDL
+screenshots from the route matched pixel for pixel. The battle draw
+measurement excludes simulation and screen presentation.
+
+Screen presentation took about 2 ms. SDL2's 3DS backend uses software
+rendering. A PICA200 backend could move tile, actor and effect compositing
+to the GPU. Accelerating the final screen transfer alone has about 2 ms
+of headroom in these samples.
+[SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds) ·
+[Citro2D](https://github.com/devkitPro/citro2d)
+
 ## Platform priorities
 
 | Target | Highest-value next measurement | Likely optimization if the measurement confirms it |

@@ -43,6 +43,14 @@ every launch. Current saves with a matching content identity can load from
 that result. An older save can still need a separate scan for its legacy
 fingerprint.
 
+The 0.2.25 preview uses the same software renderer. It reuses scaled window
+interiors, shrinks opaque battle scenes directly into the display format,
+and does less work on field clears, the minimap and battle backgrounds.
+Azahar measured 29 FPS during the world-map test. The matched battle
+command draw took 24 ms. Test a fight with the command window open as well
+as a spell with a full-screen effect. Those exercise different parts of
+the renderer.
+
 ## Build on Linux or WSL
 
 Install devkitPro's `3ds-dev` and `3ds-freetype` packages, CMake, Ninja,

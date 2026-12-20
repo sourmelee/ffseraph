@@ -1,5 +1,22 @@
 # FFSeraph next-session handoff
 
+The 0.2.25 New 3DS preview keeps SDL software rendering and reduces
+scene clears, minimap color work, window scaling, and opaque battle
+background sampling. It also fuses the nearest-neighbor shrink and
+pixel-format conversion for fully visible opaque scenes. Clipped and
+translucent scenes retain SDL's existing path.
+
+Azahar measured 29.0 FPS and 30.2 updates per second in the packaged
+Map 1 movement test. With the same field and battle frames drawn 24
+times, field draws went from 32.88 to 19.39 ms and battle command
+draws went from 156.93 to 23.63 ms. The scripted 3DS route from frame
+7866 moved to (71,84), wrote and reloaded File 2 at fingerprint
+1804015635634051731, then won the natural battle at frame 9579 for
+8 gil. Eight screenshots matched the 0.2.24 baseline pixel for pixel.
+Eight focused desktop contracts and smoke tests passed. Local logs and
+screenshots are in `build/new-3ds-30fps/`. Physical frame pacing,
+DSP audio and heavier battle effects still need device tests.
+
 The 0.2.24 handheld previews are in `build/new-3ds/dist/` and
 `build/r36s-performance-test/dist/`. New 3DS reads SD directory sizes in
 batches, verifies gameplay content from the files, and uses that verified
