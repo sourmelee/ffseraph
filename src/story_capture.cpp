@@ -7,7 +7,7 @@
 #include <unistd.h>
 #endif
 #include "story_capture.h"
-#ifdef __3DS__
+#if defined(__3DS__) || defined(__SWITCH__)
 #include "device_layout.h"
 #endif
 #include "file_replace.h"
@@ -40,10 +40,10 @@ constexpr const char* stopLogName="stop-history.log";
 constexpr const char* magic="FFSERAPH_AUTO_CAPTURE_V1";
 void require(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 bool fixedDeviceCapture(const StoryCaptureConfig& config) {
-#ifdef __3DS__
+#if defined(__3DS__) || defined(__SWITCH__)
     const auto layout=deviceLayoutAt(platformDataFolder());
-    // libctru accepts absolute sdmc: paths, but realpath cannot resolve them.
-    // The exported game and reports are in distinct directory trees on FAT.
+    // Both SDKs accept absolute sdmc: paths that realpath cannot resolve.
+    // The standard export and reports use distinct directory trees on FAT.
     return config.assets==layout.data &&
            config.directory==layout.base/"reports"/"automatic-stops";
 #else
