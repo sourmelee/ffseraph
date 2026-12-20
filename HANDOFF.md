@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+0.2.23 builds the full SDL player for New 3DS as `FFSeraph.3dsx`.
+See [the device guide](docs/NINTENDO_3DS.md) for reproduction. The build
+uses devkitARM, upstream SDL2 2.32.10 and SDL_ttf 2.24.0. The portable
+ARM fixes keep the original widths in asset and save serialization.
+Azahar exposed a zero-argument startup bug and then ran the diagnostic
+at 400×240, detected a controller and verified storage backup readback.
+Emulated audio was unavailable because that environment lacked DSP firmware.
+The scratch export with desktop validation reached the opening scene in
+Azahar. Its emulated draw and present time were much greater than tick time.
+The separate on-device export scan ran past the test window, and automatic
+recovery hit a `sdmc:` canonical-path error. The preview keeps the content
+checks and no longer computes an unused legacy fingerprint during startup.
+The preview ZIP and local measurements are under `build/new-3ds/`.
+
 The local R36S performance preview fixes the ARM64 Linux build's missing
 Release optimization flags. The previous ARM64 renderer object contained
 Zig runtime checks. The new one builds with `-O2 -DNDEBUG`. ROCKNIX now

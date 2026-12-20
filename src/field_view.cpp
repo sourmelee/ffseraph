@@ -59,7 +59,7 @@ bool FieldViewServices::apply(const FieldService& request) {
         if(!selectionWork || !constants) return false;
         if(a.at(1)!=0) throw Unsupported("Timed oblique changes require frame and wait ownership");
         const int minimum=constants->u8(0x9a),maximum=constants->u8(0x9b);
-        const auto target=std::uint32_t(std::min(std::max(a.at(0),minimum),maximum));
+        const auto target=std::uint32_t(std::min<int>(std::max<int>(a.at(0),minimum),maximum));
         // SetOblique then IsObliqueActive: elapsed0 < duration0 is false,
         // including packets whose wait byte is nonzero.
         auto& work=*selectionWork;work[13]=work[12];work[14]=target;

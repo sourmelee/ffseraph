@@ -66,7 +66,7 @@ namespace {
 int signedWord(std::uint32_t v) {return v<=INT32_MAX?int(v):int(std::int64_t(v)-0x100000000LL);}
 }
 void fieldSetMapZoom(std::array<std::uint32_t,22>& w,int target,int frames,const Bytes& constants) {
-    const auto bounded=std::min(std::max(target,constants.sbe16(0x9f)),constants.sbe16(0xa1));
+    const auto bounded=std::min<int>(std::max<int>(target,constants.sbe16(0x9f)),constants.sbe16(0xa1));
     w[18]=w[17];w[19]=std::uint32_t(bounded);w[20]=0;w[21]=std::uint32_t(frames);
     if(frames==0) w[17]=std::uint32_t(bounded);
 }

@@ -3,7 +3,7 @@
 
 namespace seraph {
 namespace {
-std::int32_t s32(std::int64_t n) {
+int s32(std::int64_t n) {
     const auto bits=std::uint32_t(n);
     return std::int32_t(bits<=INT32_MAX?std::int64_t(bits):std::int64_t(bits)-0x100000000LL);
 }

@@ -5,6 +5,8 @@
 - FFSeraph **0.2.23** is a local development version with experimental console
   builds and optimized ARM64 Linux device builds. See the [R36S performance
   notes](docs/ROCKNIX_R36S.md#graphics-and-performance).
+  The [New 3DS preview](docs/NINTENDO_3DS.md) adds a native 32-bit build and
+  SD-card diagnostics. [Platform performance plan](docs/PLATFORM_PERFORMANCE.md)
 - FFSeraph **0.2.22** adds the [R36S ROCKNIX port](docs/ROCKNIX_R36S.md).
   Other platforms use the 0.2.21 release, which adds a startup updater to
   the shared SDL player.

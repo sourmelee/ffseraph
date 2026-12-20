@@ -47,8 +47,8 @@ void cover(BattleState& b,unsigned slot,unsigned partySlots,const BattleActionSe
         auto position=call(s.coverPosition,"Cover target position",target,false);
         const auto integer=[](float value){
             if(std::isnan(value))return 0;
-            if(double(value)>=INT32_MAX)return INT32_MAX;
-            if(double(value)<=INT32_MIN)return INT32_MIN;
+            if(double(value)>=INT32_MAX)return int(INT32_MAX);
+            if(double(value)<=INT32_MIN)return int(INT32_MIN);
             return int(value);
         };
         position[0]-=16.0f;

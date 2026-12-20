@@ -26,8 +26,8 @@ std::int8_t ConstBattleImageView::i8(std::size_t off) const {
 std::int16_t ConstBattleImageView::i16(std::size_t off) const {
     const auto n=u16(off);return std::int16_t(n<=INT16_MAX?int(n):int(n)-0x10000);
 }
-std::int32_t ConstBattleImageView::i32(std::size_t off) const {
-    const auto n=u32(off);return std::int32_t(n<=INT32_MAX?std::int64_t(n):std::int64_t(n)-0x100000000LL);
+int ConstBattleImageView::i32(std::size_t off) const {
+    const auto n=u32(off);return int(n<=INT32_MAX?std::int64_t(n):std::int64_t(n)-0x100000000LL);
 }
 Bytes ConstBattleImageView::bytes() const {
     Bytes out;out.data.resize(size_);for(std::size_t i=0;i<size_;++i) out.data[i]=u8(i);return out;

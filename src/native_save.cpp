@@ -322,7 +322,8 @@ NativeSaveState capture(const FieldStoryRuntime& r) {
     s.names=r.names.members;
     const auto& g=r.battlePersistent;s.learnedJobs=g.learnedJobs;
     s.config={g.configActive,g.configBattleSpeed,g.configMessageSpeed,g.configCommandMemory,g.configBgmVolume,g.configSeVolume,g.configMovement,g.configCursor,g.configFixScreen,g.configSoundtrack};
-    s.sharedAbilities=g.sharedAbilities;s.sharedMagic=g.sharedMagic;s.bagSide=g.bagSide;s.recollect=g.recollect;s.rates={g.experienceRate,g.gilRate,g.apRate};
+    s.sharedAbilities=g.sharedAbilities;s.sharedMagic=g.sharedMagic;s.bagSide=g.bagSide;
+    std::copy(g.recollect.begin(),g.recollect.end(),s.recollect.begin());s.rates={g.experienceRate,g.gilRate,g.apRate};
     s.entryMembers=g.entryMembers;
     s.dungeon=r.scene.dungeon;std::copy_n(r.work.miniMap.begin()+2,3,s.miniMapOptions.begin());
     const auto& random=NativeSaveAccess::random(r);s.random=random.state();s.randomIndex=random.index();s.randomDraws=r.randomDraws;s.battleRandomUsed=g.random.used();
@@ -638,7 +639,8 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
     auto& g=r->battlePersistent;g.learnedJobs=s.learnedJobs;
     std::int32_t* config[]{&g.configActive,&g.configBattleSpeed,&g.configMessageSpeed,&g.configCommandMemory,&g.configBgmVolume,&g.configSeVolume,&g.configMovement,&g.configCursor,&g.configFixScreen,&g.configSoundtrack};
     for(unsigned i=0;i<10;++i)*config[i]=s.config[i];
-    g.sharedAbilities=s.sharedAbilities;g.sharedMagic=s.sharedMagic;g.bagSide=s.bagSide;g.recollect=s.recollect;g.entryMembers=s.entryMembers;
+    g.sharedAbilities=s.sharedAbilities;g.sharedMagic=s.sharedMagic;g.bagSide=s.bagSide;g.entryMembers=s.entryMembers;
+    std::copy(s.recollect.begin(),s.recollect.end(),g.recollect.begin());
     g.experienceRate=s.rates[0];g.gilRate=s.rates[1];g.apRate=s.rates[2];
     r->scene.dungeon=s.dungeon;std::copy(s.miniMapOptions.begin(),s.miniMapOptions.end(),r->work.miniMap.begin()+2);
     r->useLegacyActorFrequencyWaits(s.legacyFrequencyWaits);r->useLegacyActorRelativeWaits(s.legacyRelativeWaits);r->useLegacyFieldTeleport(s.legacyTeleport);

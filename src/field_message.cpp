@@ -3,7 +3,7 @@
 #include <algorithm>
 namespace seraph {
 namespace {
-std::int32_t wrap(std::int64_t n) {auto u=std::uint32_t(n);return u<=0x7fffffffU?int(u):int(std::int64_t(u)-0x100000000LL);}
+int wrap(std::int64_t n) {auto u=std::uint32_t(n);return u<=0x7fffffffU?int(u):int(std::int64_t(u)-0x100000000LL);}
 }
 void FieldMessage::set(std::vector<std::string> text,std::string name,int close,int typing,
     std::uint32_t align,int fl,bool defaults,bool append,int showName,const Bytes& c) {
@@ -13,7 +13,7 @@ void FieldMessage::set(std::vector<std::string> text,std::string name,int close,
     if(append) {
         // SetMessage retains the old current page, padded to a whole page, and
         // enters the existing page turn before revealing the appended text.
-        const auto first=std::size_t(std::max(0,words[page]))*unsigned(n);
+        const auto first=std::size_t(std::max<int>(0,words[page]))*unsigned(n);
         out.lines.resize(n);
         for(int i=0;i<n&&first+unsigned(i)<lines.size();++i)out.lines[i]=lines[first+unsigned(i)];
         out.lines.reserve(n+text.size());
@@ -58,7 +58,7 @@ void FieldMessage::advance(const Bytes& c,FieldMessageInput& input,std::vector<F
     }
     if(w[mode]!=1) return;
     w[shown]=std::min(n,wrap(std::int64_t(w[count])-std::int64_t(w[page])*n));
-    const int index=std::max(wrap(std::min(wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n),w[count])-1LL),0);
+    const int index=std::max(wrap(std::min<int>(wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n),w[count])-1LL),0);
     if(std::size_t(index)>=lines.size()) throw Unsupported("Message typing has no original line owner");
     const auto nul=lines[std::size_t(index)].find('\0');const auto length=int(nul==std::string::npos?lines[std::size_t(index)].size():nul);
     const auto type=[&](int timer){

@@ -20,10 +20,12 @@ struct DeviceLayout {
 };
 inline constexpr const char* devicePackageFolder="FFSeraph-data";
 
-enum class ConsolePlatform {none, switchHomebrew, vita, ps4};
+enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4};
 inline constexpr ConsolePlatform consolePlatform() {
 #if defined(__SWITCH__)
     return ConsolePlatform::switchHomebrew;
+#elif defined(__3DS__)
+    return ConsolePlatform::nintendo3ds;
 #elif defined(__vita__)
     return ConsolePlatform::vita;
 #elif defined(SERAPH_OPENORBIS)
@@ -39,13 +41,12 @@ inline constexpr bool consoleFullscreen=consolePlatform()!=ConsolePlatform::none
 inline std::filesystem::path platformDataFolder() {
     switch(consolePlatform()){
     case ConsolePlatform::switchHomebrew:return "sdmc:/switch/FFSeraph";
+    case ConsolePlatform::nintendo3ds:return "sdmc:/3ds/FFSeraph";
     case ConsolePlatform::vita:return "ux0:data/FFSeraph";
     case ConsolePlatform::ps4:return "/data/FFSeraph";
     default:break;
     }
-#if defined(__3DS__)
-    return "sdmc:/3ds/FFSeraph";
-#elif defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)
+#if defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)
     // macOS: Application Support, the same folder the Mac launcher uses
     // (owner decision, 16 December). An app bundle's own folder is read-only.
     if(const char* home=std::getenv("HOME");home&&*home)

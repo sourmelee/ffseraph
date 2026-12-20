@@ -1,0 +1,48 @@
+# FFSeraph New Nintendo 3DS preview
+
+This is a development build for New Nintendo 3DS and New Nintendo 2DS XL.
+It uses the shared SDL player and targets the 400×240 top screen. The same
+engine runs the title, field, menus, encounters and native save path.
+The upstream SDL2 backend renders in software and enables New 3DS clock
+and cache settings at startup. [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds)
+
+Azahar ran the diagnostic and rendered the opening scene from a
+desktop-verified data export. The normal device-side export scan was still
+running when its separate emulated test ended. The preview shows a loading
+panel during that scan. Automatic recovery hit a `sdmc:` path resolution
+error in Azahar, and the emulator lacked the firmware needed for audio.
+Physical-device performance and ordinary save/load remain to be tested.
+
+## Test on a device
+
+1. Copy the `3ds` directory from the preview ZIP to the root of your SD card.
+   Keep `FFSeraph.3dsx` and `PixelMplus12-Regular.ttf` together under `3ds/FFSeraph/`.
+2. Launch FFSeraph from the Homebrew Launcher. A run without game data opens
+   the device check. Verify the panel, a few button presses and the short
+   audio tone, then exit with Start. The report is `device-check/report.txt`.
+3. Use **Export for device…** in the desktop launcher with your own game
+   data. Copy the complete `FFSeraph-data` directory into `3ds/FFSeraph/`.
+   The next launch can reach the game if the data is compatible.
+4. Try the title, field movement, dialogue, a battle and a save/load round trip
+   in a fresh slot. Saves are under the app's `saves/` directory.
+
+Put an empty `device-check.enabled` file alongside the program to return to
+the diagnostic. Remove it to start the game. Keep `ffseraph.log` after a test.
+It records renderer startup and average simulation, draw and present time.
+`over_budget` counts frames taking more than 33 ms of work. The log is replaced
+on startup. The archive contains the engine, licensed font and notices.
+
+## Build on Linux or WSL
+
+Install devkitPro's `3ds-dev` and `3ds-freetype` packages, CMake, Ninja,
+Python 3, curl, zip and unzip. Set `DEVKITPRO` to the SDK root. The script
+builds the pinned SDL2 and SDL2_ttf sources in the build directory.
+
+```sh
+bash build-new-3ds.sh
+```
+
+Set `SDL_PREFIX` to reuse an installation of those libraries. Set
+`SDL_SOURCE_CACHE` to reuse their verified source archives. Output is written
+to `build/new-3ds/dist/` by default. See the [performance plan](PLATFORM_PERFORMANCE.md)
+for the field and battle test sequence and the current hardware evidence.

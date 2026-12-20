@@ -7,8 +7,12 @@
 #include <array>
 #include <optional>
 #include <functional>
+#include <limits>
 
 namespace seraph {
+// Runtime calculations use signed 32-bit int even on libraries where
+// int32_t is a distinct 32-bit long. File fields keep their explicit widths.
+static_assert(std::numeric_limits<int>::digits==31 && std::numeric_limits<int>::min()==INT32_MIN);
 struct Unsupported : std::runtime_error { using std::runtime_error::runtime_error; };
 // Observe every Bytes::load path (tests of the save game-data identity).
 void setAssetReadObserver(std::function<void(const std::filesystem::path&)> observer);

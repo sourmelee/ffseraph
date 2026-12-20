@@ -177,7 +177,7 @@ bool fieldCompare(std::int32_t a,int op,std::int32_t b) {
     default:return false;
     }
 }
-std::int32_t fieldCalculate(std::int32_t a,int op,std::int32_t b) {
+int fieldCalculate(std::int32_t a,int op,std::int32_t b) {
     const auto ua=std::uint32_t(a),ub=std::uint32_t(b);
     switch(op) {
     case 0:return b;
@@ -203,7 +203,7 @@ void fieldMoveTimer(FieldScriptTimer& t,std::int32_t maximum) {
     if(!(flags&2))return;
     if(flags&1) {
         const auto step=std::max(fieldCalculate(t.ticks,1,(flags&4)?1:-1),0);
-        t.ticks=std::min(step,maximum);
+        t.ticks=std::min<std::int32_t>(step,maximum);
         if(t.ticks!=0&&t.ticks!=maximum) {
             if(!(t.flags&8))return;
             flags=t.flags;

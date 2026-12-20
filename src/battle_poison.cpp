@@ -98,11 +98,11 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&3U)){
             const auto counter=s32(std::int64_t(a.i32(0x1d8))-a.i32(0x138));a.put32(0x1d8,counter);
             if(counter<1){
-                const auto vit=std::max(0,battleCharacterParam(b,a,0,7));
+                const auto vit=std::max<int>(0,battleCharacterParam(b,a,0,7));
                 const auto product=s32(std::int64_t(vit)*a.i32(0x2c));
                 const auto high=s32((std::int64_t(product)*-0x51eb851fLL)>>32);
                 const int divisor=(a.u32(0xb4)&2U)?8:16;
-                const auto damage=std::max(1,s32(std::int64_t((high>>10)-(high>>31))+a.i32(0x2c)/divisor));
+                const auto damage=std::max<int>(1,s32(std::int64_t((high>>10)-(high>>31))+a.i32(0x2c)/divisor));
                 a.put32(0xc8,-damage);a.put32(0xbc,a.u32(0xbc)|0x11U);a.put32(0x1d8,poisonTimer(b,a));
                 resolveBattleAttackTargets(b);v.put16(0x7db0,1);if(!v.u8(0x6e7c))v.put16(0x7db4,1);queued=true;
             }

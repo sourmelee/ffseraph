@@ -122,7 +122,8 @@ void execBattleBossDeath(BattleState& b,unsigned slot,BattlePlayerModel& model,F
     auto a=b.actor(slot);auto v=b.view();
     const auto depth=a.i32(0x608);
     if(depth<0 || depth>24)throw Unsupported("Boss death action is outside its original stack");
-    const auto rec=0x508U+32U*unsigned(depth),step=a.u32(rec+8);
+    const auto rec=0x508U+32U*unsigned(depth);
+    const auto step=a.u32(rec+8);
     if(step>4)return;
     if(step==0) {
         const int effect=call(services.playEffect,"boss death effect owner",slot);

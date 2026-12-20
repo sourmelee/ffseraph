@@ -371,7 +371,7 @@ int calcBattleMagicDamage(BattleState& b,BattlePersistentState& g,unsigned attac
         const int physical=calcBattlePhysicalAttackDamage(b,g,attacker,target,m.i16(0x2a));d=physical<0?word(-std::int64_t(physical)):physical;
         if(m.i16(0x2c)>0)d=mul(d,m.i16(0x2c))/100;d=mul(d,64);
     }else{d=word(std::int64_t(mul(std::max(1,int(m.i16(0x2c))),m.i16(0x2a)))*64);const auto stat=battleCharacterParam(b,a,4,f==1?3:4);
-        mult=a.i32(0x14)==0?word(std::int64_t(mul(word(std::int64_t(battleCharacterParam(b,a,0,0))+mul(stat,2)),64)/9)+64):mul(std::max(stat,1),16);
+        mult=a.i32(0x14)==0?word(std::int64_t(mul(word(std::int64_t(battleCharacterParam(b,a,0,0))+mul(stat,2)),64)/9)+64):mul(std::max<int>(stat,1),16);
         if(!(flags&0x20U)&&!(a.u32(0xc0)&0x2000000U))d=word(std::int64_t(g.random.rand(std::max(128,d/20)))+d);
     }
     d=asr(mul(mul(d,e<0?-e:e)/16,mult),6);

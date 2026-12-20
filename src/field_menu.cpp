@@ -325,8 +325,8 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             else if(key&0x150070){
                 auto& g=system->game;const int delta=(key&0x10010)?-1:1;
                 const auto next=[&](int value,int count){return (value+delta+count)%count;};
-                if(configRow==0)fieldConfigVolumes(g,std::clamp(g.configBgmVolume+10*delta,0,100),g.configSeVolume);
-                else if(configRow==1)fieldConfigVolumes(g,g.configBgmVolume,std::clamp(g.configSeVolume+10*delta,0,100));
+                if(configRow==0)fieldConfigVolumes(g,std::clamp<int>(g.configBgmVolume+10*delta,0,100),g.configSeVolume);
+                else if(configRow==1)fieldConfigVolumes(g,g.configBgmVolume,std::clamp<int>(g.configSeVolume+10*delta,0,100));
                 else if(configRow==2)fieldConfigChoice(g,0x1b9+next(g.configActive,2));
                 else if(configRow==3)fieldConfigChoice(g,0x1bb+next(g.configCommandMemory,2));
                 else if(configRow==4)fieldConfigChoice(g,0x1bd+next(g.configBattleSpeed,6));

@@ -23,7 +23,7 @@ unsigned damage(const FieldPartyMembers& party,std::uint8_t divisor,const std::f
         auto v=member->view();
         const int amount=std::max(divisor?v.i32(hpOffset)/divisor:0,1);
         const auto remaining=word(v.u32(0x118)-std::uint32_t(amount));
-        v.put32(0x118,std::min(std::max(remaining,1),v.i32(0x1f0)));
+        v.put32(0x118,std::min(std::max<int>(remaining,1),v.i32(0x1f0)));
     }
     return requests;
 }

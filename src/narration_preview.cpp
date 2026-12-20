@@ -4048,7 +4048,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     {
         FieldStoryRuntime source(root);configureStory(source);
         source.scene.eventMode->next=0x10000;
-        source.scene.mapChange->load=std::array<int,6>{2011,0,1,1,0,0};
+        source.scene.mapChange->load=std::array<std::int32_t,6>{2011,0,1,1,0,0};
         StoryCaptureConfig cfg;cfg.directory=directory/"field-recovery";cfg.assets=root;cfg.nativeRecovery=true;
         StoryCapture capture(cfg);capture.startNativeSession();capture.succeeded(source,{});capture.flush();
         recoveryDirectory=cfg.directory;refreshRecovery();

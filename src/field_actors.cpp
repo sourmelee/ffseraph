@@ -161,8 +161,8 @@ void FieldActors::setPosition(int eventId,unsigned updateMask,const std::array<s
     std::array<std::int32_t,5> position{next[A::layer],next[A::x],next[A::y],next[A::moveDirection],next[A::z]/32};
     for(unsigned i=0;i<5;++i) if(updateMask&(1U<<i)) position[i]=values[i];
     const auto facing=direction(position[3]); // Validate before any actor mutation.
-    position[1]=std::clamp(position[1],0,map.start.width-1);
-    position[2]=std::clamp(position[2],0,map.start.height-1);
+    position[1]=std::clamp<std::int32_t>(position[1],0,map.start.width-1);
+    position[2]=std::clamp<std::int32_t>(position[2],0,map.start.height-1);
     const auto signedBits=[](std::uint32_t bits) {
         return bits<=0x7fffffffU ? std::int32_t(bits) : std::int32_t(std::int64_t(bits)-0x100000000LL);
     };

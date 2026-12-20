@@ -4,7 +4,7 @@
 
 namespace seraph {
 namespace {
-std::int32_t signedWord(std::uint32_t value) {
+int signedWord(std::uint32_t value) {
     return value<=INT32_MAX?std::int32_t(value):std::int32_t(std::int64_t(value)-0x100000000LL);
 }
 }

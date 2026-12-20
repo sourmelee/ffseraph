@@ -91,7 +91,7 @@ std::int32_t calcBattleRevisionDamage(BattleState& b,const BattlePersistentState
     if(a.u8(0) && a.i32(0x14)==0) {
         const auto m=requireMember(g,a);
         const auto rate=std::clamp(std::int64_t(m.i32(physical?0x184:0x188))+100,std::int64_t(0),std::int64_t(200));
-        v=std::max(0,divide(product(rate,v),100));
+        v=std::max<int>(0,divide(product(rate,v),100));
     }
     if(a.u32(0xb8)&0x80000U) {addFlags(a,0xc0,0x80000000);v=divide(product(a.i32(0x200),v),100);}
     return divide(product(a.i32(0xa8),v),100);
@@ -171,7 +171,7 @@ std::int32_t calcBattlePhysicalAttackDamage(BattleState& b,BattlePersistentState
             const auto hp=a.i32(0x2c)?divide(product(a.i32(0x30),100),a.i32(0x2c)):0;
             weapon+=divide(product(100-std::int64_t(hp),divide(product(m.i32(0x1a4),weapon),100)),100);
         }
-        power=std::max(0x40,s32((adjusted*3+level)*4));
+        power=std::max<int>(0x40,s32((adjusted*3+level)*4));
     } else {
         const int side=a.i32(0x14);
         if(side<0 || side>1) throw Unsupported("Physical resolution requires an original party/enemy side");
@@ -185,7 +185,7 @@ std::int32_t calcBattlePhysicalAttackDamage(BattleState& b,BattlePersistentState
         if(!race) race=a.u32(0x80);
     } else element=a.u32(0xac);
     const int elem=calcBattleElementPoint(b,target,element,true);
-    const auto spread=std::max(0x80,divide(product(weapon,64),20));
+    const auto spread=std::max<int>(0x80,divide(product(weapon,64),20));
     const bool small=(t.u32(0xb4)&0x30U)!=0;
     int damage=divide(product(product(weapon,small?128:64),a.i32(0x140)),32);
     const auto defense=small?0:asr(asr(product(t.i32(0x58),64),bit(t.u32(0xb4),14)),bit(t.u32(0xb8),19));
@@ -198,7 +198,7 @@ std::int32_t calcBattlePhysicalAttackDamage(BattleState& b,BattlePersistentState
         d=divide(product(t.i32(0x144),std::max(std::int64_t(0),d-defense)),32);
         if(!(elem<0 && t.i32(0x148)<101)) d=divide(product(d,t.i32(0x148)),100);
         if(t.i32(0x14)==0) {
-            const auto vitality=std::max(0,boosted(t.i32(0x40),t,0x244));
+            const auto vitality=std::max<int>(0,boosted(t.i32(0x40),t,0x244));
             d=divide(product(std::max(std::int64_t(0),256-std::int64_t(vitality)),d),256);
         }
         if(t.u32(0xc0)&0x10000000U) d=divide(product(t.i32(0x25c),d),100);
@@ -288,7 +288,7 @@ void setBattleNormalPhysicalAttack(BattleState& b,BattlePersistentState& g,unsig
             if(r.i32(0x14)==0 && value>0) {
                 const auto m=requireMember(g,r);
                 if(m.i32(0x148)>0) {
-                    const int x=std::max(1,divide(product(m.i32(0x148),value),100));
+                    const int x=std::max<int>(1,divide(product(m.i32(0x148),value),100));
                     addFlags(r,0xbc,x<0?0x29:0x21);r.put32(0xd0,s32(std::int64_t(r.i32(0xd0))+x));clampHPPending(r);
                 }
             }

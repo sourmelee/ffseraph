@@ -180,7 +180,7 @@ public:
     std::optional<FieldStoryImage> battleOpeningStage;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;
-    std::optional<std::array<int,6>> lastLoad;
+    std::optional<std::array<std::int32_t,6>> lastLoad;
     std::optional<FieldService> pendingService;
     std::optional<std::string> retainedBoundary;
     unsigned frame=0,mapGeneration=0,randomDraws=0;
@@ -195,7 +195,7 @@ public:
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     // Original init_load (ModeInit 0x10001) for a saved game: InitInit, clear the
     // scratch banks, LoadMap(map, layer, x, y, direction, 0). Native saves only.
-    void enterLoadedGame(const std::array<int,6>& request,bool resumeActors=false);
+    void enterLoadedGame(const std::array<std::int32_t,6>& request,bool resumeActors=false);
     void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
     FieldWorldMap makeWorldMap()const;
@@ -323,7 +323,7 @@ private:
     void leaveBattleScene();
     void enterBattleScene();
     void initInit();
-    void loadMap(const std::array<int,6>&);
+    void loadMap(const std::array<std::int32_t,6>&);
     void initScroll();
     void bindCharacter(unsigned);
     void setControlMember(int position);

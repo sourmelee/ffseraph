@@ -29,7 +29,7 @@ bool checkBattleIncapacitationInterval(BattleState& b,BattleRandom& random,unsig
     for(unsigned kind=0;kind<2;++kind){const unsigned mask=kind?0x800U:0x1000U,counter=kind?0x230U:0x1c4U,fatigue=kind?0x234U:0x22cU;
         if(!(a.u32(0xb4)&mask))continue;const int next=word(std::int64_t(a.i32(counter))-a.i32(0x138));a.put32(counter,next);if(next>0)continue;
         const int roll=random.rand(10000),old=a.i32(fatigue);
-        if(old<(kind?80008:80000)&&old/32<=roll){a.put32(counter,quarter(b,a));const int stat=kind?a.i32(0x48):std::max(0,battleCharacterParam(b,a,-1,7));
+        if(old<(kind?80008:80000)&&old/32<=roll){a.put32(counter,quarter(b,a));const int stat=kind?a.i32(0x48):std::max<int>(0,battleCharacterParam(b,a,-1,7));
             const int amount=word(std::int64_t(stat)*100+51200)/16;a.put32(fatigue,word(std::int64_t(old)+amount));
         }else{a.put32(counter,0);a.put32(fatigue,0);a.put32(0xb4,a.u32(0xb4)&~mask);changed=true;}
     }

@@ -3,7 +3,7 @@
 
 namespace seraph {
 namespace {
-std::int32_t wrap(std::int64_t n) {
+int wrap(std::int64_t n) {
     const auto u=std::uint32_t(n);return u<=INT32_MAX?std::int32_t(u):std::int32_t(std::int64_t(u)-0x100000000LL);
 }
 int sar8(std::int32_t n) {return n>=0?n/256:int((std::int64_t(n)-255)/256);}
@@ -72,7 +72,7 @@ void addBattleMemberExp(BattlePersistentState& game,const InitialParty& party,co
     const int id=progressMember(party,slot);if(id==-1) return;
     if(tables.initial.levels.size()!=99) throw Unsupported("AddExp requires the original99-row level table");
     auto m=progressRecord(game,id).view();
-    m.put32(0x38,std::min(std::max(0,wrap(std::int64_t(m.i32(0x38))+amount)),tables.initial.levels[98].experience));
+    m.put32(0x38,std::min<int>(std::max(0,wrap(std::int64_t(m.i32(0x38))+amount)),tables.initial.levels[98].experience));
 }
 bool levelUpBattleMember(BattlePersistentState& game,const InitialParty& party,const BattleMemberTables& tables,int slot,
     const std::function<void(MemberStatusImage&)>& refresh) {

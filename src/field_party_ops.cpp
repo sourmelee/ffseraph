@@ -44,11 +44,11 @@ void fieldPartyVital(const FieldPartyMembers& party,bool magicPoints,unsigned fl
         const auto wanted=absolute?value:std::int32_t(std::uint32_t(v.i32(at))+std::uint32_t(value));
         if(magicPoints) {
             if(status&0xc0U)return; // SetMemberMp: not for Stone or KO.
-            v.put32(at,std::uint32_t(std::min(std::max(wanted,0),v.i32(0x1f4))));
+            v.put32(at,std::uint32_t(std::min(std::max<int>(wanted,0),v.i32(0x1f4))));
             return;
         }
         if(status&0x40U)return; // SetMemberHp: not for Stone.
-        const int hp=std::min(std::max(wanted,(status&0x80U)?0:1),v.i32(0x1f0));
+        const int hp=std::min(std::max<int>(wanted,(status&0x80U)?0:1),v.i32(0x1f0));
         v.put32(at,std::uint32_t(hp));
         if(hp>0&&(status&0x80U))v.put32(0x120,status&0xffffff7fU);
     };

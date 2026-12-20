@@ -44,6 +44,7 @@
 #include <SDL_ttf.h>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <future>
 #include <cstring>
 #include <cstdlib>
@@ -55,6 +56,14 @@
 #include <sstream>
 #include <string_view>
 #include <tuple>
+
+#ifdef __3DS__
+// libctru's default stack is sized for small native apps. The existing
+// battle and save paths use larger automatic state images.
+extern "C" {
+unsigned int __stacksize__=1024*1024;
+}
+#endif
 
 namespace seraph {
 class SdlPlayback;
@@ -662,8 +671,9 @@ class Desktop {
     std::unique_ptr<AudioRuntime> makeAudio(){
         if(settings_.noAudio)return {};
         try{
+            const auto cacheMiB=consolePlatform()==ConsolePlatform::nintendo3ds?8U:96U;
             auto audio=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput(playback_),
-                createBackgroundMusicLoader(96U*1024*1024,openVorbisStreamFile));
+                createBackgroundMusicLoader(cacheMiB*1024*1024,openVorbisStreamFile));
             audio->setSoundtrack(soundtrack_);audio->setVolume(volume_);audio->setMuted(muted_);
             return audio;
         }catch(const std::exception& e){std::cerr<<"Audio unavailable. "<<e.what()<<'\n';return {};}
@@ -1646,12 +1656,12 @@ class Desktop {
     }
     void pointerWheel(const SDL_MouseWheelEvent& wheel){
         if(pointerEnabled_&&settingsList()){
-            cursor_=std::clamp(cursor_-std::clamp(wheel.y,-7,7),0,int(frontRows().size())-1);
+            cursor_=std::clamp(cursor_-std::clamp<int>(wheel.y,-7,7),0,int(frontRows().size())-1);
             settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
             return;
         }
         if(!pointerEnabled_||page_!=FrontPage::game||!story_||paused_||stopped_||map_||quick_>=0||vehicleRow_>=0)return;
-        const int steps=std::clamp(wheel.y,-8,8);
+        const int steps=std::clamp<int>(wheel.y,-8,8);
         const int count=wheel.direction==SDL_MOUSEWHEEL_FLIPPED?-steps:steps;
         if(!count)return;
         if(battle()){
@@ -2404,7 +2414,7 @@ class Desktop {
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
             std::vector<std::string> page;
-            for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
+            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
             bandWindow(speaker?message.speaker:std::string{},page);
         }else if(message.active()&&scene.messageConstants&&dialogueGap()){
@@ -2413,7 +2423,7 @@ class Desktop {
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
             std::vector<std::string> page;
-            for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
+            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
             const auto& u=layout_.overlay;
             canvas_.space(u.originX,u.originY,u.scale,u.clip);
@@ -2425,7 +2435,7 @@ class Desktop {
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
             if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
-            for(int i=0;i<std::min(pageSize,message.words[FieldMessage::shown]);++i)
+            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())canvas_.text(message.lines[first+i],{20,y+22+i*22,600,22},12);
         }
         const auto& choice=scene.yesNo;
@@ -2623,7 +2633,7 @@ class Desktop {
         const auto& card=summaries_[slot];
         if(!card.save){canvas_.text(card.notice,{138,y+24,464,42},14,muted,18);return;}
         const auto& save=*card.save;
-        const auto minutes=std::min(5999U,save.frames/(30*60));
+        const auto minutes=std::min<std::uint32_t>(5999U,save.frames/(30*60));
         const auto playTime=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
         canvas_.text(card.location,{138,y+7,c.location,22});
         canvas_.text(playTime,{c.time,y+7,70,22},14,muted,4);
@@ -2966,7 +2976,19 @@ public:
         gameplay_=loadGameplayPreferences(desktopPreferenceSource(gameplayFile(),"gameplay.cfg"));
         // A device package (game_data_package.h): check the copy before play.
         if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
+            if(consolePlatform()==ConsolePlatform::nintendo3ds){
+                std::cerr<<"Checking game data export\n";
+                int w=0,h=0;
+                check(SDL_GetRendererOutputSize(renderer_,&w,&h));
+                const double scale=std::min(w/double(width),h/double(height));
+                canvas_.space((w-width*scale)/2,(h-height*scale)/2,scale,{0,0,w,h});
+                canvas_.clear();
+                canvas_.panel({56,140,528,104});
+                canvas_.text("Checking game data",{72,146,496,92},16,ink,18);
+                SDL_RenderPresent(renderer_);
+            }
             const auto check=verifyGameDataPackage(settings_.root.parent_path());
+            if(consolePlatform()==ConsolePlatform::nintendo3ds)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")<<'\n';
             for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
             if(!check.ok)packageProblem_=check.problems.front()+(check.problems.size()>1?
                 " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
@@ -2981,7 +3003,8 @@ public:
             else if(controls_.migrated&&!controls_.save())notice_="Updated controller bindings could not be saved.";
             // Player defaults (docs/PRESENTATION_DEFAULTS.md): expanded field,
             // no debug chrome, and borderless fullscreen on the first launch.
-            display_.expanded=true;display_.debug=false;display_.fullscreen=true;
+            display_.expanded=consolePlatform()!=ConsolePlatform::nintendo3ds;
+            display_.debug=false;display_.fullscreen=true;
             std::ifstream in(settings_.saveDir.parent_path()/"preview-display.cfg",std::ios::binary);
             if(!in)applyFullscreen();
             if(in){
@@ -3034,7 +3057,7 @@ public:
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
         auto next=Clock::now();
         const auto* profileSetting=SDL_getenv("FFSERAPH_PROFILE");
-#ifdef SERAPH_ROCKNIX_R36S
+#if defined(SERAPH_ROCKNIX_R36S) || defined(__3DS__)
         const bool profile=!profileSetting||std::string_view(profileSetting)=="1";
 #else
         const bool profile=profileSetting&&std::string_view(profileSetting)=="1";
@@ -3826,9 +3849,15 @@ bool androidImportGameData(std::string& why){
 #endif
 int main(int argc,char** argv){
     using namespace seraph;
+#ifdef __3DS__
+    // Retain startup and frame diagnostics on the SD card even when SDL's
+    // screen is unavailable. The application folder exists beside the 3DSX.
+    const auto deviceLog=platformDataFolder()/"ffseraph.log";
+    std::freopen(deviceLog.c_str(),"w",stderr);
+#endif
     try{
         if(argc==2&&std::string(argv[1])=="--version"){std::cout<<SERAPH_RELEASE_VERSION<<'\n';return 0;}
-        {
+        if(argc>1){
             const std::vector<fs::path> args(argv+1,argv+argc);
             if(const auto code=runGameDataPackageCommand(args,checkpointRuntime))return *code;
         }
@@ -3936,6 +3965,9 @@ int main(int argc,char** argv){
             }else if(consolePlatform()==ConsolePlatform::vita){
                 windowWidth=960;
                 windowHeight=544;
+            }else if(consolePlatform()==ConsolePlatform::nintendo3ds){
+                windowWidth=400;
+                windowHeight=240;
             }else{
                 windowWidth=1280;
                 windowHeight=720;
@@ -3957,7 +3989,8 @@ int main(int argc,char** argv){
         if(!SDL_GetHint(SDL_HINT_RENDER_BATCHING))SDL_SetHint(SDL_HINT_RENDER_BATCHING,"1");
 #endif
         const auto* driver=SDL_GetHint(SDL_HINT_RENDER_DRIVER);
-        const bool software=driver&&std::string_view(driver)=="software";
+        const bool software=consolePlatform()==ConsolePlatform::nintendo3ds||
+            (driver&&std::string_view(driver)=="software");
         auto* renderer=SDL_CreateRenderer(window.get(),-1,software?SDL_RENDERER_SOFTWARE:SDL_RENDERER_ACCELERATED);
         if(!renderer&&!software){
             std::cerr<<"Accelerated renderer unavailable: "<<SDL_GetError()<<'\n';

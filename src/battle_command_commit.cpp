@@ -5,7 +5,7 @@
 #include <algorithm>
 namespace seraph {
 namespace {
-std::int32_t wrap(std::int64_t n) {return std::int32_t(std::uint32_t(n));}
+int wrap(std::int64_t n) {return std::int32_t(std::uint32_t(n));}
 void call(const std::function<void(unsigned)>& f,const char* name,unsigned slot) {
     if(!f) throw Unsupported(std::string("SetCommand requires native ")+name);f(slot);
 }

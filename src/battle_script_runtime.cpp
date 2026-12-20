@@ -328,10 +328,10 @@ void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key
     if(key==50&&plainFields){
         // BSC_SetParamValue case 0x32 (libjniproxy.so_new.c:102938): row = value & 1 (a negative
         // value is 0), then SetPlayerBasePos only. Nothing walks the actor to the new base here.
-        a.put32(0xa0,std::uint32_t(std::max(0,value))&1U);setBattlePlayerBasePosition(a,0);return;
+        a.put32(0xa0,std::uint32_t(std::max<std::int32_t>(0,value))&1U);setBattlePlayerBasePosition(a,0);return;
     }
     if(const auto* field=actorScalarField(key);plainFields&&a.u8(0)&&field&&field->writable){
-        a.put32(field->offset,std::uint32_t(key<100?std::max(0,value):value));return;
+        a.put32(field->offset,std::uint32_t(key<100?std::max<std::int32_t>(0,value):value));return;
     }
     throw Unsupported("Native BSC actor parameter write "+std::to_string(key)+" requires its original handler");
 }
@@ -482,7 +482,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.actorVariableWrite=[&b](int k,std::uint32_t key,std::int32_t value){b.actor(unsigned(k)).put32(0x270+4*key,std::uint32_t(value));};
         }
         work.state.otherValueWrite=[&b,money=visuals.money](std::uint32_t key,std::int32_t value) {
-            if(key==0)wallet(money)=std::clamp(value,0,99999999);
+            if(key==0)wallet(money)=std::clamp<std::int32_t>(value,0,99999999);
             else if(const auto offset=otherValueOffset(key))b.view().put32(offset,std::uint32_t(value));
         };
         work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;

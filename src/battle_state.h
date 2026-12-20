@@ -22,7 +22,7 @@ public:
     std::uint64_t u64(std::size_t) const;
     std::int8_t i8(std::size_t) const;
     std::int16_t i16(std::size_t) const;
-    std::int32_t i32(std::size_t) const;
+    int i32(std::size_t) const;
     Bytes bytes() const;
 };
 class BattleImageView : public ConstBattleImageView {

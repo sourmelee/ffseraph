@@ -395,7 +395,7 @@ std::vector<FieldFilterDraw> fieldScreenFilterDraws(const FieldScreenFilter& fil
     const float first=strength<1.0f?strength:1.0f;
     const float remainder=strength-1.0f;
     const float second=std::min(1.0f,remainder>0.0f?remainder:0.0f);
-    const auto trunc=[](float n) {
+    const auto trunc=[](float n)->int {
         if(std::isnan(n))return 0;
         if(double(n)>=INT32_MAX)return INT32_MAX;
         if(double(n)<=INT32_MIN)return INT32_MIN;

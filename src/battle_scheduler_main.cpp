@@ -278,7 +278,7 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
             const auto side=a.i32(0x14);
             if(side<0 || side>1) throw Unsupported("BattleScaduleMain ATB side outside original modifier owner");
             const auto factor=a.i32(0x138);
-            const auto speed=std::max(0,s32(std::int64_t(s32(std::int64_t(v.i32(0x130+24*unsigned(side)))*factor))/100+factor));
+            const auto speed=std::max<int>(0,s32(std::int64_t(s32(std::int64_t(v.i32(0x130+24*unsigned(side)))*factor))/100+factor));
             if(result&0x100000U) {
                 const auto charge=s32(std::int64_t(a.i32(0x410))+speed);a.put32(0x410,charge);
                 note(services,"BattleScaduleMain.charge");

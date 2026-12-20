@@ -4,7 +4,7 @@
 
 namespace seraph {
 namespace {
-std::int32_t s32(std::int64_t value) {
+int s32(std::int64_t value) {
     const auto bits=std::uint32_t(value);
     return bits<=INT32_MAX?std::int32_t(bits):std::int32_t(std::int64_t(bits)-0x100000000LL);
 }
@@ -54,7 +54,7 @@ void initBattleBaseTimer(BattleState& b,unsigned partySlots) {
     for(unsigned slot=0;slot<partySlots;++slot) if(b.actor(slot).u8(0)) {
         total=s32(std::int64_t(total)+b.actor(slot).i32(0x68));++count;
     }
-    b.view().put32(0x7e8c,std::max(1,count?total/count:total));
+    b.view().put32(0x7e8c,std::max<int>(1,count?total/count:total));
 }
 void initBattleATBWait(BattleATBWaitWork& work,BattleState& b,unsigned slot,const BattleATBServices& services) {
     auto a=b.actor(slot);

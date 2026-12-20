@@ -3,7 +3,7 @@
 
 namespace seraph {
 namespace {
-std::int32_t s32(std::int64_t value) {
+int s32(std::int64_t value) {
     const auto bits=std::uint32_t(value);
     return bits<=INT32_MAX?std::int32_t(bits):std::int32_t(std::int64_t(bits)-0x100000000LL);
 }
@@ -16,7 +16,7 @@ bool present(ConstBattleImageView actor) {
 }
 void initBattleStatus(BattleState& battle,unsigned partySlots,BattleRandom& random,const BattleInitiativeMember& member) {
     if(partySlots>5) throw Unsupported("InitBtlStatus party count exceeds original party slots");
-    std::int32_t enemySum=0,partySum=0;unsigned enemies=0,party=0;bool special=false;
+    int enemySum=0,partySum=0;unsigned enemies=0,party=0;bool special=false;
     for(unsigned slot=5;slot<13;++slot) {
         const auto actor=battle.actor(slot);if(!present(actor)) continue;
         ++enemies;enemySum=s32(std::int64_t(enemySum)+actor.i32(0x28));

@@ -82,7 +82,7 @@ void fieldMargePartyData(FieldItemInventory& bag,FieldMoney& money,BattlePersist
         if(item==game.items.end())throw Unsupported("MargeItem requires the stocked item's record");
         if(item->second.view().u8(0x10)!=0x19){
             auto& merged=bag.counts[0][id];
-            merged=std::clamp(std::int32_t(std::uint32_t(merged)+std::uint32_t(count)),0,99);
+            merged=std::clamp<std::int32_t>(std::int32_t(std::uint32_t(merged)+std::uint32_t(count)),0,99);
         }
         count=0;
     }

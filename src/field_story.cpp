@@ -331,7 +331,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     };
     banks.encounterRatioReference=[this](std::int32_t ratio) {
         if(assists.encounters==2||ratio<=0)return assists.encounters==2?0:ratio;
-        return assists.encounters==1?std::max(1,ratio/2):ratio;
+        return assists.encounters==1?std::max<std::int32_t>(1,ratio/2):ratio;
     };
     banks.encounterReference=[this](int area,int element) {
         if(legacyBoundaryValidation_=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469")
@@ -454,7 +454,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         }
         if(name=="GameClass::GetMoney") {
             if(!scene.money || scene.money->side>=scene.money->wallets.size()) throw Unsupported("Party money requires actual wallet owner");
-            return scene.money->wallets[scene.money->side];
+            return int(scene.money->wallets[scene.money->side]);
         }
         throw Unsupported("Live party reference requires "+name+" owner");
     };
@@ -799,7 +799,7 @@ void FieldStoryRuntime::initScroll() {
         fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},false,{});scroll[i].previousPresented=scroll[i].presented;
     }
 }
-void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
+void FieldStoryRuntime::loadMap(const std::array<std::int32_t,6>& request) {
     const bool reload=request[5]==1;
     if(request[5]!=0 && !reload) throw Unsupported("Invalid original map reload flag");
     if(!banks.story)throw Unsupported("Map load needs the requested story bank");
@@ -856,7 +856,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     if(reload) {battleOpeningStage.reset();fieldSceneReleased=false;}
     banks.system5=0;banks.system6=1;banks.system7=0;mapId=request[0];lastLoad=request;++mapGeneration;record("LoadMap.complete");
 }
-void FieldStoryRuntime::enterLoadedGame(const std::array<int,6>& request,bool resumeActors) {
+void FieldStoryRuntime::enterLoadedGame(const std::array<std::int32_t,6>& request,bool resumeActors) {
     if(request[5]!=0) throw Unsupported("A saved game loads its map without the reload flag");
     if(!scene.eventMode || !scene.mapChange || !scene.scriptButtons || fieldMenu.active() || fieldShop || pendingService || retainedBoundary)
         throw Unsupported("Saved-game load requires an idle field runtime");

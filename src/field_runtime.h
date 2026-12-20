@@ -118,7 +118,7 @@ private:
     std::int32_t& variableCell(int bank,int index);
 };
 FieldBanks scenarioFieldBanks(const ScenarioStart&,int scenarioId);
-std::int32_t fieldCalculate(std::int32_t left,int operation,std::int32_t right);
+int fieldCalculate(std::int32_t left,int operation,std::int32_t right);
 bool fieldCompare(std::int32_t left,int operation,std::int32_t right);
 std::int32_t fieldReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index);
 std::int32_t fieldEncounterReference(const FieldMapReferences&,int area,int element);

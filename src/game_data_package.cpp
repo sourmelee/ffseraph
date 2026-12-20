@@ -102,10 +102,10 @@ GameDataCheck verifyGameDataPackage(const fs::path& package){
         if(check.manifest.musicLoops&&!fs::is_regular_file(package/gameDataMusicLoopsName))
             check.problems.push_back("Missing ffseraph-music-loops.txt beside the game folder.");
         if(!check.problems.empty())return check;
-        const auto identity=storyGameDataIdentity(game);
-        // Content decides compatibility (saves use it too); stray files a device
-        // adds (index or thumbnail files) only change the folder fingerprint.
-        if(identity.content.value_or(0)!=check.manifest.content)check.problems.push_back("The game data differs from the exported data (content identity).");
+        // Content decides compatibility. The legacy replay fingerprint also
+        // reads art-adjacent files such as audio, but this check never compares it.
+        if(storyGameDataContent(game)!=check.manifest.content)
+            check.problems.push_back("The game data differs from the exported data (content identity).");
     }catch(const std::exception& e){check.problems.push_back(e.what());}
     check.ok=check.problems.empty();
     return check;

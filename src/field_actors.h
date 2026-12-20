@@ -14,9 +14,9 @@ struct FieldActor {
         pose=32,commandIndex=33,commandCount=34,origin=38,animeType=39,
         animeBase=40,baseSpeed=41,baseFrequency=42,header40=43,idleAnime=44,
         hiddenAnime=45,normalSpeed=46 };
-    std::array<std::int32_t,50> words{};
-    std::int32_t& operator[](Word w) {return words[w];}
-    std::int32_t operator[](Word w) const {return words[w];}
+    std::array<int,50> words{};
+    int& operator[](Word w) {return words[w];}
+    int operator[](Word w) const {return words[w];}
 };
 FieldActor initialFieldActor(const Bytes& constants,unsigned slot);
 // Only the three commands emitted by appearance initialization/transitions.

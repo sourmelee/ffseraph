@@ -77,7 +77,7 @@ void fieldBattlePause(FieldEventMode& m,FieldEncounterEffect& e,FieldBattleGame&
         g.requested=4;g.requestFlag=1;g.returnMode=3;g.returnMap=map;next(0x40100);break;
     case 0x40100:if(g.current!=4) next(0x41000);break;
     case 0x41000:
-        change.load=std::array<int,6>{g.returnMap,-1,0,0,0,1};
+        change.load=std::array<std::int32_t,6>{g.returnMap,-1,0,0,0,1};
         if(g.current!=3) {if(!s.modeChange) throw Unsupported("Battle return requires game ModeChange");s.modeChange(3);}
         next(0x10003);if(triggers.size()<32) triggers.push_back({8,0});break;
     }

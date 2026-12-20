@@ -191,7 +191,8 @@ BattleAnimation animationRecord(const Bytes& b,const std::array<std::size_t,2>& 
     auto u16=[&](std::size_t p) { return unsigned(b.u8(p)) | (unsigned(b.u8(p+1))<<8); };
     auto i16=[&](std::size_t p) { auto v=u16(p); return v<32768 ? int(v) : int(v)-65536; };
     if(s[1]-s[0]<8) throw std::runtime_error("Truncated animation header");
-    auto count=b.le32(base+s[0]),images=u16(base+s[0]+6);
+    const auto count=b.le32(base+s[0]);
+    const auto images=u16(base+s[0]+6);
     if(count>(s[3]-s[2])/16 || images>(s[1]-s[0]-8)/4)
         throw std::runtime_error("Animation header exceeds subsections");
     for(unsigned i=0;i<images;++i) {

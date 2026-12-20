@@ -32,11 +32,11 @@ bool checkBattleActionWait(BattleState& b) {
         const auto offset=std::int64_t(0x50c)+std::int64_t(a.i32(0x608))*0x20;
         if(offset<0 || offset+4>std::int64_t(a.size()))
             throw Unsupported("CheckActionWait sequence outside original actor image");
-        top=std::max(top,a.i32(std::size_t(offset)));
+        top=std::max<int>(top,a.i32(std::size_t(offset)));
     }
     const auto frame=v.i32(0x81c0);
     if(frame>31) throw Unsupported("CheckActionWait script stack exceeds original 32 frames");
-    for(std::int32_t i=0;i<=frame;++i) top=std::max(top,v.i32(0x81d4+0x2c*unsigned(i)));
+    for(std::int32_t i=0;i<=frame;++i) top=std::max<int>(top,v.i32(0x81d4+0x2c*unsigned(i)));
     if(top<v.i32(0x8130)) v.put32(0x8130,std::uint32_t(top));
     return top>=0;
 }
