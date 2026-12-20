@@ -1,0 +1,80 @@
+# Performance across FFSeraph platforms
+
+FFSeraph advances the game at 30 ticks per second. Drawing, simulation and
+presentation share about 33.3 ms of wall time for a normal frame. The SDL
+backend can accelerate compositing the UI and displaying the finished scene.
+Field and battle still produce complete CPU rasters before the display upload.
+Use the existing pixels and save fingerprints to check which changes affect
+presentation and which change the game.
+
+## Repeatable measurements
+
+1. Build the `seraph_render_workload` target in Release mode and run the
+   executable. It emits elapsed time and a pixel fingerprint for a 640×384
+   vignette and battle background. Use the same host and compiler when
+   comparing code changes. A cross-build under emulation checks execution
+   and pixel agreement during development. Device timings require hardware.
+2. On the device, keep the same asset export and copy an ordinary save into
+   a scratch slot. Record cold and warm time to title, one minute of field
+   walking, and one battle with an effect and a result screen. Keep the
+   graphics backend, aspect ratio, soundtrack and package version in the log.
+3. Use `FFSERAPH_PROFILE=1` on SDL platforms with a shell. ROCKNIX and New 3DS
+   enable logs by default. Compare achieved FPS, milliseconds in simulation,
+   drawing and present, and over-budget frames. Measure peak resident memory
+   where the OS exposes it. On small consoles record free heap at title,
+   field entry, battle entry and after repeat field returns.
+4. Run the existing field and battle render contracts and the opening
+   smoke, then reload an ordinary save. A repeatable result needs identical
+   input and gameplay fingerprints. Use screenshot comparisons for visual
+   changes and keep reference geometry and blending tests for new backends.
+
+The 0.2.23 changes fixed an unoptimized ARM64 Linux build and improved two
+shared CPU paths. In the previous matched-pixel Linux microbenchmarks, a
+battle background went from about 3.8 to 0.43 ms per draw and a vignette
+from 6.5 to 1.7 ms. The R36S preview also completed the opening in ARM64
+emulation. Those numbers describe the two workloads and the emulated boot.
+A physical frame rate for any console still needs a device run.
+Device export validation now reads the gameplay content identity once and
+continues checking the manifest's file sizes and loop file. Replays still
+compute their own fingerprint when needed.
+
+Azahar reached the New 3DS opening scene using a desktop-verified data
+export. One 120-frame sample averaged 2.2 FPS, about 8 ms in simulation,
+293 ms in draw and audio, and 100 ms in present. That is an emulator
+measurement. It identifies drawing and presentation as the first places
+to split the timers. The separate device-side export scan also exceeded
+the emulator's startup test window. Time the metadata and content checks
+individually before introducing a device-specific file inventory.
+
+## Platform priorities
+
+| Target | Highest-value next measurement | Likely optimization if the measurement confirms it |
+| --- | --- | --- |
+| Windows x64, Windows ARM64 and Linux x64 | Establish a Release baseline with an accelerated SDL backend, then measure startup, field and battle separately. | Reuse unchanged scene uploads and bound allocations. Profile duplicate package checks and asset reads if startup dominates. |
+| macOS Intel and Apple Silicon | Check the native SDL backend and drawable sizes on a Mac. | Address high-DPI scale and upload overhead first if present time dominates. Core raster changes already apply. |
+| Desktop Linux ARM64 | Verify the new compiler flags and distinguish native GL/GLES from software GL. | Use the same CPU benchmarks and tune only for the target CPU after comparing exact output. |
+| Android ARM64, ARMv7 and emulator ABIs | Measure frame pacing and audio underruns over a longer scene on a physical device. | Reuse scene buffers and prevent decode or texture pressure from blocking frame work. Check ARMv7 separately after the 32-bit type fixes. |
+| R36S and similar ROCKNIX devices | Compare GPU-backed GLES and software using `rocknix.log` on the same save. | Move recurring tile or sprite work out of the CPU compositor if draw time still exceeds budget. Fix GPU selection first when logs show software fallback. |
+| Switch | Verify NRO boot, graphics backend and frame pacing on hardware. The linked player includes GLES2 and software. | Keep working textures resident and avoid redundant uploads. Profile data load and audio at map and battle transitions. |
+| PS Vita | Verify graphics and application memory on a deployed build. The linked player includes GXM and software. | Bound decoded assets and encoded audio, then remove upload and present overhead if GXM is the limiting stage. [SDL2 Vita notes](https://wiki.libsdl.org/SDL2/README-vita) |
+| PS4 | Verify deployment, writable storage and OpenOrbis SDL behavior. | Optimize platform startup and upload only after isolating CPU work from present time. Shared engine improvements already apply to the development binaries. |
+| New 3DS | Verify the first playable field/battle path, actual heap, text legibility and frame pacing on hardware. | Reduce retained assets and reuse buffers before adding a GPU-backed scene path. The current SDL2 backend uses software; Citro3D is a candidate for draw work that remains above budget. [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds) |
+
+## Earlier targets
+
+1. **Finish the New 3DS and R36S measurements first.** They can identify CPU
+   raster, I/O and memory work that benefits both older handhelds and consoles.
+   Keep native save, input and rendering conformance tests independent of the
+   platform adapters.
+2. **Try the Wii next for a home console.** devkitPPC, libogc and a Wii SDL2
+   port exist. The initial gate is a big-endian core build, then field and
+   battle within the Wii's two memory banks. Explicit LE/BE readers already
+   exist; compare save bytes and data identity before treating endian-sensitive
+   code as portable. [Wii SDL2 port](https://github.com/devkitPro/pacman-packages/blob/master/wii/SDL2/PKGBUILD) · [Wii memory map](https://wiibrew.org/wiki/Memory_map)
+3. **Evaluate PSP after memory measurements.** Its narrow memory budget makes
+   an asset and audio residency profile more useful than compiling every menu
+   first. Use the same data and replay tests if a 32-bit handheld frontend links.
+4. **Defer PS2, GameCube and smaller handhelds until there is a measured budget.**
+   A 32-bit compiler does not prove that the renderer, filesystem and audio
+   fit. Establish feature costs before choosing a reduced frontend, GPU
+   adapter or asset streaming work for those targets.
