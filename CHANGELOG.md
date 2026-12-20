@@ -6,6 +6,7 @@
 
 - Build an experimental New 3DS player with SDL2, device logs and a 3DSX
   preview. Handle 32-bit SDK integer types in field, battle and save paths.
+- Enable automatic stop reporting in the New 3DS SD-card layout.
 - Add experimental SDL builds for Switch, PlayStation Vita and PS4, with
   an asset-free controller, audio and storage diagnostic.
 - Enable compiler optimization in ARM64 Linux device builds. The ROCKNIX

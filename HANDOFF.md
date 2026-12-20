@@ -9,9 +9,13 @@ at 400×240, detected a controller and verified storage backup readback.
 Emulated audio was unavailable because that environment lacked DSP firmware.
 The scratch export with desktop validation reached the opening scene in
 Azahar. Its emulated draw and present time were much greater than tick time.
-The separate on-device export scan ran past the test window, and automatic
-recovery hit a `sdmc:` canonical-path error. The preview keeps the content
-checks and no longer computes an unused legacy fingerprint during startup.
+The ARM32 battle render contract reached frame 4369 on Map 300, verified ten
+pre-damage fade frames and passed. The separate device-side export scan ran
+past the test window. The preview keeps the content checks and no longer
+computes an unused legacy fingerprint during startup.
+Automatic capture now accepts the fixed SD-card export and report paths on
+New 3DS. Azahar verified stop-report write and readback. Test ordinary
+saves and recovery reloads on hardware.
 The preview ZIP and local measurements are under `build/new-3ds/`.
 
 The local R36S performance preview fixes the ARM64 Linux build's missing

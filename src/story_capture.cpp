@@ -7,6 +7,9 @@
 #include <unistd.h>
 #endif
 #include "story_capture.h"
+#ifdef __3DS__
+#include "device_layout.h"
+#endif
 #include "file_replace.h"
 #include "native_save.h"
 #include <algorithm>
@@ -36,6 +39,18 @@ constexpr std::size_t stopLogLimit=65536;
 constexpr const char* stopLogName="stop-history.log";
 constexpr const char* magic="FFSERAPH_AUTO_CAPTURE_V1";
 void require(bool value,const char* why){if(!value)throw std::runtime_error(why);}
+bool fixedDeviceCapture(const StoryCaptureConfig& config) {
+#ifdef __3DS__
+    const auto layout=deviceLayoutAt(platformDataFolder());
+    // libctru accepts absolute sdmc: paths, but realpath cannot resolve them.
+    // The exported game and reports are in distinct directory trees on FAT.
+    return config.assets==layout.data &&
+           config.directory==layout.base/"reports"/"automatic-stops";
+#else
+    (void)config;
+    return false;
+#endif
+}
 struct Mark {StoryCheckpoint checkpoint;std::size_t records=0;StoryInput last;};
 Mark mark(const FieldStoryRuntime& s,const StoryJournal& j,std::uint32_t seed,std::uint64_t layout){
     Mark m;auto& c=m.checkpoint;c.layout=layout;c.seed=seed;c.state=storyStateFingerprint(s);
@@ -110,9 +125,11 @@ class Files {
     }
 public:
     explicit Files(const StoryCaptureConfig& c):config_(c){
-        const auto requested=std::filesystem::absolute(c.directory).lexically_normal();
+        const auto fixed=fixedDeviceCapture(c);
+        const auto requested=fixed?c.directory:std::filesystem::absolute(c.directory).lexically_normal();
         require(!std::filesystem::is_symlink(std::filesystem::symlink_status(requested)),"Automatic capture refuses a linked directory");
-        std::filesystem::create_directories(requested);root_=std::filesystem::weakly_canonical(requested);
+        std::filesystem::create_directories(requested);
+        root_=fixed?requested:std::filesystem::weakly_canonical(requested);
         const auto owner=root_/"owner.txt";check(owner);const bool owned=std::filesystem::exists(owner);
         if(!owned)require(std::filesystem::is_empty(root_),"Automatic capture refuses an unmarked nonempty directory");
         else{std::ifstream in(owner);std::string tag;unsigned r=0,s=0;in>>tag>>r>>s;
@@ -222,9 +239,11 @@ struct StoryCapture::Impl {
     explicit Impl(StoryCaptureConfig c):config(std::move(c)){
         require(config.interval>0&&config.recentSlots>0&&config.recentSlots<=8&&config.stopSlots>0&&config.stopSlots<=8,"Invalid automatic capture bounds");
         require(!config.directory.empty()&&!config.assets.empty(),"Automatic capture paths are required");
-        const auto destination=std::filesystem::weakly_canonical(config.directory),assets=std::filesystem::weakly_canonical(config.assets);
-        auto a=assets.begin(),d=destination.begin();for(;a!=assets.end()&&d!=destination.end()&&*a==*d;++a,++d){}
-        require(a!=assets.end(),"Automatic capture must be outside the game assets");
+        if(!fixedDeviceCapture(config)){
+            const auto destination=std::filesystem::weakly_canonical(config.directory),assets=std::filesystem::weakly_canonical(config.assets);
+            auto a=assets.begin(),d=destination.begin();for(;a!=assets.end()&&d!=destination.end()&&*a==*d;++a,++d){}
+            require(a!=assets.end(),"Automatic capture must be outside the game assets");
+        }
         writer=std::thread([this]{run();});
     }
     ~Impl(){{std::lock_guard<std::mutex> lock(mutex);closing=true;}wake.notify_one();writer.join();}

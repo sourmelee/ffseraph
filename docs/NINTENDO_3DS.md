@@ -7,11 +7,14 @@ The upstream SDL2 backend renders in software and enables New 3DS clock
 and cache settings at startup. [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds)
 
 Azahar ran the diagnostic and rendered the opening scene from a
-desktop-verified data export. The normal device-side export scan was still
-running when its separate emulated test ended. The preview shows a loading
-panel during that scan. Automatic recovery hit a `sdmc:` path resolution
-error in Azahar, and the emulator lacked the firmware needed for audio.
-Physical-device performance and ordinary save/load remain to be tested.
+desktop-verified data export. A separate ARM32 contract ran the opening
+route through the first battle's pre-damage transition and checked placement,
+facing and ten startup fade frames. The normal device-side export scan was
+still running when its separate emulated test ended. The preview shows a
+loading panel during that scan. Azahar also verified the fixed SD-card
+stop-report writer and readback. The emulator lacked the firmware needed for
+audio. Physical-device performance, interactive battle and ordinary
+save/load remain to be tested.
 
 ## Test on a device
 
