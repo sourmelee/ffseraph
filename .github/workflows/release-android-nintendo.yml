@@ -1,0 +1,220 @@
+name: Complete release for Android and Nintendo
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag to complete
+        required: true
+        default: v0.2.27
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-console-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - id: source
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
+          test "v$version" = "$TAG"
+          sha=$(git rev-parse HEAD)
+          remote=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          test "$sha" = "$remote"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy:
+      matrix:
+        include:
+          - package: arm
+            abis: arm64-v8a armeabi-v7a
+          - package: intel
+            abis: x86 x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build unsigned APK and check its contents
+        env:
+          TAG: ${{ inputs.tag }}
+          ANDROID_ABIS: ${{ matrix.abis }}
+        run: |
+          sdkmanager 'ndk;27.2.12479018' 'platforms;android-34' 'build-tools;34.0.0'
+          ANDROID_NDK="$ANDROID_HOME/ndk/27.2.12479018" ANDROID_SDK="$ANDROID_HOME" bash build-android.sh
+          apk=build/android/stage/aligned.apk
+          unzip -tq "$apk"
+          diff -u <(printf '%s\n' $ANDROID_ABIS | sort) \
+            <(unzip -Z1 "$apk" | sed -nE 's,^lib/([^/]+)/libmain\.so$,\1,p' | sort)
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          "$tools/aapt2" dump badging "$apk" | sed -n '1p' | grep -F "versionName='${TAG#v}'"
+          "$tools/zipalign" -c -p 4 "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-${{ matrix.package }}
+          path: build/android/stage/aligned.apk
+          if-no-files-found: error
+
+  nintendo:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - target: Switch
+            sdk: devkitpro/devkita64@sha256:82575ea78651b530b2e232bb3799cfd1fe331514e053d5f724bb4b28191fb79d
+          - target: New-3DS
+            sdk: devkitpro/devkitarm@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          path: game
+      - uses: actions/checkout@v4
+        with:
+          path: recipes
+      - name: Cross-build and check the package
+        env:
+          SDK: ${{ matrix.sdk }}
+          TARGET: ${{ matrix.target }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD:/workspace" -w /workspace \
+            -e TARGET -e TAG "$SDK" bash -ec '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends ninja-build zip unzip python3
+              export DEVKITPRO=/opt/devkitpro
+              if [[ "$TARGET" == Switch ]]; then
+                  SERAPH_SOURCE_DIR=/workspace/game WORK_DIR=/workspace/product bash recipes/build-switch.sh
+                  cp "product/dist/FFSeraph-$TAG-Switch-preview.zip" dist/
+              else
+                  WORK_DIR=/workspace/product bash game/build-new-3ds.sh
+                  cp product/dist/FFSeraph-New-3DS-preview.zip "dist/FFSeraph-$TAG-New-3DS-preview.zip"
+              fi
+              unzip -tq "dist/FFSeraph-$TAG-$TARGET-preview.zip"
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  sign:
+    needs: [android, nintendo]
+    runs-on: ubuntu-24.04
+    environment: android-release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: unsigned-*
+          path: unsigned
+      - name: Sign with the established Android release key
+        env:
+          TAG: ${{ inputs.tag }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.ANDROID_RELEASE_KEY_ALIAS }}
+          EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64"
+          test -n "$KEYSTORE_PASS"
+          test -n "$KEY_ALIAS"
+          [[ "$EXPECTED_CERT" =~ ^[[:xdigit:]]{64}$ ]]
+          sdkmanager 'build-tools;34.0.0'
+          sdk="$ANDROID_HOME/build-tools/34.0.0"
+          umask 077
+          keyfile=$(mktemp "$RUNNER_TEMP/ffseraph-key.XXXXXXXX")
+          trap 'rm -f -- "$keyfile"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keyfile"
+          unset KEYSTORE_B64
+          mkdir -p signed
+          for package in arm intel; do
+            output="signed/FFSeraph-$TAG-Android-$package.apk"
+            "$sdk/apksigner" sign --ks "$keyfile" --ks-pass env:KEYSTORE_PASS \
+              --ks-key-alias "$KEY_ALIAS" --out "$output" "unsigned/unsigned-$package/aligned.apk"
+            digest=$("$sdk/apksigner" verify --print-certs "$output" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            test "${digest,,}" = "${EXPECTED_CERT,,}"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-android
+          path: signed/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [source, nintendo, sign]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Publish the verified supplemental packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ needs.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          cd dist
+          files=("FFSeraph-$TAG-Android-arm.apk" "FFSeraph-$TAG-Android-intel.apk"
+                 "FFSeraph-$TAG-Switch-preview.zip" "FFSeraph-$TAG-New-3DS-preview.zip")
+          sha256sum "${files[@]}" > SHA256SUMS-Android-Nintendo.txt
+          files+=(SHA256SUMS-Android-Nintendo.txt)
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
+          pending=()
+          for file in "${files[@]}"; do
+            digest=$(jq -r --arg file "$file" '.assets[] | select(.name == $file) | .digest // "unknown"' "$RUNNER_TEMP/release.json")
+            if [[ -z "$digest" ]]; then
+              pending+=("$file")
+            elif [[ "$digest" != "sha256:$(sha256sum "$file" | cut -d ' ' -f1)" ]]; then
+              echo "::error::Existing release asset differs: $file"
+              exit 1
+            fi
+          done
+          if (("${#pending[@]}")); then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "${pending[@]}"
+          fi
+          jq -r .body "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/notes.md"
+          if ! grep -Fq 'SHA256SUMS-Android-Nintendo.txt' "$RUNNER_TEMP/notes.md"; then
+            sed -i 's/The Android and New 3DS packages are not included\. //' "$RUNNER_TEMP/notes.md"
+            {
+              printf '\n## Android and Nintendo packages\n\n'
+              printf 'Signed Android ARM and Intel APKs and Switch and New Nintendo 3DS preview ZIPs are available below. Verify these four downloads with `SHA256SUMS-Android-Nintendo.txt`. The console packages passed automated build and archive checks.\n'
+            } >> "$RUNNER_TEMP/notes.md"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
