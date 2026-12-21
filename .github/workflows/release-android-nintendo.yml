@@ -12,6 +12,10 @@ on:
       tag:
         required: true
         type: string
+      ref:
+        description: Verified source commit
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -28,10 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.ref || inputs.tag }}
       - id: source
         env:
           TAG: ${{ inputs.tag }}
+          MAIN_RELEASE: ${{ inputs.ref != '' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -40,7 +45,9 @@ jobs:
           sha=$(git rev-parse HEAD)
           remote=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
           test "$sha" = "$remote"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          if [[ "$MAIN_RELEASE" != true ]]; then
+            test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   android:
@@ -83,6 +90,7 @@ jobs:
           name: unsigned-${{ matrix.package }}
           path: build/android/stage/aligned.apk
           if-no-files-found: error
+          retention-days: 7
 
   nintendo:
     needs: source
@@ -129,6 +137,7 @@ jobs:
           name: package-${{ matrix.target }}
           path: dist/*.zip
           if-no-files-found: error
+          retention-days: 7
 
   sign:
     needs: [android, nintendo]
@@ -172,9 +181,14 @@ jobs:
           name: package-android
           path: signed/*.apk
           if-no-files-found: error
+          retention-days: 7
 
   publish:
+    if: inputs.ref == ''
     needs: [source, nintendo, sign]
+    concurrency:
+      group: publish-release-${{ inputs.tag }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       contents: write

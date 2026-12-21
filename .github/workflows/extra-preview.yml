@@ -1,21 +1,23 @@
-name: Additional preview architectures
+name: Windows ARM64 build
 on:
   workflow_dispatch:
+  workflow_call:
     inputs:
-      target:
-        type: choice
-        options: [both, windows, android]
-        default: both
+      ref:
+        description: Verified source commit
+        required: true
+        type: string
 permissions:
   contents: read
 
 jobs:
   windows-arm:
-    if: inputs.target != 'android'
     runs-on: windows-11-vs2026-arm
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - name: Build native ARM64 game with SDL from pinned source
         shell: pwsh
         run: |
@@ -55,28 +57,7 @@ jobs:
           Compress-Archive dist/* windows-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-arm64
+          name: package-windows-arm64
           path: windows-arm64.zip
-          retention-days: 1
-  android-intel:
-    if: inputs.target != 'windows'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 70
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Build Android x86 and x86_64 for local signing
-        run: |
-          test -d "$ANDROID_HOME/build-tools/34.0.0" && test -d "$ANDROID_HOME/platforms/android-34" || sdkmanager 'build-tools;34.0.0' 'platforms;android-34'
-          ndk=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -name '27.*' | sort -V | tail -1)
-          if [ -z "$ndk" ]; then ndk="$ANDROID_NDK_HOME"; fi
-          ANDROID_ABIS="x86 x86_64" ANDROID_NDK="$ndk" ANDROID_SDK="$ANDROID_HOME" bash build-android.sh
-          unzip -l build/android/stage/aligned.apk | grep libmain.so
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-intel-unsigned
-          path: build/android/stage/aligned.apk
-          retention-days: 1
+          if-no-files-found: error
+          retention-days: 7

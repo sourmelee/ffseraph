@@ -1,0 +1,208 @@
+name: FFSeraph release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing vMAJOR.MINOR.PATCH tag
+        required: true
+        type: string
+      publish:
+        description: Publish to GitHub after verification
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-release-${{ github.event_name }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Start the release on the protected signing branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f tag="$TAG" -F publish=true
+
+  source:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
+    steps:
+      - id: verify
+        name: Resolve a tag in the trusted main history
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" --jq .status)
+          [[ "$status" == identical || "$status" == ahead ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.verify.outputs.sha }}
+          persist-credentials: false
+      - name: Check the release version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
+          test "v$version" = "$TAG"
+          grep -Fq "android:versionName=\"$version\"" android/AndroidManifest.xml
+
+  desktop:
+    needs: source
+    uses: ./.github/workflows/release-platform-builds.yml
+    with:
+      ref: ${{ needs.source.outputs.sha }}
+
+  mac-and-linux-arm:
+    needs: source
+    uses: ./.github/workflows/portable-preview.yml
+    with:
+      ref: ${{ needs.source.outputs.sha }}
+
+  windows-arm:
+    needs: source
+    uses: ./.github/workflows/extra-preview.yml
+    with:
+      ref: ${{ needs.source.outputs.sha }}
+
+  android-and-nintendo:
+    needs: source
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-android-nintendo.yml
+    with:
+      tag: ${{ inputs.tag }}
+      ref: ${{ needs.source.outputs.sha }}
+
+  assemble:
+    needs: [desktop, mac-and-linux-arm, windows-arm, android-and-nintendo]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: staging
+      - name: Verify the full inventory and assemble the downloads
+        env:
+          TAG: ${{ inputs.tag }}
+        run: python3 tools/assemble_release.py "$TAG" staging release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: inputs.publish
+    needs: [source, assemble]
+    concurrency:
+      group: publish-release-${{ inputs.tag }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: release
+      - name: Publish the completed draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          SOURCE_SHA: ${{ needs.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          awk -v version="${TAG#v}" '
+            /^## / { if (selected) exit; selected = ($2 == version); next }
+            selected { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Downloads
+
+          Use a complete package for a new installation. The files with suffix
+          `game-update` are for the built-in updater. Supply your own game data
+          using **Export for device** in the desktop launcher.
+
+          - Windows x64 and Linux x86-64 include the portable launcher. Windows x86,
+            Windows ARM64 and Linux ARM64 include the game.
+          - macOS includes ad-hoc-signed Apple silicon and Intel app bundles.
+          - Android has separate signed ARM and Intel APKs.
+          - ROCKNIX R36S, Switch and New Nintendo 3DS use the device-specific packages.
+            The Nintendo downloads are previews.
+
+          SHA256SUMS.txt covers every download in this release. The build jobs
+          verify the packages and the Android signing certificate. Device and
+          emulator gameplay checks are recorded separately when available.
+          NOTES
+          cd release
+          sha256sum --check SHA256SUMS.txt
+          files=(FFSeraph-"$TAG"-* SHA256SUMS.txt)
+          release_json() {
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp |
+              jq --arg tag "$TAG" 'first(.[][] | select(.tag_name == $tag)) // null'
+          }
+          release_json > "$RUNNER_TEMP/release.json"
+          if [[ $(jq -r '.id' "$RUNNER_TEMP/release.json") == null ]]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+              --title "FFSeraph $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            release_json > "$RUNNER_TEMP/release.json"
+          fi
+          pending=()
+          verify_assets() {
+            pending=()
+            local file digest count
+            for file in "${files[@]}"; do
+              digest=$(jq -r --arg file "$file" '.assets[] | select(.name == $file) | .digest // "unknown"' "$RUNNER_TEMP/release.json")
+              if [[ -z "$digest" ]]; then
+                pending+=("$file")
+              elif [[ "$digest" != "sha256:$(sha256sum "$file" | cut -d ' ' -f1)" ]]; then
+                echo "::error::Existing release asset differs: $file"
+                exit 1
+              fi
+            done
+            count=$(jq '.assets | length' "$RUNNER_TEMP/release.json")
+            test "$count" -eq "$(("${#files[@]}" - "${#pending[@]}"))"
+          }
+          verify_assets
+          if [[ $(jq -r '.draft' "$RUNNER_TEMP/release.json") != true ]]; then
+            test "${#pending[@]}" -eq 0
+            exit 0
+          fi
+          if (("${#pending[@]}")); then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "${pending[@]}"
+          fi
+          release_json > "$RUNNER_TEMP/release.json"
+          verify_assets
+          test "${#pending[@]}" -eq 0
+          test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

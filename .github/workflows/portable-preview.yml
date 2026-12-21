@@ -1,4 +1,4 @@
-name: Portable preview builds
+name: macOS and Linux ARM64 builds
 on:
   workflow_dispatch:
     inputs:
@@ -6,6 +6,12 @@ on:
         description: Build only the two macOS bundles
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: Verified source commit
+        required: true
+        type: string
 permissions:
   contents: read
 
@@ -23,6 +29,8 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/checkout@v4
         with:
           repository: sourmelee/ffl-ffd-analysis
@@ -50,15 +58,18 @@ jobs:
           ditto -c -k --keepParent "$app" "macOS-${{ matrix.cpu }}.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: macOS-${{ matrix.cpu }}
+          name: package-macOS-${{ matrix.cpu }}
           path: macOS-*.zip
-          retention-days: 1
+          if-no-files-found: error
+          retention-days: 7
   linux-arm:
     if: inputs.mac_only != true
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - name: Build and check ARM64 game
         run: |
           sudo apt-get update
@@ -74,28 +85,7 @@ jobs:
           tar -C build/FFSeraph-linux-arm64 -czf linux-arm64.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-arm64
+          name: package-linux-arm64
           path: linux-arm64.tar.gz
-          retention-days: 1
-  android:
-    if: inputs.mac_only != true
-    runs-on: ubuntu-24.04
-    timeout-minutes: 70
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Build both Android ABIs for local signing
-        run: |
-          test -d "$ANDROID_HOME/build-tools/34.0.0" && test -d "$ANDROID_HOME/platforms/android-34" || sdkmanager 'build-tools;34.0.0' 'platforms;android-34'
-          ndk=$(find "$ANDROID_HOME/ndk" -maxdepth 1 -name '27.*' | sort -V | tail -1)
-          if [ -z "$ndk" ]; then ndk="$ANDROID_NDK_HOME"; fi
-          ANDROID_NDK="$ndk" ANDROID_SDK="$ANDROID_HOME" bash build-android.sh
-          unzip -l build/android/stage/aligned.apk | grep libmain.so
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-unsigned
-          path: build/android/stage/aligned.apk
-          retention-days: 1
+          if-no-files-found: error
+          retention-days: 7

@@ -7,6 +7,12 @@ on:
         required: true
         default: v0.2.27
         type: string
+  workflow_call:
+    inputs:
+      ref:
+        description: Verified source commit
+        required: true
+        type: string
 permissions:
   contents: read
 
@@ -45,14 +51,14 @@ jobs:
           tar -C build/portable-launcher-linux -czf "${name}.tar.gz" .
           cp build/portable-launcher-linux/FFSeraphGame "${name}-game-update"
           tar -tzf "${name}.tar.gz" >/dev/null
-          printf '%s\n' "${name}.tar.gz" "${name}-game-update" > release-assets.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-x86_64
+          name: package-linux-x86_64
           path: |
             ffseraph/FFSeraph-v*-Linux-x86_64.tar.gz
             ffseraph/FFSeraph-v*-Linux-x86_64-game-update
-          retention-days: 1
+          if-no-files-found: error
+          retention-days: 7
 
   rocknix:
     runs-on: ubuntu-24.04
@@ -76,11 +82,12 @@ jobs:
           cp "build/rocknix-r36s/dist/${name}-game-update" .
       - uses: actions/upload-artifact@v4
         with:
-          name: ROCKNIX-R36S-arm64
+          name: package-ROCKNIX-R36S-arm64
           path: |
             FFSeraph-v*-ROCKNIX-R36S-arm64.zip
             FFSeraph-v*-ROCKNIX-R36S-arm64-game-update
-          retention-days: 1
+          if-no-files-found: error
+          retention-days: 7
 
   windows:
     runs-on: windows-2022
@@ -115,6 +122,7 @@ jobs:
           $name = "FFSeraph-v$version-Windows-x64"
           $output = 'build/portable-launcher'
           & "$output/FFSeraphGame.exe" --version
+          if ($LASTEXITCODE) { throw 'Windows x64 smoke check failed' }
           Compress-Archive -Path "$output/*" -DestinationPath "$name.zip"
           Copy-Item "$output/FFSeraphGame.exe" "$name-game-update.exe"
       - name: Build and package Windows x86
@@ -165,8 +173,9 @@ jobs:
           Copy-Item "$out/FFSeraphGame.exe" "$name-game-update.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-${{ matrix.arch }}
+          name: package-windows-${{ matrix.arch }}
           path: |
             ffseraph/FFSeraph-v*-Windows-${{ matrix.arch }}.zip
             ffseraph/FFSeraph-v*-Windows-${{ matrix.arch }}-game-update.exe
-          retention-days: 1
+          if-no-files-found: error
+          retention-days: 7
