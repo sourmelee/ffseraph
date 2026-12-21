@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+The PS4 and Vita development archives use the 0.2.26 release source at
+`0eb2fe69f7f276ad423140c38261025daea14a2b`. OpenOrbis and VitaSDK produced
+the x86-64 PS4 ELF and ARM Vita ELF/VELF. Both recipes were exercised
+against the installed SDKs. See
+[PlayStation development and packaging](docs/PLAYSTATION_DEVELOPMENT.md).
+These are unsigned development images. Console installation and hardware
+boot require the appropriate authorized packaging workflow and device tests.
+
 The 0.2.26 SDL player adds **More → Save Transfer** for ordinary native
 saves and Quick Save. Discovery uses a local IPv4 broadcast while the
 menu is open. Both devices confirm the same one-time code before sending
