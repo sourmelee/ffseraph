@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+The 0.2.27 development build fits the Save Transfer prompts on the
+New 3DS screen. Azahar showed both prompts on the 400×240 screen.
+Seven focused SDL, save, and transfer checks passed. The local preview
+is in `build/console-026/3ds-prompt-fix/dist/`.
+
+The released Windows x64 game and Android x86-64 APK passed both LAN
+transfer directions using a relay for the Android emulator network.
+The source and both destinations matched byte for byte. Windows File 2
+and Android File 1 both reloaded to the world map. The original Windows
+File 1 remained intact. Evidence is in `build/console-026/android/`.
+
 The PS4 and Vita development archives use the 0.2.26 release source at
 `0eb2fe69f7f276ad423140c38261025daea14a2b`. OpenOrbis and VitaSDK produced
 the x86-64 PS4 ELF and ARM Vita ELF/VELF. Both recipes were exercised

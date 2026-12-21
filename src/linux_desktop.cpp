@@ -1621,7 +1621,7 @@ class Desktop {
     Rect frontList()const{
         const int h=frontShown()*33+12;
         if(page_==FrontPage::title&&intro_)return {454,172-h/2,180,h};
-        if(page_==FrontPage::saveTransfer)return {92,99,456,h};
+        if(page_==FrontPage::saveTransfer)return {92,90,456,h};
         return {190,124,260,h};
     }
     std::optional<int> rowAt(int x,int y)const{
@@ -2956,8 +2956,8 @@ class Desktop {
                 canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(lanRows().size()),
                              {92,62,456,24},12,muted,4);
             listPanel(frontList(),lanRows(),cursor_,33,frontFirst(),frontShown());
-            canvas_.paragraph(lanHint(),{16,342,608,29},12,notice_.empty()?ink:accent);
-            canvas_.text(prompts("{confirm} Choose    {cancel} Back"),{16,368,608,16},12,ink,18);
+            canvas_.paragraph(lanHint(),{16,334,608,21},12,notice_.empty()?ink:accent);
+            canvas_.text(prompts("{confirm} Choose    {cancel} Back"),{16,356,608,20},12,ink,18);
             return;
         }
 #endif

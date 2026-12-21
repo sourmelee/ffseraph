@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.27 development
+
+- Keep the Save Transfer button prompts inside the handheld view at 400×240.
+
 ## 0.2.26
 
 - Copy ordinary native saves and Quick Saves to another FFSeraph device

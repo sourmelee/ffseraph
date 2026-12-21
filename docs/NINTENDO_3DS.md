@@ -16,6 +16,12 @@ Azahar also verified the SD-card stop-report writer and readback. The
 emulator lacked the firmware needed for audio. Timing, sound and input on
 physical hardware remain to be tested.
 
+The 0.2.27 development preview moves the Save Transfer prompts inside
+the 400×240 view. Azahar can receive a Switch discovery offer and pair.
+Sending from the emulated 3DS stops at broadcast setup. Azahar's
+socket-option map omits the broadcast option used by the sender.
+[Azahar socket implementation](https://github.com/azahar-emu/azahar/blob/master/src/core/hle/service/soc/soc_u.cpp)
+
 ## Test on a device
 
 1. Copy the `3ds` directory from the preview ZIP to the root of your SD card.
