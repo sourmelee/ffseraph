@@ -2,7 +2,11 @@
 
 ## Repository baseline
 
-- FFSeraph **0.2.23** is a local development version with experimental console
+- FFSeraph **0.2.26** adds [local save transfer](README.md#transfer-a-save-over-wi-fi-or-lan)
+  to the SDL player. The existing native save format and compatibility checks
+  still apply. The 0.2.24 and 0.2.25 handheld updates optimize export checks,
+  field rendering and battle rendering on New 3DS and R36S.
+- FFSeraph **0.2.23** introduced experimental console
   builds and optimized ARM64 Linux device builds. See the [R36S performance
   notes](docs/ROCKNIX_R36S.md#graphics-and-performance).
   The [New 3DS preview](docs/NINTENDO_3DS.md) adds a native 32-bit build and

@@ -5,7 +5,7 @@ inline constexpr int normalSaveSlots=30,debugSaveSlot=normalSaveSlots,totalSaveS
 inline constexpr int saveRowsPerPage=5,gameFileRowsPerPage=3;
 constexpr bool saveSlotAcceptsProfile(int slot,bool debug){return slot>=0&&slot<totalSaveSlots&&((slot==debugSaveSlot)==debug);}
 
-enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory,battleInspector,retryBookmarks,checkpointCompare,windowColors,partyConfig,gameplay};
+enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory,battleInspector,retryBookmarks,checkpointCompare,windowColors,partyConfig,gameplay,saveTransfer};
 // The same controller drives keyboard, mouse and the presentation tests.
 struct TitleMenu {
     FrontPage page=FrontPage::title,back=FrontPage::title;

@@ -20,6 +20,13 @@ This is an independent fan preservation project, unaffiliated with and unendorse
 
 The engine requires your own game data. Back up saves before testing a preview, especially before changing platforms or reinstalling the Android app.
 
+## Monocypher
+
+Local save transfer uses [Monocypher 4.0.3](https://monocypher.org/), released
+by Loup Vaillant, Michael Savage, Fabio Scotoni and contributors. FFSeraph
+uses the upstream CC0 option. The source distribution includes the
+[complete upstream terms](third_party/monocypher/LICENCE.md).
+
 ## PicoJSON
 
 FFSeraph uses PicoJSON 1.3.0 to read GitHub release records.

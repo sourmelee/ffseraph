@@ -11,6 +11,7 @@ namespace seraph {
 // every script stack starts empty, exactly as the retail Save/Load does.
 inline constexpr std::uint16_t nativeSaveFormat=1;
 inline constexpr const char* nativeSaveExtension=".ffsave";
+inline constexpr std::size_t nativeSaveMaxBytes=4*1024*1024;
 enum class NativeSaveKind:std::uint8_t {normal=0,quick=1};
 // A chunk this build does not interpret. Optional ones are preserved by tools;
 // a required one makes the file unloadable here (it needs a newer FFSeraph).
@@ -154,6 +155,10 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>&);
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>&);
 NativeSaveState readNativeSave(const std::filesystem::path&,bool* recovered=nullptr);
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path&);
+// LAN transfer is limited to player save files. Reading here leaves the
+// source and its recovery copies exactly as they are.
+std::vector<std::uint8_t> readNativeSaveTransfer(const std::filesystem::path&);
+NativeSaveState decodeNativeSaveTransfer(const std::vector<std::uint8_t>&);
 // Reads fall back to "<name>.bak" when the file is missing, torn or damaged.
 // Saves are written with that backup; see file_replace.h.
 bool nativeSaveExists(const std::filesystem::path&);

@@ -6,13 +6,14 @@
 #include <vector>
 
 namespace seraph {
-enum class TitleRow {newGame,loadGame,options,resume,quickSave,recovery,loadState,quit,more,back};
+enum class TitleRow {newGame,loadGame,options,resume,quickSave,recovery,loadState,quit,more,back,saveTransfer};
 struct TitleState {
     bool hasGame=false;       // A session is running behind the title.
     bool hasQuickSave=false;  // A Quick Save file exists.
     bool quickSaveValid=true; // ...and belongs to this game data.
     bool hasRecovery=false;   // An automatic checkpoint can be resumed.
     bool replayStates=false;  // Windows desktop only: legacy Replay States (.ffs), never ported.
+    bool saveTransfer=false;
 };
 inline std::vector<TitleRow> titleRows(const TitleState& s) {
     std::vector<TitleRow> rows{TitleRow::newGame,TitleRow::loadGame,TitleRow::options};
@@ -34,6 +35,7 @@ inline std::string titleLabel(TitleRow row,const TitleState& s) {
     case TitleRow::loadState:return "Load State";
     case TitleRow::more:return "More";
     case TitleRow::back:return "Back";
+    case TitleRow::saveTransfer:return "Save Transfer";
     default:return "Quit";
     }
 }
@@ -42,6 +44,7 @@ inline std::string titleLabel(TitleRow row,const TitleState& s) {
 inline std::vector<TitleRow> playerTitleRows(const TitleState& s,bool more){
     if(more){
         std::vector<TitleRow> rows{TitleRow::options};
+        if(s.saveTransfer)rows.push_back(TitleRow::saveTransfer);
         if(s.hasRecovery)rows.push_back(TitleRow::recovery);
         rows.push_back(TitleRow::quit);
         rows.push_back(TitleRow::back);

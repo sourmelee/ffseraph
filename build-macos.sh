@@ -118,6 +118,8 @@ done
 fi
 install -m 644 "$repo/third_party/pixelmplus/LICENSE_E" "$app/Contents/Resources/Licenses/PixelMplus.txt"
 install -m 644 "$repo/README.md" "$repo/CHANGELOG.md" "$app/Contents/Resources/"
+plutil -insert NSLocalNetworkUsageDescription -string \
+    "Find FFSeraph devices on your network when you choose Save Transfer." "$app/Contents/Info.plist"
 # Ad-hoc signature: required on Apple silicon, keeps Gatekeeper's checks
 # consistent on Intel. Not notarized: first open needs right-click > Open.
 mkdir -p "$output"

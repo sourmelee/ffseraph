@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+The 0.2.26 SDL player adds **More → Save Transfer** for ordinary native
+saves and Quick Save. Discovery uses a local IPv4 broadcast while the
+menu is open. Both devices confirm the same one-time code before sending
+the encrypted copy. The receiving game runs the normal native restore
+checks in a temporary runtime before showing destinations. Occupied slots
+ask for confirmation, and replacement uses the native save backup path.
+Existing .ffsave bytes and 0.2.25 checkpoint compatibility are preserved.
+
+The network contract uses synthetic saves and covers both confirmation
+orders, matching codes, exact receipt and rejection of session, debug and
+damaged files. Local build and verification logs are in
+`build/lan-save-release/`. Console or phone builds require separate LAN
+verification on hardware.
+
 The 0.2.25 New 3DS preview keeps SDL software rendering and reduces
 scene clears, minimap color work, window scaling, and opaque battle
 background sampling. It also fuses the nearest-neighbor shrink and

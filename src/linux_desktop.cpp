@@ -37,6 +37,9 @@
 #include "story_save.h"
 #include "story_capture.h"
 #include "title_menu.h"
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+#include "lan_save_transfer.h"
+#endif
 #include <SDL.h>
 #ifdef __ANDROID__
 #include <jni.h>
@@ -722,6 +725,11 @@ class Desktop {
     }
     bool pauseAudio()const{return stopped_||paused_||(page_!=FrontPage::game&&!inPartySettings());}
     void open(FrontPage page){
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer&&page!=page_){
+            lan_.reset();lanIncoming_.reset();lanSlots_.clear();
+        }
+#endif
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
         settingsTop_=0;
         if(page==FrontPage::game||stopped_){titleAudio_.reset();intro_.reset();more_=false;}
@@ -741,6 +749,9 @@ class Desktop {
     // Shared title rows (app_title_menu.h); file checks happen when the title opens.
     TitleState title_;
     void refreshTitle(){
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        title_.saveTransfer=true;
+#endif
         if(!packageProblem_.empty())notice_="Game data: "+packageProblem_;
         title_.hasGame=bool(story_);
         title_.hasQuickSave=false;title_.quickSaveValid=false;title_.hasRecovery=false;
@@ -877,7 +888,169 @@ class Desktop {
             catch(const std::exception& e){notice_=e.what();}
         }
     }
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+    // The title menu owns destinations and save validation. The network worker
+    // only exchanges a copy after each device confirms the pairing code.
+    enum class LanPage {menu,source,network,destination,overwrite,done};
+    LanPage lanPage_=LanPage::menu;
+    std::unique_ptr<LanSaveTransfer> lan_;
+    LanSaveStatus lanStatus_;
+    bool lanSending_=false,lanConfirmed_=false;
+    std::unique_ptr<NativeSaveState> lanIncoming_;
+    struct LanSlot {int number;bool occupied;};
+    std::vector<LanSlot> lanSlots_;
+    int lanDestination_=0;
+
+    fs::path lanPath(int slot)const{return slot==normalSaveSlots?quickPath():slotPath(slot);}
+    std::string lanLabel(int slot)const{
+        return slot==normalSaveSlots?"Quick Save":"File "+std::to_string(slot+1);
+    }
+    void lanPage(LanPage page,int selection=0){
+        lanPage_=page;cursor_=selection;settingsTop_=std::max(0,selection-6);
+        notice_.clear();pressedRow_.reset();
+    }
+    void lanFiles(bool source){
+        lanSlots_.clear();
+        for(int i=0;i<=normalSaveSlots;++i){
+            const auto path=lanPath(i);
+            const bool occupied=source?fs::is_regular_file(path):nativeSaveExists(path);
+            if(!source||occupied)lanSlots_.push_back({i,occupied});
+        }
+        const auto empty=std::find_if(lanSlots_.begin(),lanSlots_.end(),[](const auto& slot){return !slot.occupied;});
+        lanPage(source?LanPage::source:LanPage::destination,
+                empty==lanSlots_.end()?0:int(empty-lanSlots_.begin()));
+        if(source&&lanSlots_.empty())notice_="No ordinary saves or Quick Save found.";
+    }
+    void lanStart(std::vector<std::uint8_t> bytes={}){
+        lanSending_=!bytes.empty();lanConfirmed_=false;lanStatus_={};
+        lan_=std::make_unique<LanSaveTransfer>(std::move(bytes));
+        lanPage(LanPage::network);
+    }
+    std::vector<std::string> lanRows()const{
+        switch(lanPage_){
+        case LanPage::menu:return {"Send a save","Receive a save","Back"};
+        case LanPage::source:case LanPage::destination:{
+            std::vector<std::string> rows;
+            for(const auto& slot:lanSlots_)
+                rows.push_back(lanLabel(slot.number)+(lanPage_==LanPage::source?"":slot.occupied?"   Saved":"   Empty"));
+            rows.push_back("Back");
+            return rows;
+        }
+        case LanPage::network:{
+            if(lanStatus_.phase==LanSavePhase::pairing&&!lanConfirmed_)return {"Codes match","Cancel"};
+            std::vector<std::string> rows;
+            if(lanStatus_.phase==LanSavePhase::waiting&&!lanSending_)
+                for(const auto& peer:lanStatus_.peers)rows.push_back(peer.label);
+            rows.push_back("Cancel");
+            return rows;
+        }
+        case LanPage::overwrite:return {"Replace "+lanLabel(lanDestination_),"Choose another slot"};
+        case LanPage::done:return {"Back"};
+        }
+        return {"Back"};
+    }
+    std::string lanHint()const{
+        if(!notice_.empty())return notice_;
+        switch(lanPage_){
+        case LanPage::menu:return "Connect both devices to the same Wi-Fi or LAN.";
+        case LanPage::source:return "Choose a save to copy. Your original stays on this device.";
+        case LanPage::network:
+            if(lanStatus_.phase==LanSavePhase::pairing)
+                return lanConfirmed_?"Waiting for confirmation on the other device.":
+                    "Confirm only if all characters match on both devices.";
+            if(lanStatus_.phase==LanSavePhase::transferring)return "Transferring the save...";
+            return lanSending_?"Waiting for the other device to choose Receive.":"Choose a sending device when it appears.";
+        case LanPage::destination:return "Choose where to keep the received save.";
+        case LanPage::overwrite:return "This slot contains a save. Replace it with the received copy?";
+        case LanPage::done:return {};
+        }
+        return {};
+    }
+    void lanReceive(const std::vector<std::uint8_t>& bytes){
+        auto saved=std::make_unique<NativeSaveState>(decodeNativeSaveTransfer(bytes));
+        require(nativeSaveGameDataCompatible(*saved,identity()),"This save needs different game data.");
+        // Run the same compatibility and field-restore checks as Load Game.
+        // Validation uses a temporary runtime before offering a destination.
+        loadNativeSave(*saved,settings_.root,configureStoryFixedWidth10,identity());
+        lanIncoming_=std::move(saved);
+        lanFiles(false);
+    }
+    void lanPoll(){
+        if(!lan_)return;
+        const auto phase=lanStatus_.phase;
+        const auto peers=lanStatus_.peers.size();
+        lanStatus_=lan_->status();
+        if(lanStatus_.phase==LanSavePhase::received){
+            try{lanReceive(lan_->takeReceived());}
+            catch(const std::exception& e){lanPage(LanPage::done);notice_=e.what();}
+            lan_.reset();
+        }else if(lanStatus_.phase==LanSavePhase::sent||lanStatus_.phase==LanSavePhase::failed){
+            lanPage(LanPage::done);
+            notice_=lanStatus_.phase==LanSavePhase::sent?"Copy sent. Choose its slot on the receiving device.":lanStatus_.error;
+            lan_.reset();
+        }else if(phase!=lanStatus_.phase||(peers==0&&!lanStatus_.peers.empty())){
+            cursor_=0;pressedRow_.reset();
+        }
+    }
+    void lanInstall(bool replace){
+        const auto path=lanPath(lanDestination_);
+        if(!replace&&nativeSaveExists(path)){
+            lanPage(LanPage::overwrite,1);return;
+        }
+        lanIncoming_->kind=lanDestination_==normalSaveSlots?NativeSaveKind::quick:NativeSaveKind::normal;
+        writeNativeSave(path,*lanIncoming_);
+        lanIncoming_.reset();
+        lanPage(LanPage::done);notice_="Saved to "+lanLabel(lanDestination_)+".";
+    }
+    void lanBack(){
+        if(lanPage_==LanPage::menu){open(FrontPage::title);return;}
+        if(lanPage_==LanPage::overwrite){
+            lanPage(LanPage::destination,lanDestination_);return;
+        }
+        lan_.reset();lanIncoming_.reset();
+        lanPage(LanPage::menu);
+    }
+    void lanAction(Action action){
+        if(action==Action::cancel||action==Action::menu){lanBack();return;}
+        const int rows=int(lanRows().size());
+        if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
+        if(action==Action::previous||action==Action::next||action==Action::left||action==Action::right)
+            cursor_=std::clamp(cursor_+(action==Action::previous||action==Action::left?-7:7),0,rows-1);
+        settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
+        if(action!=Action::confirm)return;
+        try{
+            switch(lanPage_){
+            case LanPage::menu:
+                if(cursor_==0)lanFiles(true);
+                else if(cursor_==1)lanStart();
+                else lanBack();
+                break;
+            case LanPage::source:
+                if(cursor_==rows-1)lanBack();
+                else lanStart(readNativeSaveTransfer(lanPath(lanSlots_[cursor_].number)));
+                break;
+            case LanPage::network:
+                if(cursor_==rows-1)lanBack();
+                else if(lanStatus_.phase==LanSavePhase::pairing){lan_->confirmPair();lanConfirmed_=true;cursor_=0;}
+                else lan_->choose(lanStatus_.peers[cursor_]);
+                break;
+            case LanPage::destination:
+                if(cursor_==rows-1)lanBack();
+                else {lanDestination_=lanSlots_[cursor_].number;lanInstall(false);}
+                break;
+            case LanPage::overwrite:
+                if(cursor_==0)lanInstall(true);
+                else lanBack();
+                break;
+            case LanPage::done:lanBack();break;
+            }
+        }catch(const std::exception& e){notice_=e.what();}
+    }
+#endif
     std::vector<std::string> frontRows()const{
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer)return lanRows();
+#endif
         if(page_==FrontPage::options||page_==FrontPage::partyConfig){
             std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay"};
             if(page_==FrontPage::options)rows.push_back("Back");
@@ -1082,6 +1255,9 @@ class Desktop {
     }
     void frontAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer){lanAction(action);return;}
+#endif
         if(page_==FrontPage::title&&intro_&&!intro_->ready()){
             if(action==Action::confirm){
                 if(titleAudio_&&intro_->waitingForStart()){
@@ -1216,6 +1392,9 @@ class Desktop {
             case TitleRow::newGame:newGame();break;
             case TitleRow::loadGame:files(FrontPage::load);break;
             case TitleRow::options:returnPage_=page_;open(FrontPage::options);break;
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+            case TitleRow::saveTransfer:open(FrontPage::saveTransfer);lanPage(LanPage::menu);break;
+#endif
             case TitleRow::resume:open(FrontPage::game);break;
             case TitleRow::quickSave:
                 if(title_.quickSaveValid)load(quickPath());
@@ -1436,12 +1615,13 @@ class Desktop {
     static constexpr Rect settingRect(int row){return {8,40+row*36,624,32};}
     int frontShown()const{
         const int rows=int(frontRows().size());
-        return settingsList()?std::min(rows,7):rows;
+        return settingsList()||page_==FrontPage::saveTransfer?std::min(rows,7):rows;
     }
-    int frontFirst()const{return settingsList()?settingsTop_:0;}
+    int frontFirst()const{return settingsList()||page_==FrontPage::saveTransfer?settingsTop_:0;}
     Rect frontList()const{
         const int h=frontShown()*33+12;
         if(page_==FrontPage::title&&intro_)return {454,172-h/2,180,h};
+        if(page_==FrontPage::saveTransfer)return {92,99,456,h};
         return {190,124,260,h};
     }
     std::optional<int> rowAt(int x,int y)const{
@@ -1969,6 +2149,9 @@ class Desktop {
     }
     void tick(){
         for(auto& [id,state]:pad_)samplePad(id,state);
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer)lanPoll();
+#endif
         if(page_==FrontPage::title&&intro_)intro_->advance();
         if(!story_||page_!=FrontPage::game||paused_||map_||vehicleRow_>=0)return;
         if(quick_>=0&&!quickAvailable())quick_=-1;
@@ -2763,6 +2946,21 @@ class Desktop {
     }
     void drawFront(){
         if(settingsList()){drawSettings();return;}
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer){
+            canvas_.panel({0,0,width,height});
+            canvas_.text("Save Transfer",{16,12,608,34},22,ink,18);
+            if(lanPage_==LanPage::network&&!lanStatus_.code.empty())
+                canvas_.text(lanStatus_.code,{16,54,608,33},19,accent,18);
+            else if(lanPage_==LanPage::source||lanPage_==LanPage::destination)
+                canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(lanRows().size()),
+                             {92,62,456,24},12,muted,4);
+            listPanel(frontList(),lanRows(),cursor_,33,frontFirst(),frontShown());
+            canvas_.paragraph(lanHint(),{16,342,608,29},12,notice_.empty()?ink:accent);
+            canvas_.text(prompts("{confirm} Choose    {cancel} Back"),{16,368,608,16},12,ink,18);
+            return;
+        }
+#endif
         if(page_==FrontPage::title&&intro_){
             const auto& pixels=intro_->pixels();
             canvas_.fill(rect(layout_.panel.canvas(UiAnchor::center)),intro_->background());
@@ -3428,6 +3626,13 @@ int Desktop::smoke(){
     require(cursor_==1,"Mouse movement stole keyboard focus");
     key(SDLK_DOWN);key(SDLK_RETURN);
     require(more_&&titleRow()==TitleRow::options,"More did not expose Options");
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+    key(SDLK_DOWN);key(SDLK_RETURN);
+    require(page_==FrontPage::saveTransfer&&lanPage_==LanPage::menu,"More did not open Save Transfer");
+    frame("save-transfer");
+    key(SDLK_ESCAPE);
+    require(page_==FrontPage::title&&more_&&titleRow()==TitleRow::options,"Save Transfer Back lost the title submenu");
+#endif
     key(SDLK_RETURN);
     require(page_==FrontPage::options,"Title options did not open");
     if(titleAudio_){
@@ -3698,6 +3903,31 @@ int Desktop::smoke(){
         frame("load-confirmation");
         key(SDLK_RETURN);require(page_==FrontPage::game,"Native Load could not open the selected slot");
         require(nativeRuntimeFingerprint(*story_)==saved,"Native save reload changed persistent state");
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(slot==0){
+            const auto existing=readNativeSaveTransfer(slotPath(slot));
+            auto incoming=decodeNativeSaveTransfer(existing);
+            incoming.kind=NativeSaveKind::quick;
+            --incoming.savedAt;
+            const auto bytes=encodeNativeSave(incoming);
+            open(FrontPage::saveTransfer);
+            lanReceive(bytes);
+            require(cursor_==1&&!fs::exists(slotPath(1)),"Save Transfer did not select the first empty slot");
+            key(SDLK_UP);key(SDLK_RETURN);
+            require(lanPage_==LanPage::overwrite&&cursor_==1&&readNativeSaveTransfer(slotPath(slot))==existing,
+                    "Save Transfer overwrote a slot before confirmation");
+            key(SDLK_RETURN);
+            require(lanPage_==LanPage::destination,"Save Transfer did not return to slot choice");
+            key(SDLK_DOWN);key(SDLK_RETURN);
+            const auto copied=readNativeSave(slotPath(1));
+            require(copied.kind==NativeSaveKind::normal&&copied.savedAt==incoming.savedAt&&
+                    nativePersistentFingerprint(copied)==nativePersistentFingerprint(incoming),
+                    "Save Transfer changed the persistent state of the received copy");
+            require(readNativeSaveTransfer(slotPath(slot))==existing,"Save Transfer changed the source file");
+            open(FrontPage::game);
+            require(nativeRuntimeFingerprint(*story_)==saved,"Installing a copy changed the live party");
+        }
+#endif
         require(capture_!=nullptr,"Automatic recovery was unavailable");
         for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
         for(int i=0;i<3;++i)tick();

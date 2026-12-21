@@ -76,7 +76,7 @@ struct NativeSaveAccess {
 };
 namespace {
 using A=FieldActor;
-constexpr std::size_t headerSize=32,maxFile=4*1024*1024;
+constexpr std::size_t headerSize=32,maxFile=nativeSaveMaxBytes;
 constexpr std::uint32_t requiredChunk=1;
 constexpr std::array<const char*,11> chunkOrder{"META","BANK","BAGS","GILS","PRTY","MEMB","NAME","PERS","WRLD","RAND","PROF"};
 constexpr char thirdBagChunk[]="BAG3";
@@ -525,6 +525,16 @@ std::vector<std::uint8_t> readSaveBytes(const std::filesystem::path& path,bool* 
 }
 NativeSaveState readNativeSave(const std::filesystem::path& path,bool* recovered){return decodeNativeSave(readSaveBytes(path,recovered));}
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readSaveBytes(path));}
+NativeSaveState decodeNativeSaveTransfer(const std::vector<std::uint8_t>& bytes) {
+    auto save=decodeNativeSave(bytes);
+    require(!save.suspend&&!save.debugProfile,"Transfer accepts ordinary saves and Quick Save only.");
+    return save;
+}
+std::vector<std::uint8_t> readNativeSaveTransfer(const std::filesystem::path& path) {
+    auto bytes=readFile(path);
+    decodeNativeSaveTransfer(bytes);
+    return bytes;
+}
 bool nativeSaveExists(const std::filesystem::path& path){return restoreInterruptedReplace(path);}
 std::optional<std::filesystem::path> newestResumableNativeSave(
     const std::vector<std::filesystem::path>& candidates,const GameDataIdentity& selected) {

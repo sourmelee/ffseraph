@@ -24,10 +24,30 @@ and `sha256sum` for updates.
 
 The SDL player reads the animated Android
 title and music from your game files. Press Confirm or tap to reveal the menu.
-**Resume** returns to an open session. **More** holds Options, field recovery
-when available, and Quit. Choose **More → Options → Soundtrack** to switch
+**Resume** returns to an open session. **More** holds Options, Save Transfer
+on supported builds, field recovery when available, and Quit. Choose **More → Options → Soundtrack** to switch
 between Original and Chiptune. The logo stays the same with Mobile artwork.
 If **Resume on launch** is enabled, the game can skip the title.
+
+### Transfer a save over Wi-Fi or LAN
+
+1. Connect both devices to the same local network and open **More → Save
+   Transfer** on each. Both games need the Save Transfer menu.
+2. Select **Send a save** and choose a file or Quick Save. On the other
+   device, select **Receive a save**, then choose the sender from the list.
+3. Compare the entire pairing code on both devices. Select **Codes match**
+   on each only if every character matches.
+4. Choose a destination on the receiving device. The first empty slot is
+   selected initially. Replacing an occupied slot requires a second
+   confirmation. The sender's file stays in place.
+
+The receiving game checks the save with its installed game data before
+offering a destination. Compatible older ordinary saves and Quick Saves can
+be copied. Debug saves, recovery sessions and replay files are excluded.
+If the sender does not appear, check local-network permission, your firewall
+and whether the Wi-Fi network allows devices to see each other. Transfer uses
+authenticated encryption, runs only while the transfer is open and needs no
+account or internet connection.
 
 ### Windows x64
 

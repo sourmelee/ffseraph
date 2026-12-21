@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.2.26
+
+- Copy ordinary native saves and Quick Saves to another FFSeraph device
+  over Wi-Fi or LAN. Find the sender from the title menu, confirm a matching
+  pairing code on both devices and choose an empty slot or explicitly
+  replace a save after the receiving game validates the data.
+- Continue to read the existing native save format and 0.2.25 checkpoints.
+
 ## 0.2.25 development
 
 - Speed up New 3DS drawing by reusing the scaled interiors of game windows
