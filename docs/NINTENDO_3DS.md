@@ -17,8 +17,10 @@ emulator lacked the firmware needed for audio. Timing, sound and input on
 physical hardware remain to be tested.
 
 The 0.2.27 development preview moves the Save Transfer prompts inside
-the 400×240 view. Azahar can receive a Switch discovery offer and pair.
-Sending from the emulated 3DS stops at broadcast setup. Azahar's
+the 400×240 view. The 0.2.26 Switch release in Ryubing sent an ordinary
+save to the New 3DS preview in Azahar. File 2 matched the source byte
+for byte and reloaded to the world map. Sending from the emulated 3DS
+stops at broadcast setup. Azahar's
 socket-option map omits the broadcast option used by the sender.
 [Azahar socket implementation](https://github.com/azahar-emu/azahar/blob/master/src/core/hle/service/soc/soc_u.cpp)
 

@@ -5,6 +5,12 @@ New 3DS screen. Azahar showed both prompts on the 400×240 screen.
 Seven focused SDL, save, and transfer checks passed. The local preview
 is in `build/console-026/3ds-prompt-fix/dist/`.
 
+The released Switch NRO in Ryubing handheld mode sent an ordinary
+save to the local 0.2.27 preview in Azahar. The receiving File 2
+matched the Switch source byte for byte and loaded the world map.
+Azahar rejected the broadcast option when the New 3DS tried to send.
+Console evidence is in `build/console-026/`.
+
 The released Windows x64 game and Android x86-64 APK passed both LAN
 transfer directions using a relay for the Android emulator network.
 The source and both destinations matched byte for byte. Windows File 2
