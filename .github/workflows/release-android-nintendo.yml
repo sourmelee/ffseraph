@@ -34,7 +34,7 @@ jobs:
     outputs:
       sha: ${{ steps.source.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref || (inputs.build_only && github.sha) || inputs.tag }}
       - id: source
@@ -72,10 +72,10 @@ jobs:
           - package: intel
             abis: x86 x86_64
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.source.outputs.sha }}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -94,7 +94,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/34.0.0"
           "$tools/aapt2" dump badging "$apk" | sed -n '1p' | grep -F "versionName='${TAG#v}'"
           "$tools/zipalign" -c -p 4 "$apk"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: unsigned-${{ matrix.package }}
           path: build/android/stage/aligned.apk
@@ -113,11 +113,11 @@ jobs:
           - target: New-3DS
             sdk: devkitpro/devkitarm@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.source.outputs.sha }}
           path: game
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: recipes
       - name: Cross-build and check the package
@@ -141,7 +141,7 @@ jobs:
               fi
               unzip -tq "dist/FFSeraph-$TAG-$TARGET-preview.zip"
             '
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-${{ matrix.target }}
           path: dist/*.zip
@@ -154,10 +154,10 @@ jobs:
     runs-on: ubuntu-24.04
     environment: android-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: unsigned-*
           path: unsigned
@@ -169,7 +169,7 @@ jobs:
           KEY_ALIAS: ${{ vars.ANDROID_RELEASE_KEY_ALIAS }}
           EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
         run: bash tools/sign_android_release.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-android
           path: signed/*.apk
@@ -186,7 +186,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: package-*
           merge-multiple: true

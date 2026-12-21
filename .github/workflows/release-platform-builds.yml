@@ -20,16 +20,16 @@ jobs:
   linux-x64:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
           path: ffseraph
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: sourmelee/ffl-ffd-analysis
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
           path: Python
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install build dependencies
@@ -51,7 +51,7 @@ jobs:
           tar -C build/portable-launcher-linux -czf "${name}.tar.gz" .
           cp build/portable-launcher-linux/FFSeraphGame "${name}-game-update"
           tar -tzf "${name}.tar.gz" >/dev/null
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-linux-x86_64
           path: |
@@ -63,7 +63,7 @@ jobs:
   rocknix:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
       - name: Install build dependencies
@@ -80,7 +80,7 @@ jobs:
           file "build/rocknix-r36s/dist/${name}-game-update" | grep -q 'ARM aarch64'
           cp "build/rocknix-r36s/dist/${name}.zip" .
           cp "build/rocknix-r36s/dist/${name}-game-update" .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-ROCKNIX-R36S-arm64
           path: |
@@ -96,17 +96,17 @@ jobs:
       matrix:
         arch: [x64, x86]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
           path: ffseraph
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: matrix.arch == 'x64'
         with:
           repository: sourmelee/ffl-ffd-analysis
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
           path: Python
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: matrix.arch == 'x64'
         with:
           python-version: '3.12'
@@ -171,7 +171,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Windows x86 smoke check failed' }
           Compress-Archive -Path "$out/*" -DestinationPath "$name.zip"
           Copy-Item "$out/FFSeraphGame.exe" "$name-game-update.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-windows-${{ matrix.arch }}
           path: |

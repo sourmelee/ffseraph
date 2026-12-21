@@ -20,7 +20,7 @@ jobs:
   no-retail-files:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Refuse retail containers, libraries and audio
         run: |
           # Synthetic audio fixtures (tests/fixtures/audio_stream_*.ogg) are generated, not retail.
@@ -34,11 +34,11 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: ffseraph
       # FFOracle pinned evidence is read from its git history (full clone).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: sourmelee/ffl-ffd-analysis
           path: Python
@@ -63,10 +63,10 @@ jobs:
   windows-mingw-cross:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: ffseraph
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: sourmelee/ffl-ffd-analysis
           path: Python
@@ -83,10 +83,10 @@ jobs:
   windows:
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: ffseraph
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: sourmelee/ffl-ffd-analysis
           path: Python

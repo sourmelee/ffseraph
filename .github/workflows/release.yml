@@ -54,7 +54,7 @@ jobs:
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$GITHUB_SHA" --jq .status)
           [[ "$status" == identical || "$status" == ahead ]]
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ steps.verify.outputs.sha }}
           persist-credentials: false
@@ -104,10 +104,10 @@ jobs:
     runs-on: ubuntu-24.04
     environment: android-release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: unsigned-*
           path: unsigned
@@ -119,7 +119,7 @@ jobs:
           KEY_ALIAS: ${{ vars.ANDROID_RELEASE_KEY_ALIAS }}
           EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
         run: bash tools/sign_android_release.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-android
           path: signed/*.apk
@@ -130,10 +130,10 @@ jobs:
     needs: [desktop, mac-and-linux-arm, windows-arm, playstation, sign-android]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: package-*
           merge-multiple: true
@@ -142,7 +142,7 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: python3 tools/assemble_release.py "$TAG" staging release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: verified-release
           path: release/
@@ -159,11 +159,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: verified-release
           path: release
@@ -209,16 +209,29 @@ jobs:
           if [[ $(jq -r '.id' "$RUNNER_TEMP/release.json") == null ]]; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
               --title "FFSeraph $TAG" --notes-file "$RUNNER_TEMP/notes.md"
-            release_json > "$RUNNER_TEMP/release.json"
+            # GitHub can take a few seconds to list a new draft.
+            for attempt in {1..24}; do
+              release_json > "$RUNNER_TEMP/release.json"
+              [[ $(jq -r '.id' "$RUNNER_TEMP/release.json") == null ]] || break
+              sleep 5
+            done
+            if [[ $(jq -r '.id' "$RUNNER_TEMP/release.json") == null ]]; then
+              echo "::error::GitHub has not listed the new draft for $TAG yet. Use Re-run failed jobs to continue."
+              exit 1
+            fi
           fi
           pending=()
+          unchecked=()
           verify_assets() {
             pending=()
+            unchecked=()
             local file digest count
             for file in "${files[@]}"; do
               digest=$(jq -r --arg file "$file" '.assets[] | select(.name == $file) | .digest // "unknown"' "$RUNNER_TEMP/release.json")
               if [[ -z "$digest" ]]; then
                 pending+=("$file")
+              elif [[ "$digest" == unknown ]]; then
+                unchecked+=("$file")
               elif [[ "$digest" != "sha256:$(sha256sum "$file" | cut -d ' ' -f1)" ]]; then
                 echo "::error::Existing release asset differs: $file"
                 exit 1
@@ -229,14 +242,22 @@ jobs:
           }
           verify_assets
           if [[ $(jq -r '.draft' "$RUNNER_TEMP/release.json") != true ]]; then
-            test "${#pending[@]}" -eq 0
+            test "$(("${#pending[@]}" + "${#unchecked[@]}"))" -eq 0
             exit 0
           fi
           if (("${#pending[@]}")); then
             gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "${pending[@]}"
           fi
-          release_json > "$RUNNER_TEMP/release.json"
-          verify_assets
-          test "${#pending[@]}" -eq 0
+          # New files and their digests can also appear with a short delay.
+          for attempt in {1..24}; do
+            release_json > "$RUNNER_TEMP/release.json"
+            verify_assets
+            (("${#pending[@]}" + "${#unchecked[@]}")) || break
+            sleep 5
+          done
+          if (("${#pending[@]}" + "${#unchecked[@]}")); then
+            echo "::error::GitHub has not confirmed these files yet: ${pending[*]} ${unchecked[*]}. Use Re-run failed jobs to continue."
+            exit 1
+          fi
           test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

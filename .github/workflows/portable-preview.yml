@@ -28,15 +28,15 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: sourmelee/ffl-ffd-analysis
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
           path: build/oracle
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Build and verify app bundle
@@ -56,7 +56,7 @@ jobs:
           cmake --build build/macos --parallel 3 --target seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests seraph_release_update_tests
           ctest --test-dir build/macos/ffseraph -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts|release_update_contracts)$' --no-tests=error --output-on-failure
           ditto -c -k --keepParent "$app" "macOS-${{ matrix.cpu }}.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-macOS-${{ matrix.cpu }}
           path: macOS-*.zip
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref || github.sha }}
       - name: Build and check ARM64 game
@@ -83,7 +83,7 @@ jobs:
           SDL_LICENSE_DIR=build/licenses GAME=build/native/ffseraph_desktop SDL_LIB_DIR=/usr/lib/aarch64-linux-gnu ARCH=arm64 bash package-linux-device.sh
           build/FFSeraph-linux-arm64/FFSeraphGame --version
           tar -C build/FFSeraph-linux-arm64 -czf linux-arm64.tar.gz .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-linux-arm64
           path: linux-arm64.tar.gz

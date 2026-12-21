@@ -15,7 +15,7 @@ jobs:
     runs-on: windows-11-vs2026-arm
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref || github.sha }}
       - name: Build native ARM64 game with SDL from pinned source
@@ -55,7 +55,7 @@ jobs:
           $run = Start-Process ./dist/FFSeraphGame.exe -ArgumentList '--version' -Wait -PassThru -RedirectStandardOutput version.txt
           if ($run.ExitCode -or !(Get-Content version.txt)) { throw 'Game startup failed' }
           Compress-Archive dist/* windows-arm64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package-windows-arm64
           path: windows-arm64.zip
