@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import io
 import shutil
 import struct
 import tarfile
@@ -20,6 +21,7 @@ WINDOWS = {"x64": 0x8664, "x86": 0x14C, "arm64": 0xAA64}
 LINUX = {"x86_64": 62, "arm64": 183}
 MAC = {"arm64": 0x100000C, "x86_64": 0x1000007}
 ANDROID = {"arm": {"arm64-v8a", "armeabi-v7a"}, "intel": {"x86", "x86_64"}}
+PS4_CONTENT = b"IV0000-FFSE00001_00-FFSERAPH00000000"
 PRIVATE_SUFFIXES = {".ffs", ".ffsave", ".ffstate", ".obb", ".sp", ".jks", ".keystore", ".p12"}
 PRIVATE_DIRECTORIES = {"ffseraph-data", "saves", "obb_data", "reports", "launcher-data"}
 
@@ -34,10 +36,11 @@ def check_paths(names):
 
 
 def zip_member(path, member):
+    """Read one member of a ZIP path or stream after checking the whole archive."""
     with zipfile.ZipFile(path) as archive:
         check_paths(archive.namelist())
         if (bad_member := archive.testzip()) is not None:
-            raise ValueError(f"{path.name}: corrupt archive member {bad_member}")
+            raise ValueError(f"{getattr(path, 'name', member)}: corrupt archive member {bad_member}")
         return archive.read(member)
 
 
@@ -61,6 +64,7 @@ def assemble(tag, staging, output):
         *(f"macOS-{arch}.zip" for arch in MAC),
         *(f"Android-{arch}.apk" for arch in ANDROID),
         "ROCKNIX-R36S-arm64.zip", "Switch-preview.zip", "New-3DS-preview.zip",
+        "PS4-preview.zip", "PSVita-preview.zip",
     }
     updates = {
         f"Windows-{arch}-game-update.exe" for arch in WINDOWS
@@ -113,8 +117,20 @@ def assemble(tag, staging, output):
         elif suffix == "Switch-preview.zip":
             if zip_member(source, "switch/FFSeraph/FFSeraph.nro")[16:20] != b"NRO0":
                 raise ValueError("Invalid Switch executable")
-        elif zip_member(source, "3ds/FFSeraph/FFSeraph.3dsx")[:4] != b"3DSX":
-            raise ValueError("Invalid New 3DS executable")
+        elif suffix == "New-3DS-preview.zip":
+            if zip_member(source, "3ds/FFSeraph/FFSeraph.3dsx")[:4] != b"3DSX":
+                raise ValueError("Invalid New 3DS executable")
+        elif suffix == "PS4-preview.zip":
+            data = zip_member(source, "FFSeraph-PS4/FFSeraph.pkg")
+            if data[:4] != b"\x7fCNT" or data[0x40:0x64] != PS4_CONTENT:
+                raise ValueError("Invalid PS4 package")
+        elif suffix == "PSVita-preview.zip":
+            package = io.BytesIO(zip_member(source, "FFSeraph-PSVita/FFSeraph.vpk"))
+            if (zip_member(package, "eboot.bin")[:4] != b"SCE\0" or
+                    zip_member(package, "sce_sys/param.sfo")[:4] != b"\0PSF"):
+                raise ValueError("Invalid PS Vita package")
+        else:
+            raise ValueError(f"No check for {source.name}")
         print(f"Verified {source.name}")
 
     checksums = []

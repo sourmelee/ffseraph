@@ -1,0 +1,70 @@
+name: PS4 and PS Vita packages
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        required: true
+        default: main
+        type: string
+  workflow_call:
+    inputs:
+      ref:
+        description: Verified source commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  playstation:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: ps4
+            package: PS4
+            tools: clang-18 lld-18 llvm-18
+          - target: vita
+            package: PSVita
+            tools: pkg-config
+    env:
+      TARGET: ${{ matrix.target }}
+      PACKAGE: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install build tools
+        env:
+          TOOLS: ${{ matrix.tools }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ninja-build patch unzip zip zstd $TOOLS
+      # Every download is checked against its pinned SHA-256, cached or not.
+      - uses: actions/cache@v4
+        with:
+          path: build/sdk/downloads
+          key: playstation-sdk-${{ matrix.target }}-${{ hashFiles('tools/fetch_console_sdk.sh') }}
+      - name: Unpack the pinned open-source SDK
+        run: bash tools/fetch_console_sdk.sh "$TARGET" build/sdk > "$RUNNER_TEMP/sdk.env"
+      - name: Cross-build and check the package
+        run: |
+          source "$RUNNER_TEMP/sdk.env"
+          export WORK_DIR="$PWD/build/package"
+          bash "build-$TARGET.sh"
+          version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
+          package="build/package/dist/FFSeraph-v$version-$PACKAGE-preview.zip"
+          unzip -l "$package"
+          sha256sum "$package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.package }}
+          path: build/package/dist/*.zip
+          if-no-files-found: error
+          retention-days: 7

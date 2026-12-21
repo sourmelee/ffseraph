@@ -93,6 +93,12 @@ jobs:
       tag: ${{ inputs.tag }}
       ref: ${{ needs.source.outputs.sha }}
 
+  playstation:
+    needs: source
+    uses: ./.github/workflows/release-playstation.yml
+    with:
+      ref: ${{ needs.source.outputs.sha }}
+
   sign-android:
     needs: android-and-nintendo
     runs-on: ubuntu-24.04
@@ -121,7 +127,7 @@ jobs:
           retention-days: 7
 
   assemble:
-    needs: [desktop, mac-and-linux-arm, windows-arm, sign-android]
+    needs: [desktop, mac-and-linux-arm, windows-arm, playstation, sign-android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -184,8 +190,9 @@ jobs:
             Windows ARM64 and Linux ARM64 include the game.
           - macOS includes ad-hoc-signed Apple silicon and Intel app bundles.
           - Android has separate signed ARM and Intel APKs.
-          - ROCKNIX R36S, Switch and New Nintendo 3DS use the device-specific packages.
-            The Nintendo downloads are previews.
+          - ROCKNIX R36S, Switch, New Nintendo 3DS, PS4 and PS Vita use the
+            device-specific packages. The Nintendo and PlayStation downloads are
+            previews. PS4 and PS Vita need a console that already runs homebrew.
 
           SHA256SUMS.txt covers every download in this release. The build jobs
           verify the packages and the Android signing certificate. Device and

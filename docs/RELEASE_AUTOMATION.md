@@ -7,22 +7,38 @@ The workflow builds all packages from the resolved commit, assembles one set of
 checksums, and publishes from a draft only after the builds and checks pass.
 
 The downloads cover Windows x64, x86 and ARM64, Linux x86-64 and ARM64,
-macOS Apple silicon and Intel, both Android APKs, ROCKNIX R36S, Switch, and
-New Nintendo 3DS. Windows, Linux and ROCKNIX also get the files used by the
-built-in updater. Switch and New 3DS remain previews. PS4 and Vita development
-files have a separate [build and packaging guide](PLAYSTATION_DEVELOPMENT.md).
+macOS Apple silicon and Intel, both Android APKs, ROCKNIX R36S, Switch,
+New Nintendo 3DS, PS4 and PS Vita. Windows, Linux and ROCKNIX also get the
+files used by the built-in updater. Switch, New 3DS, PS4 and PS Vita remain
+previews.
 
 To rehearse a tag without changing its GitHub release, run:
 
 ```sh
 gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.2.27 -F publish=false
+  -f tag=v0.3.0 -F publish=false
 ```
 
 Download the `verified-release` Actions artifact to inspect the assembled set.
 Leave off `-F publish=false` to publish a new tag after its checks pass. The
 separate **Complete release for Android and Nintendo** workflow remains
 available to add those four files to an existing release that lacks them.
+
+## Build only PS4 and PS Vita
+
+**PS4 and PS Vita packages** (`release-playstation.yml`) is the part of the
+release that builds the PKG and the VPK. Run it by hand to test a branch,
+tag or commit. It keeps the ZIPs as Actions artifacts and publishes nothing:
+
+```sh
+gh workflow run release-playstation.yml --repo sourmelee/ffseraph --ref main -f ref=main
+```
+
+The job downloads OpenOrbis or VitaSDK with `tools/fetch_console_sdk.sh`,
+which pins every file by SHA-256. It then runs `build-ps4.sh` or
+`build-vita.sh`. To update an SDK, change its address and digest in that
+script. The jobs use no secrets, console keys or Sony software.
+[PlayStation guide](PLAYSTATION.md)
 
 ## Set up Android signing
 
@@ -49,7 +65,9 @@ Desktop jobs run the available native version and contract checks. The final
 assembly checks the archive inventory, executable architectures and updater
 payloads. Android checks cover archive integrity, alignment, the application
 version, ABIs, and the release signature. Switch and New 3DS check the
-executable and ZIP structure using pinned devkitPro images. Use an emulator
+executable and ZIP structure using pinned devkitPro images. The PS4 build
+validates the PKG with OpenOrbis's package tool, and the final assembly checks
+the PKG content ID and the executable inside the VPK. Use an emulator
 or device with a private export for title, field, battle and save/load checks.
 Record the package SHA-256 and verification level in the release evidence.
 Keep player saves, game data and firmware out of the build jobs.
