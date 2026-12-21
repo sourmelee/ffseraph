@@ -48,6 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
     strategy:
+      fail-fast: false
       matrix:
         include:
           - package: arm
@@ -67,7 +68,8 @@ jobs:
           TAG: ${{ inputs.tag }}
           ANDROID_ABIS: ${{ matrix.abis }}
         run: |
-          sdkmanager 'ndk;27.2.12479018' 'platforms;android-34' 'build-tools;34.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'ndk;27.2.12479018' 'platforms;android-34' 'build-tools;34.0.0'
           ANDROID_NDK="$ANDROID_HOME/ndk/27.2.12479018" ANDROID_SDK="$ANDROID_HOME" bash build-android.sh
           apk=build/android/stage/aligned.apk
           unzip -tq "$apk"
@@ -150,7 +152,7 @@ jobs:
           test -n "$KEYSTORE_PASS"
           test -n "$KEY_ALIAS"
           [[ "$EXPECTED_CERT" =~ ^[[:xdigit:]]{64}$ ]]
-          sdkmanager 'build-tools;34.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;34.0.0'
           sdk="$ANDROID_HOME/build-tools/34.0.0"
           umask 077
           keyfile=$(mktemp "$RUNNER_TEMP/ffseraph-key.XXXXXXXX")
