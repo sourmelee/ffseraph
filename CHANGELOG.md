@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Add homebrew previews for PS4 and PS Vita as an installable PKG and VPK.
+  Both start with their own game data, saves, settings and log in the
+  `FFSeraph` data folder. They have been played in emulators and still need
+  a test on real consoles. [Install guide](docs/PLAYSTATION.md)
+- Add PS4 video, sound and controller drivers for SDL 2.32.10, with
+  1920×1080 output, DualShock 4 rumble and the touch pad click as a button.
+- Give the console builds stacks, memory and thread support that fit the
+  battle, save and recovery code. Correct the PS4 clock and lock setup.
+- Fix missing text and windows on PS Vita after a menu draws a portrait.
+- Show PlayStation button names in prompts on both consoles.
+- Draw menus much faster where SDL has no GPU, without changing a pixel.
+  In a 1920×1080 test the party menu went from 52 to 6 ms per frame.
+- Build PS4 and PS Vita in the release workflow, so one tag publishes every
+  supported platform.
+- Continue to read existing native saves and 0.2.27 checkpoints.
+
 ## 0.2.27 development
 
 - Keep the Save Transfer button prompts inside the handheld view at 400×240.

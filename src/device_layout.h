@@ -28,7 +28,7 @@ inline constexpr ConsolePlatform consolePlatform() {
     return ConsolePlatform::nintendo3ds;
 #elif defined(__vita__)
     return ConsolePlatform::vita;
-#elif defined(SERAPH_OPENORBIS)
+#elif defined(__PS4__)
     return ConsolePlatform::ps4;
 #else
     return ConsolePlatform::none;

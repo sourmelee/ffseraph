@@ -2,6 +2,11 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.0** is the first release with every supported platform in
+  one set of downloads. It adds [PS4 and PS Vita homebrew
+  previews](docs/PLAYSTATION.md), played in shadPS4 and Vita3K. Neither has a
+  confirmed run on hardware. Drawing without a GPU reuses scaled windows and
+  copies only the visible part of pictures.
 - FFSeraph **0.2.26** adds [local save transfer](README.md#transfer-a-save-over-wi-fi-or-lan)
   to the SDL player. The existing native save format and compatibility checks
   still apply. The 0.2.24 and 0.2.25 handheld updates optimize export checks,

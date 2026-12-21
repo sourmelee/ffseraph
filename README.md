@@ -202,6 +202,10 @@ The experimental New Nintendo 3DS player uses the 400×240 top screen and
 the same exported game data. `bash build-new-3ds.sh` builds a local 3DSX
 and a ZIP for the SD card. [New 3DS build and test guide](docs/NINTENDO_3DS.md)
 
+PS4 and PS Vita previews install as homebrew packages. `bash build-ps4.sh`
+builds the PKG and `bash build-vita.sh` builds the VPK, using open-source
+SDKs. [Install and build guide](docs/PLAYSTATION.md)
+
 For Android, `bash build-android.sh` builds `build/android/FFSeraph.apk`
 (NDK r27c, SDK platform 34, a JDK). [Android build](docs/ANDROID_BUILD.md)
 

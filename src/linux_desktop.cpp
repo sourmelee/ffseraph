@@ -5,6 +5,7 @@
 #include "player_title.h"
 #include "player_update.h"
 #include "game_data_package.h"
+#include "console_runtime.h"
 #include "device_layout.h"
 #include "file_replace.h"
 #include "pixel_text.h"
@@ -78,6 +79,14 @@ using Rect=std::array<int,4>;
 constexpr int width=640,height=384;
 constexpr Rect battleQuickBox{12,10,142,71},fieldChoiceBox{206,130,228,82};
 constexpr int battleQuickPitch=24,fieldChoicePitch=25;
+// Devices whose drawing can miss a tick keep game time by drawing less often,
+// and record their frame timing in the log.
+#ifdef SERAPH_ROCKNIX_R36S
+constexpr bool pacedDevice=true;
+#else
+constexpr bool pacedDevice=consolePlatform()==ConsolePlatform::nintendo3ds||
+    consolePlatform()==ConsolePlatform::vita||consolePlatform()==ConsolePlatform::ps4;
+#endif
 constexpr std::uint32_t ink=0xf0f5ffff,muted=0xa9bed4ff,accent=0xffe399ff;
 
 template<class T,void(*Release)(T*)> using Owned=std::unique_ptr<T,decltype(Release)>;
@@ -95,13 +104,26 @@ class Canvas {
     Font font_{nullptr,TTF_CloseFont};
     std::map<std::pair<std::string,std::uint32_t>,Label> labels_;
     Texture scene_{nullptr,SDL_DestroyTexture};
+    // SDL's Vita renderer loses its clip area when a texture is destroyed
+    // while the frame still uses it, and then draws nothing more. Textures
+    // are kept there until the next frame starts.
+    std::vector<Texture> retired_;
+    void retire(Texture&& texture){
+        if constexpr(consolePlatform()==ConsolePlatform::vita){if(texture)retired_.push_back(std::move(texture));}
+        else texture.reset();
+    }
     Texture gradient_{nullptr,SDL_DestroyTexture};
     WindowCorners gradientColors_{};
     static constexpr int gradientSize=32;
-#ifdef __3DS__
+    static constexpr bool handheld=consolePlatform()==ConsolePlatform::nintendo3ds;
+    // SDL's software renderer blends opaque fills and filters every window
+    // interior again for each frame, so both are avoided there.
+    bool software_=false;
+    Uint32 windowFormat_=SDL_PIXELFORMAT_UNKNOWN,sceneFormat_=SDL_PIXELFORMAT_UNKNOWN;
     std::array<SDL_Color,gradientSize*gradientSize> gradientPixels_{};
     std::map<std::pair<int,int>,Texture> panelInteriors_;
     SDL_BlendMode drawBlend_=SDL_BLENDMODE_BLEND;
+#ifdef __3DS__
     Texture compactScene_{nullptr,SDL_DestroyTexture};
     int compactWidth_=0,compactHeight_=0;
 #endif
@@ -126,13 +148,11 @@ class Canvas {
         check(SDL_RenderSetClipRect(renderer_,&box));
     }
     void drawColor(SDL_Color c){
-#ifdef __3DS__
-        const auto blend=c.a==255?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND;
+        const auto blend=software_&&c.a==255?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND;
         if(blend!=drawBlend_){
             check(SDL_SetRenderDrawBlendMode(renderer_,blend));
             drawBlend_=blend;
         }
-#endif
         check(SDL_SetRenderDrawColor(renderer_,c.r,c.g,c.b,c.a));
     }
 #ifdef __3DS__
@@ -183,6 +203,28 @@ class Canvas {
         return true;
     }
 #endif
+    // The part of a picture that shows, and whether all of it is solid.
+    struct Visible {SDL_Rect area{0,0,0,0};bool solid=true;};
+    static Visible visible(const ImagePixels& pixels){
+        const std::uint32_t alpha=SDL_BYTEORDER==SDL_LIL_ENDIAN?0xff000000U:0xffU;
+        const auto at=[&](int x,int y){
+            std::uint32_t word;
+            std::memcpy(&word,pixels.rgba.data()+(std::size_t(y)*pixels.width+x)*4,4);
+            return word&alpha;
+        };
+        int left=pixels.width,right=0,top=pixels.height,bottom=0;
+        std::uint32_t every=alpha;
+        for(int y=0;y<pixels.height;++y){
+            std::uint32_t any=0;
+            for(int x=0;x<pixels.width;++x){const auto a=at(x,y);any|=a;every&=a;}
+            if(!any)continue;
+            top=std::min(top,y);bottom=y+1;
+            for(int x=0;x<left;++x)if(at(x,y)){left=x;break;}
+            for(int x=pixels.width;x>right;--x)if(at(x-1,y)){right=x;break;}
+        }
+        if(top>=bottom)return {{0,0,0,0},false};
+        return {{left,top,right-left,bottom-top},every==alpha};
+    }
     // PixelMplus12 is a 12 px bitmap design. Text is rasterized only at
     // 12 px and enlarged by a whole number of screen pixels per font pixel,
     // the size closest to the one asked for, so every glyph keeps its shape
@@ -205,7 +247,11 @@ class Canvas {
     }
     int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
 public:
-    Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){}
+    Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){
+        SDL_RendererInfo info{};
+        software_=SDL_GetRendererInfo(renderer_,&info)==0&&(info.flags&SDL_RENDERER_SOFTWARE);
+        if(auto* window=SDL_RenderGetWindow(renderer_))windowFormat_=SDL_GetWindowPixelFormat(window);
+    }
     void space(double x,double y,double scale,PixelRect clip,double kx=1,double ky=1){
         originX_=x;originY_=y;scale_=scale;clip_=clip;kx_=kx;ky_=ky;applyClip(clip);
     }
@@ -225,7 +271,7 @@ public:
         drawColor(c);
         check(SDL_RenderFillRectF(renderer_,&r));
     }
-    void clear(){check(SDL_SetRenderDrawColor(renderer_,0,0,0,255));check(SDL_RenderClear(renderer_));}
+    void clear(){retired_.clear();check(SDL_SetRenderDrawColor(renderer_,0,0,0,255));check(SDL_RenderClear(renderer_));}
     void screen(PixelRect clip,std::uint32_t rgba){
         applyClip(clip);
         const auto c=color(rgba);
@@ -244,37 +290,49 @@ public:
         drawColor(c);
         check(SDL_RenderFillRectF(renderer_,&r));
     }
+    // A one-pixel window edge. Without a GPU only the edge itself is drawn,
+    // because the window interior covers the rest.
+    void edge(SDL_FRect outer,SDL_FRect inner,std::uint32_t rgb){
+        const SDL_Rect o{int(outer.x),int(outer.y),int(outer.w),int(outer.h)},i{int(inner.x),int(inner.y),int(inner.w),int(inner.h)};
+        const int bottom=i.y+i.h,right=i.x+i.w;
+        if(!software_||i.w<=0||i.h<=0||i.x<o.x||i.y<o.y||right>o.x+o.w||bottom>o.y+o.h){fillPhysical(outer,rgb);return;}
+        const std::array<SDL_Rect,4> sides{{{o.x,o.y,o.w,i.y-o.y},{o.x,bottom,o.w,o.y+o.h-bottom},
+            {o.x,i.y,i.x-o.x,i.h},{right,i.y,o.x+o.w-right,i.h}}};
+        drawColor(color(rgb));
+        for(const auto& side:sides)if(side.w>0&&side.h>0)check(SDL_RenderFillRect(renderer_,&side));
+    }
     static SDL_FRect inset(SDL_FRect r,float by){return {r.x+by,r.y+by,std::max(0.f,r.w-2*by),std::max(0.f,r.h-2*by)};}
     void panel(Rect r,bool selected=false){
         if(stretched()&&!selected){
             // Stretched windows keep whole-pixel borders of one UI pixel.
             const auto outer=physical(r);const float px=float(std::max(1.0,std::round(scale_)));
-            fillPhysical(outer,0xb2c7daff);fillPhysical(inset(outer,px),0x0d1830ff);
-            if(r[2]<=4||r[3]<=4)return;
+            if(r[2]<=4||r[3]<=4){fillPhysical(outer,0xb2c7daff);fillPhysical(inset(outer,px),0x0d1830ff);return;}
+            edge(outer,inset(outer,px),0xb2c7daff);edge(inset(outer,px),inset(outer,2*px),0x0d1830ff);
             panelInterior(inset(outer,2*px));
             return;
         }
-        fill(r,selected?0x7fa3c9ff:0xb2c7daff);
-        fill({r[0]+1,r[1]+1,r[2]-2,r[3]-2},0x0d1830ff);
-        if(r[2]<=4||r[3]<=4)return;
-        if(!selected){
-            panelInterior(physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4}));
+        const Rect inner{r[0]+1,r[1]+1,r[2]-2,r[3]-2};
+        if(!selected&&r[2]>4&&r[3]>4){
+            const auto interior=physical({r[0]+2,r[1]+2,r[2]-4,r[3]-4});
+            edge(physical(r),physical(inner),0xb2c7daff);
+            edge(physical(inner),interior,0x0d1830ff);
+            panelInterior(interior);
             return;
         }
+        fill(r,selected?0x7fa3c9ff:0xb2c7daff);
+        fill(inner,0x0d1830ff);
+        if(r[2]<=4||r[3]<=4)return;
         selectionBars(r);
     }
     void panelInterior(SDL_FRect interior){
         const auto& colors=windowColors.corners();
         if(!gradient_||gradientColors_!=colors){
             constexpr int size=gradientSize;
-#ifdef __3DS__
             panelInteriors_.clear();
             auto& pixels=gradientPixels_;
-#else
-            std::array<SDL_Color,size*size> pixels{};
-#endif
             for(int y=0;y<size;++y)for(int x=0;x<size;++x)
                 pixels[y*size+x]=color((windowGradientColor(colors,x,y,size-1)<<8)|255);
+            retire(std::move(gradient_));
             gradient_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,size,size)));
 #if SDL_VERSION_ATLEAST(2,0,12)
             check(SDL_SetTextureScaleMode(gradient_.get(),SDL_ScaleModeLinear));
@@ -282,14 +340,14 @@ public:
             check(SDL_UpdateTexture(gradient_.get(),nullptr,pixels.data(),size*sizeof(SDL_Color)));
             gradientColors_=colors;
         }
-#ifdef __3DS__
         // The SDL software renderer truncates its copy rectangle to pixels.
         // Cache fully visible interiors at that size using SDL's own filter.
         // Leave clipped draws with SDL so it retains the same sampling edges.
         const SDL_Rect dest{int(interior.x),int(interior.y),int(interior.w),int(interior.h)};
         SDL_Rect clip{};
         SDL_RenderGetClipRect(renderer_,&clip);
-        if(dest.w>0&&dest.h>0&&dest.w<=400&&dest.h<=240&&dest.x>=clip.x&&dest.y>=clip.y&&
+        constexpr int cacheWidth=handheld?400:1920,cacheHeight=handheld?240:1080;
+        if(software_&&dest.w>0&&dest.h>0&&dest.w<=cacheWidth&&dest.h<=cacheHeight&&dest.x>=clip.x&&dest.y>=clip.y&&
            dest.x+dest.w<=clip.x+clip.w&&dest.y+dest.h<=clip.y+clip.h){
             const auto key=std::make_pair(dest.w,dest.h);
             auto cached=panelInteriors_.find(key);
@@ -300,6 +358,9 @@ public:
                 Owned<SDL_Surface,SDL_FreeSurface> scaled(checked(SDL_CreateRGBSurfaceWithFormat(
                     0,dest.w,dest.h,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
                 check(SDL_SoftStretchLinear(source.get(),nullptr,scaled.get(),nullptr));
+                // Television-sized copies are quickest in the window's own order.
+                if(!handheld&&SDL_BYTESPERPIXEL(windowFormat_)==4)
+                    scaled.reset(checked(SDL_ConvertSurfaceFormat(scaled.get(),windowFormat_,0)));
                 Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,scaled.get())),SDL_DestroyTexture);
                 check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_NONE));
                 cached=panelInteriors_.emplace(key,std::move(texture)).first;
@@ -307,7 +368,6 @@ public:
             check(SDL_RenderCopy(renderer_,cached->second.get(),nullptr,&dest));
             return;
         }
-#endif
         check(SDL_RenderCopyF(renderer_,gradient_.get(),nullptr,&interior));
     }
     void selectionBars(Rect r){
@@ -324,7 +384,10 @@ public:
     }
     void text(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink,int flags=0){
         if(value.empty()||r[2]<=0||r[3]<=0)return;
-        if(labels_.size()>=2048)labels_.clear();
+        if(labels_.size()>=2048){
+            for(auto& label:labels_)retire(std::move(label.second.texture));
+            labels_.clear();
+        }
         const auto key=std::make_pair(value,rgb);
         auto found=labels_.find(key);
         if(found==labels_.end()){
@@ -401,18 +464,36 @@ public:
     }
     void image(const ImagePixels& image,Rect dest,bool scene=false,bool opaque=false){
         if(image.rgba.empty())return;
-        Texture local(nullptr,SDL_DestroyTexture);
-        auto& texture=scene?scene_:local;
-        if(!texture||sceneWidth_!=image.width||sceneHeight_!=image.height){
-            texture.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,image.width,image.height)));
-            if(scene){sceneWidth_=image.width;sceneHeight_=image.height;}
-        }
-        check(SDL_SetTextureBlendMode(texture.get(),opaque?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND));
-        check(SDL_UpdateTexture(texture.get(),nullptr,image.rgba.data(),image.width*4));
         auto r=physical(dest);
         // Re-flow moves pictures but never resizes them (whole-pixel art).
         if(stretched()&&!scene){r.w=float(dest[2]*scale_);r.h=float(dest[3]*scale_);}
-        check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
+        SDL_Rect source{0,0,image.width,image.height};
+        if(software_&&!handheld&&!opaque){
+            // Without a GPU, blend only what shows and copy solid pictures.
+            const auto shown=visible(image);
+            if(!shown.area.w)return;
+            opaque=shown.solid;
+            const int kx=int(r.w)/image.width,ky=int(r.h)/image.height;
+            if(kx>0&&ky>0&&r.w==float(kx*image.width)&&r.h==float(ky*image.height)&&r.x==std::floor(r.x)&&r.y==std::floor(r.y)){
+                source=shown.area;
+                r={r.x+source.x*kx,r.y+source.y*ky,float(source.w*kx),float(source.h*ky)};
+            }
+        }
+        Texture local(nullptr,SDL_DestroyTexture);
+        auto& texture=scene?scene_:local;
+        // An opaque picture whose bytes already match the window needs no
+        // conversion while the software renderer enlarges it.
+        Uint32 format=SDL_PIXELFORMAT_RGBA32;
+        if(software_&&opaque&&SDL_BYTEORDER==SDL_LIL_ENDIAN&&windowFormat_==SDL_PIXELFORMAT_BGR888)format=windowFormat_;
+        if(!texture||sceneWidth_!=image.width||sceneHeight_!=image.height||(scene&&sceneFormat_!=format)){
+            retire(std::move(texture));
+            texture.reset(checked(SDL_CreateTexture(renderer_,format,SDL_TEXTUREACCESS_STREAMING,image.width,image.height)));
+            if(scene){sceneWidth_=image.width;sceneHeight_=image.height;sceneFormat_=format;}
+        }
+        check(SDL_SetTextureBlendMode(texture.get(),opaque?SDL_BLENDMODE_NONE:SDL_BLENDMODE_BLEND));
+        check(SDL_UpdateTexture(texture.get(),&source,image.rgba.data()+(std::size_t(source.y)*image.width+source.x)*4,image.width*4));
+        check(SDL_RenderCopyF(renderer_,texture.get(),&source,&r));
+        if(!scene)retire(std::move(local));
     }
     void capture(const fs::path& path){
         int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
@@ -774,7 +855,8 @@ class Desktop {
     std::unique_ptr<AudioRuntime> makeAudio(){
         if(settings_.noAudio)return {};
         try{
-            const auto cacheMiB=consolePlatform()==ConsolePlatform::nintendo3ds?8U:96U;
+            const auto cacheMiB=consolePlatform()==ConsolePlatform::nintendo3ds?8U:
+                consolePlatform()==ConsolePlatform::vita?32U:96U;
             auto audio=std::make_unique<AudioRuntime>(settings_.root,createLinuxAudioOutput(playback_),
                 createBackgroundMusicLoader(cacheMiB*1024*1024,openVorbisStreamFile));
             audio->setSoundtrack(soundtrack_);audio->setVolume(volume_);audio->setMuted(muted_);
@@ -3278,7 +3360,7 @@ public:
         gameplay_=loadGameplayPreferences(desktopPreferenceSource(gameplayFile(),"gameplay.cfg"));
         // A device package (game_data_package.h): check the copy before play.
         if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
-            if(consolePlatform()==ConsolePlatform::nintendo3ds){
+            if(consoleFullscreen){
                 std::cerr<<"Checking game data export\n";
                 int w=0,h=0;
                 check(SDL_GetRendererOutputSize(renderer_,&w,&h));
@@ -3290,7 +3372,7 @@ public:
                 SDL_RenderPresent(renderer_);
             }
             const auto check=verifyGameDataPackage(settings_.root.parent_path());
-            if(consolePlatform()==ConsolePlatform::nintendo3ds)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")<<'\n';
+            if(consoleFullscreen)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")<<'\n';
             for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
             if(check.ok){
                 if(settings_.root.filename()=="game")
@@ -3362,11 +3444,7 @@ public:
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
         auto next=Clock::now();
         const auto* profileSetting=SDL_getenv("FFSERAPH_PROFILE");
-#if defined(SERAPH_ROCKNIX_R36S) || defined(__3DS__)
-        const bool profile=!profileSetting||std::string_view(profileSetting)=="1";
-#else
-        const bool profile=profileSetting&&std::string_view(profileSetting)=="1";
-#endif
+        const bool profile=profileSetting?std::string_view(profileSetting)=="1":pacedDevice;
         auto profileStart=next;
         unsigned frames=0,updates=0,late=0;
         double tickMs=0,drawMs=0,presentMs=0,peakMs=0;
@@ -3403,12 +3481,10 @@ public:
             const auto start=Clock::now();
             if(start<next)continue;
             int due=1;
-#if defined(SERAPH_ROCKNIX_R36S) || defined(__3DS__)
             // Drop old drawing deadlines before dropping simulation time.
             // Limit catch-up so an I/O stall cannot monopolize input polling.
-            if(story_&&page_==FrontPage::game&&!paused_&&!stopped_)
+            if(pacedDevice&&story_&&page_==FrontPage::game&&!paused_&&!stopped_)
                 due=1+int(std::min<std::int64_t>(3,(start-next)/tickLength));
-#endif
             if(start-next>4*tickLength)next=start-(due-1)*tickLength;
             next+=due*tickLength;
             // Game speed: extra simulation steps, each with its own recorded input.
@@ -4193,14 +4269,22 @@ bool androidImportGameData(std::string& why){
     return result==2;
 }
 #endif
-int main(int argc,char** argv){
+static int runGame(int argc,char** argv){
     using namespace seraph;
-#ifdef __3DS__
-    // Retain startup and frame diagnostics on the SD card even when SDL's
-    // screen is unavailable. The application folder exists beside the 3DSX.
-    const auto deviceLog=platformDataFolder()/"ffseraph.log";
-    std::freopen(deviceLog.c_str(),"w",stderr);
-#endif
+    if(consoleFullscreen){
+        // Retain startup and frame diagnostics in the game's folder even when
+        // SDL's screen is unavailable.
+        std::error_code ignored;
+        fs::create_directories(platformDataFolder(),ignored);
+        const auto deviceLog=platformDataFolder()/"ffseraph.log";
+        if constexpr(consolePlatform()==ConsolePlatform::ps4){
+            // OpenOrbis's freopen() reports success but keeps the old descriptor.
+            static std::ofstream log(deviceLog,std::ios::binary);
+            log<<std::unitbuf;
+            if(log)std::cerr.rdbuf(log.rdbuf());
+        }else if(!std::freopen(deviceLog.u8string().c_str(),"w",stderr))return 1;
+        std::cerr<<"FFSeraph " SERAPH_RELEASE_VERSION "\n";
+    }
     try{
         if(argc==2&&std::string(argv[1])=="--version"){std::cout<<SERAPH_RELEASE_VERSION<<'\n';return 0;}
         if(argc>1){
@@ -4335,7 +4419,7 @@ int main(int argc,char** argv){
         if(!SDL_GetHint(SDL_HINT_RENDER_BATCHING))SDL_SetHint(SDL_HINT_RENDER_BATCHING,"1");
 #endif
         const auto* driver=SDL_GetHint(SDL_HINT_RENDER_DRIVER);
-        const bool software=consolePlatform()==ConsolePlatform::nintendo3ds||
+        const bool software=consolePlatform()==ConsolePlatform::nintendo3ds||consolePlatform()==ConsolePlatform::ps4||
             (driver&&std::string_view(driver)=="software");
         auto* renderer=SDL_CreateRenderer(window.get(),-1,software?SDL_RENDERER_SOFTWARE:SDL_RENDERER_ACCELERATED);
         if(!renderer&&!software){
@@ -4370,3 +4454,4 @@ int main(int argc,char** argv){
         std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;
     }
 }
+int main(int argc,char** argv){return seraph::runGameThread(runGame,argc,argv);}

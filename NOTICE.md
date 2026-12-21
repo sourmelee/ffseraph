@@ -58,3 +58,17 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## PS4 and PS Vita packages
+
+The PS4 package is built with the [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
+and includes its open-source `libc.prx`, `libSceFios2.prx` and `right.sprx`
+stubs under the GNU General Public License version 3. The PS Vita package is
+built with [VitaSDK](https://vitasdk.org/) and its zlib, libpng, bzip2 and
+pthread-embedded libraries.
+
+Both use [SDL](https://www.libsdl.org/) and SDL_ttf under the zlib license.
+The PS4 drivers in `ports/ps4/sdl/` are FFSeraph code for SDL and use the same
+license. Portions of this software are copyright © The FreeType Project
+([freetype.org](https://freetype.org/)). All rights reserved. Each package has the
+license texts for its main libraries in a `notices` folder.

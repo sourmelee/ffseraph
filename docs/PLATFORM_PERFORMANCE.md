@@ -66,6 +66,22 @@ of headroom in these samples.
 [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds) ·
 [Citro2D](https://github.com/devkitPro/citro2d)
 
+## Drawing without a GPU
+
+PS4 and any desktop without an accelerated renderer use SDL's software
+renderer. 0.3.0 keeps the scaled interior of each window size, draws window
+edges without the area behind them, uses plain copies for solid colors and
+pictures, and blends only the visible part of a picture.
+
+| Party menu at 1920×1080 on one test computer | Draw time per frame |
+| --- | --- |
+| 0.2.27 | 52 ms |
+| 0.3.0 | 6 ms |
+
+The 23 captures from `--smoke` and `--device-shots` are byte-identical to
+0.2.27 with the software renderer, and with the OpenGL renderer. These
+figures compare the two versions. They do not predict console speed.
+
 ## Platform priorities
 
 | Target | Highest-value next measurement | Likely optimization if the measurement confirms it |
@@ -76,8 +92,8 @@ of headroom in these samples.
 | Android ARM64, ARMv7 and emulator ABIs | Measure frame pacing and audio underruns over a longer scene on a physical device. | Reuse scene buffers and prevent decode or texture pressure from blocking frame work. Check ARMv7 separately after the 32-bit type fixes. |
 | R36S and similar ROCKNIX devices | Compare GPU-backed GLES and software using `rocknix.log` on the same save. | Move recurring tile or sprite work out of the CPU compositor if draw time still exceeds budget. Fix GPU selection first when logs show software fallback. |
 | Switch | Verify NRO boot, graphics backend and frame pacing on hardware. The linked player includes GLES2 and software. | Keep working textures resident and avoid redundant uploads. Profile data load and audio at map and battle transitions. |
-| PS Vita | Verify graphics and application memory on a deployed build. The linked player includes GXM and software. | Bound decoded assets and encoded audio, then remove upload and present overhead if GXM is the limiting stage. [SDL2 Vita notes](https://wiki.libsdl.org/SDL2/README-vita) |
-| PS4 | Verify deployment, writable storage and OpenOrbis SDL behavior. | Optimize platform startup and upload only after isolating CPU work from present time. Shared engine improvements already apply to the development binaries. |
+| PS Vita | Verify graphics and application memory on hardware. Vita3K held 30 FPS on the world map and in a battle with the GXM renderer. | Bound decoded assets and encoded audio, then remove upload and present overhead if GXM is the limiting stage. [SDL2 Vita notes](https://wiki.libsdl.org/SDL2/README-vita) |
+| PS4 | Read `draw_audio_ms` and `present_ms` from `ffseraph.log` on hardware. The player draws with the CPU at 1920×1080. | Split the enlargement of the scene across CPU cores if draw time exceeds budget. |
 | New 3DS | Verify the first playable field/battle path, actual heap, text legibility and frame pacing on hardware. | Reduce retained assets and reuse buffers before adding a GPU-backed scene path. The current SDL2 backend uses software; Citro3D is a candidate for draw work that remains above budget. [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds) |
 
 ## Earlier targets

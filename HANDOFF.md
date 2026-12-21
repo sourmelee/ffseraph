@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+0.3.0 is the first release that builds every platform from one tag. It adds
+PS4 and PS Vita homebrew packages to the release workflow. See
+[FFSeraph on PS4 and PS Vita](docs/PLAYSTATION.md) for the results, limits and
+build steps, and [release builds](docs/RELEASE_AUTOMATION.md) for the workflow.
+
+Both packages were played in emulators with a private export: title, load,
+world map, party menu, save, reload, a random battle and recovery copies.
+Neither has run on a real console. The next step is a hardware test of the
+title, field, battle, save and reload, then 30 minutes with sound. Ask for
+`ffseraph.log` and `device-check/report.txt`. If PS4 `draw_audio_ms` is above
+33, spread the scene enlargement across CPU cores. If Vita runs out of memory,
+start with the music cache and the 224 MiB heap in `src/console_runtime.cpp`.
+Save Transfer on these consoles waits for the first stable hardware run.
+
 The 0.2.27 development build fits the Save Transfer prompts on the
 New 3DS screen. Azahar showed both prompts on the 400×240 screen.
 Seven focused SDL, save, and transfer checks passed. The local preview
@@ -16,14 +30,6 @@ transfer directions using a relay for the Android emulator network.
 The source and both destinations matched byte for byte. Windows File 2
 and Android File 1 both reloaded to the world map. The original Windows
 File 1 remained intact. Evidence is in `build/console-026/android/`.
-
-The PS4 and Vita development archives use the 0.2.26 release source at
-`0eb2fe69f7f276ad423140c38261025daea14a2b`. OpenOrbis and VitaSDK produced
-the x86-64 PS4 ELF and ARM Vita ELF/VELF. Both recipes were exercised
-against the installed SDKs. See
-[PlayStation development and packaging](docs/PLAYSTATION_DEVELOPMENT.md).
-These are unsigned development images. Console installation and hardware
-boot require the appropriate authorized packaging workflow and device tests.
 
 The 0.2.26 SDL player adds **More → Save Transfer** for ordinary native
 saves and Quick Save. Discovery uses a local IPv4 broadcast while the

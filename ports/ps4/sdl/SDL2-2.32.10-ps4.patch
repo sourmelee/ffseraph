@@ -1,0 +1,117 @@
+diff --git a/include/SDL_config.h b/include/SDL_config.h
+index eabd78b..6a247b6 100644
+--- a/include/SDL_config.h
++++ b/include/SDL_config.h
+@@ -47,6 +47,8 @@
+ #include "SDL_config_emscripten.h"
+ #elif defined(__NGAGE__)
+ #include "SDL_config_ngage.h"
++#elif defined(__PS4__)
++#include "SDL_config_ps4.h"
+ #else
+ /* This is a minimal configuration just to get SDL running on new platforms. */
+ #include "SDL_config_minimal.h"
+diff --git a/include/SDL_platform.h b/include/SDL_platform.h
+index 64ece4f..b28ef08 100644
+--- a/include/SDL_platform.h
++++ b/include/SDL_platform.h
+@@ -44,7 +44,7 @@
+ #undef __DREAMCAST__
+ #define __DREAMCAST__   1
+ #endif
+-#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__) || defined(__DragonFly__)
++#if (defined(__FreeBSD__) && !defined(__PS4__)) || defined(__FreeBSD_kernel__) || defined(__DragonFly__)
+ #undef __FREEBSD__
+ #define __FREEBSD__ 1
+ #endif
+diff --git a/src/audio/SDL_audio.c b/src/audio/SDL_audio.c
+index 1ab847a..9633b4c 100644
+--- a/src/audio/SDL_audio.c
++++ b/src/audio/SDL_audio.c
+@@ -111,6 +111,9 @@ static const AudioBootStrap *const bootstrap[] = {
+ #ifdef SDL_AUDIO_DRIVER_VITA
+     &VITAAUD_bootstrap,
+ #endif
++#ifdef SDL_AUDIO_DRIVER_PS4
++    &PS4AUDIO_bootstrap,
++#endif
+ #ifdef SDL_AUDIO_DRIVER_N3DS
+     &N3DSAUDIO_bootstrap,
+ #endif
+diff --git a/src/audio/SDL_sysaudio.h b/src/audio/SDL_sysaudio.h
+index 6e8de52..3e82a4b 100644
+--- a/src/audio/SDL_sysaudio.h
++++ b/src/audio/SDL_sysaudio.h
+@@ -207,6 +207,7 @@ extern AudioBootStrap PS2AUDIO_bootstrap;
+ extern AudioBootStrap PSPAUDIO_bootstrap;
+ extern AudioBootStrap VITAAUD_bootstrap;
+ extern AudioBootStrap N3DSAUDIO_bootstrap;
++extern AudioBootStrap PS4AUDIO_bootstrap;
+ extern AudioBootStrap EMSCRIPTENAUDIO_bootstrap;
+ extern AudioBootStrap OS2AUDIO_bootstrap;
+ 
+diff --git a/src/dynapi/SDL_dynapi.h b/src/dynapi/SDL_dynapi.h
+index b5c9cbb..cf84cc7 100644
+--- a/src/dynapi/SDL_dynapi.h
++++ b/src/dynapi/SDL_dynapi.h
+@@ -65,6 +65,8 @@
+ #define SDL_DYNAMIC_API 0 /* vitasdk doesn't support dynamic linking */
+ #elif defined(__NGAGE__)
+ #define SDL_DYNAMIC_API 0 /* The N-Gage doesn't support dynamic linking either */
++#elif defined(__PS4__)
++#define SDL_DYNAMIC_API 0 /* the OpenOrbis build links statically */
+ #elif defined(__3DS__)
+ #define SDL_DYNAMIC_API 0 /* devkitARM doesn't support dynamic linking */
+ #elif defined(DYNAPI_NEEDS_DLOPEN) && !defined(HAVE_DLOPEN)
+diff --git a/src/joystick/SDL_joystick.c b/src/joystick/SDL_joystick.c
+index e968288..410cfbe 100644
+--- a/src/joystick/SDL_joystick.c
++++ b/src/joystick/SDL_joystick.c
+@@ -103,6 +103,9 @@ static SDL_JoystickDriver *SDL_joystick_drivers[] = {
+ #ifdef SDL_JOYSTICK_VITA
+     &SDL_VITA_JoystickDriver,
+ #endif
++#ifdef SDL_JOYSTICK_PS4
++    &SDL_PS4_JoystickDriver,
++#endif
+ #ifdef SDL_JOYSTICK_N3DS
+     &SDL_N3DS_JoystickDriver
+ #endif
+diff --git a/src/joystick/SDL_sysjoystick.h b/src/joystick/SDL_sysjoystick.h
+index cabb69a..e3c7871 100644
+--- a/src/joystick/SDL_sysjoystick.h
++++ b/src/joystick/SDL_sysjoystick.h
+@@ -253,6 +253,7 @@ extern SDL_JoystickDriver SDL_PS2_JoystickDriver;
+ extern SDL_JoystickDriver SDL_PSP_JoystickDriver;
+ extern SDL_JoystickDriver SDL_VITA_JoystickDriver;
+ extern SDL_JoystickDriver SDL_N3DS_JoystickDriver;
++extern SDL_JoystickDriver SDL_PS4_JoystickDriver;
+ 
+ /* Ends C function definitions when using C++ */
+ #ifdef __cplusplus
+diff --git a/src/video/SDL_sysvideo.h b/src/video/SDL_sysvideo.h
+index faf598b..44a45c1 100644
+--- a/src/video/SDL_sysvideo.h
++++ b/src/video/SDL_sysvideo.h
+@@ -470,6 +470,7 @@ extern VideoBootStrap PSP_bootstrap;
+ extern VideoBootStrap VITA_bootstrap;
+ extern VideoBootStrap RISCOS_bootstrap;
+ extern VideoBootStrap N3DS_bootstrap;
++extern VideoBootStrap PS4_bootstrap;
+ extern VideoBootStrap RPI_bootstrap;
+ extern VideoBootStrap KMSDRM_bootstrap;
+ extern VideoBootStrap KMSDRM_LEGACY_bootstrap;
+diff --git a/src/video/SDL_video.c b/src/video/SDL_video.c
+index 2f6c631..edc5046 100644
+--- a/src/video/SDL_video.c
++++ b/src/video/SDL_video.c
+@@ -114,6 +114,9 @@ static VideoBootStrap *bootstrap[] = {
+ #ifdef SDL_VIDEO_DRIVER_VITA
+     &VITA_bootstrap,
+ #endif
++#ifdef SDL_VIDEO_DRIVER_PS4
++    &PS4_bootstrap,
++#endif
+ #ifdef SDL_VIDEO_DRIVER_N3DS
+     &N3DS_bootstrap,
+ #endif

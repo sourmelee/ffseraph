@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.2.27 LANGUAGES CXX)
+project(FFSeraph VERSION 0.3.0 LANGUAGES CXX)
 set(SERAPH_RELEASE_PRERELEASE "" CACHE STRING "Release prerelease identifier, for example rc.1")
 set(seraph_release_version "${PROJECT_VERSION}")
 if(SERAPH_RELEASE_PRERELEASE)
@@ -304,8 +304,14 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   if(TARGET seraph_lan_save AND NOT SERAPH_OPENORBIS AND NOT VITA)
     target_link_libraries(ffseraph_desktop PRIVATE seraph_lan_save)
   endif()
-  if(SERAPH_OPENORBIS)
-    target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_OPENORBIS)
+  if(SERAPH_OPENORBIS OR VITA)
+    # Stack and heap sizes that these systems read from the executable.
+    target_sources(ffseraph_desktop PRIVATE src/console_runtime.cpp)
+  endif()
+  if(VITA)
+    # libstdc++ refers to pthread weakly, and a static link then drops the
+    # functions it tests for: every std::thread fails and locks do nothing.
+    target_link_options(ffseraph_desktop PRIVATE -Wl,--whole-archive -lpthread -Wl,--no-whole-archive)
   endif()
   if(SERAPH_ROCKNIX_R36S)
     target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_ROCKNIX_R36S)

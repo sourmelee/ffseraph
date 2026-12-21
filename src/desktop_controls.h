@@ -49,8 +49,16 @@ inline constexpr unsigned padX=16384;
 inline constexpr unsigned padY=32768;
 
 inline std::string padButtonName(unsigned buttons) {
+#if defined(__PS4__)
+    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","OPTIONS","Touch pad","L3","R3",
+        "L1","R1","L2","R2","×","○","□","△"};
+#elif defined(__vita__)
+    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","START","SELECT","L3","R3",
+        "L","R","L2","R2","×","○","□","△"};
+#else
     constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","Start","Select","L3","R3",
         "LB","RB","LT","RT","A","B","X","Y"};
+#endif
     std::string name;
     for(unsigned i=0;i<16;++i)if(buttons&(1U<<i)){
         if(!name.empty())name+=" + ";

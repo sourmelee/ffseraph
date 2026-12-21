@@ -8,9 +8,9 @@ OBB or select an extracted folder. Optional Mobile artwork needs your own
 scratchpads. Game-only packages use the launcher's **Export for device**
 folder, named `FFSeraph-data`, beside the executable.
 
-The PS4 and PS Vita development downloads include unsigned ELF files and
-an SDK build recipe. See [PlayStation development and packaging](PLAYSTATION_DEVELOPMENT.md)
-for required tools, installer inputs and game data placement.
+PS4 and PS Vita have homebrew packages that install on the console. See
+[FFSeraph on PS4 and PS Vita](PLAYSTATION.md) for installation, controls and
+where to put the game data.
 
 ## Updating
 
