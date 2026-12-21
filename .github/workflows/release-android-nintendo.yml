@@ -7,6 +7,10 @@ on:
         required: true
         default: v0.2.27
         type: string
+      build_only:
+        description: Test the current branch as this version. Signs and publishes nothing
+        default: false
+        type: boolean
   workflow_call:
     inputs:
       tag:
@@ -32,17 +36,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || inputs.tag }}
+          ref: ${{ inputs.ref || (inputs.build_only && github.sha) || inputs.tag }}
       - id: source
         env:
           TAG: ${{ inputs.tag }}
           MAIN_RELEASE: ${{ inputs.ref != '' }}
+          BUILD_ONLY: ${{ inputs.build_only == true }}
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
           test "v$version" = "$TAG"
           sha=$(git rev-parse HEAD)
+          if [[ "$BUILD_ONLY" == true ]]; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           remote=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
           test "$sha" = "$remote"
           if [[ "$MAIN_RELEASE" != true ]]; then
@@ -140,7 +149,7 @@ jobs:
           retention-days: 7
 
   sign:
-    if: inputs.ref == ''
+    if: inputs.ref == '' && !inputs.build_only
     needs: [android, nintendo]
     runs-on: ubuntu-24.04
     environment: android-release
@@ -168,7 +177,7 @@ jobs:
           retention-days: 7
 
   publish:
-    if: inputs.ref == ''
+    if: inputs.ref == '' && !inputs.build_only
     needs: [source, nintendo, sign]
     concurrency:
       group: publish-release-${{ inputs.tag }}

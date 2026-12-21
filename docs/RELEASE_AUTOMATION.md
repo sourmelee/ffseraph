@@ -40,6 +40,15 @@ which pins every file by SHA-256. It then runs `build-ps4.sh` or
 script. The jobs use no secrets, console keys or Sony software.
 [PlayStation guide](PLAYSTATION.md)
 
+To test Android, Switch and New 3DS builds before tagging, run **Complete
+release for Android and Nintendo** with `build_only`. The tag gives the
+expected version and does not need to exist yet:
+
+```sh
+gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref main \
+  -f tag=v0.3.0 -F build_only=true
+```
+
 ## Set up Android signing
 
 Create a GitHub Actions environment named `android-release`. Restrict it to the
