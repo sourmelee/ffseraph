@@ -40,8 +40,8 @@ Set these values in that environment:
 Use the established key to preserve in-place Android updates. Obtain the public
 certificate digest with `apksigner verify --print-certs FFSeraph-v0.2.26-Android-arm.apk`.
 The signer compares the resulting APKs against this digest before publication.
-The signing job only consumes the unsigned APK artifacts and does not check out
-or execute code from the release tag.
+The signing job uses the signing script from `main` and consumes the unsigned APKs
+without running any code from those packages.
 
 ## Verify the packages
 

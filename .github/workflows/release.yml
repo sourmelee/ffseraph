@@ -93,8 +93,35 @@ jobs:
       tag: ${{ inputs.tag }}
       ref: ${{ needs.source.outputs.sha }}
 
+  sign-android:
+    needs: android-and-nintendo
+    runs-on: ubuntu-24.04
+    environment: android-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: unsigned-*
+          path: unsigned
+      - name: Sign with the established Android release key
+        env:
+          TAG: ${{ inputs.tag }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.ANDROID_RELEASE_KEY_ALIAS }}
+          EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+        run: bash tools/sign_android_release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-android
+          path: signed/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
   assemble:
-    needs: [desktop, mac-and-linux-arm, windows-arm, android-and-nintendo]
+    needs: [desktop, mac-and-linux-arm, windows-arm, sign-android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
