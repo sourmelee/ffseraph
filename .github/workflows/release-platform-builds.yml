@@ -1,0 +1,172 @@
+name: Build additional FFSeraph release platforms
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Release tag to build
+        required: true
+        default: v0.2.27
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: ffseraph
+      - uses: actions/checkout@v4
+        with:
+          repository: sourmelee/ffl-ffd-analysis
+          ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
+          path: Python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config libsdl2-dev libsdl2-ttf-dev python3-tk
+          python -m pip install PyInstaller==6.16.0 Pillow numpy
+      - name: Build, test, and package Linux x64
+        working-directory: ffseraph
+        env:
+          FFORACLE_ROOT: ${{ github.workspace }}/Python
+        run: |
+          bash build-launcher-linux.sh
+          build/linux-desktop/ffseraph_desktop --version
+          cmake --build build/linux-desktop --parallel 4 --target seraph_file_replace_tests seraph_native_save_golden_tests seraph_scene_fast_forward_tests seraph_release_update_tests seraph_update_install_tests
+          ctest --test-dir build/linux-desktop -R '^(file_replace_contracts|native_save_golden|scene_fast_forward_contracts|release_update_contracts|release_update_install)$' --no-tests=error --output-on-failure
+          version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
+          name="FFSeraph-v${version}-Linux-x86_64"
+          tar -C build/portable-launcher-linux -czf "${name}.tar.gz" .
+          cp build/portable-launcher-linux/FFSeraphGame "${name}-game-update"
+          tar -tzf "${name}.tar.gz" >/dev/null
+          printf '%s\n' "${name}.tar.gz" "${name}-game-update" > release-assets.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: |
+            ffseraph/FFSeraph-v*-Linux-x86_64.tar.gz
+            ffseraph/FFSeraph-v*-Linux-x86_64-game-update
+          retention-days: 1
+
+  rocknix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake g++ pkg-config ninja-build libsdl2-dev libsdl2-ttf-dev python3-pip python3-tk
+      - name: Build and verify ROCKNIX R36S package
+        run: |
+          bash build-rocknix-r36s.sh
+          version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
+          name="FFSeraph-v${version}-ROCKNIX-R36S-arm64"
+          unzip -tq "build/rocknix-r36s/dist/${name}.zip"
+          file "build/rocknix-r36s/dist/${name}-game-update"
+          file "build/rocknix-r36s/dist/${name}-game-update" | grep -q 'ARM aarch64'
+          cp "build/rocknix-r36s/dist/${name}.zip" .
+          cp "build/rocknix-r36s/dist/${name}-game-update" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ROCKNIX-R36S-arm64
+          path: |
+            FFSeraph-v*-ROCKNIX-R36S-arm64.zip
+            FFSeraph-v*-ROCKNIX-R36S-arm64-game-update
+          retention-days: 1
+
+  windows:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: ffseraph
+      - uses: actions/checkout@v4
+        if: matrix.arch == 'x64'
+        with:
+          repository: sourmelee/ffl-ffd-analysis
+          ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
+          path: Python
+      - uses: actions/setup-python@v5
+        if: matrix.arch == 'x64'
+        with:
+          python-version: '3.12'
+      - name: Build and package Windows x64
+        if: matrix.arch == 'x64'
+        working-directory: ffseraph
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install PyInstaller==6.16.0 Pillow numpy
+          ./build-launcher.ps1 -Python (Get-Command python).Source -OracleRoot "$env:GITHUB_WORKSPACE/Python"
+          $version = (Select-String -Path CMakeLists.txt -Pattern '^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)$').Matches[0].Groups[1].Value
+          $name = "FFSeraph-v$version-Windows-x64"
+          $output = 'build/portable-launcher'
+          & "$output/FFSeraphGame.exe" --version
+          Compress-Archive -Path "$output/*" -DestinationPath "$name.zip"
+          Copy-Item "$output/FFSeraphGame.exe" "$name-game-update.exe"
+      - name: Build and package Windows x86
+        if: matrix.arch == 'x86'
+        working-directory: ffseraph
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $deps = Join-Path $PWD 'build/third_party'
+          New-Item -ItemType Directory -Force -Path $deps | Out-Null
+          $packages = @(
+            @{ Name = 'SDL2-2.30.11'; Url = 'https://github.com/libsdl-org/SDL/releases/download/release-2.30.11/SDL2-devel-2.30.11-VC.zip'; Hash = '6e524b5f0e3ecd9fe3b439336b5e7c3fe597e8823e8e62c8e3074d335e9ca7d9' },
+            @{ Name = 'SDL2_ttf-2.24.0'; Url = 'https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-devel-2.24.0-VC.zip'; Hash = '2dea8ea01e04756ead27e196a681034ed71342562a75b512ea279fcdfde83307' }
+          )
+          $prefixes = @()
+          foreach ($package in $packages) {
+            $folder = Join-Path $deps $package.Name
+            $archive = Join-Path $deps "$($package.Name)-VC.zip"
+            if (-not (Test-Path "$folder/cmake")) {
+              Invoke-WebRequest $package.Url -OutFile $archive
+              if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $package.Hash) { throw "Unexpected hash for $($package.Name)" }
+              Expand-Archive -LiteralPath $archive -DestinationPath $deps -Force
+            }
+            $prefixes += $folder
+          }
+          cmake -S . -B build/sdl-x86 -G 'Visual Studio 17 2022' -A Win32 -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF "-DCMAKE_PREFIX_PATH=$($prefixes -join ';')"
+          if ($LASTEXITCODE) { throw 'CMake configure failed' }
+          cmake --build build/sdl-x86 --config Release --parallel 4 --target ffseraph_desktop
+          if ($LASTEXITCODE) { throw 'Windows x86 build failed' }
+          $version = (Select-String -Path CMakeLists.txt -Pattern '^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)$').Matches[0].Groups[1].Value
+          $name = "FFSeraph-v$version-Windows-x86"
+          $out = Join-Path $PWD 'build/windows-x86'
+          New-Item -ItemType Directory -Force -Path $out,(Join-Path $out 'Licenses') | Out-Null
+          $build = Join-Path $PWD 'build/sdl-x86/Release'
+          Copy-Item "$build/ffseraph_desktop.exe" "$out/FFSeraphGame.exe"
+          Copy-Item "$($deps)/SDL2-2.30.11/lib/x86/SDL2.dll","$($deps)/SDL2_ttf-2.24.0/lib/x86/SDL2_ttf.dll","third_party/pixelmplus/PixelMplus12-Regular.ttf","LICENSE","NOTICE.md" -Destination $out
+          Copy-Item "README.md","CHANGELOG.md" -Destination $out
+          Copy-Item "$($deps)/SDL2-2.30.11/LICENSE.txt" (Join-Path $out 'Licenses/SDL.txt')
+          Copy-Item "$($deps)/SDL2_ttf-2.24.0/LICENSE.txt" (Join-Path $out 'Licenses/SDL_ttf.txt')
+          Copy-Item third_party/pixelmplus/LICENSE_E (Join-Path $out 'Licenses/PixelMplus.txt')
+          foreach ($file in 'stb_image.h','stb_vorbis.c') {
+            $text = Get-Content -Raw "third_party/stb/$file"
+            $text.Substring($text.LastIndexOf('This software is available under 2 licenses')) | Set-Content (Join-Path $out "Licenses/$file.txt")
+          }
+          & "$out/FFSeraphGame.exe" --version
+          if ($LASTEXITCODE) { throw 'Windows x86 smoke check failed' }
+          Compress-Archive -Path "$out/*" -DestinationPath "$name.zip"
+          Copy-Item "$out/FFSeraphGame.exe" "$name-game-update.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}
+          path: |
+            ffseraph/FFSeraph-v*-Windows-${{ matrix.arch }}.zip
+            ffseraph/FFSeraph-v*-Windows-${{ matrix.arch }}-game-update.exe
+          retention-days: 1
