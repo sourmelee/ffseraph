@@ -26,9 +26,9 @@ jobs:
           path: ffseraph
       - uses: actions/checkout@v5
         with:
-          repository: sourmelee/ffl-ffd-analysis
+          repository: sourmelee/FFOracle
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
-          path: Python
+          path: FFOracle
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -40,7 +40,7 @@ jobs:
       - name: Build, test, and package Linux x64
         working-directory: ffseraph
         env:
-          FFORACLE_ROOT: ${{ github.workspace }}/Python
+          FFORACLE_ROOT: ${{ github.workspace }}/FFOracle
         run: |
           bash build-launcher-linux.sh
           build/linux-desktop/ffseraph_desktop --version
@@ -103,9 +103,9 @@ jobs:
       - uses: actions/checkout@v5
         if: matrix.arch == 'x64'
         with:
-          repository: sourmelee/ffl-ffd-analysis
+          repository: sourmelee/FFOracle
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
-          path: Python
+          path: FFOracle
       - uses: actions/setup-python@v6
         if: matrix.arch == 'x64'
         with:
@@ -117,7 +117,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           python -m pip install PyInstaller==6.16.0 Pillow numpy
-          ./build-launcher.ps1 -Python (Get-Command python).Source -OracleRoot "$env:GITHUB_WORKSPACE/Python"
+          ./build-launcher.ps1 -Python (Get-Command python).Source -OracleRoot "$env:GITHUB_WORKSPACE/FFOracle"
           $version = (Select-String -Path CMakeLists.txt -Pattern '^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)$').Matches[0].Groups[1].Value
           $name = "FFSeraph-v$version-Windows-x64"
           $output = 'build/portable-launcher'

@@ -99,6 +99,6 @@ APK and signs it locally with the persistent preview key using `apksigner`.
 
 The [source attached to each release](https://github.com/sourmelee/ffseraph/releases)
 contains the build scripts. The launcher bundles converter code from
-[FFOracle 23097ad](https://github.com/sourmelee/ffl-ffd-analysis/tree/23097ad745a7b48c151f6b89e1dc8e3deea3ff49).
+[FFOracle 23097ad](https://github.com/sourmelee/FFOracle/tree/23097ad745a7b48c151f6b89e1dc8e3deea3ff49).
 See [LICENSE](../LICENSE) and [NOTICE.md](../NOTICE.md). SDL and SDL_ttf
 source versions used for Android and Windows are pinned in the build scripts.

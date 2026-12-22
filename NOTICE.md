@@ -72,3 +72,8 @@ The PS4 drivers in `ports/ps4/sdl/` are FFSeraph code for SDL and use the same
 license. Portions of this software are copyright © The FreeType Project
 ([freetype.org](https://freetype.org/)). All rights reserved. Each package has the
 license texts for its main libraries in a `notices` folder.
+
+## Images
+
+Images in this repository show only this project's own interface. Captures with
+graphics, logos or other content of the original games stay in ignored local folders.
