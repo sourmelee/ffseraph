@@ -623,6 +623,7 @@ struct Options {
     int shotTicks=0;
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
     bool shotMenu=false; // --shot-party-menu: open the party menu first
+    int shotMenuConfirm=0; // --shot-menu-confirm N: then confirm N times
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
 // GAME_DATA is optional: without it (no arguments, or options only) the game
@@ -651,6 +652,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-ticks")options.shotTicks=std::stoi(take());
         else if(arg=="--shot-load-page")options.shotLoad=true;
         else if(arg=="--shot-party-menu")options.shotMenu=true;
+        else if(arg=="--shot-menu-confirm")options.shotMenuConfirm=std::stoi(take());
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
         else throw std::runtime_error("Unknown option "+arg);
@@ -2018,12 +2020,49 @@ class Desktop {
     bool fieldPage()const{return page_==FrontPage::game&&story_&&story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;}
     FieldMenuPresentation partyView(std::array<int,2> spriteCanvas={}){
         auto& s=*story_;auto& scene=s.scene;
+        const auto compact=menuFrame().compact;
         return s.fieldMenu.presentation(scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
             scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},
-            s.banks.inventory.get(),spriteCanvas);
+            s.banks.inventory.get(),spriteCanvas,compact);
     }
     FieldShopLayout stockLayout()const{
         return fieldShopLayout(menuPanelBounds(&layout_.panel).width,story_->fieldShop->hasEquipmentOffers(story_->battlePersistent));
+    }
+    // The party menu's frame. Its main page uses the compact layout on
+    // screens under 640x384 physical pixels or taller than wide, at a whole
+    // scale (New 3DS 1x, portrait phones about 540 UI pixels wide); other
+    // pages keep the 640x384 design, at its own proportions in portrait.
+    struct MenuFrame {UiSpace space;PixelRect bounds;std::array<int,2> compact{0,0};};
+    MenuFrame menuFrame()const{
+        const auto& panel=layout_.panel;
+        const PixelRect area=panel.clip;
+        MenuFrame f{panel,menuPanelBounds(&panel)};
+        const bool portrait=area.height>area.width;
+        const bool small=area.width<presentationNativeWidth||area.height<presentationNativeHeight;
+        if(!story_||story_->fieldShopOpen()||!story_->fieldMenu.active())return f;
+        if(story_->fieldMenu.state.view().i32(0x10)==0&&(portrait||small)){
+            int k=std::max(1,std::min(area.width/fieldMenuCompactMinimum[0],area.height/fieldMenuCompactMinimum[1]));
+            if(portrait)k=std::max(1,std::min(k,area.width/480));
+            f.space=fixedUiSpace(area,k);
+            f.bounds={0,0,f.space.width,f.space.height};
+            f.compact={f.space.width,f.space.height};
+        }else if(portrait){
+            const auto b=f.bounds;
+            const double scale=std::min(double(b.width)/presentationNativeWidth,double(b.height)/presentationNativeHeight);
+            const int w=int(presentationNativeWidth*scale),h=int(presentationNativeHeight*scale);
+            f.bounds={b.x+(b.width-w)/2,b.y+(b.height-h)/2,w,h};
+        }
+        return f;
+    }
+    MenuCanvas partyPanel()const{
+        const auto f=menuFrame();
+        if(f.compact[0])return {{0,0,f.compact[0],f.compact[1]},f.bounds};
+        return {PixelRect{0,0,width,height},f.bounds};
+    }
+    std::optional<Point> partyPointer(Point physical)const{
+        const auto f=menuFrame();
+        if(!inside(physical,f.space.clip))return {};
+        return f.space.toDesign(physical[0],physical[1],f.compact[0]?UiAnchor::topLeft:UiAnchor::center);
     }
     MenuCanvas fieldPanel(std::optional<FieldShopLayout> stock={})const{
         return {stock?PixelRect{stock->x,0,stock->width,height}:PixelRect{0,0,width,height},menuPanelBounds(&layout_.panel)};
@@ -2058,7 +2097,7 @@ class Desktop {
     }
     bool pointParty(Point p,bool pick){
         if(!fieldPage())return false;
-        const auto point=fieldPanel().toSource(p[0],p[1]);
+        const auto point=partyPanel().toSource(p[0],p[1]);
         const auto menu=story_->fieldMenu.state.view();
         const int mode=menu.i32(0x10),phase=menu.i32(0x40);
         const auto hit=[&](Rect r){return inside(point,r);};
@@ -2162,6 +2201,10 @@ class Desktop {
         const auto& scene=story_->scene;
         if(map_||story_->worldMap){
             if(pick&&pointerHit(physical,UiFamily::panel,UiAnchor::center,{512,344,120,34}))input(Action::cancel);
+            return;
+        }
+        if(story_->fieldMenu.active()&&!story_->fieldShopOpen()){
+            if(const auto at=partyPointer(physical))pointParty(*at,pick);
             return;
         }
         if(story_->fieldMenu.active()||story_->fieldShopOpen()){
@@ -2913,7 +2956,10 @@ class Desktop {
             canvas_.text(rows[i],{r[0]+11,r[1],r[2]-22,r[3]},14,i==selection?accent:ink,16);
         }
     }
-    Rect configBox(Rect r)const{return rect(fieldPanel().rect(r[0],r[1],r[2],r[3]));}
+    Rect configBox(Rect r)const{
+        const bool party=page_==FrontPage::game&&story_&&story_->fieldMenu.active();
+        return rect((party?partyPanel():fieldPanel()).rect(r[0],r[1],r[2],r[3]));
+    }
     void configTabs(bool game){
         canvas_.panel(configBox(gameTab),game);
         canvas_.panel(configBox(seraphTab),!game);
@@ -2960,10 +3006,11 @@ class Desktop {
     }
     void fieldMenu(){
         auto& s=*story_;auto& scene=s.scene;
-        ui();
-        const auto bounds=menuPanelBounds(&layout_.panel);
+        const auto frame=menuFrame();
+        if(frame.compact[0])canvas_.ui(frame.space,UiAnchor::topLeft);else ui();
+        const auto bounds=frame.bounds;
         const auto stock=s.fieldShopOpen()?std::optional<FieldShopLayout>(stockLayout()):std::nullopt;
-        const auto placement=fieldPanel(stock);
+        const auto placement=stock?fieldPanel(stock):partyPanel();
         std::optional<FieldShopComparison> comparison;
         const auto menu=[&]{
             if(!stock)return partyView({bounds.width,bounds.height});
@@ -2972,7 +3019,7 @@ class Desktop {
             return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,*stock,comparison?&*comparison:nullptr);
         }();
         const auto box=[&](Rect r){return rect(placement.rect(r[0],r[1],r[2],r[3]));};
-        canvas_.fill(rect(layout_.panel.canvas(UiAnchor::center)),0x0c183aff);
+        canvas_.fill(rect(frame.space.canvas(frame.compact[0]?UiAnchor::topLeft:UiAnchor::center)),0x0c183aff);
         for(const auto& r:menu.windows)canvas_.panel(box(r));
         for(const auto& r:menu.selections)canvas_.panel(box(r),true);
         for(const auto& t:menu.icons)icon(t[0],int(std::lround(placement.x(t[1]))),int(std::lround(placement.y(t[2]))));
@@ -4227,6 +4274,7 @@ int Desktop::deviceShots(){
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
         for(int i=0;i<60&&!(story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1);++i)tick();
         if(!story_->fieldMenu.active())std::cerr<<"The party menu did not open\n";
+        for(int n=0;n<settings_.shotMenuConfirm;++n){pointerTick(0,true);for(int i=0;i<30;++i)tick();}
     }
     constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480},
         {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440},{0,0,400,240},{0,0,320,240}};
@@ -4245,6 +4293,16 @@ int Desktop::deviceShots(){
         exchangeScreens();
         canvas_.capture(settings_.shots/"second.bmp");
         exchangeScreens();
+        // A tap on Status in the compact party menu, as a check.
+        if(secondPage()==SecondPage::fieldMenu&&story_->fieldMenu.state.view().i32(0x10)==0){
+            const int colW=(secondRegion_.width-8)/2,x=4+colW+20,y=4+2*20+10;
+            const auto before=story_->fieldMenu.state.view().u32(0x20);
+            SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.windowID=second_->id;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;
+            event(e);e.type=SDL_MOUSEBUTTONUP;event(e);
+            for(int i=0;i<3;++i)tick();
+            const auto v=story_->fieldMenu.state.view();
+            std::cout<<"second-screen menu tap at "<<x<<","<<y<<": command "<<before<<" -> "<<v.u32(0x20)<<" page "<<v.i32(0x10)<<'\n';
+        }
         // A tap on the second list row of the shown battle list, as a check.
         if(secondPage()==SecondPage::battle&&secondListPlace_){
             if(const auto index=battleList()){

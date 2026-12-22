@@ -365,11 +365,14 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
 }
 FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const BattlePersistentState& game,
     const BattleMemberTables& tables,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag,
-    std::array<int,2> spriteCanvas)const {
+    std::array<int,2> spriteCanvas,std::array<int,2> compact)const {
     FieldMenuPresentation p;
     const auto v=state.view();
     const bool drawSprites=spriteCanvas[0]>0&&spriteCanvas[1]>0;
-    const MenuCanvas spriteSpace{{0,0,640,384},{0,0,spriteCanvas[0],spriteCanvas[1]}};
+    // The compact main page uses its own design space (see field_menu.h).
+    const bool small=v.i32(0x10)==0&&compact[0]>=fieldMenuCompactMinimum[0]&&compact[1]>=fieldMenuCompactMinimum[1];
+    if(small)p.space=compact;
+    const MenuCanvas spriteSpace{{0,0,p.space[0],p.space[1]},{0,0,spriteCanvas[0],spriteCanvas[1]}};
     if(drawSprites)p.sprites={spriteCanvas[0],spriteCanvas[1],std::vector<std::uint8_t>(std::size_t(spriteCanvas[0])*spriteCanvas[1]*4)};
     auto drawModel=[&](const BattlePlayerModel& model,const FieldImage& image,int x,int y){
         const std::array<float,2> point{float(std::lround(spriteSpace.x(x))),float(std::lround(spriteSpace.y(y)))};
@@ -392,7 +395,74 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         if(first>0)p.scrollArrows.push_back({{x,top,16,12},false});
         if(first+visiblePartyRows<count)p.scrollArrows.push_back({{x,bottom,16,12},true});
     };
-    if(v.i32(0x10)==0){
+    const auto commandEnabled=[&](unsigned i){
+        return ((i==0&&jobEnabled)||i==5||(i==1&&abilityEnabled)||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||
+            (i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed))))&&(v.u32(0x1c)&(1U<<(i+1)));
+    };
+    const auto mainHelp=[&]{
+        return notice.empty()?(v.i32(0x40)==1?"{members}: change member    {confirm}: select    {cancel}: back":abilityEnabled?"Choose a command.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice;
+    };
+    if(small){
+        // Compact main page, one UI pixel per design pixel. Tall screens
+        // (portrait phones) get two-line rows with sprites and the commands
+        // near the bottom; short ones (New 3DS) one-line rows under the
+        // commands. The command grid keeps the native 2 x 5 order, so
+        // pointer navigation by direction still matches the cursor.
+        const int W=p.space[0],H=p.space[1];
+        const bool tall=H>=420;
+        const int helpH=tall?48:22,cmdRow=tall?52:20,partyRow=tall?68:22;
+        const int cmdH=5*cmdRow+8,partyH=visiblePartyRows*partyRow+8,gilH=tall?32:0;
+        const int helpY=H-helpH;
+        const int partyY=tall?0:cmdH,cmdY=tall?helpY-gilH-cmdH:0;
+        p.windows={{{0,partyY,W,partyH}},{{0,cmdY,W,cmdH}},{{0,helpY,W,helpH}}};
+        if(tall)p.windows.push_back({0,helpY-gilH,W,gilH});
+        const int colW=(W-8)/2;
+        for(unsigned i=0;i<10;++i){
+            const std::array<int,4> r{4+int(i%2)*colW,cmdY+4+int(i/2)*cmdRow,colW,cmdRow};
+            if(v.u32(0x20)==i&&v.i32(0x40)==0)p.selections.push_back(r);
+            text(message(23+i),r[0]+10,r[1]+(cmdRow-20)/2,colW-14,0x10,commandEnabled(i)?0xffffffff:0x8295b2ff);
+        }
+        const bool choosing=v.i32(0x40)==1;
+        const int selected=v.i32(0x38);
+        const int first=choosing?std::max(0,selected-visiblePartyRows+1):0;
+        if(choosing){
+            const bool legacyLimited=!reserveNavigation&&((jobEnabled&&v.u32(0x20)==0)||(abilityEnabled&&v.u32(0x20)==1));
+            scrollHints(first,legacyLimited?visiblePartyRows:rosterPositions(ids),W-20,partyY+3,partyY+partyH-15);
+        }
+        constexpr auto detail=0xb6ccebff;
+        for(int slot=first;slot<first+visiblePartyRows;++slot)if(ids[slot]!=-1){
+            const int y=partyY+4+(slot-first)*partyRow;
+            if(choosing&&selected==slot)p.selections.push_back({4,y,W-28,partyRow});
+            const auto status=game.members.at(ids[slot]).view().u32(0x120);
+            const std::uint32_t hp=status&0x80?0xff6868ff:0xffffffff;
+            const char* ailment=status&0x80?"KO":status&1?"Poison":"";
+            if(tall){
+                sprite(slot,32,y+31);
+                text(memberText(slot,0),60,y+2,150);p.text.back().fontSize=16;
+                text(memberText(slot,1),60,y+22,150,0,detail);
+                text("Lv "+memberText(slot,2),60,y+41,55,0,detail);
+                if(*ailment)text(ailment,120,y+41,70,0,status&0x80?0xff6868ff:0xf2a3ffff);
+                text("HP",W-170,y+8,25,0,detail);text(memberText(slot,4)+" / "+memberText(slot,5),W-140,y+8,112,4,hp);
+                text("MP",W-170,y+30,25,0,detail);text(memberText(slot,6)+" / "+memberText(slot,7),W-140,y+30,112,4);
+            }else{
+                // name | Lv | HP value | MP value | status, on one 20-pixel line
+                text(memberText(slot,0),8,y+1,62);
+                text("Lv"+memberText(slot,2),70,y+1,34,0,detail);
+                text("HP",104,y+1,16,0,detail);text(memberText(slot,4)+"/"+memberText(slot,5),120,y+1,66,4,hp);
+                text("MP",202,y+1,16,0,detail);text(memberText(slot,6)+"/"+memberText(slot,7),218,y+1,46,4);
+                if(*ailment)text(ailment,264,y+1,W-288,0,status&0x80?0xff6868ff:0xf2a3ffff);
+            }
+        }
+        if(tall){
+            text(message(0x74),14,helpY-gilH+6);text(std::to_string(money),W-14,helpY-gilH+6,0,4);
+            text(mainHelp(),12,helpY+4,W-24);
+        }else{
+            const auto gil=message(0x74)+" "+std::to_string(money);
+            const int gilW=int(gil.size())*6+8;
+            text(gil,W-8-gilW,helpY+1,gilW,4);
+            text(mainHelp(),8,helpY+1,W-24-gilW);
+        }
+    }else if(v.i32(0x10)==0){
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});

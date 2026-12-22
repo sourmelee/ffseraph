@@ -11,8 +11,9 @@ Agreed after 0.3.1, in this order (fixes first):
    Transfer on PS4 and PS Vita (compiled; hardware run pending).
 2. New 3DS bottom screen: done on `main` (status page; party menu and shops;
    battle party, enemy and command windows; taps, drag scrolling, sleep).
-   Still to do: a hand-made 320×240 party-menu layout (it uses the scaled
-   640×384 one today). Android second displays share the same code.
+   The party menu's main page has a compact 320×240 layout; its other pages
+   still use the scaled 640×384 design. Android second displays share the
+   same code.
 3. New 3DS screen flip: done on `main` as **Swap screens** (game and
    dialogue on the touch screen, status page on top). The game's text at
    320×240 needs a hardware look.

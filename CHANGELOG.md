@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The party menu's main page has a compact layout at one UI pixel per
+  pixel on screens smaller than 640×384 (the New 3DS screens: command grid
+  on top, one line per member with level, HP, MP and status, gil beside the
+  help line) and on portrait phones (two-line members with sprites at the
+  top, larger command buttons and gil near the bottom). Taps follow the
+  same layout.
+- Portrait phones: the party menu's other pages keep the 640×384 design's
+  proportions, centred, instead of being stretched to the screen's height
+  (sprites no longer drift from their rows).
+- `--shot-menu-confirm N` confirms N times after `--shot-party-menu`.
+
 ## 0.3.3
 
 - New 3DS: the touch screen shows a status page with the location, gil,

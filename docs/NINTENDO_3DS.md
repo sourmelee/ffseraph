@@ -71,8 +71,11 @@ move there, laid out at 1× like the portrait band; the top shows the battle
 with its messages and results. Tap a row to choose it; drag up or down to
 scroll a list. **Second screen sleep** turns the touch screen's backlight off
 after a minute without input on the status page; any button or tap wakes
-it. The party menu still uses the scaled 640×384 layout on the 320×240
-screen, so some labels are cramped.
+it. The party menu's main page has its own 320×240 layout there (and on the top
+screen without a second screen): the command grid on top, one line per member
+with level, HP, MP and status, and gil beside the help line. Its other pages
+(items, magic, equipment and the rest) use the 640×384 design at half size
+with full-size text; they are readable but tighter.
 
 Confidence: MEDIUM. The page and the swap were checked on a computer with a
 second 320×240 window (`--second-screen`); the 3DS code creates that window

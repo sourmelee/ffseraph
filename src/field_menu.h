@@ -36,7 +36,13 @@ struct FieldMenuPresentation {
     std::vector<ScrollArrow> scrollArrows;
     std::vector<FieldMenuText> text;
     ImagePixels sprites;
+    // The design space of every coordinate above: 640x384, or the compact
+    // main page's own size (FieldMenu::presentation's `compact`).
+    std::array<int,2> space{640,384};
 };
+// The main page's compact layout fits screens below 640x384 UI pixels or
+// taller than wide (New 3DS 320x240 and 400x240, portrait phones).
+inline constexpr std::array<int,2> fieldMenuCompactMinimum{320,240};
 // Native scalar MenuClass fields retain their original offsets. Android widgets,
 // texture allocation and font drawing are independent desktop presentation seams.
 struct FieldMenu {
@@ -83,6 +89,6 @@ struct FieldMenu {
         FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false,bool consoleGrid=false,bool itemsSort=false,bool reserves=false);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
         const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr,
-        std::array<int,2> spriteCanvas={640,384})const;
+        std::array<int,2> spriteCanvas={640,384},std::array<int,2> compact={0,0})const;
 };
 }
