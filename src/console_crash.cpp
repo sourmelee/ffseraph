@@ -15,7 +15,8 @@ namespace seraph {
 namespace {
 std::atomic<bool> reporting{false};
 // No allocation and no stdio locks: the crashed thread may hold them.
-void put(const char* text){(void)!write(fileno(stderr),text,std::strlen(text));}
+// newlib: the descriptor freopen() gave stderr (the log).
+void put(const char* text){(void)!write(stderr->_file,text,std::strlen(text));}
 void hex(unsigned long long value,int digits,char* out){
     for(int i=digits-1;i>=0;--i){out[i]="0123456789abcdef"[value&15];value>>=4;}
     out[digits]=0;
