@@ -273,7 +273,7 @@ class Canvas {
     }
     int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
 public:
-    const fs::path& font()const{return fontPath_;}
+    const fs::path& fontFile()const{return fontPath_;}
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){
         SDL_RendererInfo info{};
         software_=SDL_GetRendererInfo(renderer_,&info)==0&&(info.flags&SDL_RENDERER_SOFTWARE);
@@ -3810,7 +3810,7 @@ public:
     void pollAndroidSecond(){
         namespace a=seraph::android;
         if(const auto change=a::takeSecondSurfaceChange()){
-            const auto font=canvas_.font();
+            const auto font=canvas_.fontFile();
             second_.reset();statusShown_.clear();secondAsleep_=false;secondRegion_={};
             if(change->width>0&&change->height>0){
                 auto* surface=SDL_CreateRGBSurfaceWithFormat(0,change->width,change->height,32,SDL_PIXELFORMAT_RGBA32);
