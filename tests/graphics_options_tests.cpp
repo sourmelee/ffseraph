@@ -61,6 +61,8 @@ int main() {
         check(!adjustGraphicsMenu(p,int(GraphicsMenuRow::back),1),"Back closes the page");
         check(graphicsMenuLabels(p,true).size()==std::size_t(GraphicsMenuRow::count)&&
               graphicsMenuLabels(p,false).front().find("Not found")!=std::string::npos,"labels");
+        check(adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),1)&&p.overlay==1&&adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&
+              adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&p.overlay==2,"the frame-rate overlay cycles both ways");
         p.mobile=true;p.categories=mobileCategoryBit(MobileCategory::tilesets)|mobileCategoryBit(MobileCategory::menus);
         check(parseGraphicsPreferences(serializeGraphicsPreferences(p))==p,"preferences round trip");
         check(parseGraphicsPreferences("FFSeraph graphics 1\nmobile=1\nmobile-characters=2\n")==GraphicsPreferences{},

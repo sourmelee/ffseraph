@@ -1447,7 +1447,9 @@ class Desktop {
         }else if(page_==FrontPage::graphics){
             if(action==Action::left||action==Action::right||action==Action::confirm){
                 if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::back){if(action==Action::confirm)closeSettings();}
-                else if(!mobileAvailable())notice_=graphicsMenuHint(cursor_,false);
+                else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay){
+                    adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();
+                }else if(!mobileAvailable())notice_=graphicsMenuHint(cursor_,false);
                 else if(adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1))saveGraphics();
             }
         }else if(page_==FrontPage::debug){
@@ -3276,7 +3278,7 @@ class Desktop {
             panel.stretchX=panel.stretchY=std::min(panel.stretchX,panel.stretchY);
         }
         ui();
-        if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawTouchPad();return;}
+        if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawFrameRate();drawTouchPad();return;}
         ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
         if(battle())drawBattle();else drawField();
         ui();
@@ -3300,7 +3302,7 @@ class Desktop {
                 ui();
             }
         }
-        drawArtworkNotice();
+        drawArtworkNotice();drawFrameRate();
         drawTouchPad();
     }
     // B is the shared Cancel/Dash button, as on keyboards and controllers:
@@ -3387,6 +3389,13 @@ class Desktop {
             button(l.pause,TouchControl::pause,"II");
         }
         ui();
+    }
+    // Options > Graphics > Frame rate: the last half second, top right.
+    std::string frameRateText_;
+    void drawFrameRate(){
+        if(!graphics_.overlay||frameRateText_.empty()||sceneOnly_)return;
+        const int width=graphics_.overlay==1?76:300;
+        canvas_.panel({632-width,4,width,22});canvas_.text(frameRateText_,{640-width,4,width-14,22},12,ink,16);
     }
     void drawArtworkNotice(){
         if(artworkNotice_.empty()||sceneOnly_||std::chrono::steady_clock::now()>=artworkNoticeUntil_)return;
@@ -3534,6 +3543,7 @@ public:
         auto profileStart=next;
         unsigned frames=0,updates=0,late=0;
         double tickMs=0,drawMs=0,presentMs=0,peakMs=0;
+        auto overlayStart=next;unsigned overlayFrames=0;double overlayTick=0,overlayDraw=0,overlayPresent=0;
         const auto millis=[](Clock::duration elapsed){return std::chrono::duration<double,std::milli>(elapsed).count();};
         const auto report=[&](Clock::time_point end){
             if(!frames)return;
@@ -3581,7 +3591,8 @@ public:
             }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
             if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
-            const auto beforeDraw=profile?Clock::now():start;
+            const bool measure=profile||graphics_.overlay;
+            const auto beforeDraw=measure?Clock::now():start;
             try{
                 if(titleAudio_)titleAudio_->pump();
                 if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
@@ -3591,12 +3602,24 @@ public:
 #endif
             }
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
-            const auto beforePresent=profile?Clock::now():start;
+            const auto beforePresent=measure?Clock::now():start;
             SDL_RenderPresent(renderer_);
             if(consoleFullscreen&&!firstFrameLogged_){
                 firstFrameLogged_=true;
                 std::cerr<<"First frame "<<millisecondsSince(processStart)<<" ms after start\n";
             }
+            if(graphics_.overlay){
+                const auto end=Clock::now();
+                ++overlayFrames;overlayTick+=millis(beforeDraw-start);overlayDraw+=millis(beforePresent-beforeDraw);
+                overlayPresent+=millis(end-beforePresent);
+                if(end-overlayStart>=std::chrono::milliseconds(500)){
+                    std::ostringstream text;text<<std::fixed<<std::setprecision(0)<<1000.0*overlayFrames/millis(end-overlayStart)<<" FPS";
+                    if(graphics_.overlay==2)text<<std::setprecision(1)<<"  game "<<overlayTick/overlayFrames<<"  draw "
+                        <<overlayDraw/overlayFrames<<"  show "<<overlayPresent/overlayFrames<<" ms";
+                    frameRateText_=text.str();
+                    overlayStart=end;overlayFrames=0;overlayTick=overlayDraw=overlayPresent=0;
+                }
+            }else if(!frameRateText_.empty())frameRateText_.clear();
             if(profile){
                 const auto end=Clock::now();
                 tickMs+=millis(beforeDraw-start);

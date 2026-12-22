@@ -46,29 +46,33 @@ inline constexpr MobileCategoryMask mobileCategoryBit(MobileCategory c){return 1
 struct GraphicsPreferences {
     bool mobile=false;               // quick switch (F1, controller combo)
     MobileCategoryMask categories=0; // chosen categories
+    int overlay=0;                   // frame-rate overlay: 0 off, 1 FPS, 2 FPS and timings
     // What the renderer replaces right now.
     MobileCategoryMask active() const {return mobile?categories:0;}
-    bool operator==(const GraphicsPreferences& o) const {return mobile==o.mobile&&categories==o.categories;}
+    bool operator==(const GraphicsPreferences& o) const {return mobile==o.mobile&&categories==o.categories&&overlay==o.overlay;}
 };
 
-enum class GraphicsMenuRow {mobile,first,last=first+int(mobileCategoryCount)-1,all,back,count};
+enum class GraphicsMenuRow {mobile,first,last=first+int(mobileCategoryCount)-1,all,overlay,back,count};
 inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,bool available) {
     const auto on=[](bool value){return std::string(value?"On":"Off");};
     std::vector<std::string> rows{"Mobile assets    "+(available?on(p.mobile):std::string("Not found"))};
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         rows.push_back(std::string(mobileCategories[i].label)+"    "+on(p.categories&(1U<<i)));
     rows.push_back(p.categories==allMobileCategories?"Turn all off":"Turn all on");
+    rows.push_back("Frame rate    "+std::string(p.overlay==0?"Hidden":p.overlay==1?"FPS":"FPS and timings"));
     rows.push_back("Back");
     return rows;
 }
 inline const char* graphicsMenuHint(int row,bool available) {
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::overlay)return "Shows frames per second and the time each frame takes.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::back)return "Any mix of categories works. Missing textures stay Android.";
     if(!available)return "Export with Mobile assets in the launcher to use them here.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::mobile)return "Switches between Android and your Mobile choices (F1).";
     if(row>=int(GraphicsMenuRow::first)&&row<=int(GraphicsMenuRow::last))return "Uses the Mobile textures of this kind.";
     return "Any mix of categories works. Missing textures stay Android.";
 }
 // Returns false for Back; the frontend closes the page.
-inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int) {
+inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int delta) {
     const auto r=GraphicsMenuRow(row);
     if(r==GraphicsMenuRow::mobile){
         p.mobile=!p.mobile;
@@ -80,6 +84,7 @@ inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int) {
         p.mobile=p.categories!=0;
         return true;
     }
+    if(r==GraphicsMenuRow::overlay){p.overlay=((p.overlay+(delta<0?-1:1))%3+3)%3;return true;}
     if(r==GraphicsMenuRow::all){
         p.categories=p.categories==allMobileCategories?0:allMobileCategories;
         p.mobile=p.categories!=0;
@@ -94,7 +99,7 @@ inline void toggleMobileAssets(GraphicsPreferences& p) {
 }
 
 inline std::string serializeGraphicsPreferences(const GraphicsPreferences& p) {
-    std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\n";
+    std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\noverlay="+std::to_string(p.overlay)+"\n";
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         out+=std::string("mobile-")+mobileCategories[i].key+"="+((p.categories>>i)&1U?"1":"0")+"\n";
     return out;
@@ -108,6 +113,7 @@ inline GraphicsPreferences parseGraphicsPreferences(const std::string& text) {
         if(!line.empty()&&line.back()=='\r')line.pop_back();
         const auto equals=line.find('=');if(equals==std::string::npos)continue;
         const auto key=line.substr(0,equals),value=line.substr(equals+1);
+        if(key=="overlay"&&(value=="0"||value=="1"||value=="2")){p.overlay=value[0]-'0';continue;}
         if(value!="0"&&value!="1")continue;
         if(key=="mobile")p.mobile=value=="1";
         else for(std::size_t i=0;i<mobileCategoryCount;++i)
