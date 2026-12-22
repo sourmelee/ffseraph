@@ -48,7 +48,7 @@ The game shows the matching button names. They can be changed under
 | Pause | OPTIONS | START |
 | Minimap | Touch pad click | SELECT |
 | Optimize, remove equipment | L3, R3 | Assign a button in Controls |
-| Switch artwork | L2 + R2 | Assign two buttons in Controls |
+| Mobile assets on or off | L2 + R2 | Assign two buttons in Controls |
 
 On PS Vita, touching the screen shows the on-screen controls and any button
 press or stick movement hides them again. The rear touch pad is not used.

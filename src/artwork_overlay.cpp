@@ -1,12 +1,17 @@
 #include "artwork_overlay.h"
+#include <algorithm>
 #include <fstream>
+#include <iostream>
 #include <regex>
+#include <vector>
 
 namespace seraph {
 namespace {
 thread_local const ArtworkOverlay* current=nullptr;
+thread_local MobileCategoryMask currentMask=0;
 const std::regex eligibleArtwork("(fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9]+(_[0-9]+)+\\.png");
 }
+bool eligibleMobileTexture(const std::string& name){return std::regex_match(name,eligibleArtwork);}
 std::set<std::filesystem::path> excludedArtwork(const std::filesystem::path& options) {
     std::ifstream input(options);
     std::string line;
@@ -18,21 +23,67 @@ std::set<std::filesystem::path> excludedArtwork(const std::filesystem::path& opt
 ArtworkOverlay::ArtworkOverlay(const std::filesystem::path& directory,const std::set<std::filesystem::path>& excluded) {
     for(const auto& file:std::filesystem::directory_iterator(directory)) {
         const auto path=file.path();
+        const auto name=path.filename().string();
         if(!std::filesystem::is_regular_file(file.symlink_status())||excluded.count(path.filename())||
-            !std::regex_match(path.filename().string(),eligibleArtwork))continue;
-        images_.emplace(path.stem(),decodePng(Bytes::load(path)));
+            !std::regex_match(name,eligibleArtwork))continue;
+        const auto stem=path.stem().string();
+        files_.emplace(stem,path);
+        const auto category=mobileCategoryOf(stem);
+        if(category!=MobileCategory::count)categories_|=mobileCategoryBit(category);
     }
 }
-const ImagePixels& ArtworkOverlay::pixels(const FieldImage& image) const {
-    if(!image.source.empty()){
-        const auto match=images_.find(image.source.stem());
-        if(match!=images_.end()&&match->second.width==image.pixels.width&&match->second.height==image.pixels.height)
-            return match->second;
+const ImagePixels& ArtworkOverlay::pixels(const FieldImage& image,MobileCategoryMask mask) const {
+    if(image.source.empty())return image.pixels;
+    const auto stem=image.source.stem().string();
+    const auto category=mobileCategoryOf(stem);
+    if(category==MobileCategory::count||!(mask&mobileCategoryBit(category)))return image.pixels;
+    const auto file=files_.find(stem);
+    if(file==files_.end())return image.pixels;
+    auto entry=images_.find(stem);
+    if(entry==images_.end()) {
+        Entry loaded;
+        try{loaded.pixels=decodePng(Bytes::load(file->second));}
+        catch(const std::exception& e){
+            loaded.failed=true;
+            std::cerr<<"Mobile texture "<<file->second.filename().string()<<" kept Android: "<<e.what()<<'\n';
+        }
+        decodedBytes_+=loaded.pixels.rgba.size();
+        entry=images_.emplace(stem,std::move(loaded)).first;
     }
-    return image.pixels;
+    entry->second.used=clock_;
+    const auto& mobile=entry->second.pixels;
+    if(entry->second.failed||mobile.width!=image.pixels.width||mobile.height!=image.pixels.height)return image.pixels;
+    return mobile;
 }
-ArtworkFrame::ArtworkFrame(const ArtworkOverlay* overlay):previous_(current){current=overlay;}
-ArtworkFrame::~ArtworkFrame(){current=previous_;}
-const ImagePixels& artworkPixels(const FieldImage& image){return current?current->pixels(image):image.pixels;}
+void ArtworkOverlay::trim(std::size_t budget) const {
+    ++clock_;
+    if(decodedBytes_<=budget)return;
+    std::vector<std::map<std::string,Entry>::iterator> order;
+    for(auto i=images_.begin();i!=images_.end();++i)order.push_back(i);
+    std::sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a->second.used<b->second.used;});
+    for(const auto& i:order) {
+        if(decodedBytes_<=budget*3/4)break;
+        decodedBytes_-=i->second.pixels.rgba.size();
+        images_.erase(i);
+    }
+}
+std::size_t artworkCacheBudget() {
+#if defined(__3DS__)
+    return 12u<<20;
+#elif defined(__vita__)
+    return 48u<<20;
+#elif defined(__SWITCH__) || defined(__PS4__)
+    return 128u<<20;
+#else
+    return 512u<<20;
+#endif
+}
+ArtworkFrame::ArtworkFrame(const ArtworkOverlay* overlay,MobileCategoryMask mask):previous_(current),previousMask_(currentMask){
+    // Between frames on the outermost scope: earlier references are gone.
+    if(overlay&&!current)overlay->trim(artworkCacheBudget());
+    current=overlay&&mask?overlay:nullptr;currentMask=mask;
+}
+ArtworkFrame::~ArtworkFrame(){current=previous_;currentMask=previousMask_;}
+const ImagePixels& artworkPixels(const FieldImage& image){return current?current->pixels(image,currentMask):image.pixels;}
 bool artworkActive(){return current!=nullptr;}
 }

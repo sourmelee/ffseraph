@@ -15,6 +15,21 @@
   the other side. Errors now say which step failed and whether the other
   device closed the connection. The New 3DS sends and receives in smaller
   pieces. Results are written to `ffseraph.log`.
+- Add **Options → Graphics** on every build: choose which Mobile asset
+  kinds replace the Android textures (Characters, Monsters, Tilesets,
+  Battle backgrounds, Battle effects, Field effects, Menus and HUD), in any
+  mix. A fresh install keeps the Android look. F1 or LT + RT switches
+  between Android and the chosen kinds.
+- Export Mobile assets for devices: the launcher's **Export for device**
+  copies the imported Mobile textures to `FFSeraph-data/mobile` (unless
+  **Export Mobile assets** is cleared) and lists them in the manifest. The
+  game finds that folder by itself, checks the sizes and keeps the Android
+  textures if anything is missing. Each texture is decoded the first time it
+  is drawn, within a memory budget on small devices.
+- Launcher: remove the per-texture Mobile artwork window; the game chooses
+  by kind. **Use Mobile artwork** becomes **Start with every Mobile category
+  on**. **Include review drafts** converts every review draft on the next
+  import.
 - Fill the expanded view around small maps with the map's outside tile,
   as inside the original frame. The opening narration's blue now reaches
   the screen edges on PS Vita and other wide screens, and maps no longer

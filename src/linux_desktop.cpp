@@ -659,7 +659,8 @@ class Desktop {
     std::optional<ArtworkOverlay> overlay_;
     // Artwork switch, as on Windows: the launcher-imported overlay loads in the
     // background on first use, and every switch shows a short notice.
-    std::future<ArtworkOverlay> pendingOverlay_;
+    GraphicsPreferences graphics_;
+    fs::path overlayFolder_; // Mobile textures: --artwork-overlay or FFSeraph-data/mobile
     std::string artworkError_,artworkNotice_;
     std::chrono::steady_clock::time_point artworkNoticeUntil_{};
     std::optional<BattleHudAssets> hud_;
@@ -812,11 +813,11 @@ class Desktop {
     std::string backHint()const{return prompt(cancelControl);}
     bool settingsList()const{
         return page_==FrontPage::options||page_==FrontPage::partyConfig||
-            page_==FrontPage::display||page_==FrontPage::gameplay;
+            page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics;
     }
     bool inPartySettings()const{
         return page_==FrontPage::partyConfig||(settingsParent_==FrontPage::partyConfig&&
-            (page_==FrontPage::display||page_==FrontPage::gameplay||
+            (page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||
              page_==FrontPage::controls||page_==FrontPage::windowColors));
     }
     bool pauseAudio()const{return stopped_||paused_||(page_!=FrontPage::game&&!inPartySettings());}
@@ -1154,12 +1155,13 @@ class Desktop {
         if(page_==FrontPage::saveTransfer)return lanRows();
 #endif
         if(page_==FrontPage::options||page_==FrontPage::partyConfig){
-            std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay"};
+            std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay","Graphics"};
             if(page_==FrontPage::options)rows.push_back("Back");
             return rows;
         }
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
+        if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable());
         if(page_==FrontPage::pause){
             if(!developer())return {"Resume","Load Game","Options","Return to Title"};
             return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
@@ -1403,7 +1405,7 @@ class Desktop {
                 pointerPulse(actionMask(Action::cancel));
             }
             else if(page_==FrontPage::options||page_==FrontPage::pause)open(returnPage_);
-            else if(page_==FrontPage::display||page_==FrontPage::gameplay)closeSettings();
+            else if(page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics)closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
             else if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
@@ -1439,6 +1441,12 @@ class Desktop {
                 if(adjustGameplayMenu(gameplay_,cursor_,action==Action::left?-1:1))saveGameplay();
                 else if(action==Action::confirm)closeSettings();
             }
+        }else if(page_==FrontPage::graphics){
+            if(action==Action::left||action==Action::right||action==Action::confirm){
+                if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::back){if(action==Action::confirm)closeSettings();}
+                else if(!mobileAvailable())notice_=graphicsMenuHint(cursor_,false);
+                else if(adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1))saveGraphics();
+            }
         }else if(page_==FrontPage::debug){
             if(action==Action::confirm){
                 if(cursor_==0)open(FrontPage::stopHistory);
@@ -1465,7 +1473,8 @@ class Desktop {
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
             if(action==Action::confirm){
                 if(cursor_<3)option(1);
-                else if(cursor_==7)open(returnPage_);
+                else if(cursor_==8)open(returnPage_);
+                else if(cursor_==7)openSettings(FrontPage::graphics);
                 else if(cursor_==6)openSettings(FrontPage::gameplay);
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
             }
@@ -2330,26 +2339,35 @@ class Desktop {
     void artworkNotice(std::string text){
         artworkNotice_=std::move(text);artworkNoticeUntil_=std::chrono::steady_clock::now()+std::chrono::seconds(3);
     }
-    void acceptArtwork(ArtworkOverlay overlay){
-        if(overlay.empty())throw std::runtime_error("The overlay has no eligible images");
-        overlay_=std::move(overlay);
+    bool mobileAvailable()const{return overlay_&&!overlay_->empty();}
+    fs::path graphicsFile()const{
+        return settings_.smoke.empty()?settings_.saveDir.parent_path()/"graphics-options.txt":settings_.smoke/"graphics-options.txt";
     }
-    void rejectArtwork(const std::exception& e){
-        artworkError_=std::string("Mobile artwork rejected: ")+e.what();settings_.mobileArt=false;
-        std::cerr<<artworkError_<<'\n';artworkNotice(artworkError_);
+    void saveGraphics(){
+        if(!settings_.shots.empty()||!settings_.matrix.empty())return;
+        try{saveGraphicsPreferences(graphicsFile(),graphics_);}
+        catch(const std::exception&){notice_="Graphics options could not be saved.";}
     }
-    void pollArtwork(){
-        if(!pendingOverlay_.valid()||pendingOverlay_.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return;
-        try{acceptArtwork(pendingOverlay_.get());settings_.mobileArt=true;artworkNotice("Mobile artwork");}
-        catch(const std::exception& e){rejectArtwork(e);}
+    // Lists the Mobile textures; each is decoded the first time it is drawn.
+    void openMobileAssets(const fs::path& folder){
+        try{
+            ArtworkOverlay overlay(folder,excludedArtworkSet());
+            if(overlay.empty())throw std::runtime_error("no Mobile textures in "+folder.filename().string());
+            overlay_=std::move(overlay);overlayFolder_=folder;
+            std::cerr<<"Mobile assets: "<<overlay_->size()<<" textures\n";
+        }catch(const std::exception& e){
+            artworkError_=std::string("Mobile assets unavailable: ")+e.what();overlay_.reset();
+            std::cerr<<artworkError_<<'\n';
+        }
     }
+    MobileCategoryMask activeArtwork()const{return overlay_?graphics_.active():0;}
     void toggleArtwork(){
-        if(overlay_){settings_.mobileArt=!settings_.mobileArt;artworkNotice(settings_.mobileArt?"Mobile artwork":"Android artwork");}
-        else if(!settings_.overlay.empty()&&artworkError_.empty()){
-            if(!pendingOverlay_.valid())pendingOverlay_=std::async(std::launch::async,
-                [directory=settings_.overlay,excluded=excludedArtworkSet()]{return ArtworkOverlay(directory,excluded);});
-            artworkNotice("Preparing Mobile artwork...");
-        }else artworkNotice(artworkError_.empty()?"Import Mobile artwork in the launcher first.":artworkError_);
+        if(!mobileAvailable()){
+            artworkNotice(artworkError_.empty()?"No Mobile assets found. Export them with the launcher.":artworkError_);
+            return;
+        }
+        toggleMobileAssets(graphics_);saveGraphics();
+        artworkNotice(graphics_.mobile?"Mobile assets":"Android assets");
     }
     void flushSeen(){
         try{fastForward_.flush();}catch(const std::exception&){notice_="Seen-scene records could not be saved.";}
@@ -2701,7 +2719,8 @@ class Desktop {
     void drawSettings(){
         const bool tabs=page_==FrontPage::partyConfig;
         const bool root=tabs||page_==FrontPage::options;
-        settingsFrame(tabs?"Config":root?"Options":page_==FrontPage::display?"Display":"Gameplay");
+        settingsFrame(tabs?"Config":root?"Options":page_==FrontPage::display?"Display":
+            page_==FrontPage::graphics?"Graphics":"Gameplay");
         if(tabs)configTabs(false);
         const auto rows=frontRows();
         const int first=frontFirst(),shown=frontShown();
@@ -2716,12 +2735,13 @@ class Desktop {
                 if(index==0)value=activeSoundtrack()==Soundtrack::original?"Original":"Chiptune";
                 if(index==1)value=std::to_string(volume_)+"%";
                 if(index==2)value=muted_?"Off":"On";
-                canvas_.text(index<3?"<  "+value+"  >":index==7?"":" >",configBox({360,y,254,20}),12,ink,4);
+                canvas_.text(index<3?"<  "+value+"  >":index==8?"":" >",configBox({360,y,254,20}),12,ink,4);
             }
         }
         canvas_.text(prompts("{vertical} Select    {horizontal} Change    {confirm} Choose    {cancel} Back"),
             configBox({14,326,612,20}),12);
-        if(!tabs)canvas_.text(notice_.empty()&&page_==FrontPage::gameplay?gameplayMenuHint(cursor_):notice_,
+        if(!tabs)canvas_.text(!notice_.empty()?notice_:page_==FrontPage::gameplay?std::string(gameplayMenuHint(cursor_)):
+            page_==FrontPage::graphics?std::string(graphicsMenuHint(cursor_,mobileAvailable())):std::string(),
             configBox({14,352,612,20}),12,notice_.empty()?muted:accent);
     }
     void fieldMenu(){
@@ -3166,7 +3186,7 @@ class Desktop {
             return;
         }
         if(page_==FrontPage::overwrite){
-            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+            ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
             if(!replacingSession_)drawFileCard(slot_,57,false);
             canvas_.text(replacingSession_?"Replace the saved session?":confirmingLoad_?"Load this file?":"Overwrite this file?",
                 {40,157,560,42},18,accent,18);
@@ -3178,7 +3198,7 @@ class Desktop {
             // Portrait save list (first hand-made portrait page, 16 December):
             // full-width cards at the phone's whole scale, portraits on a row
             // of their own, footer at the bottom of the space above the pad.
-            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+            ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
             const auto& u=portraitPage_;
             canvas_.space(u.originX,u.originY,u.scale,u.clip);
             const int cw=u.width,ch=u.height;
@@ -3194,7 +3214,7 @@ class Desktop {
                 {cw-100,footer,91,21},12,muted,4);
             canvas_.text(prompts("{confirm} Select    {cancel} Back    {members} Page"),{16,footer,cw-120,21},12);
         }else if(page_==FrontPage::load||page_==FrontPage::save){
-            ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+            ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
             canvas_.panel({0,0,width,46});canvas_.text(page_==FrontPage::load?"Load Game":"Save Game",{8,0,width-16,46},19,ink,18);
             const int first=cursor_/gameFileRowsPerPage*gameFileRowsPerPage;
             for(int i=first;i<std::min(totalSaveSlots+1,first+gameFileRowsPerPage);++i)
@@ -3253,9 +3273,8 @@ class Desktop {
             panel.stretchX=panel.stretchY=std::min(panel.stretchX,panel.stretchY);
         }
         ui();
-        pollArtwork();
         if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawTouchPad();return;}
-        ArtworkFrame artwork(settings_.mobileArt&&overlay_?&*overlay_:nullptr);
+        ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
         if(battle())drawBattle();else drawField();
         ui();
         if(paused_){canvas_.panel({242,161,156,54});canvas_.text("Pause",{242,161,156,54},18,ink,18);}
@@ -3374,11 +3393,6 @@ public:
     Desktop(Options options,SDL_Window* window,SDL_Renderer* renderer,const fs::path& font)
         :settings_(std::move(options)),window_(window),renderer_(renderer),canvas_(renderer,font),
          constants_(Bytes::load(settings_.root/"field_constant.dat")){
-        // Load now only when it is shown from the start (or for tests); otherwise on first switch.
-        if(!settings_.overlay.empty()&&(settings_.mobileArt||!settings_.smoke.empty()||!settings_.matrix.empty())){
-            try{acceptArtwork(ArtworkOverlay(settings_.overlay,excludedArtworkSet()));}
-            catch(const std::exception& e){rejectArtwork(e);}
-        }
         const auto preferences=loadAudioPreferences(desktopPreferenceSource(
             settings_.saveDir.parent_path()/"audio-options.txt","opening-audio.cfg"));
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
@@ -3428,7 +3442,22 @@ public:
                 }
             }else packageProblem_=check.problems.front()+(check.problems.size()>1?
                 " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
+            for(const auto& problem:check.mobileProblems)std::cerr<<"Mobile assets: "<<problem<<'\n';
+            if(check.ok&&settings_.overlay.empty()&&!check.manifest.mobile.empty()){
+                if(check.mobileOk)openMobileAssets(settings_.root.parent_path()/"mobile");
+                else artworkError_="Mobile assets are incomplete; copy the mobile folder again.";
+            }
         }
+        // The launcher passes its imported textures; a desktop folder can
+        // also keep them in mobile/ beside the game data.
+        if(!overlay_&&artworkError_.empty()){
+            if(!settings_.overlay.empty())openMobileAssets(settings_.overlay);
+            else if(!fs::exists(settings_.root.parent_path()/gameDataManifestName)&&
+                    fs::is_directory(settings_.root.parent_path()/"mobile"))openMobileAssets(settings_.root.parent_path()/"mobile");
+        }
+        graphics_=loadGraphicsPreferences(graphicsFile());
+        // The launcher's "Start with every Mobile category on" (this run only).
+        if(settings_.mobileArt){graphics_.mobile=true;graphics_.categories=allMobileCategories;}
         fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
         if(!fastForward_.load())notice_="Seen-scene records could not be read; starting fresh.";
         controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
@@ -3854,6 +3883,22 @@ int Desktop::smoke(){
         key(SDLK_DOWN);require(!gameplay_.developer,"Developer mode must be off by default");
         key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
     }
+    {
+        // Graphics: Mobile categories, off by default and saved outside the game save.
+        const auto keep=graphics_;
+        key(SDLK_DOWN);key(SDLK_j);
+        require(page_==FrontPage::graphics&&int(frontRows().size())==int(GraphicsMenuRow::count),"Graphics did not list every category");
+        if(mobileAvailable()){
+            require(!graphics_.mobile&&!graphics_.categories,"Mobile assets must start off");
+            key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RIGHT);
+            require(graphics_.active()==mobileCategoryBit(MobileCategory::monsters)&&
+                loadGraphicsPreferences(graphicsFile()).active()==graphics_.active(),"A Mobile category did not persist");
+        }
+        frame("graphics");
+        graphics_=keep;saveGraphics();
+        for(int i=cursor_;i<int(GraphicsMenuRow::back);++i)key(SDLK_DOWN);
+        key(SDLK_j);require(page_==FrontPage::options&&cursor_==7,"Graphics Back did not restore Options");
+    }
     key(SDLK_ESCAPE);
     require(page_==FrontPage::title&&more_,"Back did not restore the title options parent");
     key(SDLK_ESCAPE);
@@ -3898,7 +3943,7 @@ int Desktop::smoke(){
     }
     if(settings_.overlay.empty()){
         key(SDLK_F1);
-        require(!settings_.mobileArt&&artworkNotice_=="Import Mobile artwork in the launcher first.","Artwork switch gave no notice without an import");
+        require(!graphics_.mobile&&artworkNotice_=="No Mobile assets found. Export them with the launcher.","Artwork switch gave no notice without Mobile assets");
         artworkNoticeUntil_={};
     }
     if(!settings_.load.empty()){
@@ -3949,7 +3994,7 @@ int Desktop::smoke(){
             const auto starts=audio_?audio_->channels()[0].starts:0;
             const auto samples=audio_?audio_->musicFramesPlayed():0;
             key(SDLK_e);
-            require(page_==FrontPage::partyConfig&&!pauseAudio()&&frontRows().size()==7,"FFSeraph tab paused music or lost settings");
+            require(page_==FrontPage::partyConfig&&!pauseAudio()&&frontRows().size()==8,"FFSeraph tab paused music or lost settings");
             frame("config-player");
             if(starts){
                 for(int i=0;i<100&&audio_->musicFramesPlayed()==samples;++i)SDL_Delay(5);
@@ -3961,7 +4006,7 @@ int Desktop::smoke(){
             button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
             require(page_==FrontPage::partyConfig,"Right shoulder did not select FFSeraph");
             for(int i=0;i<3;++i)key(SDLK_DOWN);
-            for(auto child:{FrontPage::display,FrontPage::controls,FrontPage::windowColors,FrontPage::gameplay}){
+            for(auto child:{FrontPage::display,FrontPage::controls,FrontPage::windowColors,FrontPage::gameplay,FrontPage::graphics}){
                 const int row=cursor_;
                 key(SDLK_RETURN);
                 require(page_==child&&!pauseAudio(),"Config child paused music");
@@ -4122,10 +4167,10 @@ int Desktop::smoke(){
     key(SDLK_ESCAPE);key(SDLK_ESCAPE);
     require(page_==FrontPage::game&&storyStateFingerprint(*story_)==inspectedBattle,"Battle inspection changed the game");
     if(overlay_&&!overlay_->empty()){
-        const bool initial=settings_.mobileArt;
-        key(SDLK_F1);require(settings_.mobileArt!=initial,"Artwork switch did not activate the imported profile");
+        const bool initial=graphics_.mobile;
+        key(SDLK_F1);require(graphics_.mobile!=initial&&(!graphics_.mobile||graphics_.categories),"Artwork switch did not activate the imported profile");
         frame("battle-artwork");
-        key(SDLK_F1);require(settings_.mobileArt==initial,"Artwork switch did not restore the initial profile");
+        key(SDLK_F1);require(graphics_.mobile==initial,"Artwork switch did not restore the initial profile");
     }
     require(quickAvailable(),"Battle commands unavailable for the quick menu");
     button(SDL_CONTROLLER_BUTTON_Y);require(quick_==0,"Y did not open Auto / Run");

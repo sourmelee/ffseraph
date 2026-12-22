@@ -103,6 +103,30 @@ int main(int argc,char** argv) {
         check(!result.ok&&mentions(result,"Missing file: game/chr0.png"),"a missing file is reported");
         check(!verifyGameDataPackage(work).ok&&mentions(verifyGameDataPackage(work),"No ffseraph-data.txt"),"a folder without a manifest is explained");
 
+        {
+            // Mobile assets: copied to mobile/, listed in the manifest and
+            // checked by size. Their problems never block play.
+            const auto mobile=work/"profile"/"overlay";
+            fs::create_directories(mobile);
+            write(mobile/"fldchr1_0.png","mobile hero");
+            write(mobile/"mon2_0.png","mobile monster");
+            write(mobile/"notes.txt","not a texture");
+            const auto withMobile=work/"export-mobile";
+            const auto p=exportGameData(source,withMobile,"test",mobile);
+            check(p.mobile.size()==2&&p.mobile[0].name=="fldchr1_0.png"&&fs::exists(withMobile/"mobile"/"mon2_0.png")&&
+                  !fs::exists(withMobile/"mobile"/"notes.txt"),"export copies the Mobile textures only");
+            check(parseGameDataPackage(serializeGameDataPackage(p)).mobile.size()==2,"mobile lines round trip");
+            auto m=verifyGameDataPackage(withMobile);
+            check(m.ok&&m.mobileOk&&m.manifest.mobile.size()==2,"a Mobile export verifies");
+            write(withMobile/"mobile"/"mon2_0.png","short");
+            m=verifyGameDataPackage(withMobile);
+            check(m.ok&&!m.mobileOk&&!m.mobileProblems.empty(),"a short Mobile texture disables Mobile assets only");
+            check(verifyGameDataPackage(package).manifest.mobile.empty()&&!verifyGameDataPackage(package).mobileOk,"exports without Mobile assets have none");
+            refused=false;
+            try{exportGameData(source,work/"export-empty","test",work/"missing");}catch(const std::exception&){refused=true;}
+            check(refused,"a missing Mobile folder is refused");
+        }
+
         fs::create_directories(source/"nested");
         refused=false;
         try{describeGameData(source,"test");}catch(const std::exception&){refused=true;}

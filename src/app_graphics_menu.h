@@ -1,0 +1,131 @@
+#pragma once
+// Options > Graphics (app shell): which Mobile asset categories replace the
+// Android textures. Every category starts off, so a fresh install looks like
+// Android until the player opts in. "Mobile assets" is the quick switch that
+// F1 and the controller combo toggle; it keeps the chosen categories.
+//
+// The Mobile textures come from the launcher's import, either passed with
+// --artwork-overlay or exported beside the game data as FFSeraph-data/mobile.
+#include "file_replace.h"
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace seraph {
+enum class MobileCategory {characters,monsters,tilesets,battleBackgrounds,battleEffects,fieldEffects,menus,count};
+inline constexpr std::size_t mobileCategoryCount=std::size_t(MobileCategory::count);
+struct MobileCategoryInfo {const char* label;const char* prefix;const char* key;};
+// Prefixes are the texture names the converter writes (fldchr12_3.png ...).
+inline constexpr std::array<MobileCategoryInfo,mobileCategoryCount> mobileCategories{{
+    {"Characters","fldchr","characters"},
+    {"Monsters","mon","monsters"},
+    {"Tilesets","mc","tilesets"},
+    {"Battle backgrounds","btlbg","battle-backgrounds"},
+    {"Battle effects","efcimg","battle-effects"},
+    {"Field effects","feimg","field-effects"},
+    {"Menus and HUD","sysimg","menus"},
+}};
+// The category of a texture file name or stem, or count when none applies.
+inline MobileCategory mobileCategoryOf(std::string_view name) {
+    std::size_t letters=0;
+    while(letters<name.size()&&name[letters]>='a'&&name[letters]<='z')++letters;
+    const auto prefix=name.substr(0,letters);
+    for(std::size_t i=0;i<mobileCategoryCount;++i)
+        if(prefix==mobileCategories[i].prefix)return MobileCategory(i);
+    return MobileCategory::count;
+}
+using MobileCategoryMask=unsigned;
+inline constexpr MobileCategoryMask allMobileCategories=(1U<<mobileCategoryCount)-1;
+inline constexpr MobileCategoryMask mobileCategoryBit(MobileCategory c){return 1U<<unsigned(c);}
+
+struct GraphicsPreferences {
+    bool mobile=false;               // quick switch (F1, controller combo)
+    MobileCategoryMask categories=0; // chosen categories
+    // What the renderer replaces right now.
+    MobileCategoryMask active() const {return mobile?categories:0;}
+    bool operator==(const GraphicsPreferences& o) const {return mobile==o.mobile&&categories==o.categories;}
+};
+
+enum class GraphicsMenuRow {mobile,first,last=first+int(mobileCategoryCount)-1,all,back,count};
+inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,bool available) {
+    const auto on=[](bool value){return std::string(value?"On":"Off");};
+    std::vector<std::string> rows{"Mobile assets    "+(available?on(p.mobile):std::string("Not found"))};
+    for(std::size_t i=0;i<mobileCategoryCount;++i)
+        rows.push_back(std::string(mobileCategories[i].label)+"    "+on(p.categories&(1U<<i)));
+    rows.push_back(p.categories==allMobileCategories?"Turn all off":"Turn all on");
+    rows.push_back("Back");
+    return rows;
+}
+inline const char* graphicsMenuHint(int row,bool available) {
+    if(!available)return "Export with Mobile assets in the launcher to use them here.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::mobile)return "Switches between Android and your Mobile choices (F1).";
+    if(row>=int(GraphicsMenuRow::first)&&row<=int(GraphicsMenuRow::last))return "Uses the Mobile textures of this kind.";
+    return "Any mix of categories works. Missing textures stay Android.";
+}
+// Returns false for Back; the frontend closes the page.
+inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int) {
+    const auto r=GraphicsMenuRow(row);
+    if(r==GraphicsMenuRow::mobile){
+        p.mobile=!p.mobile;
+        if(p.mobile&&!p.categories)p.categories=allMobileCategories;
+        return true;
+    }
+    if(row>=int(GraphicsMenuRow::first)&&row<=int(GraphicsMenuRow::last)){
+        p.categories^=1U<<unsigned(row-int(GraphicsMenuRow::first));
+        p.mobile=p.categories!=0;
+        return true;
+    }
+    if(r==GraphicsMenuRow::all){
+        p.categories=p.categories==allMobileCategories?0:allMobileCategories;
+        p.mobile=p.categories!=0;
+        return true;
+    }
+    return false;
+}
+// The quick switch. With nothing chosen yet it turns every category on.
+inline void toggleMobileAssets(GraphicsPreferences& p) {
+    p.mobile=!p.mobile;
+    if(p.mobile&&!p.categories)p.categories=allMobileCategories;
+}
+
+inline std::string serializeGraphicsPreferences(const GraphicsPreferences& p) {
+    std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\n";
+    for(std::size_t i=0;i<mobileCategoryCount;++i)
+        out+=std::string("mobile-")+mobileCategories[i].key+"="+((p.categories>>i)&1U?"1":"0")+"\n";
+    return out;
+}
+// Unknown keys and bad values fall back to the defaults.
+inline GraphicsPreferences parseGraphicsPreferences(const std::string& text) {
+    GraphicsPreferences p;
+    std::istringstream in(text);std::string line;
+    if(!std::getline(in,line)||line.rfind("FFSeraph graphics ",0)!=0)return p;
+    while(std::getline(in,line)) {
+        if(!line.empty()&&line.back()=='\r')line.pop_back();
+        const auto equals=line.find('=');if(equals==std::string::npos)continue;
+        const auto key=line.substr(0,equals),value=line.substr(equals+1);
+        if(value!="0"&&value!="1")continue;
+        if(key=="mobile")p.mobile=value=="1";
+        else for(std::size_t i=0;i<mobileCategoryCount;++i)
+            if(key==std::string("mobile-")+mobileCategories[i].key){
+                if(value=="1")p.categories|=1U<<i;else p.categories&=~(1U<<i);
+            }
+    }
+    if(!p.categories)p.mobile=false;
+    return p;
+}
+inline GraphicsPreferences loadGraphicsPreferences(const std::filesystem::path& file) {
+    std::ifstream in(file,std::ios::binary);if(!in)return {};
+    std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+    if(text.size()>4096)return {};
+    return parseGraphicsPreferences(text);
+}
+// Throws when the file cannot be written; callers report it.
+inline void saveGraphicsPreferences(const std::filesystem::path& file,const GraphicsPreferences& p) {
+    replaceFileContents(file,serializeGraphicsPreferences(p),ReplaceOptions{},"Graphics options");
+}
+}

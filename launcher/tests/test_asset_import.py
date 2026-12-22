@@ -12,9 +12,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
-from artwork_options import artwork_rows, read_options, write_options
 from asset_converter import archive_imported_sources, discover
-from ffseraph_launcher import (DEVICE_PACKAGE, check_save_data, export_device_package, game_root, launch_profile,
+from ffseraph_launcher import (DEVICE_PACKAGE, check_save_data, export_device_package, game_root, import_files,
+                               launch_profile, launcher_options, review_drafts, save_launcher_options,
                                select_game_data, start_game)
 from profile_store import artwork_path, changed_artwork
 
@@ -194,16 +194,6 @@ class ImportTests(unittest.TestCase):
         self.assertTrue(self.chapter.is_file())
         self.assertTrue(Path(discover([install, install / "assets"], ["Chapter3"], profile)["obb"]).samefile(moved))
 
-    def test_artwork_preferences_and_catalog_labels(self):
-        asset = {"file": "mon1_0.png", "recipe": "approved", "size": [3, 3]}
-        catalog = {"approved": {"kind": "monster", "label": "Goblin", "source": {"slot": "Chapter3"}},
-                   "review": {"kind": "monster", "label": "Draft", "optional": True}}
-        rows = artwork_rows({"assets": [asset]}, catalog)
-        self.assertEqual([(r.label, r.category) for r in rows], [("Draft", "Monsters"), ("Goblin", "Monsters")])
-        self.assertEqual(read_options(self.store), (set(), None))
-        write_options(self.store, {"mon1_0.png", "../unaudited.png"}, {"review"})
-        self.assertEqual(read_options(self.store), ({"mon1_0.png"}, {"review"}))
-
     @patch.object(assets, "extract_obb", extract)
     @patch.object(assets, "convert", convert)
     def test_portable_defaults_to_local_data_with_existing_saves(self):
@@ -233,6 +223,18 @@ class ImportTests(unittest.TestCase):
             self.assertEqual(game_root(self.store, "android", install), primary)
             probe.assert_not_called()
 
+    def test_launcher_options_and_review_drafts(self):
+        self.assertEqual(launcher_options(self.store), {"start_mobile": False, "review_drafts": False, "export_mobile": True})
+        save_launcher_options(self.store, {"start_mobile": True, "review_drafts": True, "export_mobile": False})
+        self.assertEqual(launcher_options(self.store), {"start_mobile": True, "review_drafts": True, "export_mobile": False})
+        offered = [["dec02-mon13", "review draft, monster"], ["hud", "battle_ui"], ["fx7", "review draft, picture"]]
+        self.assertEqual(review_drafts(offered), ["dec02-mon13", "fx7"])
+        with patch("ffseraph_launcher.convert_command") as convert:
+            convert.side_effect = lambda install, workspace, action, folder=None, recipes=None: (
+                {"optional": offered} if action == "scan" else {"recipes": recipes})
+            self.assertEqual(import_files(self.root, self.store, None, drafts=True), {"recipes": ["dec02-mon13", "fx7"]})
+            self.assertEqual(import_files(self.root, self.store, None, drafts=False), {"recipes": []})
+
     @patch("ffseraph_launcher.subprocess.run")
     def test_save_check_uses_game_compatibility(self, run):
         game = self.root / "FFSeraphGame.exe"
@@ -252,7 +254,7 @@ class ImportTests(unittest.TestCase):
         package = destination / DEVICE_PACKAGE
 
         def exported(command, **_):
-            package.mkdir(parents=True)
+            Path(command[3]).mkdir(parents=True)
             return SimpleNamespace(returncode=0, stdout=json.dumps({"files": 3, "bytes": 2048, "replay": "6dc8a8b544445e17",
                                                                     "content": "f554322a83a2c42e", "musicLoops": True}))
         run.side_effect = exported
@@ -262,6 +264,10 @@ class ImportTests(unittest.TestCase):
         self.assertIn("ffseraph-data.txt", (package / "README-DEVICE.txt").read_text(encoding="utf-8"))
         with self.assertRaisesRegex(ValueError, "not empty"):
             export_device_package(game, root, destination)
+        mobile = self.root / "overlay"
+        export_device_package(game, root, self.root / "sd", mobile)
+        self.assertEqual(run.call_args.args[0][-1], str(mobile))
+        self.assertIn("Options > Graphics", (self.root / "sd" / DEVICE_PACKAGE / "README-DEVICE.txt").read_text(encoding="utf-8"))
         run.side_effect = None
         run.return_value = SimpleNamespace(returncode=1, stdout="", stderr="Game data folder not found")
         with self.assertRaisesRegex(ValueError, "not found"):

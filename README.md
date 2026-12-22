@@ -26,8 +26,26 @@ The SDL player reads the animated Android
 title and music from your game files. Press Confirm or tap to reveal the menu.
 **Resume** returns to an open session. **More** holds Options, Save Transfer
 on supported builds, field recovery when available, and Quit. Choose **More → Options → Soundtrack** to switch
-between Original and Chiptune. The logo stays the same with Mobile artwork.
+between Original and Chiptune. The logo stays the same with Mobile assets.
 If **Resume on launch** is enabled, the game can skip the title.
+
+### Mobile assets
+
+The launcher converts textures from your original Mobile scratchpads into
+replacements for the Android ones. **Options → Graphics** chooses which
+kinds the game uses: Characters, Monsters, Tilesets, Battle backgrounds,
+Battle effects, Field effects and Menus and HUD, in any mix. Everything
+starts with the Android look. **F1** (or LT + RT) switches between Android
+and your choices; with nothing chosen yet it turns every kind on.
+
+The PC launcher passes its imported textures to the game. **Start with
+every Mobile category on** turns them all on for that run. **Export for
+device** copies them to `FFSeraph-data/mobile` unless **Export Mobile
+assets** is cleared, so Android, handhelds and consoles get the same
+choice. A device decodes each texture the first time it appears. A missing
+or incomplete `mobile` folder never stops the game; it keeps the Android
+textures. **Include review drafts** converts the catalog's review drafts on
+the next import.
 
 ### Transfer a save over Wi-Fi or LAN
 
@@ -84,7 +102,7 @@ cd FFSeraph
 ~~~
 
 Use the launcher to import your Android OBB or choose your existing extracted
-Android data folder. Optional Mobile artwork can be imported through the same
+Android data folder. Optional Mobile assets can be imported through the same
 launcher. For a direct launch with already extracted data, run
 ~~~sh
 ./FFSeraphGame "/path/to/extracted Android game data"
@@ -122,12 +140,12 @@ combatant while choosing a target.
 | Previous or next member, page, or tab | Q / E | LB / RB |
 | Pause gameplay | P | Start |
 | Toggle the minimap | Tab | View / Back |
-| Switch between available artwork | F1 | LT + RT |
+| Switch between Android and your Mobile assets | F1 | LT + RT |
 | Game speed 1x / 2x / 4x | G | (bind under Controls) |
 | Fast-forward a scene whose dialogue you have seen | F | (bind under Controls) |
 
 **Party menu → Config → FFSeraph** opens audio settings, Display,
-Controls, Window Colors, and Gameplay, including assists. Switch between
+Controls, Window Colors, Gameplay, including assists, and Graphics. Switch between
 Game and FFSeraph with Q/E, LB/RB, or the tabs. Music keeps playing while
 you browse. Back returns to the party menu from either tab and to the
 parent setting from a submenu. Configure remappable

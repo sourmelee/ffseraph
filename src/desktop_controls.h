@@ -92,7 +92,7 @@ inline constexpr std::array controlActions{
     ControlAction{L"Field dash (hold)",desktop::keyShift,0,desktop::padB},
     ControlAction{L"Pause gameplay",'P',0,desktop::padStart},
     ControlAction{L"Toggle minimap",desktop::keyTab,0,desktop::padBack},
-    ControlAction{L"Switch artwork",desktop::keyF1,0,leftTrigger|rightTrigger},
+    ControlAction{L"Mobile assets",desktop::keyF1,0,leftTrigger|rightTrigger},
     ControlAction{L"Audio options",desktop::keyF3,0,0},
     ControlAction{L"Debug tools",desktop::keyF4,0,0},
     ControlAction{L"Save replay state",desktop::keyF5,0,0},

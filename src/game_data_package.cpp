@@ -1,4 +1,5 @@
 #include "game_data_package.h"
+#include "artwork_overlay.h"
 #include "file_replace.h"
 #include "story_save.h"
 #include "sd_asset_directory.h"
@@ -47,6 +48,7 @@ std::string serializeGameDataPackage(const GameDataPackage& p){
     out<<header<<'\n'<<"replay="<<hex(p.replay)<<'\n'<<"content="<<hex(p.content)<<'\n'
        <<"runtime="<<p.runtime<<'\n'<<"music-loops="<<(p.musicLoops?1:0)<<'\n';
     for(const auto& f:p.files)out<<"file="<<f.size<<' '<<f.name<<'\n';
+    for(const auto& f:p.mobile)out<<"mobile-file="<<f.size<<' '<<f.name<<'\n';
     return out.str();
 }
 GameDataPackage parseGameDataPackage(const std::string& text){
@@ -62,23 +64,39 @@ GameDataPackage parseGameDataPackage(const std::string& text){
         else if(key=="content"){p.content=parseHex(value);content=true;}
         else if(key=="runtime")p.runtime=value;
         else if(key=="music-loops")p.musicLoops=value=="1";
-        else if(key=="file"){
+        else if(key=="file"||key=="mobile-file"){
             const auto space=value.find(' ');
             if(space==std::string::npos||space==0||value.find_first_not_of("0123456789")<space)throw std::runtime_error("Package manifest has a bad file line");
-            p.files.push_back({value.substr(space+1),std::stoull(value.substr(0,space))});
+            (key=="file"?p.files:p.mobile).push_back({value.substr(space+1),std::stoull(value.substr(0,space))});
         }
         // Unknown keys are left for newer builds.
     }
     if(!replay||!content||p.files.empty())throw std::runtime_error("Package manifest is incomplete");
     return p;
 }
-GameDataPackage exportGameData(const fs::path& root,const fs::path& destination,const std::string& runtime){
-    const auto p=describeGameData(root,runtime);
+GameDataPackage exportGameData(const fs::path& root,const fs::path& destination,const std::string& runtime,const fs::path& mobile){
+    auto p=describeGameData(root,runtime);
+    if(!mobile.empty()){
+        if(!fs::is_directory(mobile))throw std::runtime_error("Mobile assets folder not found: "+mobile.string());
+        for(const auto& entry:fs::directory_iterator(mobile)){
+            const auto name=entry.path().filename().string();
+            if(entry.is_regular_file()&&eligibleMobileTexture(name))p.mobile.push_back({name,entry.file_size()});
+        }
+        std::sort(p.mobile.begin(),p.mobile.end(),[](const auto& a,const auto& b){return a.name<b.name;});
+        if(p.mobile.empty())throw std::runtime_error("The Mobile assets folder has no Mobile textures");
+    }
     if(fs::exists(destination/gameDataManifestName))throw std::runtime_error("The destination already holds a package; choose an empty folder");
     const auto game=destination/"game";
     fs::create_directories(game);
     for(const auto& f:p.files)fs::copy_file(named(root,f.name),named(game,f.name),fs::copy_options::overwrite_existing);
     if(p.musicLoops)fs::copy_file(root.parent_path()/gameDataMusicLoopsName,destination/gameDataMusicLoopsName,fs::copy_options::overwrite_existing);
+    if(!p.mobile.empty()){
+        fs::create_directories(destination/"mobile");
+        for(const auto& f:p.mobile){
+            fs::copy_file(named(mobile,f.name),named(destination/"mobile",f.name),fs::copy_options::overwrite_existing);
+            if(fs::file_size(named(destination/"mobile",f.name))!=f.size)throw std::runtime_error("A Mobile texture did not copy completely: "+f.name);
+        }
+    }
     // The copy must describe the same data before the manifest exists.
     const auto copied=describeGameData(game,runtime);
     if(copied.replay!=p.replay||copied.content!=p.content||copied.files.size()!=p.files.size())
@@ -126,6 +144,24 @@ GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckO
             else if(size!=f.size)check.problems.push_back("Incomplete file: game/"+f.name+" ("+std::to_string(size)+" of "+std::to_string(f.size)+" bytes)");
             if(check.problems.size()>=20){check.problems.push_back("More files are missing or incomplete; copy the folder again.");return check;}
         }
+        if(!check.manifest.mobile.empty()){
+            std::map<std::string,std::uintmax_t> present;
+#ifdef __3DS__
+            if(const auto directory=sdAssetDirectory(package/"mobile"))
+                for(const auto& entry:*directory)if(!entry.directory)present.emplace(entry.path.filename().string(),entry.size);
+#else
+            std::error_code error;
+            for(fs::directory_iterator i(package/"mobile",error),end;!error&&i!=end;i.increment(error))
+                if(i->is_regular_file())present.emplace(i->path().filename().string(),i->file_size());
+#endif
+            for(const auto& f:check.manifest.mobile){
+                const auto found=present.find(f.name);
+                if(found==present.end())check.mobileProblems.push_back("Missing file: mobile/"+f.name);
+                else if(found->second!=f.size)check.mobileProblems.push_back("Incomplete file: mobile/"+f.name);
+                if(check.mobileProblems.size()>=5)break;
+            }
+            check.mobileOk=check.mobileProblems.empty();
+        }
         if(check.manifest.musicLoops&&!fs::is_regular_file(package/gameDataMusicLoopsName))
             check.problems.push_back("Missing ffseraph-music-loops.txt beside the game folder.");
         if(!check.problems.empty())return check;
@@ -169,22 +205,23 @@ std::optional<int> runGameDataPackageCommand(const std::vector<fs::path>& args,c
     if(args.empty())return std::nullopt;
     const auto command=args[0].u8string();
     try{
-        if(command==u8"--export-game-data"&&args.size()==3){
-            const auto p=exportGameData(args[1],args[2],runtime);
-            std::uint64_t bytes=0;for(const auto& f:p.files)bytes+=f.size;
+        if(command==u8"--export-game-data"&&(args.size()==3||args.size()==4)){
+            const auto p=exportGameData(args[1],args[2],runtime,args.size()==4?args[3]:fs::path{});
+            std::uint64_t bytes=0,mobileBytes=0;for(const auto& f:p.files)bytes+=f.size;for(const auto& f:p.mobile)mobileBytes+=f.size;
             std::cout<<"{\"files\":"<<p.files.size()<<",\"bytes\":"<<bytes<<",\"replay\":\""<<hex(p.replay)<<"\",\"content\":\""<<hex(p.content)
-                <<"\",\"musicLoops\":"<<(p.musicLoops?"true":"false")<<"}\n";
+                <<"\",\"musicLoops\":"<<(p.musicLoops?"true":"false")<<",\"mobileFiles\":"<<p.mobile.size()<<",\"mobileBytes\":"<<mobileBytes<<"}\n";
             return 0;
         }
         if(command==u8"--verify-game-data"&&args.size()==2){
             const auto c=verifyGameDataPackage(args[1]);
-            std::cout<<"{\"ok\":"<<(c.ok?"true":"false")<<",\"content\":\""<<hex(c.manifest.content)<<"\",\"problems\":[";
+            std::cout<<"{\"ok\":"<<(c.ok?"true":"false")<<",\"content\":\""<<hex(c.manifest.content)
+                <<"\",\"mobileFiles\":"<<c.manifest.mobile.size()<<",\"mobileOk\":"<<(c.mobileOk?"true":"false")<<",\"problems\":[";
             for(std::size_t i=0;i<c.problems.size();++i)std::cout<<(i?",":"")<<jsonText(c.problems[i]);
             std::cout<<"]}\n";
             return 0;
         }
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
-    if(command==u8"--export-game-data"||command==u8"--verify-game-data"){std::cerr<<"Usage: --export-game-data GAME_DATA DESTINATION | --verify-game-data PACKAGE\n";return 2;}
+    if(command==u8"--export-game-data"||command==u8"--verify-game-data"){std::cerr<<"Usage: --export-game-data GAME_DATA DESTINATION [MOBILE] | --verify-game-data PACKAGE\n";return 2;}
     return std::nullopt;
 }
 }

@@ -10,9 +10,9 @@
 3. Select **Import found files**. Add future chapters the same way. The
    converter also uses remembered sources that are still available.
 4. Check the selected game-data path and artwork status, then select **Play**.
-   **Use Mobile artwork** sets the initial artwork when an overlay is verified
-   for the selected data. Press **F1** in the game to switch available artwork.
-   Android startup defers preparing the Mobile images until the first switch.
+   The game offers the Mobile textures under **Options → Graphics** by kind.
+   **Start with every Mobile category on** turns them all on for that run.
+   Press **F1** in the game to switch between Android and your choices.
 
 The converter preserves source files in place. New imports keep the
 Android base and separate PNG replacements under `launcher-data/profiles`.
@@ -36,18 +36,16 @@ move the verified `.obb` and `.sp` files found beside the launcher into its
 `assets/` folder. **Organize archives** does the same for an existing import.
 Archives selected from other folders stay where they are.
 
-**Mobile artwork** lets you search by name, texture or recipe, filter by
-category, and compare the Android and Mobile textures. Enable or disable
-selected rows or the full filtered list, then choose **Apply**. The next game
-launch uses these choices when Mobile artwork is enabled or selected with
-F1. Optional conversions marked **On import** are prepared by the next
-**Import found files** action.
+The game chooses Mobile textures by kind (Characters, Monsters, Tilesets,
+Battle backgrounds, Battle effects, Field effects, Menus and HUD) instead of
+one by one. Earlier per-texture choices in `artwork-options.txt` are no
+longer read.
 
 The catalog also offers 90 monster palettes and 24 effect textures
 labelled **review draft**. The December update adds seven optional native
 monster palettes for models 13, 43, 60 and 64. Their recipe IDs begin with
-`dec02-mon`. Select an individual draft and import again to try
-it. Use FFOracle's permanent Unified graphics review to compare the images,
+`dec02-mon`. Check **Include review drafts** and import again to convert
+all of them. Use FFOracle's permanent Unified graphics review to compare the images,
 record a decision or export a proposed fix.
 
 The Mobile JAR contains two bitmaps used by the optional Mobile HUD
@@ -63,10 +61,12 @@ Play uses the folder shown in the launcher.
 
 **Export for device…** copies the selected game data into a
 `FFSeraph-data` folder you choose, for handhelds, consoles and Android that
-run FFSeraph without the launcher. Copy that whole folder to the device;
-`README-DEVICE.txt` inside explains the rest, and the game checks every file
-against `ffseraph-data.txt` when it starts. From a terminal:
-`FFSeraphLauncher export-device FOLDER`.
+run FFSeraph without the launcher. With **Export Mobile assets** checked,
+the imported Mobile textures go to `FFSeraph-data/mobile`. Copy that whole
+folder to the device; `README-DEVICE.txt` inside explains the rest, and the
+game checks every file against `ffseraph-data.txt` when it starts. From a
+terminal: `FFSeraphLauncher export-device FOLDER` (add `--without-mobile`
+to leave the Mobile textures out).
 
 **Check save…** uses the game's compatibility rules. The audited 1.1.9 and
 1.2.0 extracts can load each other's native saves. Exact sessions also
