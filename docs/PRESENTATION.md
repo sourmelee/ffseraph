@@ -1,6 +1,6 @@
 # Adaptive presentation, UI layout and gameplay zoom
 
-Audit snapshot: 2026-11-12. Branch `feature/adaptive-presentation-zoom`.
+Audit snapshot: 2026-12-22. Branch `feature/adaptive-presentation-zoom`.
 
 This is a PC presentation layer. It never reads back into gameplay: no
 simulation owner, camera owner, RNG, journal input, save field or replay
@@ -214,12 +214,38 @@ Zoom keys are ignored during name entry and in the audio overlay; none of
 these keys reach gameplay input or the journal. Changing settings never
 advances a frame.
 
-**Options → Display...** (title, pause and in-game Options) lists every
-setting: presentation, aspect, window size (Current / 640×384 … 3840×2160),
+**Options → Display...** (title, pause and in-game Options) starts with
+**Screen fit** and **Zoom** (0.3.2), then lists the advanced settings:
+presentation, aspect, window size (Current / 640×384 … 3840×2160),
 full screen, battle zoom mode and level, keep combatants visible, field zoom
 mode and level, expanded field view, UI layout, UI scale, fractional UI and
 safe margin. Left/Right change, Enter steps forward, Esc returns. Changes
 apply immediately.
+
+### Screen fit (0.3.2)
+
+Screen fit chooses the presentation settings for the current window, so one
+choice works at any resolution (`presentation.h` `screenFitSettings`,
+`integerCropScale`, `followFieldFocus`; HIGH, covered by
+`app_display_menu_contracts`):
+
+| Fit | Field | Battle |
+| --- | --- | --- |
+| Expanded | Auto zoom, or the chosen Zoom; more map to every edge | Auto Cover, or the chosen Zoom |
+| Pixel-perfect | Largest whole zoom that shows the full frame, or the chosen Zoom; not expanded | Same zoom, centred, black edges |
+| Pixel-perfect crop | Largest whole zoom that hides at most 10% of each axis, or the chosen Zoom; expanded, and the crop moves inside its range to keep the hero (look actor) in view | Same zoom, centred, black edges |
+| Custom | The advanced rows, as before 0.3.2 | The advanced rows |
+
+Automatic is Expanded on Vita, Android, the R36S and Switch handheld, and
+Pixel-perfect crop on PS4, PCs and Switch docked. The New 3DS resolves
+Automatic to Custom, so its 1× view is unchanged. Each fit forces the aspect
+to Auto. Crop zooms by screen (`integerCropScale`): 1280×720 and 1280×800
+2×, 1920×1080 3×, 2560×1440 4×, 3840×2160 6×; 960×544, 1024×768 and 640×480
+stay at 1× because 2× would hide more than 10%.
+
+Changing an advanced row, F7 or F8 sets the fit to Custom. A 0.3.1 file
+without a `fit` line loads as Automatic when its presentation rows equal the
+defaults, otherwise as Custom, so nobody's tuned settings change.
 
 ## Configuration file
 
@@ -246,6 +272,8 @@ ui_layout adaptive     # adaptive | original
 ui_scale 100           # 50..200 percent of the automatic size, step 25
 ui_fractional 0
 safe_margin 0          # UI pixels, 0..64
+fit auto               # auto | expanded | pixel | crop | custom (0.3.2)
+fit_zoom 0             # 0 Auto, else the whole-number zoom
 ```
 
 Version 1 files (`FFSERAPH_DISPLAY 1` + `expanded debug fullscreen`) are

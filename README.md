@@ -162,7 +162,21 @@ an RGB color for each corner across the frontend, with a live preview.
 The older Windows research frontend retains **Load State** for archived
 Replay States (`.ffs`).
 
-The Display list is the same on Windows and Linux. **Options → Gameplay** sets
+The Display list is the same on every build. **Screen fit** at its top picks
+how the picture meets the screen:
+
+- **Expanded** fills the screen and shows more map.
+- **Pixel-perfect** keeps a whole-number zoom and the full 640×384 picture,
+  centred.
+- **Pixel-perfect crop** uses the largest whole-number zoom that hides at
+  most 10% of an edge. In the field the crop follows the hero and the spare
+  edges show more map; battles get black edges.
+- **Automatic** (the default) is Expanded on handhelds and Pixel-perfect
+  crop on TVs and PCs. The New 3DS keeps its own 1× view.
+
+**Zoom** under it picks Auto or a fixed 1× to 8×. Changing any row below them
+sets Screen fit to Custom. `--screen-fit auto|expanded|pixel|crop|custom`
+picks one for a single run. **Options → Gameplay** sets
 game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
 and replays are unaffected. **Resume on launch** opens your newest game file,
 Quick Save or automatic checkpoint when the game starts. Automatic checkpoints

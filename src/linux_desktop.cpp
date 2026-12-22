@@ -45,6 +45,9 @@
 #include "lan_save_transfer.h"
 #endif
 #include <SDL.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 #ifdef __ANDROID__
 #include <jni.h>
 #endif
@@ -599,6 +602,7 @@ constexpr std::uint32_t actionMask(Action action){
 struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
     fs::path smoke,load,matrix,checkpoint,shots;
+    std::string screenFit; // --screen-fit: this run only
     int shotTicks=0;
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
@@ -618,6 +622,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--artwork-overlay")options.overlay=take();
         else if(arg=="--artwork-options")options.artworkOptions=take();
         else if(arg=="--mobile-art")options.mobileArt=take()=="1";
+        else if(arg=="--screen-fit")options.screenFit=take(); // auto, expanded, pixel, crop or custom, for this run
         else if(arg=="--smoke")options.smoke=take();
         else if(arg=="--load-save")options.load=take();
         else if(arg=="--presentation-matrix")options.matrix=take();
@@ -1162,7 +1167,8 @@ class Desktop {
             if(page_==FrontPage::options)rows.push_back("Back");
             return rows;
         }
-        if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
+        if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded,automaticFit(),
+            layout_.field.integer?layout_.field.integerScale:0);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
         if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable());
         if(page_==FrontPage::gameData)return gameDataRows();
@@ -1245,14 +1251,49 @@ class Desktop {
     }
     // Presentation for this frame: landscape uses the shared layout; portrait
     // puts the picture at the top and the UI band under it.
-    PresentationLayout presentationFor(bool expand,const std::optional<SceneBox>& focus={}){
+    // What Automatic Screen fit means here: expanded on handhelds, a cropped
+    // pixel-perfect picture on TVs and PCs. The 3DS keeps its own 1x view.
+    ScreenFit automaticFit()const{
+#if defined(__3DS__)
+        return ScreenFit::custom;
+#elif defined(__SWITCH__)
+        return appletGetOperationMode()==AppletOperationMode_Handheld?ScreenFit::expanded:ScreenFit::pixelCrop;
+#elif defined(__vita__) || defined(__ANDROID__) || defined(SERAPH_ROCKNIX_R36S)
+        return ScreenFit::expanded;
+#else
+        return ScreenFit::pixelCrop;
+#endif
+    }
+    ScreenFit screenFit()const{
+        const auto fit=display_.presentation.fit;
+        return fit==ScreenFit::automatic?automaticFit():fit;
+    }
+    // The hero's box in field scene pixels, for pixel-perfect crop.
+    std::optional<SceneBox> heroBox()const{
+        if(!story_||battle()||story_->lookActorSlot<0||story_->lookActorSlot>=64)return std::nullopt;
+        using A=FieldActor;
+        const auto& a=story_->actors->at(unsigned(story_->lookActorSlot));
+        if(std::size_t(a[A::layer])>=story_->scroll.size())return std::nullopt;
+        const auto& scroll=story_->scroll[std::size_t(a[A::layer])].base;
+        const float x=float(a[A::pixelX]+a[A::offsetX]-scroll[0]),y=float(a[A::pixelY]+16-scroll[1]);
+        return SceneBox{x-32,y-64,x+32,y+16};
+    }
+    // fieldView: the field frame of draw(); expandable says the field could
+    // show more map than the 640x384 frame.
+    PresentationLayout presentationFor(bool expandable,const std::optional<SceneBox>& focus={},bool fieldView=false){
         portrait_=portraitScreen(region_.width,region_.height);
-        const auto& p=display_.presentation;
+        const auto fit=screenFit();
+        bool expand=expandable&&(fit!=ScreenFit::custom||display_.expanded);
+        const auto fitted=screenFitSettings(display_.presentation,fit,presentationViewport(region_,
+            [&]{auto q=display_.presentation;if(fit!=ScreenFit::custom)q.aspect=AspectPreset::automatic;return q;}()),expand);
+        const auto& p=fitted;
         // Menus re-flow at a whole scale (owner decision, 15 December) unless
         // the player chose another UI layout or scale in Display.
         const bool reflow=p.uiLayout==UiLayoutMode::adaptive&&p.uiScalePercent==100&&!p.uiFractional;
         if(!portrait_){
             auto l=computePresentationLayout(region_,p,expand,focus);
+            if(fieldView&&fit==ScreenFit::pixelCrop&&l.field.cropped())
+                if(const auto hero=heroBox())followFieldFocus(l.field,l.viewport,*hero,expand);
             // A framed field keeps dialogue and windows inside its picture.
             if(story_&&!expand&&!battle()&&!l.field.clip.empty())
                 l.overlay=reflow?reflowUiSpace(l.field.clip,0.84,1.0):uiSpace(l.field.clip,p,UiFamily::overlay);
@@ -2762,6 +2803,7 @@ class Desktop {
             configBox({14,326,612,20}),12);
         if(!tabs)canvas_.text(!notice_.empty()?notice_:page_==FrontPage::gameplay?std::string(gameplayMenuHint(cursor_)):
             page_==FrontPage::graphics?std::string(graphicsMenuHint(cursor_,mobileAvailable())):
+            page_==FrontPage::display?std::string(displayMenuHint(cursor_,display_.presentation)):
             page_==FrontPage::gameData?std::string("Recheck reads every gameplay file again, like a first start."):std::string(),
             configBox({14,352,612,20}),12,notice_.empty()?muted:accent);
     }
@@ -3285,10 +3327,11 @@ class Desktop {
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
         if(region_.empty())return;
         drawnBattleActors_.clear();
-        const bool expand=story_&&display_.expanded&&story_->battleGame.current==3&&
+        // Whether the field could show more map; Screen fit decides if it does.
+        const bool expandable=story_&&story_->battleGame.current==3&&
             !story_->battleOpeningStage&&!story_->fieldSceneReleased&&!story_->fieldShopOpen();
         place_.reset();
-        layout_=presentationFor(expand);
+        layout_=presentationFor(expandable,{},true);
         if(page_==FrontPage::title&&intro_){
             auto& panel=layout_.panel;
             panel.stretchX=panel.stretchY=std::min(panel.stretchX,panel.stretchY);
@@ -3542,6 +3585,7 @@ public:
                 else if(p.windowWidth&&p.windowHeight)SDL_SetWindowSize(window_,p.windowWidth,p.windowHeight);
                 if(display_.fullscreen)applyFullscreen();
             }
+            applyScreenFitOption();
         }else{
             controls_.file=settings_.smoke/"controls.cfg";
             windowColors.file=settings_.smoke/"window-colors.cfg";
@@ -3688,6 +3732,10 @@ public:
     int smoke();
     int presentationMatrix();
     int deviceShots();
+    void applyScreenFitOption(){
+        for(auto f:{ScreenFit::automatic,ScreenFit::expanded,ScreenFit::pixelPerfect,ScreenFit::pixelCrop,ScreenFit::custom})
+            if(settings_.screenFit==screenFitName(f))display_.presentation.fit=f;
+    }
 };
 
 int Desktop::presentationMatrix(){
@@ -3737,8 +3785,10 @@ int Desktop::deviceShots(){
     for(int i=0;i<settings_.shotTicks;++i)tick();
     touchPad_=settings_.touchPad;
     display_.expanded=true;display_.debug=false; // Player defaults (the constructor skips preferences here).
+    applyScreenFitOption();
     if(settings_.shotLoad)files(FrontPage::load);
-    constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480}};
+    constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480},
+        {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440}};
     for(const auto& size:sizes){
         SDL_SetWindowSize(window_,size.width,size.height);
         draw();
@@ -3927,9 +3977,20 @@ int Desktop::smoke(){
         key(SDLK_UP);key(SDLK_UP);key(SDLK_j);
         require(page_==FrontPage::display&&int(frontRows().size())==int(DisplayMenuRow::count),"Display did not list every setting");
         frame("display");
+        // Screen fit and Zoom lead; an advanced row makes the fit Custom.
+        key(SDLK_RIGHT);
+        require(display_.presentation.fit==ScreenFit::expanded,"Screen fit did not step to Expanded");
+        key(SDLK_RIGHT);key(SDLK_RIGHT);
+        require(display_.presentation.fit==ScreenFit::pixelCrop,"Screen fit did not reach Pixel-perfect crop");
+        frame("display-crop");
         key(SDLK_DOWN);key(SDLK_RIGHT);
-        require(display_.presentation.aspect!=keep.presentation.aspect,"Display aspect did not change");
-        for(int i=1;i<int(DisplayMenuRow::safeMargin);++i)key(SDLK_DOWN);
+        require(display_.presentation.fitZoom==1,"Zoom did not step to 1x");
+        key(SDLK_LEFT);
+        for(int i=int(DisplayMenuRow::zoom);i<int(DisplayMenuRow::aspect);++i)key(SDLK_DOWN);
+        key(SDLK_RIGHT);
+        require(display_.presentation.aspect!=keep.presentation.aspect&&display_.presentation.fit==ScreenFit::custom,
+                "Display aspect did not change or left the fit as it was");
+        for(int i=int(DisplayMenuRow::aspect);i<int(DisplayMenuRow::safeMargin);++i)key(SDLK_DOWN);
         key(SDLK_RIGHT);require(display_.presentation.safeMargin==keep.presentation.safeMargin+8,"Display safe margin did not change");
         frame("display-scrolled");
         key(SDLK_UP);

@@ -1,6 +1,6 @@
 # Player-facing presentation defaults
 
-Audit snapshot: 2026-12-15. Owner decisions from the A26 review (15 December).
+Audit snapshot: 2026-12-22. Owner decisions from the A26 review (15 December).
 Goal: on every platform, the first launch looks and plays like a finished game,
 not a debugging workbench.
 
@@ -35,6 +35,12 @@ not a debugging workbench.
    on and available, its badge is a button that can be tapped or clicked.
 
 ## Per screen
+
+Since 0.3.2 these come from **Screen fit → Automatic** (see
+[PRESENTATION.md](PRESENTATION.md#screen-fit-032)): Expanded on handhelds,
+Pixel-perfect crop on TVs and PCs. The table's PC, PS4 and docked Switch rows
+therefore crop up to 10% at a whole zoom (1080p: 3×) instead of expanding at
+2×; the player can pick Expanded in Display.
 
 | Screen | Field | Battle | Touch pad |
 | --- | --- | --- | --- |

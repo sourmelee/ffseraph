@@ -48,6 +48,12 @@ enum class AspectPreset {automatic,wide16x9,standard4x3,original5x3,custom};
 enum class BattleZoomMode {autoCover,autoFit,manual,fractional};
 enum class FieldZoomMode {automatic,manual,fractional};
 enum class UiLayoutMode {adaptive,original};
+// Screen fit (Display, top rows): how the 640x384 frame meets the screen.
+// automatic picks expanded on handhelds and pixelCrop on TVs and PCs;
+// custom leaves it to the advanced rows below it.
+enum class ScreenFit {automatic,expanded,pixelPerfect,pixelCrop,custom};
+// The most of each axis pixel-perfect crop may hide before it zooms out.
+inline constexpr int screenFitMaxHiddenPercent=10;
 
 // Ranges. Fractions are stored in hundredths to keep the file format exact.
 inline constexpr int presentationMaxScale=12;
@@ -75,6 +81,8 @@ struct PresentationSettings {
     int uiScalePercent=100;              // of the automatic (fit) UI size
     bool uiFractional=false;             // explicit opt-in to non-integer UI enlargement
     int safeMargin=0;                    // UI pixels kept clear at every edge
+    ScreenFit fit=ScreenFit::automatic;
+    int fitZoom=0;                       // 0 automatic, else the whole-number zoom
     void sanitize() {
         const auto clampInt=[](int v,int lo,int hi){return std::clamp(v,lo,hi);};
         const auto snap=[](int v,int lo,int hi,int step){v=std::clamp(v,lo,hi);return lo+(v-lo+step/2)/step*step;};
@@ -90,13 +98,14 @@ struct PresentationSettings {
         fieldFraction=snap(fieldFraction,presentationMinFraction,presentationMaxFraction,presentationFractionStep);
         uiScalePercent=snap(uiScalePercent,presentationMinUiPercent,presentationMaxUiPercent,presentationUiPercentStep);
         safeMargin=clampInt(safeMargin,0,presentationMaxSafeMargin);
+        fitZoom=clampInt(fitZoom,0,presentationMaxScale);
     }
     friend bool operator==(const PresentationSettings& a,const PresentationSettings& b) {
         return a.mode==b.mode&&a.aspect==b.aspect&&a.aspectWidth==b.aspectWidth&&a.aspectHeight==b.aspectHeight&&
             a.windowWidth==b.windowWidth&&a.windowHeight==b.windowHeight&&a.battleZoom==b.battleZoom&&a.battleScale==b.battleScale&&
             a.battleFraction==b.battleFraction&&a.battleVisibilitySafe==b.battleVisibilitySafe&&a.classicBattleLayout==b.classicBattleLayout&&a.fieldZoom==b.fieldZoom&&
             a.fieldScale==b.fieldScale&&a.fieldFraction==b.fieldFraction&&a.fieldPerspective==b.fieldPerspective&&a.uiLayout==b.uiLayout&&a.uiScalePercent==b.uiScalePercent&&
-            a.uiFractional==b.uiFractional&&a.safeMargin==b.safeMargin;
+            a.uiFractional==b.uiFractional&&a.safeMargin==b.safeMargin&&a.fit==b.fit&&a.fitZoom==b.fitZoom;
     }
     friend bool operator!=(const PresentationSettings& a,const PresentationSettings& b){return !(a==b);}
 };
@@ -111,6 +120,10 @@ inline std::string aspectName(const PresentationSettings& s) {
 }
 inline const char* battleZoomName(BattleZoomMode m) {
     switch(m){case BattleZoomMode::autoFit:return "fit";case BattleZoomMode::manual:return "manual";case BattleZoomMode::fractional:return "fractional";default:return "cover";}
+}
+inline const char* screenFitName(ScreenFit f) {
+    switch(f){case ScreenFit::expanded:return "expanded";case ScreenFit::pixelPerfect:return "pixel";
+    case ScreenFit::pixelCrop:return "crop";case ScreenFit::custom:return "custom";default:return "auto";}
 }
 inline const char* fieldZoomName(FieldZoomMode m) {
     switch(m){case FieldZoomMode::manual:return "manual";case FieldZoomMode::fractional:return "fractional";default:return "auto";}
@@ -156,6 +169,7 @@ struct DisplayFileState {
     bool expanded=false,debug=true,fullscreen=false;
     PresentationSettings presentation;
     int version=0;          // 0: no/unsupported file, 1: migrated v1, 2: current
+    bool fitGiven=false;    // the file names a Screen fit (0.3.2 and later)
     int rejectedValues=0;   // known keys whose values were invalid
 };
 // One "key value [value]" setting (file line or command-line option).
@@ -209,6 +223,12 @@ inline bool applyDisplaySetting(DisplayFileState& out,const std::string& key,con
     if(key=="ui_scale")return integer(value,p.uiScalePercent,presentationMinUiPercent,presentationMaxUiPercent);
     if(key=="ui_fractional")return flag(value,p.uiFractional);
     if(key=="safe_margin")return integer(value,p.safeMargin,0,presentationMaxSafeMargin);
+    if(key=="fit"){
+        for(auto f:{ScreenFit::automatic,ScreenFit::expanded,ScreenFit::pixelPerfect,ScreenFit::pixelCrop,ScreenFit::custom})
+            if(value==screenFitName(f)){p.fit=f;out.fitGiven=true;return true;}
+        return false;
+    }
+    if(key=="fit_zoom")return integer(value,p.fitZoom,0,presentationMaxScale);
     return true;
 }
 inline DisplayFileState parseDisplayFile(const std::string& text) {
@@ -231,6 +251,13 @@ inline DisplayFileState parseDisplayFile(const std::string& text) {
     }
     auto& p=out.presentation;
     p.sanitize();
+    // Files from before Screen fit keep what their advanced rows chose. Only
+    // untouched settings move to the automatic fit.
+    if(!out.fitGiven){
+        auto plain=p;plain.windowWidth=plain.windowHeight=0;
+        PresentationSettings defaults;
+        if(!(plain==defaults))p.fit=ScreenFit::custom;
+    }
     return out;
 }
 inline std::string serializeDisplayFile(bool expanded,bool debug,bool fullscreen,PresentationSettings p) {
@@ -241,7 +268,7 @@ inline std::string serializeDisplayFile(bool expanded,bool debug,bool fullscreen
        <<"\nbattle_safe "<<p.battleVisibilitySafe<<"\nfield_zoom "<<fieldZoomName(p.fieldZoom)<<"\nfield_scale "<<p.fieldScale
        <<"\nfield_fraction "<<presentationFractionText(p.fieldFraction)<<"\nfield_perspective "<<p.fieldPerspective<<"\nui_layout "<<uiLayoutName(p.uiLayout)
        <<"\nui_scale "<<p.uiScalePercent<<"\nui_fractional "<<p.uiFractional<<"\nsafe_margin "<<p.safeMargin
-       <<"\nclassic_battle_layout "<<p.classicBattleLayout<<'\n';
+       <<"\nclassic_battle_layout "<<p.classicBattleLayout<<"\nfit "<<screenFitName(p.fit)<<"\nfit_zoom "<<p.fitZoom<<'\n';
     return out.str();
 }
 
@@ -293,6 +320,20 @@ inline void centreOrigin(SceneTransform& t,const PixelRect& v) {
 }
 inline int integerFitScale(const PixelRect& v,int w=presentationNativeWidth,int h=presentationNativeHeight) {
     return std::max(1,std::min(v.width/w,v.height/h));
+}
+// Pixel-perfect crop: the largest whole-number zoom that hides at most
+// maxHidden percent of the frame on each axis (never below the fit).
+inline int integerCropScale(const PixelRect& v,int maxHidden=screenFitMaxHiddenPercent) {
+    int scale=std::max(1,std::min(v.width/presentationNativeWidth,v.height/presentationNativeHeight));
+    for(int next=scale+1;next<=presentationMaxScale;++next){
+        const auto hidden=[&](int size,int native){
+            const std::int64_t shown=std::int64_t(native)*next;
+            return shown<=size?0:int((shown-size)*100/shown);
+        };
+        if(hidden(v.width,presentationNativeWidth)>maxHidden||hidden(v.height,presentationNativeHeight)>maxHidden)break;
+        scale=next;
+    }
+    return scale;
 }
 inline int integerCoverScale(const PixelRect& v,int w=presentationNativeWidth,int h=presentationNativeHeight) {
     return std::max(1,std::max(presentationCeilDiv(std::max(v.width,1),w),presentationCeilDiv(std::max(v.height,1),h)));
@@ -358,6 +399,40 @@ inline SceneTransform fieldSceneTransform(const PixelRect& v,const PresentationS
     }
     presentation_detail::finishFrameCrop(t);
     return t;
+}
+
+// Pixel-perfect crop follows the hero: along an axis where the frame is
+// larger than the viewport, move the frame inside its crop range so focus
+// stays visible, then recompute what an expanded view must render.
+inline void followFieldFocus(SceneTransform& t,const PixelRect& v,const SceneBox& focus,bool expanded) {
+    if(!t.integer)return;
+    applyVisibilitySafePan(t,v,focus);
+    if(expanded){
+        const int x0=int(std::floor((v.x-t.originX)/t.scale)),y0=int(std::floor((v.y-t.originY)/t.scale));
+        const int x1=int(std::ceil((v.right()-t.originX)/t.scale)),y1=int(std::ceil((v.bottom()-t.originY)/t.scale));
+        t.logical={x0,y0,std::max(1,x1-x0),std::max(1,y1-y0)};
+        t.clip=v;
+    }else{
+        const auto r=t.physicalRect({0,0,presentationNativeWidth,presentationNativeHeight});
+        const PixelRect frame{int(std::floor(r[0])),int(std::floor(r[1])),int(std::ceil(r[0]+r[2]))-int(std::floor(r[0])),int(std::ceil(r[1]+r[3]))-int(std::floor(r[1]))};
+        t.clip=intersectRect(v,frame);
+    }
+    presentation_detail::finishFrameCrop(t);
+}
+// The settings a Screen fit stands for on viewport v. fit must be resolved
+// (not automatic). fieldExpanded says whether the field may show more map.
+inline PresentationSettings screenFitSettings(PresentationSettings p,ScreenFit fit,const PixelRect& v,bool& fieldExpanded) {
+    if(fit==ScreenFit::custom||fit==ScreenFit::automatic)return p;
+    p.aspect=AspectPreset::automatic;
+    int zoom=p.fitZoom;
+    if(fit==ScreenFit::pixelPerfect){zoom=zoom?zoom:integerFitScale(v);fieldExpanded=false;}
+    if(fit==ScreenFit::pixelCrop)zoom=zoom?zoom:integerCropScale(v);
+    if(zoom){
+        p.fieldZoom=FieldZoomMode::manual;p.fieldScale=zoom;
+        p.battleZoom=BattleZoomMode::manual;p.battleScale=zoom;
+    }else{p.fieldZoom=FieldZoomMode::automatic;p.battleZoom=BattleZoomMode::autoCover;}
+    p.sanitize();
+    return p;
 }
 
 // ---------------------------------------------------------------- UI spaces

@@ -38,6 +38,16 @@
   by kind. **Use Mobile artwork** becomes **Start with every Mobile category
   on**. **Include review drafts** converts every review draft on the next
   import.
+- Add **Screen fit** and **Zoom** to the top of **Options → Display** on
+  every build: Expanded, Pixel-perfect (whole-number zoom, centred) and
+  Pixel-perfect crop (the largest whole-number zoom that hides at most 10%
+  of an edge; the field crop follows the hero and shows more map at the
+  sides, battles get black edges). Automatic, the default, is Expanded on
+  handhelds and Pixel-perfect crop on TVs and PCs; the New 3DS keeps its 1×
+  view. Zoom is Auto or 1× to 8× for field and battle scenes; menus keep
+  fitting the screen. The older rows stay below as advanced settings, and
+  saved settings that changed them keep working as Custom.
+  `--screen-fit` sets a fit for one run.
 - Fill the expanded view around small maps with the map's outside tile,
   as inside the original frame. The opening narration's blue now reaches
   the screen edges on PS Vita and other wide screens, and maps no longer
