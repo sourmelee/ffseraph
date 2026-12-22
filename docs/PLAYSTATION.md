@@ -93,6 +93,13 @@ and Vita3K 0.2.1.
 | Recovery copies are written | Pass | Pass |
 | Real console | Not run | Not run |
 
+The 0.3.1 code repeated the title, load, world map, random battle, save to a
+new file, reload and recovery copy in shadPS4, and the title, load, world map
+and touch controls in Vita3K. The first start measured the export in 2.3 s
+(shadPS4) and 2.5 s (Vita3K) and later starts checked sizes in under 0.5 s.
+Saving took 7 ms instead of reading the game data again. On Vita3K a tap
+showed the touch controls, and a D-pad or × press hid them until the next tap.
+
 An emulator does not show console speed, memory limits or package
 installation. A console build leaves preview after the title, field, battle,
 save and reload, and 30 minutes of play with sound all pass on hardware.
