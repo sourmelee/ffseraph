@@ -9,8 +9,19 @@ ignored (`statusScreenInput`). `runGame` creates the second window on SDL
 display 1 with `SDL_WINDOW_FULLSCREEN` (SDL's N3DS touch goes to that
 display's full-screen window) or, with `--second-screen`, a 320×240 window on
 a computer. `--device-shots` with `--second-screen` also writes `status.bmp`
-and 400×240 / 320×240 game shots. Not yet run on a 3DS or an emulator. Next:
-the field menu, shops and battle commands on the touch screen.
+and 400×240 / 320×240 game shots. Not yet run on a 3DS or an emulator.
+
+The second screen also takes the party menu and shops (`SecondPage`,
+`secondScreenUi()` keeps them off the game screen) and, in battle,
+`battleWindows()` drawn in the portrait band at whole scale; taps go through
+`secondPointer()` with the second screen's saved layout (battle lists use
+`secondListPlace_`). It redraws after input or ten times a second; the status
+page sleeps after a minute (3DS backlight off). Android: `FFSeraphActivity`
+shows a `Presentation` on the first presentation display and
+`android_second_screen.cpp` passes its `ANativeWindow` and touches to the game,
+which draws that screen with an SDL software renderer (`pollAndroidSecond`).
+Next: a 320×240 party-menu layout; hardware runs on the New 3DS and the
+Retroid Pocket Nova with the Dual Screen add-on.
 
 0.3.2 fixes the New 3DS crash in 0.3.0 and 0.3.1 and adds the graphics
 choices asked for after 0.3.1.

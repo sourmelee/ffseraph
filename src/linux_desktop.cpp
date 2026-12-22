@@ -50,6 +50,7 @@
 #endif
 #ifdef __ANDROID__
 #include <jni.h>
+#include "android_second_screen.h"
 #endif
 #include <SDL_ttf.h>
 #include <chrono>
@@ -65,6 +66,7 @@
 #include <set>
 #include <sstream>
 #include <string_view>
+#include <functional>
 #include <tuple>
 
 #ifdef __3DS__
@@ -271,6 +273,7 @@ class Canvas {
     }
     int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
 public:
+    const fs::path& font()const{return fontPath_;}
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){
         SDL_RendererInfo info{};
         software_=SDL_GetRendererInfo(renderer_,&info)==0&&(info.flags&SDL_RENDERER_SOFTWARE);
@@ -664,7 +667,17 @@ class Desktop {
     // A second screen (the New 3DS touch screen, or --second-screen on a
     // computer): the status page, or the game when the screens are swapped.
     // exchangeScreens() trades it with window_, renderer_ and canvas_.
-    struct SecondScreen {SDL_Window* window;SDL_Renderer* renderer;Canvas canvas;Uint32 id;};
+    // owner (first, so destroyed last) keeps an Android second display's
+    // surface and renderer; post copies a drawn frame there.
+    struct SecondScreen {
+        std::shared_ptr<void> owner;SDL_Window* window;SDL_Renderer* renderer;Canvas canvas;Uint32 id;
+        std::function<void()> post;
+    };
+    // Shows what renderer_ drew: the window, or an Android second display.
+    void presentScreen(){
+        SDL_RenderPresent(renderer_);
+        if(second_&&swapped_&&second_->post)second_->post();
+    }
     std::optional<SecondScreen> second_;
     bool swapped_=false;
     std::string statusShown_;
@@ -2260,6 +2273,7 @@ class Desktop {
         }
     }
     std::array<double,2> pointerPixels(int x,int y)const{
+        if(!window_)return {double(x),double(y)}; // an Android second display: surface pixels
         int w=0,h=0;SDL_GetWindowSize(window_,&w,&h);
         return {double(x)*region_.width/std::max(1,w),double(y)*region_.height/std::max(1,h)};
     }
@@ -2274,14 +2288,25 @@ class Desktop {
         }
         if(e.type==SDL_KEYDOWN||e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_FINGERDOWN||e.type==SDL_MOUSEBUTTONDOWN||
            e.type==SDL_MOUSEWHEEL)noteInput();
-        if(second_&&!graphics_.swapScreens){
+        if(second_){
             // Taps on the second screen act on the windows it shows; SDL
             // sends them as mouse events too, so the finger events go unused.
             const Uint32 from=e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP?e.tfinger.windowID:
                 e.type==SDL_MOUSEMOTION?e.motion.windowID:e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP?e.button.windowID:
                 e.type==SDL_MOUSEWHEEL?e.wheel.windowID:0;
-            if(from&&from==second_->id){
-                if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL)secondPointer(e);
+            const bool mouse=e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL;
+            if(from&&from==second_->id&&!graphics_.swapScreens){
+                if(mouse)secondPointer(e);
+                return;
+            }
+            if(from&&from==second_->id&&!second_->window){
+                // Android, swapped: the game is on the second display, which
+                // has no SDL window; its taps act as clicks on the game.
+                if(mouse){
+                    exchangeScreens();pointerEnabled_=true;
+                    try{pointer(e);}catch(const std::exception& error){if(page_==FrontPage::game&&story_)stop(error);}
+                    exchangeScreens();
+                }
                 return;
             }
         }
@@ -3700,7 +3725,7 @@ class Desktop {
     std::string frameRateText_;
 public:
     void attachSecondScreen(SDL_Window* window,SDL_Renderer* renderer,const fs::path& font){
-        second_.emplace(SecondScreen{window,renderer,Canvas(renderer,font),SDL_GetWindowID(window)});
+        second_.emplace(SecondScreen{nullptr,window,renderer,Canvas(renderer,font),SDL_GetWindowID(window),{}});
     }
 private:
     // The status page: location, gil and play time, the party, and the area
@@ -3735,7 +3760,7 @@ private:
                     battleWindows();
                 }
                 place_.reset();hudOverlay_.reset();
-                SDL_RenderPresent(renderer_);
+                presentScreen();
                 secondRegion_=region_;secondLayout_=layout_;
             }catch(const std::exception& e){std::cerr<<"Second screen: "<<e.what()<<'\n';}
             drawingSecond_=false;
@@ -3778,6 +3803,41 @@ private:
         exchangeScreens();
     }
 public:
+#ifdef __ANDROID__
+    // The Android second display: (re)built when its surface changes; its
+    // touches become mouse events from that screen.
+    static constexpr Uint32 androidSecondId=0xfffffff0U;
+    void pollAndroidSecond(){
+        namespace a=seraph::android;
+        if(const auto change=a::takeSecondSurfaceChange()){
+            const auto font=canvas_.font();
+            second_.reset();statusShown_.clear();secondAsleep_=false;secondRegion_={};
+            if(change->width>0&&change->height>0){
+                auto* surface=SDL_CreateRGBSurfaceWithFormat(0,change->width,change->height,32,SDL_PIXELFORMAT_RGBA32);
+                auto* renderer=surface?SDL_CreateSoftwareRenderer(surface):nullptr;
+                if(renderer){
+                    SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+                    std::shared_ptr<void> owner(surface,[renderer](void* p){SDL_DestroyRenderer(renderer);SDL_FreeSurface(static_cast<SDL_Surface*>(p));});
+                    second_.emplace(SecondScreen{owner,nullptr,renderer,Canvas(renderer,font),androidSecondId,
+                        [surface]{a::postSecondSurface(surface->pixels,surface->pitch,surface->w,surface->h);}});
+                    std::cerr<<"Second display: "<<change->width<<"x"<<change->height<<'\n';
+                }else{
+                    if(surface)SDL_FreeSurface(surface);
+                    std::cerr<<"Second display unavailable: "<<SDL_GetError()<<'\n';
+                }
+            }else std::cerr<<"Second display removed\n";
+        }
+        for(const auto& t:a::takeSecondTouches()){
+            if(!second_)break;
+            SDL_Event e{};
+            if(t.action==2){e.type=SDL_MOUSEMOTION;e.motion.windowID=androidSecondId;e.motion.which=SDL_TOUCH_MOUSEID;
+                e.motion.x=int(t.x);e.motion.y=int(t.y);e.motion.state=SDL_BUTTON_LMASK;}
+            else{e.type=t.action==0?SDL_MOUSEBUTTONDOWN:SDL_MOUSEBUTTONUP;e.button.windowID=androidSecondId;e.button.which=SDL_TOUCH_MOUSEID;
+                e.button.button=SDL_BUTTON_LEFT;e.button.x=int(t.x);e.button.y=int(t.y);}
+            event(e);
+        }
+    }
+#endif
     void wakeSecond(){
         if(!secondAsleep_)return;
         secondAsleep_=false;statusShown_.clear();
@@ -3798,7 +3858,7 @@ private:
             secondAsleep_=true;
             const bool onSecond=!graphics_.swapScreens;
             if(onSecond)exchangeScreens();
-            canvas_.space(0,0,1,{0,0,1,1});canvas_.clear();SDL_RenderPresent(renderer_);
+            canvas_.space(0,0,1,{0,0,1,1});canvas_.clear();presentScreen();
             if(onSecond)exchangeScreens();
 #ifdef __3DS__
             if(onSecond)bottomBacklight(false);
@@ -3900,7 +3960,7 @@ private:
                 if(mini)canvas_.image(*mini,{w-4-mapWidth,top+2,mapWidth,mini->height*mapWidth/std::max(1,mini->width)});
             }
         }
-        SDL_RenderPresent(renderer_);
+        presentScreen();
         region_=keepRegion;layout_=keepLayout;band_=keepBand;place_=keepPlace;
     }
     void drawFrameRate(){
@@ -4026,6 +4086,9 @@ public:
                 event(e);while(SDL_PollEvent(&e))event(e);
             }
             if(!live_)break;
+#ifdef __ANDROID__
+            pollAndroidSecond();
+#endif
             bool simulate=true;
 #ifdef SERAPH_ROCKNIX_R36S
             if(!updatePrompt_&&!capturingBinding_&&!nameEditing_){
@@ -4066,7 +4129,7 @@ public:
             }
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             const auto beforePresent=measure?Clock::now():start;
-            SDL_RenderPresent(renderer_);
+            presentScreen();
             if(swapped_)exchangeScreens();
             drawSecondScreen();
             if(consoleFullscreen&&!firstFrameLogged_){

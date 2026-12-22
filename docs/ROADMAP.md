@@ -9,9 +9,10 @@ Agreed after 0.3.1, in this order (fixes first):
    kind and their device export), Options → Game data, the frame-rate overlay,
    Screen fit with Zoom, Save Transfer cards on both devices, and Save
    Transfer on PS4 and PS Vita (compiled; hardware run pending).
-2. New 3DS bottom screen: field menu and shops (tap to choose), battle
-   command and target windows. Dialogue stays on the top screen. The idle
-   status page (area map, party HP) is done on `main`.
+2. New 3DS bottom screen: done on `main` (status page; party menu and shops;
+   battle party, enemy and command windows; taps, drag scrolling, sleep).
+   Still to do: a hand-made 320×240 party-menu layout (it uses the scaled
+   640×384 one today). Android second displays share the same code.
 3. New 3DS screen flip: done on `main` as **Swap screens** (game and
    dialogue on the touch screen, status page on top). The game's text at
    320×240 needs a hardware look.

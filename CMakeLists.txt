@@ -282,8 +282,10 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   endif()
   if(ANDROID)
     # SDL's Java activity loads the game as libmain.so and calls SDL_main.
-    add_library(ffseraph_desktop SHARED src/linux_desktop.cpp src/linux_audio.cpp)
+    add_library(ffseraph_desktop SHARED src/linux_desktop.cpp src/linux_audio.cpp src/android_second_screen.cpp)
     set_target_properties(ffseraph_desktop PROPERTIES OUTPUT_NAME main)
+    # ANativeWindow for the second display (android_second_screen.cpp).
+    target_link_libraries(ffseraph_desktop PRIVATE android)
   elseif(WIN32)
     # The Windows player game (owner decision, 16 December): a GUI-subsystem
     # executable; SDL2main supplies WinMain. The GDI+ build stays the

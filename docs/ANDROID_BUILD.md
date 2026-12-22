@@ -86,6 +86,28 @@ deletes them. If the data is missing, a message box shows that path.
 - An app icon.
 - Placing the pad in the side bars of wide phone screens.
 
+## Second display (after 0.3.2)
+
+Dual-screen handhelds (AYN Thor, Retroid Pocket Dual) and the Retroid Dual
+Screen add-on show the same second screen as the New 3DS: the status page,
+the party menu and shops, and the battle windows, with taps; **Options →
+Graphics → Swap screens** puts the game there instead. `FFSeraphActivity`
+shows an Android `Presentation` with a `SurfaceView` on the first display in
+`DisplayManager.DISPLAY_CATEGORY_PRESENTATION`, from `onStart` until
+`onStop`, and follows displays being added and removed.
+`src/android_second_screen.cpp` takes the surface (`ANativeWindow`,
+RGBA8888, the display's own size) and its touches; the game draws that screen
+with an SDL software renderer at whole-number UI scales and copies the frame
+there, so pixels stay sharp. The status page and menus redraw only after
+input or at most ten times a second. Swapped, the game itself is drawn in
+software every frame, which costs more battery than the main screen's GPU
+path.
+
+Confidence: LOW until it runs on a device. It compiles in CI; whether a given
+device lists its second screen as a presentation display, and the add-on's
+touch input, need a hardware test. `adb logcat` shows "Second display: WxH"
+when the game takes it.
+
 ## Touch and layout plan (owner decisions, 15 December)
 
 These follow the first run on a Samsung A26 (2340x1080).

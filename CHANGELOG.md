@@ -16,6 +16,9 @@
   sleeps after a minute without input (**Second screen sleep**; on the
   New 3DS the touch screen's backlight turns off). `--shot-party-menu`
   opens the party menu before `--device-shots`.
+- Android: dual-screen handhelds and second-screen add-ons get the same
+  second screen (status page, menus, battle windows, taps, Swap screens and
+  sleep) through an Android Presentation on the presentation display.
 
 ## 0.3.2
 

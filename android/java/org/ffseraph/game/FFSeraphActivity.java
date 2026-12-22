@@ -1,12 +1,23 @@
 package org.ffseraph.game;
 
 import android.app.AlertDialog;
+import android.app.Presentation;
 import android.app.ProgressDialog;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.PixelFormat;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
+import android.os.Bundle;
 import android.provider.DocumentsContract;
+import android.view.Display;
+import android.view.MotionEvent;
+import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.WindowManager;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -33,6 +44,107 @@ public class FFSeraphActivity extends SDLActivity {
     @Override
     protected String[] getLibraries() {
         return new String[] {"SDL2", "SDL2_ttf", "main"};
+    }
+
+    // ---- Second display (AYN Thor, Retroid Pocket Dual, Dual Screen add-on)
+    // An Android Presentation with a SurfaceView on the first presentation
+    // display. The game draws its status page, menus or (swapped) the game
+    // into the surface and receives the touches; see android_second_screen.h.
+
+    static native void nativeSecondSurface(Surface surface, int width, int height);
+    static native void nativeSecondTouch(int action, float x, float y);
+
+    private DisplayManager displays;
+    private SecondScreen second;
+    private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int id) { showSecondScreen(); }
+        @Override public void onDisplayRemoved(int id) {
+            if (second != null && second.getDisplay().getDisplayId() == id) hideSecondScreen();
+        }
+        @Override public void onDisplayChanged(int id) { }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        displays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+        if (displays != null) displays.registerDisplayListener(displayListener, null);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        showSecondScreen();
+    }
+
+    @Override
+    protected void onStop() {
+        hideSecondScreen();
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (displays != null) displays.unregisterDisplayListener(displayListener);
+        hideSecondScreen();
+        super.onDestroy();
+    }
+
+    private void showSecondScreen() {
+        if (displays == null || mBrokenLibraries || (second != null && second.isShowing())) return;
+        final Display[] list = displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION);
+        if (list.length == 0) return;
+        second = new SecondScreen(this, list[0]);
+        try {
+            second.show();
+        } catch (WindowManager.InvalidDisplayException | IllegalStateException error) {
+            second = null;
+        }
+    }
+
+    private void hideSecondScreen() {
+        if (second == null) return;
+        second.dismiss();
+        second = null;
+        try {
+            nativeSecondSurface(null, 0, 0);
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static final class SecondScreen extends Presentation implements SurfaceHolder.Callback {
+        SecondScreen(Context context, Display display) {
+            super(context, display);
+        }
+
+        @Override
+        protected void onCreate(Bundle state) {
+            super.onCreate(state);
+            final SurfaceView view = new SurfaceView(getContext());
+            view.getHolder().setFormat(PixelFormat.RGBA_8888);
+            view.getHolder().addCallback(this);
+            view.setOnTouchListener((v, event) -> {
+                final int action = event.getActionMasked();
+                final int kind = action == MotionEvent.ACTION_DOWN ? 0
+                    : action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL ? 1
+                    : action == MotionEvent.ACTION_MOVE ? 2 : -1;
+                if (kind >= 0) nativeSecondTouch(kind, event.getX(), event.getY());
+                return true;
+            });
+            setContentView(view);
+        }
+
+        @Override public void surfaceCreated(SurfaceHolder holder) { }
+
+        @Override
+        public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+            nativeSecondSurface(holder.getSurface(), width, height);
+        }
+
+        @Override
+        public void surfaceDestroyed(SurfaceHolder holder) {
+            nativeSecondSurface(null, 0, 0);
+        }
     }
 
     public String updateCachePath(String unused) {
