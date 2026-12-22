@@ -2,11 +2,13 @@
 
 ## Unreleased
 
+## 0.3.3
+
 - New 3DS: the touch screen shows a status page with the location, gil,
   play time, party HP, MP and status, and the area map; in battle, the
   party's and enemies' battle windows. **Options → Graphics → Swap screens**
   plays on the touch screen and moves the page to the top screen, and
-  **Status screen** turns the page off. On a computer, `--second-screen`
+  **Second screen** turns the page off. On a computer, `--second-screen`
   opens a 320×240 window that stands in for the touch screen.
 - The second screen also takes the party menu and shops in the field, and
   the party, enemy and command windows in battle (laid out at whole scale

@@ -2,6 +2,10 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.3** adds the second screen: on the New 3DS touch screen and
+  on Android dual-screen handhelds and add-ons it shows a status page, the
+  party menu and shops, and the battle windows with taps, plus Swap screens
+  and sleep (Options → Graphics).
 - FFSeraph **0.3.2** fixes the New 3DS crash (a worker thread overflowed its
   32 KiB stack), writes console crash reports to `ffseraph.log`, gives Save
   Transfer a time limit per step, and adds Options → Graphics (Mobile assets

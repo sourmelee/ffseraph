@@ -47,6 +47,17 @@ or incomplete `mobile` folder never stops the game; it keeps the Android
 textures. **Include review drafts** converts the catalog's review drafts on
 the next import.
 
+### Second screen
+
+On the New 3DS, and on Android handhelds with a second display (AYN Thor,
+Retroid Pocket Dual, the Retroid Dual Screen add-on), the second screen shows
+a status page: location, gil, play time, the party's HP, MP and status, and
+the area map. The party menu, shops and the battle windows move there while
+they are open; tap a row to choose it and drag to scroll. **Options →
+Graphics** turns it off (**Second screen**), puts the game on it instead
+(**Swap screens**) or stops it from sleeping after a minute without input
+(**Second screen sleep**).
+
 ### Transfer a save over Wi-Fi or LAN
 
 1. Connect both devices to the same local network and open **More → Save

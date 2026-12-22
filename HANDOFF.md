@@ -1,6 +1,6 @@
 # FFSeraph next-session handoff
 
-After 0.3.2 (unreleased): the New 3DS touch screen shows a status page, and
+0.3.3: the New 3DS touch screen shows a status page, and
 Graphics → Swap screens moves the game to it. `Desktop::SecondScreen` holds the
 second window, renderer and `Canvas`; `exchangeScreens()` trades them with
 `window_`, `renderer_` and `canvas_`, so `draw()` and `statusPage()` run
