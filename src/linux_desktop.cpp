@@ -1082,12 +1082,13 @@ class Desktop {
         const auto peers=lanStatus_.peers.size();
         lanStatus_=lan_->status();
         if(lanStatus_.phase==LanSavePhase::received){
-            try{lanReceive(lan_->takeReceived());}
-            catch(const std::exception& e){lanPage(LanPage::done);notice_=e.what();}
+            try{lanReceive(lan_->takeReceived());std::cerr<<"Save Transfer: received\n";}
+            catch(const std::exception& e){lanPage(LanPage::done);notice_=e.what();std::cerr<<"Save Transfer: rejected: "<<e.what()<<'\n';}
             lan_.reset();
         }else if(lanStatus_.phase==LanSavePhase::sent||lanStatus_.phase==LanSavePhase::failed){
             lanPage(LanPage::done);
             notice_=lanStatus_.phase==LanSavePhase::sent?"Copy sent. Choose its slot on the receiving device.":lanStatus_.error;
+            std::cerr<<"Save Transfer: "<<(lanStatus_.phase==LanSavePhase::sent?std::string("sent"):"failed: "+lanStatus_.error)<<'\n';
             lan_.reset();
         }else if(phase!=lanStatus_.phase||(peers==0&&!lanStatus_.peers.empty())){
             cursor_=0;pressedRow_.reset();

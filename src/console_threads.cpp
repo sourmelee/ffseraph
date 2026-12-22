@@ -1,0 +1,22 @@
+// Nintendo consoles give a thread started without a stack size (std::thread,
+// std::async) a small stack: 32 KiB on the 3DS, 128 KiB on the Switch. A
+// worker that outgrew it wrote past its stack into the neighbouring heap
+// block and crashed another thread later (3DS 0.3.0). The link wraps the
+// C library's thread hook so such threads start with a larger stack.
+#if defined(__3DS__) || defined(__SWITCH__)
+#include <cstddef>
+
+struct __pthread_t;
+extern "C" int __real___syscall_thread_create(struct __pthread_t** thread,void*(*entry)(void*),void* argument,
+                                              void* stackAddress,std::size_t stackSize);
+extern "C" int __wrap___syscall_thread_create(struct __pthread_t** thread,void*(*entry)(void*),void* argument,
+                                              void* stackAddress,std::size_t stackSize) {
+#ifdef __3DS__
+    constexpr std::size_t workerStack=256*1024;
+#else
+    constexpr std::size_t workerStack=512*1024;
+#endif
+    if(!stackAddress&&stackSize<workerStack)stackSize=workerStack;
+    return __real___syscall_thread_create(thread,entry,argument,stackAddress,stackSize);
+}
+#endif

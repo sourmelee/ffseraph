@@ -335,6 +335,10 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"
       "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
+  if(CMAKE_SYSTEM_NAME MATCHES "^(Nintendo3DS|NintendoSwitch)$")
+    target_sources(ffseraph_desktop PRIVATE src/console_threads.cpp)
+    target_link_options(ffseraph_desktop PRIVATE "LINKER:--wrap=__syscall_thread_create")
+  endif()
   if(CMAKE_SYSTEM_NAME STREQUAL "Nintendo3DS")
     if(NOT TARGET SDL2::SDL2main)
       message(FATAL_ERROR "The New 3DS frontend requires SDL2's Nintendo 3DS CMake package and SDL2main")

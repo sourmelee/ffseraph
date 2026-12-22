@@ -140,6 +140,9 @@ jobs:
                   cp product/dist/FFSeraph-New-3DS-preview.zip "dist/FFSeraph-$TAG-New-3DS-preview.zip"
               fi
               unzip -tq "dist/FFSeraph-$TAG-$TARGET-preview.zip"
+              mkdir -p symbols
+              find product -name "ffseraph_desktop.elf" -exec cp {} "symbols/FFSeraph-$TAG-$TARGET.elf" \;
+              test -s "symbols/FFSeraph-$TAG-$TARGET.elf"
             '
       - uses: actions/upload-artifact@v6
         with:
@@ -147,6 +150,13 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 7
+      # Unstripped program, to turn a crash address into a function and line.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: symbols-${{ matrix.target }}
+          path: symbols/*.elf
+          if-no-files-found: error
+          retention-days: 90
 
   sign:
     if: inputs.ref == '' && !inputs.build_only

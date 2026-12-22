@@ -62,9 +62,18 @@ jobs:
           package="build/package/dist/FFSeraph-v$version-$PACKAGE-preview.zip"
           unzip -l "$package"
           sha256sum "$package"
+          mkdir -p build/symbols
+          cp build/package/player/ffseraph_desktop "build/symbols/FFSeraph-v$version-$PACKAGE.elf"
       - uses: actions/upload-artifact@v6
         with:
           name: package-${{ matrix.package }}
           path: build/package/dist/*.zip
           if-no-files-found: error
           retention-days: 7
+      # Unstripped program, to turn a crash address into a function and line.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: symbols-${{ matrix.package }}
+          path: build/symbols/*.elf
+          if-no-files-found: error
+          retention-days: 90

@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Fix the New 3DS crash in 0.3.0. The automatic recovery writer kept a
+  44 KB job on a 32 KiB thread stack and overwrote the memory next to it,
+  so another thread crashed later at a null lock. Jobs now live on the
+  heap, and threads started without a stack size get 256 KiB on New 3DS
+  and 512 KiB on Switch.
+- Keep each console program with its symbols as an Actions artifact
+  (`symbols-New-3DS`, `symbols-Switch`, `symbols-PS4`, `symbols-PSVita`),
+  so a crash address can be matched to a function.
+- Give Save Transfer a time limit per step instead of two minutes for the
+  whole transfer, so comparing codes on a slow device no longer times out
+  the other side. Errors now say which step failed and whether the other
+  device closed the connection. The New 3DS sends and receives in smaller
+  pieces. Results are written to `ffseraph.log`.
+- Fill the expanded view around small maps with the map's outside tile,
+  as inside the original frame. The opening narration's blue now reaches
+  the screen edges on PS Vita and other wide screens, and maps no longer
+  show black blocks at the frame's corners. The 640×384 frame is unchanged.
+
 ## 0.3.1
 
 - Start Switch, PS Vita, New 3DS and PS4 much sooner. The first start after

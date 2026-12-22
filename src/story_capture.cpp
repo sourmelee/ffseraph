@@ -232,7 +232,9 @@ struct StoryCapture::Impl {
     std::string lastStop;
     mutable std::mutex mutex;
     std::condition_variable wake,idle;
-    std::deque<Job> queue;
+    // Jobs hold two native snapshots (about 44 KB). Keep them on the heap:
+    // console threads can start with small stacks (32 KiB on the 3DS).
+    std::deque<std::unique_ptr<Job>> queue;
     StoryCaptureStatus status;
     bool closing=false;
     bool replayable=true;
@@ -250,19 +252,20 @@ struct StoryCapture::Impl {
     ~Impl(){{std::lock_guard<std::mutex> lock(mutex);closing=true;}wake.notify_one();writer.join();}
     void warning(const std::exception& e){bool changed=false;{std::lock_guard<std::mutex> lock(mutex);changed=status.warning!=e.what();status.warning=e.what();}
         if(changed)std::cerr<<"Automatic capture: "<<e.what()<<'\n';}
-    void push(Job job){std::lock_guard<std::mutex> lock(mutex);
+    void push(Job&& work){auto job=std::make_unique<Job>(std::move(work));std::lock_guard<std::mutex> lock(mutex);
         // Coalesce rolling writes, retaining the newest pending checkpoint. Stop
         // jobs independently retain the newest stopSlots requests; disk has the
         // same bound even during rapid New Game/load cycles.
-        if(!job.stop){const auto old=std::find_if(queue.begin(),queue.end(),[&](const auto& j){return !j.stop&&j.recovery==job.recovery;});
+        if(!job->stop){const auto old=std::find_if(queue.begin(),queue.end(),[&](const auto& j){return !j->stop&&j->recovery==job->recovery;});
             if(old!=queue.end()){queue.erase(old);++status.droppedRecent;}}
-        else if(std::count_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;})>=config.stopSlots)
-            queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;}));
+        else if(std::count_if(queue.begin(),queue.end(),[](const auto& j){return j->stop;})>=config.stopSlots)
+            queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j->stop;}));
         queue.push_back(std::move(job));status.queued=unsigned(queue.size());wake.notify_one();
     }
     void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;auto replayData=config.knownReplay;auto content=config.knownContent;
-        for(;;){Job job;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
-                job=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
+        for(;;){std::unique_ptr<Job> next;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
+                next=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
+            Job& job=*next;
             try{if(!files)files=std::make_unique<Files>(config);if(!assets)assets=storyAssetFingerprint(config.assets);
                 if((config.portable||config.nativeRecovery) && !replayData)replayData=storyReplayDataFingerprint(config.assets);
                 // Recovery saves also carry the content identity (GDID) so they

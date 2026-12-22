@@ -232,7 +232,11 @@ struct LanSaveTransfer::Session {
     bool approved=false;
     std::vector<std::uint8_t> incoming;
     std::thread worker;
-    const Clock::time_point deadline=Clock::now()+2min;
+    // Each step has its own limit, so time spent reading the pairing code on
+    // a slow device does not use up the time of the next step. The data
+    // steps restart their limit whenever bytes move.
+    Clock::time_point deadline=Clock::now()+5min;
+    void limit(Clock::duration time){deadline=Clock::now()+time;}
 
     explicit Session(std::vector<std::uint8_t> outgoing){
         worker=std::thread([this,bytes=std::move(outgoing)]() mutable {
@@ -251,24 +255,47 @@ struct LanSaveTransfer::Session {
         check(Clock::now()<deadline,"Transfer timed out. Start a new transfer on both devices.");
     }
     void wait() const{tick();std::this_thread::sleep_for(20ms);}
-    void exchange(const Socket& socket,std::uint8_t* data,std::size_t size,bool writing) const{
+    // step names what was happening, for the message when it fails.
+    void exchange(const Socket& socket,std::uint8_t* data,std::size_t size,bool writing,const char* step,
+                  Clock::duration idle=30s){
 #ifdef MSG_NOSIGNAL
         constexpr int sendFlags=MSG_NOSIGNAL;
 #else
         constexpr int sendFlags=0;
 #endif
+#ifdef __3DS__
+        // Larger requests take a different 3DS socket service path.
+        constexpr std::size_t chunk=0x1000;
+#else
+        constexpr std::size_t chunk=16384;
+#endif
+        limit(idle);
         while(size){
             tick();
-            const auto count=static_cast<int>(std::min<std::size_t>(size,65536));
+            const auto count=static_cast<int>(std::min(size,chunk));
             const auto n=writing?send(socket.fd(),reinterpret_cast<const char*>(data),count,sendFlags):
                 recv(socket.fd(),reinterpret_cast<char*>(data),count,0);
-            if(n>0){data+=n;size-=static_cast<std::size_t>(n);}
-            else if(n<0&&waiting(socketError()))wait();
-            else throw std::runtime_error("The other device disconnected before transfer finished.");
+            if(n>0){data+=n;size-=static_cast<std::size_t>(n);limit(idle);continue;}
+            const int error=n<0?socketError():0;
+            if(n<0&&(waiting(error)||notConnectedYet(error)))wait();
+            else if(n==0)throw std::runtime_error(std::string("The other device closed the connection while ")+step+
+                ". It may have timed out or been cancelled there.");
+            else throw std::runtime_error(std::string("Network error ")+std::to_string(error)+" while "+step+".");
         }
     }
-    void connectPeer(const Socket& socket,const LanSavePeer& peer) const{
+    // Some console network stacks report a connected socket as writable a
+    // moment before sends are accepted.
+    bool notConnectedYet(int error) const{
+#ifdef _WIN32
+        return error==WSAENOTCONN&&Clock::now()<connectedAt+3s;
+#else
+        return error==ENOTCONN&&Clock::now()<connectedAt+3s;
+#endif
+    }
+    Clock::time_point connectedAt{};
+    void connectPeer(const Socket& socket,const LanSavePeer& peer){
         const auto address=ipv4(peer.address,peer.port);
+        limit(20s);connectedAt=Clock::now();
         if(connect(socket.fd(),reinterpret_cast<const sockaddr*>(&address),sizeof address)==0)return;
         check(waiting(socketError()),"Could not connect to the sending device.");
 #ifndef _WIN32
@@ -288,6 +315,7 @@ struct LanSaveTransfer::Session {
                 int error=0;AddrLength size=sizeof error;
                 check(getsockopt(socket.fd(),SOL_SOCKET,SO_ERROR,reinterpret_cast<char*>(&error),&size)==0&&error==0,
                       "Could not connect to the sending device.");
+                connectedAt=Clock::now();
                 return;
             }
             if(count<0&&!waiting(socketError()))throw std::runtime_error("Could not connect to the sending device.");
@@ -297,8 +325,8 @@ struct LanSaveTransfer::Session {
         std::array<std::uint8_t,protocol.size()+32> hello{},other{};
         std::copy(protocol.begin(),protocol.end(),hello.begin());
         std::copy(keys.local.begin(),keys.local.end(),hello.begin()+protocol.size());
-        exchange(socket,hello.data(),hello.size(),true);
-        exchange(socket,other.data(),other.size(),false);
+        exchange(socket,hello.data(),hello.size(),true,"starting the pairing");
+        exchange(socket,other.data(),other.size(),false,"starting the pairing");
         check(std::equal(protocol.begin(),protocol.end(),other.begin()),"The other device uses an incompatible transfer protocol.");
         std::copy(other.begin()+protocol.size(),other.end(),keys.remote.begin());
         keys.derive(sender);
@@ -306,6 +334,7 @@ struct LanSaveTransfer::Session {
             std::lock_guard<std::mutex> guard(mutex);
             current.code=keys.code();current.phase=LanSavePhase::pairing;
         }
+        limit(5min);
         for(;;){
             tick();
             {
@@ -317,25 +346,29 @@ struct LanSaveTransfer::Session {
     }
     // Exactly one record of each kind per session. A kind is bound into the
     // authenticated data and into its nonce, so records cannot be substituted.
+    static const char* recordStep(std::uint8_t id){
+        return id==1?"confirming the pairing":id==2?"copying the save":"confirming the copy";
+    }
     void sendRecord(const Socket& socket,const Keys& keys,std::uint8_t id,std::vector<std::uint8_t>& data){
         const auto size=static_cast<std::uint32_t>(data.size());
         std::array<std::uint8_t,5> header{id,std::uint8_t(size>>24),std::uint8_t(size>>16),std::uint8_t(size>>8),std::uint8_t(size)};
         std::array<std::uint8_t,24> nonce{};nonce[0]=id;
         std::array<std::uint8_t,tagSize> tag{};
         crypto_aead_lock(data.data(),tag.data(),keys.material.data(),nonce.data(),header.data(),header.size(),data.data(),data.size());
-        exchange(socket,header.data(),header.size(),true);
-        exchange(socket,tag.data(),tag.size(),true);
-        exchange(socket,data.data(),data.size(),true);
+        exchange(socket,header.data(),header.size(),true,recordStep(id));
+        exchange(socket,tag.data(),tag.size(),true,recordStep(id));
+        exchange(socket,data.data(),data.size(),true,recordStep(id));
     }
     std::vector<std::uint8_t> readRecord(const Socket& socket,const Keys& keys,std::uint8_t id,std::size_t limit){
         std::array<std::uint8_t,5> header{};
-        exchange(socket,header.data(),header.size(),false);
+        // The pairing confirmation waits for the other player to compare codes.
+        exchange(socket,header.data(),header.size(),false,recordStep(id),id==1?Clock::duration(5min):Clock::duration(30s));
         const auto size=(std::uint32_t(header[1])<<24)|(std::uint32_t(header[2])<<16)|(std::uint32_t(header[3])<<8)|header[4];
         check(header[0]==id&&size>0&&size<=limit,"Invalid save transfer record.");
         std::array<std::uint8_t,tagSize> tag{};
-        exchange(socket,tag.data(),tag.size(),false);
+        exchange(socket,tag.data(),tag.size(),false,recordStep(id));
         std::vector<std::uint8_t> data(size);
-        exchange(socket,data.data(),data.size(),false);
+        exchange(socket,data.data(),data.size(),false,recordStep(id));
         std::array<std::uint8_t,24> nonce{};nonce[0]=id;
         check(crypto_aead_unlock(data.data(),tag.data(),keys.material.data(),nonce.data(),header.data(),header.size(),
                                  data.data(),data.size())==0,"Transfer authentication failed. Check the pairing code.");
@@ -356,7 +389,7 @@ struct LanSaveTransfer::Session {
         Socket discovery(::socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP));
         discovery.enable(SO_BROADCAST);
         const auto broadcast=ipv4(INADDR_BROADCAST,discoveryPort);
-        auto next=Clock::now();
+        auto next=Clock::now();limit(10min);
         for(;;){
             tick();
             if(Clock::now()>=next){
@@ -373,6 +406,7 @@ struct LanSaveTransfer::Session {
     LanSavePeer discover(){
         Socket discovery(::socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP));
         bindPort(discovery,discoveryPort);
+        limit(10min);
         for(;;){
             tick();
             {

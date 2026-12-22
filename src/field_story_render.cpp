@@ -379,12 +379,10 @@ void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
             const auto& asset=s.resources.chips().at(sheet);if(!asset) continue;
             const auto& image=artworkPixels(*asset);
             const int dx=x*32-scroll[0],dy=y*32-scroll[1];
-            // Keep the native frame identical, including its original outside
-            // tile. Extra scenery beyond finite map edges stays black.
-            const int left=inside?0:std::max(0,-dx),top=inside?0:std::max(0,-dy);
-            const int right=inside?32:std::min(32,640-dx),bottom=inside?32:std::min(32,384-dy);
-            if(right<=left || bottom<=top)continue;
-            blit(out.pixels,image,(frame&15)*32+left,((frame&255)>>4)*32+top,right-left,bottom-top,dx+left-area.x,dy+top-area.y,0,
+            // The map's outside tile also fills an expanded view beyond the
+            // 640x384 frame, as the original draws it around a small map
+            // (the opening narration's blue). The frame itself is unchanged.
+            blit(out.pixels,image,(frame&15)*32,((frame&255)>>4)*32,32,32,dx-area.x,dy-area.y,0,
                  s.resources.palette.controllers.texture(108+sheet).color,0xffffffffU,255,false,INFINITY,
                  &image==&asset->pixels&&s.resources.opaqueChip(sheet,unsigned(frame)&255));
         }
