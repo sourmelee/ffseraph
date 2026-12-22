@@ -2,6 +2,7 @@
 // synthetic folder stands in for prepared data.
 #include "game_data_package.h"
 #include "story_save.h"
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -46,6 +47,34 @@ int main(int argc,char** argv) {
               fs::exists(package/"game"/"chr0.png")&&fs::exists(package/gameDataMusicLoopsName),"export copies data, loops and manifest");
         auto result=verifyGameDataPackage(package);
         check(result.ok,"a fresh export verifies: "+(result.problems.empty()?std::string():result.problems.front()));
+        {
+            // A passed check is remembered for the same manifest, so later
+            // starts compare sizes only. Copying the folder again repeats it.
+            GameDataCheckOptions options;
+            options.record=work/"records"/"game-data-check.txt";
+            std::size_t calls=0,last=0,total=0;
+            options.progress=[&](std::size_t done,std::size_t all){++calls;last=done;total=all;};
+            auto first=verifyGameDataPackage(package,options);
+            check(first.ok&&!first.remembered&&fs::exists(options.record)&&calls>2&&last==total,"the first check measures, reports progress and is recorded");
+            auto second=verifyGameDataPackage(package,options);
+            check(second.ok&&second.remembered,"a recorded check is not measured again");
+            write(package/"game"/"msg0.msd","DIALOGUE");
+            second=verifyGameDataPackage(package,options);
+            check(second.ok&&second.remembered,"a recorded check trusts same-size files until the manifest changes");
+            const auto manifestText=[&]{std::ifstream in(package/gameDataManifestName,std::ios::binary);
+                return std::string((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());}();
+            write(package/gameDataManifestName,manifestText);
+            fs::last_write_time(package/gameDataManifestName,fs::last_write_time(package/gameDataManifestName)+std::chrono::hours(1));
+            second=verifyGameDataPackage(package,options);
+            check(!second.ok&&!second.remembered&&mentions(second,"content identity"),"a rewritten manifest repeats the full check");
+            write(package/"game"/"msg0.msd","dialogue");
+            check(verifyGameDataPackage(package,options).ok,"the restored copy verifies");
+            write(package/"game"/"msg0.msd","dial");
+            second=verifyGameDataPackage(package,options);
+            check(!second.ok&&mentions(second,"Incomplete file: game/msg0.msd"),"sizes are still checked with a record");
+            write(package/"game"/"msg0.msd","dialogue");
+            fs::remove_all(work/"records");
+        }
         unsigned replayReads=0;
         const GameDataIdentity checked(result.manifest.content,[&]{++replayReads;return storyReplayDataFingerprint(package/"game");});
         NativeSaveSummary summary;

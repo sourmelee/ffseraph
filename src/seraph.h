@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -19,6 +20,10 @@ void setAssetReadObserver(std::function<void(const std::filesystem::path&)> obse
 struct Bytes {
     std::vector<std::uint8_t> data;
     static Bytes load(const std::filesystem::path& path);
+    // One shared copy of a large game file that play reads again and again
+    // (battle effects, text tables). The copy is read again if the file's
+    // size or modification time changes.
+    static std::shared_ptr<const Bytes> shared(const std::filesystem::path& path);
     void require(std::size_t at, std::size_t count) const;
     std::uint8_t u8(std::size_t at) const;
     std::uint16_t be16(std::size_t at) const;

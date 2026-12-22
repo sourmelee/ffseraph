@@ -84,12 +84,17 @@ constexpr int battleQuickPitch=24,fieldChoicePitch=25;
 #ifdef SERAPH_ROCKNIX_R36S
 constexpr bool pacedDevice=true;
 #else
-constexpr bool pacedDevice=consolePlatform()==ConsolePlatform::nintendo3ds||
-    consolePlatform()==ConsolePlatform::vita||consolePlatform()==ConsolePlatform::ps4;
+// Consoles keep game speed when a frame is late, and log frame timing.
+constexpr bool pacedDevice=consolePlatform()!=ConsolePlatform::none;
 #endif
 constexpr std::uint32_t ink=0xf0f5ffff,muted=0xa9bed4ff,accent=0xffe399ff;
 
 template<class T,void(*Release)(T*)> using Owned=std::unique_ptr<T,decltype(Release)>;
+// Console logs report start-up and load times from here.
+const auto processStart=std::chrono::steady_clock::now();
+long long millisecondsSince(std::chrono::steady_clock::time_point start){
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-start).count();
+}
 template<class T> T* checked(T* value){if(!value)throw std::runtime_error(SDL_GetError());return value;}
 void check(int result){if(result<0)throw std::runtime_error(SDL_GetError());}
 Rect rect(PixelRect r){return {r.x,r.y,r.width,r.height};}
@@ -545,6 +550,15 @@ unsigned portableKey(SDL_Keycode key){
 }
 unsigned portableButton(Uint8 key){
     using namespace desktop;
+#ifdef __SWITCH__
+    // devkitPro's Switch SDL names buttons by position, so its SDL A is the
+    // bottom button, printed B. Controls follow the printed letters.
+    switch(key){
+    case SDL_CONTROLLER_BUTTON_A:return padB;case SDL_CONTROLLER_BUTTON_B:return padA;
+    case SDL_CONTROLLER_BUTTON_X:return padY;case SDL_CONTROLLER_BUTTON_Y:return padX;
+    default:break;
+    }
+#endif
     switch(key){
     case SDL_CONTROLLER_BUTTON_DPAD_UP:return padDpadUp;case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return padDpadDown;
     case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return padDpadLeft;case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return padDpadRight;
@@ -664,6 +678,7 @@ class Desktop {
     std::vector<DebugStopBundle> stops_;
     FrontPage debugParent_=FrontPage::title;
     std::optional<std::uint64_t> assets_;
+    bool firstFrameLogged_=false;
     std::optional<GameDataIdentity> identity_;
     std::optional<FieldWorldMap> map_;
     struct BattleBackRequest {std::uint64_t actor;int mode;bool targeting;};
@@ -893,6 +908,7 @@ class Desktop {
         if(audio_)audio_->pause(true);
     }
     void load(const fs::path& path,std::optional<int> slot={}){
+        const auto started=std::chrono::steady_clock::now();
         bool recovered=false;
         auto saved=readNativeSave(path,&recovered);
         if(slot)require(saveSlotAcceptsProfile(*slot,saved.debugProfile!=0),"The save does not belong in this slot");
@@ -905,6 +921,7 @@ class Desktop {
             beginRecording(std::move(anchor));
         }
         if(recovered)notice_="Recovered the previous save from backup.";
+        if(consoleFullscreen)std::cerr<<"Loaded "<<path.filename().string()<<" in "<<millisecondsSince(started)<<" ms\n";
     }
     void saveSession(){
         require(story_&&!stopped_&&recording_.has_value(),"Load a native save before capturing a session.");
@@ -920,11 +937,13 @@ class Desktop {
     }
     void save(const fs::path& path,NativeSaveKind kind){
         require(story_&&!stopped_,"Saving needs a running game");
+        const auto started=std::chrono::steady_clock::now();
         const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
         const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,identity(),assets(),now):
             captureNativeSave(*story_,kind,identity(),assets(),now);
         fs::create_directories(settings_.saveDir);
         writeNativeSave(path,state);
+        if(consoleFullscreen)std::cerr<<"Saved "<<path.filename().string()<<" in "<<millisecondsSince(started)<<" ms\n";
     }
     void clearSaveResult(bool saved){
         if(!story_||!story_->clearSaveAwaitingResult())return;
@@ -2163,7 +2182,7 @@ class Desktop {
                     state.axes[index]=index==0?(value>0?padDpadRight:padDpadLeft):(value>0?padDpadDown:padDpadUp);
             }
             if(state.raw()!=before){
-                if(controls_.controller&&(state.raw()&~before)){padPrompt_=true;disarmPointer();}
+                if(controls_.controller&&(state.raw()&~before)){padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;}
                 samplePad(e.caxis.which,state);
             }
         }
@@ -3285,8 +3304,13 @@ class Desktop {
         fingers_.erase(found);
     }
     void touch(const SDL_TouchFingerEvent& f,Uint32 type){
-        touchPad_=true;
+        // The Vita's rear touch pad is held during play, and SDL repeats a
+        // resting finger's position every frame. Only a new touch on the
+        // screen itself shows the on-screen controls again.
+        if(SDL_GetTouchDeviceType(f.touchId)!=SDL_TOUCH_DEVICE_DIRECT)return;
+        if(type==SDL_FINGERDOWN)touchPad_=true;
         if(type==SDL_FINGERUP){touchRelease(f.fingerId);return;}
+        if(!touchPad_)return;
         const auto layout=touchPadLayout(region_.width,region_.height,picture());
         auto hit=touchHit(layout,int(f.x*region_.width),int(f.y*region_.height));
         // Menus show the D-pad, A and B; taps elsewhere act as clicks.
@@ -3360,23 +3384,47 @@ public:
         gameplay_=loadGameplayPreferences(desktopPreferenceSource(gameplayFile(),"gameplay.cfg"));
         // A device package (game_data_package.h): check the copy before play.
         if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
-            if(consoleFullscreen){
-                std::cerr<<"Checking game data export\n";
+            const auto started=std::chrono::steady_clock::now();
+            auto shown=started-std::chrono::seconds(1);
+            int percent=-1;
+            const auto screen=[&](std::size_t done,std::size_t total){
+                // Redraw when the number changes, at most a few times a second.
+                const int now=total?int(done*100/total):100;
+                const auto clock=std::chrono::steady_clock::now();
+                if(now==percent||(now<100&&clock-shown<std::chrono::milliseconds(150)))return;
+                percent=now;shown=clock;
+                SDL_PumpEvents();
                 int w=0,h=0;
                 check(SDL_GetRendererOutputSize(renderer_,&w,&h));
                 const double scale=std::min(w/double(width),h/double(height));
                 canvas_.space((w-width*scale)/2,(h-height*scale)/2,scale,{0,0,w,h});
                 canvas_.clear();
                 canvas_.panel({56,140,528,104});
-                canvas_.text("Checking game data",{72,146,496,92},16,ink,18);
+                canvas_.text(percent<0||(done==0&&total<=1)?"Checking game data":
+                    "Checking game data  "+std::to_string(now)+"%",{72,146,496,92},16,ink,18);
                 SDL_RenderPresent(renderer_);
+            };
+            GameDataCheckOptions options;
+            options.record=settings_.saveDir.parent_path()/"game-data-check.txt";
+            if(consoleFullscreen){
+                std::cerr<<"Checking game data export\n";
+                screen(0,1);
+                options.progress=screen;
             }
-            const auto check=verifyGameDataPackage(settings_.root.parent_path());
-            if(consoleFullscreen)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")<<'\n';
+            const auto check=verifyGameDataPackage(settings_.root.parent_path(),options);
+            if(consoleFullscreen)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")
+                <<(check.remembered?" (checked before)":"")<<" in "<<std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now()-started).count()<<" ms\n";
             for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
             if(check.ok){
-                if(settings_.root.filename()=="game")
-                    identity_.emplace(check.manifest.content,[root=settings_.root]{return storyReplayDataFingerprint(root);});
+                // The export measured both identities of this data and the
+                // check confirmed the copy, so saves and recovery copies use the
+                // manifest instead of reading every file again. The artwork
+                // fingerprint, information only, is not measured here (0).
+                if(settings_.root.filename()=="game"){
+                    identity_.emplace(check.manifest.replay,check.manifest.content);
+                    assets_=0;
+                }
             }else packageProblem_=check.problems.front()+(check.problems.size()>1?
                 " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
         }
@@ -3428,6 +3476,11 @@ public:
             config.directory=reports();config.assets=settings_.root;config.layout=storyFixedWidth10Layout;
             config.portable=true;config.nativeRecovery=true;
             if(!settings_.smoke.empty())config.interval=1;
+            if(identity_&&assets_){
+                config.knownAssets=*assets_;
+                config.knownReplay=identity_->replayFingerprint();
+                config.knownContent=identity_->content;
+            }
             try{capture_=std::make_unique<StoryCapture>(std::move(config));}
             catch(const std::exception& e){std::cerr<<"Automatic recovery unavailable. "<<e.what()<<'\n';}
         }
@@ -3507,6 +3560,10 @@ public:
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             const auto beforePresent=profile?Clock::now():start;
             SDL_RenderPresent(renderer_);
+            if(consoleFullscreen&&!firstFrameLogged_){
+                firstFrameLogged_=true;
+                std::cerr<<"First frame "<<millisecondsSince(processStart)<<" ms after start\n";
+            }
             if(profile){
                 const auto end=Clock::now();
                 tickMs+=millis(beforeDraw-start);
@@ -4224,7 +4281,8 @@ int deviceCheck(SDL_Renderer* renderer,const fs::path& font,const fs::path& fold
         if(event.type==SDL_CONTROLLERBUTTONDOWN){
             const auto code=SDL_GameControllerButton(event.cbutton.button);
             const auto* name=SDL_GameControllerGetStringForButton(code);
-            input=std::string("Controller button  ")+(name?name:"Unknown");
+            const auto bit=portableButton(event.cbutton.button);
+            input=std::string("Controller button  ")+(bit?desktop::padButtonName(bit):name?name:"Unknown");
             report();
             if(code==SDL_CONTROLLER_BUTTON_START)break;
         }

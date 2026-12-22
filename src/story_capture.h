@@ -5,7 +5,9 @@ namespace seraph {
 struct StoryCaptureConfig {
     std::filesystem::path directory,assets;
     std::uint64_t layout=0;
-    std::optional<std::uint64_t> knownAssets;
+    // Identities the caller already knows (a checked device package). The
+    // writer measures any that are missing from the game data, once.
+    std::optional<std::uint64_t> knownAssets,knownReplay,knownContent;
     unsigned interval=900,recentSlots=3,stopSlots=5;
     bool portable=false;
     bool nativeRecovery=false;

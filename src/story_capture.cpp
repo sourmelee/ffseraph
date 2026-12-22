@@ -260,7 +260,7 @@ struct StoryCapture::Impl {
             queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;}));
         queue.push_back(std::move(job));status.queued=unsigned(queue.size());wake.notify_one();
     }
-    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;std::optional<std::uint64_t> replayData,content;
+    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;auto replayData=config.knownReplay;auto content=config.knownContent;
         for(;;){Job job;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
                 job=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
             try{if(!files)files=std::make_unique<Files>(config);if(!assets)assets=storyAssetFingerprint(config.assets);

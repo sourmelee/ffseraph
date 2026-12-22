@@ -3,6 +3,8 @@
 #include <limits>
 #include <cstring>
 #include <cstdlib>
+#include <map>
+#include <memory>
 #include <mutex>
 
 namespace seraph {
@@ -25,12 +27,46 @@ Bytes Bytes::load(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("Cannot open " + path.string());
     Bytes bytes;
+    // Read a file of known size with one request: console SD cards and
+    // memory cards pay for each request. Anything past that size follows.
+    in.seekg(0,std::ios::end);
+    const auto size=in.tellg();
+    in.seekg(0,std::ios::beg);
+    if(size>0 && in && std::uintmax_t(size)<=std::numeric_limits<std::size_t>::max()) {
+        bytes.data.resize(std::size_t(size));
+        in.read(reinterpret_cast<char*>(bytes.data.data()),std::streamsize(size));
+        bytes.data.resize(std::size_t(in.gcount()));
+        if(!in && !in.eof()) throw std::runtime_error("Read failed: " + path.string());
+    } else in.clear();
     std::array<std::uint8_t,16384> block;
-    do {
+    while(in) {
         in.read(reinterpret_cast<char*>(block.data()),std::streamsize(block.size()));
         bytes.data.insert(bytes.data.end(),block.begin(),block.begin()+in.gcount());
-    } while(in);
+    }
     if (in.bad() || !in.eof()) throw std::runtime_error("Read failed: " + path.string());
+    return bytes;
+}
+std::shared_ptr<const Bytes> Bytes::shared(const std::filesystem::path& path) {
+    struct Entry {std::uintmax_t size=0;std::filesystem::file_time_type modified{};std::shared_ptr<const Bytes> bytes;};
+    static std::mutex mutex;
+    static std::map<std::filesystem::path,Entry> files;
+    std::error_code sizeError,timeError;
+    const auto size=std::filesystem::file_size(path,sizeError);
+    const auto modified=std::filesystem::last_write_time(path,timeError);
+    if(!sizeError) {
+        std::lock_guard<std::mutex> lock(mutex);
+        const auto found=files.find(path);
+        if(found!=files.end() && found->second.size==size && (timeError || found->second.modified==modified)) {
+            std::lock_guard<std::mutex> reads(assetReadMutex);
+            if(assetReadObserver)assetReadObserver(path);
+            return found->second.bytes;
+        }
+    }
+    auto bytes=std::make_shared<const Bytes>(load(path));
+    if(!sizeError && bytes->data.size()==size) {
+        std::lock_guard<std::mutex> lock(mutex);
+        files[path]=Entry{size,timeError?std::filesystem::file_time_type{}:modified,bytes};
+    }
     return bytes;
 }
 void Bytes::require(std::size_t at, std::size_t count) const {

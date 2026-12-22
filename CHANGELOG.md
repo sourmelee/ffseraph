@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+## 0.3.1
+
+- Start Switch, PS Vita, New 3DS and PS4 much sooner. The first start after
+  copying the game data still measures it, now with a percentage on screen.
+  The result is kept in `game-data-check.txt` beside the saves, so later
+  starts check only file sizes. A new export is measured again.
+- Stop reading the whole game data again for saves and recovery copies on
+  devices that use an export. They use the identities the export recorded.
+  Before, the first recovery copy read about 490 MB in the background and
+  the first save read about 400 MB while the game waited.
+- Read large tables once instead of on every use. Every battle effect read
+  a 2.25 MB file again, and each menu and battle read the 753 KB text table.
+- Run field scripts without copying every event script whenever one starts.
+  A world-map tick went from 0.15 to 0.06 ms on the test computer.
+- Draw the field faster without changing a pixel. At 960×544 a frame went
+  from 0.92 to 0.67 ms on the test computer, and a map with an animated
+  background went from 13.2 to 6.7 ms for four screen sizes.
+- Run PS Vita at its higher clock speeds while the game is open.
+- Keep game speed on Switch when a frame is late, as the other consoles
+  already did, and log frame timing there.
+- Use the printed letters on Switch: A confirms, B cancels, X opens the
+  party menu and Y the map. Prompts name Switch buttons. Custom controller
+  bindings made on Switch before 0.3.1 now follow these letters, so check
+  them under **Controls**.
+- Show L, R, ZL, ZR, START and SELECT in New 3DS prompts.
+- Keep the on-screen controls hidden on PS Vita after a button press. The
+  rear touch pad and a resting finger no longer bring them back; a new touch
+  on the screen does. Moving a stick hides them on every platform.
+- Log start-up, load and save times on consoles.
+- Continue to read existing native saves and 0.3.0 checkpoints.
+
 ## 0.3.0
 
 - Add homebrew previews for PS4 and PS Vita as an installable PKG and VPK.

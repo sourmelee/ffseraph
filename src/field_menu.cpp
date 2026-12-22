@@ -87,13 +87,13 @@ void FieldMenu::open(const std::filesystem::path& root,const std::array<int,8>& 
     const BattlePersistentState& game,const BattleMemberTables& tables) {
     if(active())throw Unsupported("Menu already owns its resources");
     // Load transactionally: a failed resource load cannot leave a half-open menu.
-    FieldMenu next;next.layout=Bytes::load(root/"layout.dat");const auto msd=Bytes::load(root/"system_message.msd");
+    FieldMenu next;next.layout=Bytes::load(root/"layout.dat");const auto text=Bytes::shared(root/"system_message.msd");const auto& msd=*text;
     next.jobs=battleLocalizedSection(msd,0x20,2,1);next.items=battleLocalizedSection(msd,0x1c,2,1);
     next.abilities=battleLocalizedSection(msd,0x28,2,1);next.commands=battleLocalizedSection(msd,0x18,2,1);
     next.spells=battleLocalizedSection(msd,0x24,2,1);
     next.systemAnimation=fieldAnimation(Bytes::load(root/"sysanm.dat"),0);
     for(unsigned i=0;i<4;++i){const auto path=root/("sysimg"+std::to_string(i)+"_0.png");next.systemImages[i]=decodeFieldImage(Bytes::load(path));next.systemImages[i].source=path;}
-    const auto animation=std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root/"btlanm_sp.dat"),0,9));
+    const auto animation=std::make_shared<const BattleAnimation>(battleAnimation(*Bytes::shared(root/"btlanm_sp.dat"),0,9));
     auto v=next.state.view();v.put8(0,1);v.put32(0x1c,0xffffffff);v.put32(0x20,2);v.put32(0x44,0xffffffff);
     for(unsigned slot=0;slot<8;++slot){v.put32(0x808+4*slot,0xffffffff);if(ids[slot]==-1)continue;
         const auto& m=game.members.at(ids[slot]);const auto status=m.view().u32(0x120)&0x80;

@@ -478,7 +478,7 @@ namespace {
 // Content identity v2 (docs/NATIVE_SAVE_IDENTITY.md): the listed gameplay
 // files by lower-case name, independent of folder layout, file-name case,
 // stray files, artwork and audio encoding.
-std::uint64_t gameDataContent(const std::filesystem::path& root) {
+std::uint64_t gameDataContent(const std::filesystem::path& root,const ContentProgress& progress) {
     std::map<std::string,std::filesystem::path> present;
     const auto add=[&](const std::filesystem::path& path){
         auto name=path.filename().string();
@@ -494,8 +494,10 @@ std::uint64_t gameDataContent(const std::filesystem::path& root) {
         for(const auto& e:std::filesystem::directory_iterator(root))
             if(e.is_regular_file())add(e.path());
     }
-    Fingerprint h;h.text("ffseraph.gamedata/2");std::size_t found=0;
+    Fingerprint h;h.text("ffseraph.gamedata/2");std::size_t found=0,done=0;
+    constexpr auto total=std::size(gameplay_files::entries);
     for(const auto& entry:gameplay_files::entries) {
+        if(progress)progress(done++,total);
         h.text(entry.name);
         const auto file=present.find(entry.name);
         if(file==present.end()){h.byte(0);continue;}
@@ -508,12 +510,14 @@ std::uint64_t gameDataContent(const std::filesystem::path& root) {
         }else{h.number(data.data.size());for(const auto b:data.data)h.byte(b);}
     }
     require(found!=0,"No game data found");
+    if(progress)progress(total,total);
     return h.value;
 }
 }
-std::uint64_t storyGameDataContent(const std::filesystem::path& root) {return gameDataContent(root);}
+std::uint64_t storyGameDataContent(const std::filesystem::path& root) {return gameDataContent(root,{});}
+std::uint64_t storyGameDataContent(const std::filesystem::path& root,const ContentProgress& progress) {return gameDataContent(root,progress);}
 GameDataIdentity storyGameDataIdentity(const std::filesystem::path& root) {
-    return GameDataIdentity{assetFingerprint(root,true),gameDataContent(root)};
+    return GameDataIdentity{assetFingerprint(root,true),gameDataContent(root,{})};
 }
 std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,false);}
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,true);}
@@ -577,7 +581,7 @@ void validateSuspend(const StorySuspend& s) {
 }
 }
 bool storyCheckpointRuntimeSupported(const std::string& runtime) {
-    if(runtime=="0.2.18"||runtime=="0.2.19"||runtime=="0.2.20"||runtime=="0.2.21"||runtime=="0.2.22"||runtime=="0.2.23"||runtime=="0.2.24"||runtime=="0.2.25"||runtime=="0.2.26"||runtime=="0.2.27")return true;
+    if(runtime=="0.2.18"||runtime=="0.2.19"||runtime=="0.2.20"||runtime=="0.2.21"||runtime=="0.2.22"||runtime=="0.2.23"||runtime=="0.2.24"||runtime=="0.2.25"||runtime=="0.2.26"||runtime=="0.2.27"||runtime=="0.3.0")return true;
     if(runtime==checkpointRuntime||runtime=="0.2.0"||runtime=="0.2.1"||runtime=="0.2.2"||runtime=="0.2.3"||runtime=="0.2.4"||runtime=="0.2.5"||runtime=="0.2.6"||runtime=="0.2.7"||runtime=="0.2.8"||runtime=="0.2.9"||runtime=="0.2.10"||runtime=="0.2.11"||runtime=="0.2.12"||runtime=="0.2.13"||runtime=="0.2.14"||runtime=="0.2.15"||runtime=="0.2.16"||runtime=="0.2.17")return true;
     static constexpr std::string_view prefix="0.1.";
     if(runtime.size()<=prefix.size()||runtime.size()>prefix.size()+3||runtime.compare(0,prefix.size(),prefix)!=0||runtime[prefix.size()]=='0')return false;

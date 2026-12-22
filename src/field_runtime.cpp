@@ -310,12 +310,12 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
     }
 }
 std::int32_t FieldMachine::readReference(const FieldBanks& banks,int target,int parameter,int type,std::int32_t index) const {
-    if(target==6 && type==0 && index==5 && !stack_.empty() && parameter==events_[stack_.back().event].id()) {
+    if(target==6 && type==0 && index==5 && !stack_.empty() && parameter==events()[stack_.back().event].id()) {
         // GetPrevEventInfoID: the running frame redirects to its root stack.
         // Original has popped the current record; our vector includes it.
         // MAX(count-1,0) therefore selects size-2, clamped to the root.
         const auto caller=stack_.size()>1?stack_.size()-2:0;
-        return events_[stack_[caller].event].id();
+        return events()[stack_[caller].event].id();
     }
     return fieldReference(banks,target,parameter,type,index);
 }
@@ -397,20 +397,22 @@ bool fieldEventStarts(const std::vector<FieldEvent>& events,std::size_t index,co
     return std::any_of(triggers.begin(),triggers.end(),[&](const FieldTrigger& t){return t.type==types[boot] && t.parameter==e.id();});
 }
 std::size_t FieldMachine::findEvent(int id) const {
-    for(std::size_t i=0;i<events_.size();++i) if(events_[i].id()==id) return i;
+    for(std::size_t i=0;i<events().size();++i) if(events()[i].id()==id) return i;
     throw Unsupported("Field call references absent event "+std::to_string(id));
 }
 void FieldMachine::validateBlock(std::size_t event,int block) const {
     // Exactly count is an original implicit return. Further/negative targets are rejected.
-    if(block<0 || std::size_t(block)>events_.at(event).commands.size())
+    if(block<0 || std::size_t(block)>events().at(event).commands.size())
         throw Unsupported("Field branch outside command records");
 }
-FieldMachine::FieldMachine(std::vector<FieldEvent> events,int id,int block):events_(std::move(events)) {
+FieldMachine::FieldMachine(std::vector<FieldEvent> events,int id,int block)
+    :FieldMachine(std::make_shared<const std::vector<FieldEvent>>(std::move(events)),id,block) {}
+FieldMachine::FieldMachine(std::shared_ptr<const std::vector<FieldEvent>> events,int id,int block):list_(std::move(events)) {
     auto index=findEvent(id);validateBlock(index,block);stack_.push_back({index,std::size_t(block)});
 }
 FieldLocation FieldMachine::location() const {
     if(finished()) throw std::runtime_error("Field root has completed");
-    const auto& f=stack_.back(); const auto& e=events_[f.event];
+    const auto& f=stack_.back(); const auto& e=events()[f.event];
     return {e.id(),f.block,f.block<e.commands.size() ? e.commands[f.block].sourceOffset : e.sourceOffset};
 }
 std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
@@ -421,7 +423,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
-    const auto frame=stack_.back(); const auto& e=events_[frame.event];
+    const auto frame=stack_.back(); const auto& e=events()[frame.event];
     if(frame.block==e.commands.size()) { completedRecord_=stack_.front();stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running; }
     const Bytes b{e.commands[frame.block].bytes};const auto opcode=b.u8(0);
     if(retainOpcodeBoundary && retainOpcodeBoundary==opcode)
@@ -1102,7 +1104,7 @@ void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,cons
 }
 bool FieldMachine::activeEvent(int id,bool includeTop) const {
     const auto end=stack_.end()-(includeTop || stack_.empty()?0:1);
-    return std::any_of(stack_.begin(),end,[&](const Frame& f){return events_[f.event].id()==id;});
+    return std::any_of(stack_.begin(),end,[&](const Frame& f){return events()[f.event].id()==id;});
 }
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
@@ -1517,7 +1519,8 @@ void FieldSceneServices::reserveBgm(int id,bool forceRestart) {
     soundReservation=reservation;
 }
 FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map,unsigned observers)
-    :events_(std::move(events)),roots_(events_.size()),dormantRecords_(events_.size()),actors_(actors),map_(map),appearanceObservers_(observers) {
+    :events_(std::move(events)),shared_(std::make_shared<const std::vector<FieldEvent>>(events_)),roots_(events_.size()),
+     dormantRecords_(events_.size()),actors_(actors),map_(map),appearanceObservers_(observers) {
     for(const auto& e:events_) {
         if(e.header[7]==0 && (!actors_ || !actors_->find(e.id())))
             throw Unsupported("Field loop needs native NPC appearance state for type-zero event");
@@ -1536,7 +1539,7 @@ std::int32_t FieldEventLoop::commonResult(int id,FieldBanks& banks,FieldSceneSer
     const auto i=std::size_t(found-events_.begin());
     if(roots_[i] || found->header[8]==4 || found->header[8]==5)
         throw Unsupported("Engine common event requires active/automatic root stacking: "+std::to_string(id));
-    roots_[i].emplace(events_,id);
+    roots_[i].emplace(shared_,id);
     const auto result=dispatch(banks,{},services,i);
     if(result.service){const auto& request=*result.service;throw Unsupported("Engine common service requires native owner at event "+std::to_string(request.location.event)+" block "+std::to_string(request.location.block)+" offset "+std::to_string(request.location.sourceOffset)+" opcode "+std::to_string(request.opcode));}
     return banks.variable(2,0);
@@ -1552,7 +1555,7 @@ void FieldEventLoop::callItemEvent(int itemEvent,const Bytes& constants,FieldBan
     const auto before=rootIndex(immediate),after=rootIndex(deferred);
     if(executingRoot_||before==after||events_[before].header[8]!=0)
         throw Unsupported("Item field event requires its original separate common roots");
-    FieldMachine queued(events_,deferred);
+    FieldMachine queued(shared_,deferred);
     banks.setFlag(0,constants.u8(0x23),true);
     banks.setFlag(0,constants.u8(0x25)+itemEvent,true);
     commonResult(immediate,banks,services);
@@ -1589,7 +1592,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
     for(std::size_t i=0;i<events_.size();++i) {
         if(singleRoot && i!=*singleRoot)continue;
         if(!singleRoot && !roots_[i] && (!map_||!(map_->scriptFlags&0x2000U)) && fieldEventStarts(events_,i,banks,frameTriggers,false))
-            roots_[i].emplace(events_,events_[i].id());
+            roots_[i].emplace(shared_,events_[i].id());
         if(!roots_[i]) continue;
         const bool parallel=events_[i].header[8]==5;
         const auto requestWaitMode=[&] {
@@ -1944,7 +1947,7 @@ std::vector<std::vector<int>> FieldEventLoop::multiChoiceWaitingRoots() const {
     return out;
 }
 void FieldEventLoop::release() {
-    roots_.clear();dormantRecords_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;
+    roots_.clear();dormantRecords_.clear();events_.clear();shared_.reset();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;
 }
 
 std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities() {

@@ -6,7 +6,7 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.3.0";
+inline constexpr const char* checkpointRuntime="0.3.1";
 // Archived runtimes a checkpoint may carry besides the current one: 0.1.97 through this
 // patch, without 0.1.176 (absent from the per-version lists this range replaces). Raise the
 // last patch to the outgoing version whenever checkpointRuntime changes.
@@ -41,6 +41,9 @@ std::uint64_t storyAssetFingerprint(const std::filesystem::path&);
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path&);
 // Content-based identity (GDID chunk); see docs/NATIVE_SAVE_IDENTITY.md.
 std::uint64_t storyGameDataContent(const std::filesystem::path&);
+// The same, reporting (files done, files listed) before each listed file and at the end.
+using ContentProgress=std::function<void(std::size_t,std::size_t)>;
+std::uint64_t storyGameDataContent(const std::filesystem::path&,const ContentProgress&);
 // Both identities of one game-data folder, as saves record and compare them.
 GameDataIdentity storyGameDataIdentity(const std::filesystem::path&);
 

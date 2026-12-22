@@ -59,11 +59,24 @@ Since `META` alone still decides older saves, nothing that loaded before is
 refused now. The 1.2.0 extract differs from 1.1.9 in one `.msd` entry, so their
 content identities differ and the pair still relies on `META`.
 
-### Packaged data (next step)
+### Packaged data (0.3.1)
 
-The launcher's device export (milestone G4) will write both identities into
-the package manifest, so a console need not hash the package. The engine will
-verify the manifest's per-file hashes when it opens the package.
+The launcher's device export (milestone G4) writes both identities into the
+package manifest, `ffseraph-data.txt`. On every start the player compares
+each file's size with the manifest. The first start also measures the content
+identity and compares it with the manifest. It keeps the result in
+`game-data-check.txt` in the data folder, keyed by a hash of the manifest
+text and the manifest's modification time. Later starts with the same
+manifest skip the measurement. A new export rewrites the manifest, so the
+next start measures again. A file changed in place with the same size is not
+noticed until then. Confidence: HIGH (`src/game_data_package.cpp`,
+`game_data_package_contracts`).
+
+After a passing check, saves and recovery copies take the content and replay
+identities from the manifest instead of reading the files. The artwork
+fingerprint is informational and is recorded as 0 there. The manifest does
+not list per-file hashes; sizes and the first content measurement are the
+whole check.
 
 ## Evidence (2026-12-14)
 
@@ -78,6 +91,6 @@ verify the manifest's per-file hashes when it opens the package.
 
 ## Not covered
 
-- No device has run this yet; consoles depend on the G4 package manifest.
+- No physical console has run the package check yet; emulators have.
 - A translation or text fix changes the content identity; it would need its
   own compatibility rule.

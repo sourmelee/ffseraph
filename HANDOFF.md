@@ -1,5 +1,40 @@
 # FFSeraph next-session handoff
 
+0.3.1 answers reports that Switch, PS Vita and New 3DS play slowly and that
+Vita and 3DS sit on the loading screen. No console log came with the
+reports, so the changes remove the largest costs found in code and in a
+desktop profile. See [console start-up and frame work](docs/PLATFORM_PERFORMANCE.md#console-start-up-and-frame-work-031).
+
+- Start-up: the export check measures the content identity once per export
+  and records it in `game-data-check.txt` in the data folder
+  (`verifyGameDataPackage`, `GameDataCheckOptions`). Later starts compare
+  sizes only. A percentage is drawn during the first measurement.
+- Saves and recovery copies on a device export take the replay and content
+  identities from the manifest (`Desktop::identity_`,
+  `StoryCaptureConfig::knownReplay/knownContent/knownAssets`). The artwork
+  fingerprint is informational and recorded as 0 there.
+- `Bytes::shared` caches large read-only tables per run, keyed by path,
+  size and modification time. `btlefc_sp.dat`, `btlanm_sp.dat`,
+  `boot_data.dat`, `system_message.msd`, `bsc.dat`, `capk.dat` and
+  `form.bin` use it.
+- `FieldMachine` shares the map's event list instead of copying it.
+- Field raster fast paths in `field_story_render.cpp` (integer identity-colour
+  blend, unrotated billboard columns, four-pixel runs). Every raster hash,
+  120 device shots and the smoke captures are byte-identical.
+- PS Vita sets ScePower clocks in `runGameThread`; Switch is a paced device.
+- Controls: Switch maps SDL's positional buttons to the printed letters;
+  Switch and New 3DS prompts use their own names; Vita ignores the rear
+  touch pad and repeated motion of a resting finger, so a button press
+  keeps the touch controls hidden. Stick movement hides them everywhere.
+
+Validation: full Linux `ctest` (192 passed, none failed), `game_data_package_contracts`
+with the new record cases, raster hashes for ten saves at four sizes,
+`--device-shots` and `--smoke` against the 0.3.0 binary with the software and
+OpenGL renderers. Switch and New 3DS compile only in CI
+(`release-android-nintendo.yml`, `build_only`). Next: ask for `ffseraph.log`
+from each console after a cold start, a minute of walking and a battle, and
+compare `draw_audio_ms` and the start-up lines with these figures.
+
 0.3.0 is the first release that builds every platform from one tag. It adds
 PS4 and PS Vita homebrew packages to the release workflow. See
 [FFSeraph on PS4 and PS Vita](docs/PLAYSTATION.md) for the results, limits and

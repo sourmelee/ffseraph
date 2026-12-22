@@ -211,6 +211,9 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
 class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
+    // Shares an unchanging event list, as FieldEventLoop does for every root
+    // it starts, instead of copying every script.
+    FieldMachine(std::shared_ptr<const std::vector<FieldEvent>> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
     FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false,unsigned retainOpcodeBoundary=0);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
@@ -289,7 +292,8 @@ public:
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
     struct Frame { std::size_t event,block; };
-    std::vector<FieldEvent> events_;
+    std::shared_ptr<const std::vector<FieldEvent>> list_;
+    const std::vector<FieldEvent>& events() const {return *list_;}
     std::vector<Frame> stack_;
     Frame completedRecord_{0,0}; // Slot0 survives a completed/popped root.
     std::optional<std::int32_t> wait_;
@@ -493,6 +497,7 @@ public:
 private:
     FieldDispatch dispatch(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&,std::optional<std::size_t> singleRoot);
     std::vector<FieldEvent> events_;
+    std::shared_ptr<const std::vector<FieldEvent>> shared_; // The same list, for the roots.
     std::vector<std::optional<FieldMachine>> roots_;
     std::vector<std::array<std::size_t,2>> dormantRecords_;
     std::vector<FieldLocation> trace_;

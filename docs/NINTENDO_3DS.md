@@ -46,10 +46,15 @@ replaced on startup. The archive contains the engine, licensed font and
 notices.
 
 Existing exports work with the faster check. The game reads file sizes in
-batches from the SD card and recomputes the gameplay content identity on
-every launch. Current saves with a matching content identity can load from
-that result. An older save can still need a separate scan for its legacy
-fingerprint.
+batches from the SD card on every launch. Since 0.3.1 it measures the
+gameplay content identity only on the first launch with an export, showing
+a percentage, and keeps the result in `game-data-check.txt` beside `saves/`.
+Later launches skip that scan until a new export replaces
+`ffseraph-data.txt`. Saves and recovery copies use the identities in the
+export instead of reading the data again. Current saves with a matching
+content identity load from that result. An older save can still need a
+separate scan for its legacy fingerprint. `ffseraph.log` records how long
+the check, the first frame, each load and each save took.
 
 The 0.2.25 preview uses the same software renderer. It reuses scaled window
 interiors, shrinks opaque battle scenes directly into the display format,

@@ -61,11 +61,11 @@ const FieldImage* texture(const FieldResources& r,int id) {
 int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
     const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,
     int bank,int entry,int baseSlot,int targetSlot,int variant,int priority,int weapon) {
-    auto data=std::make_shared<EffectData>(effectData(Bytes::load(root/"btlefc_sp.dat"),unsigned(bank),unsigned(entry)));
+    auto data=std::make_shared<EffectData>(effectData(*Bytes::shared(root/"btlefc_sp.dat"),unsigned(bank),unsigned(entry)));
     const int base=object(b,baseSlot,f),target=object(b,targetSlot,f);
     BattleEffectBinding binding;binding.bank=bank;binding.entry=entry;
     binding.animations.resize(data->layers.size());binding.textures.resize(data->layers.size());
-    const auto archive=Bytes::load(root/"btlanm_sp.dat");
+    const auto archive=Bytes::shared(root/"btlanm_sp.dat");
     // Resolve data/unsupported ownership before mutating the shared pools.
     for(std::size_t i=0;i<data->layers.size();++i) {
         const auto& l=data->layers[i];if(l.category || l.bank<0 || l.entry<0) continue;
@@ -74,7 +74,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
         if(l.bank<2) {
             const auto slot=l.bank?targetSlot:baseSlot;
             if(slot>=0) {binding.animations[i]=models.at(slot).data;binding.textures[i]=models.at(slot).textures;}
-        } else binding.animations[i]=std::make_shared<BattleAnimation>(battleAnimation(archive,unsigned(l.bank),unsigned(l.entry)));
+        } else binding.animations[i]=std::make_shared<BattleAnimation>(battleAnimation(*archive,unsigned(l.bank),unsigned(l.entry)));
         if(l.bank==2 && binding.animations[i]->imageReferences.size()>1)
             throw Unsupported("Weapon multi-image reference lifetime needs a dedicated contract");
     }
@@ -108,7 +108,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
             auto item=game.items.find(weapon);
             if(weapon>0 && item!=game.items.end()) {
                 const auto it=item->second.view();const int image=it.i16(0x4e);
-                if(image>=0 && weaponAllowed(Bytes::load(root/"boot_data.dat"),l.entry,image)) {
+                if(image>=0 && weaponAllowed(*Bytes::shared(root/"boot_data.dat"),l.entry,image)) {
                     // Each weapon picture uses one boot-data swing layout.
                     // A crop can straddle a texture edge, so qualify its origin.
                     std::array<unsigned,2> minimumCanvas{};

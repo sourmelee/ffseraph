@@ -5,6 +5,8 @@
 #include <system_error>
 #if defined(__PS4__)
 #include <orbis/libkernel.h>
+#elif defined(__vita__)
+#include <psp2/power.h>
 #endif
 
 namespace seraph {
@@ -24,6 +26,14 @@ inline int runGameThread(int(*entry)(int,char**),int argc,char** argv) {
     scePthreadAttrDestroy(&attributes);
     scePthreadJoin(thread,nullptr);
     return call.result;
+#elif defined(__vita__)
+    // Homebrew starts at the system's default 333 MHz. 444 MHz is the highest
+    // setting retail games use; the buses and GPU move to their matching steps.
+    scePowerSetArmClockFrequency(444);
+    scePowerSetBusClockFrequency(222);
+    scePowerSetGpuClockFrequency(222);
+    scePowerSetGpuXbarClockFrequency(166);
+    return entry(argc,argv);
 #else
     return entry(argc,argv);
 #endif

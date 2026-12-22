@@ -13,6 +13,7 @@
 // partial copy or different data is reported instead of failing later.
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -37,12 +38,21 @@ GameDataPackage parseGameDataPackage(const std::string&);
 GameDataPackage exportGameData(const std::filesystem::path& root,const std::filesystem::path& destination,const std::string& runtime);
 struct GameDataCheck {
     bool ok=false;
+    bool remembered=false;              // The content identity was not measured again (see record).
     GameDataPackage manifest;
     std::vector<std::string> problems; // Plain sentences for the player.
 };
+struct GameDataCheckOptions {
+    // Where a passed check is remembered. Later checks of the same manifest
+    // (same text and modification time) then compare only the file sizes.
+    // Copying the folder again rewrites the manifest and repeats the full check.
+    std::filesystem::path record;
+    // Called before each content file and at the end: (done, total).
+    std::function<void(std::size_t,std::size_t)> progress;
+};
 // On the device: check the listed file sizes and recompute the gameplay
 // content identity. Legacy replay compatibility is checked when needed.
-GameDataCheck verifyGameDataPackage(const std::filesystem::path& package);
+GameDataCheck verifyGameDataPackage(const std::filesystem::path& package,const GameDataCheckOptions& options={});
 // Shared command line for every frontend (the launcher calls the game):
 //   --export-game-data GAME_DATA DESTINATION   prints the package as JSON
 //   --verify-game-data PACKAGE                 prints {"ok":...,"problems":[...]}

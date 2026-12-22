@@ -26,7 +26,8 @@ real console yet.** Keep a separate copy of your saves.
      **Debug Settings → Game → Package Installer**.
    - **PS Vita:** copy `FFSeraph.vpk` to the console and open it in VitaShell.
 4. Start FFSeraph. The first launch checks the exported files and shows
-   **Checking game data**.
+   **Checking game data** with a percentage. Later launches check only the
+   file sizes, until you copy a new export.
 
 Saves, settings and the log live in the same `FFSeraph` data folder, outside
 the application. Installing a newer package or removing the application
@@ -48,6 +49,9 @@ The game shows the matching button names. They can be changed under
 | Minimap | Touch pad click | SELECT |
 | Optimize, remove equipment | L3, R3 | Assign a button in Controls |
 | Switch artwork | L2 + R2 | Assign two buttons in Controls |
+
+On PS Vita, touching the screen shows the on-screen controls and any button
+press or stick movement hides them again. The rear touch pad is not used.
 
 ## If something goes wrong
 

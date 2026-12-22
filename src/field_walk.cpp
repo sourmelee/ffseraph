@@ -240,7 +240,7 @@ FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root,bool npcFix
     actor_=loadFieldImage(root,"fldchr",appearance[0],appearance[1]).pixels;
     const auto anm=Bytes::load(root/"field_anm.dat");
     animation_=fieldAnimation(anm,appearance[2]<anm.le32(0) ? appearance[2] : 1);
-    const auto boot=Bytes::load(root/"boot_data.dat");
+    const auto bootData=Bytes::shared(root/"boot_data.dat");const auto& boot=*bootData;
     const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
     // InitChara clears animation type to0. The type row has5 bases and4 facings.
     if(begin>end || end>boot.data.size() || end-begin<11 || boot.be16(begin)<1)

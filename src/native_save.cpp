@@ -61,7 +61,7 @@ struct NativeSaveAccess {
         if(!r.banks.language)throw std::runtime_error("Loading a save requires the language selector.");
         // The engine fills this table when the first battle scene starts, and the field
         // menu draws from it. A loaded game may open the menu before any battle.
-        r.battleMessages_=battleSystemMessages(Bytes::load(r.root_/"system_message.msd"),*r.banks.language);
+        r.battleMessages_=battleSystemMessages(*Bytes::shared(r.root_/"system_message.msd"),*r.banks.language);
         init.systemMessage=[&r](int id){return r.battleMessages_.at(std::size_t(id));};
         init.stringWidth=r.fieldStringWidth;
         initFieldSceneOwnership(r.fieldScene,r.battleAllocationTags,init);

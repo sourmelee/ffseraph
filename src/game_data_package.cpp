@@ -86,13 +86,27 @@ GameDataPackage exportGameData(const fs::path& root,const fs::path& destination,
     replaceFileContents(destination/gameDataManifestName,serializeGameDataPackage(p),ReplaceOptions{},"Package manifest");
     return p;
 }
-GameDataCheck verifyGameDataPackage(const fs::path& package){
+namespace {
+constexpr char recordHeader[]="FFSeraph game data check 1";
+// One line naming the manifest: its text and its modification time.
+std::string recordKey(const fs::path& manifest,const std::string& text){
+    std::uint64_t hash=14695981039346656037ULL;
+    for(const unsigned char c:text)hash=(hash^c)*1099511628211ULL;
+    std::error_code error;
+    const auto modified=fs::last_write_time(manifest,error);
+    const long long ticks=error?0:static_cast<long long>(modified.time_since_epoch().count());
+    return "manifest="+hex(hash)+" modified="+std::to_string(ticks);
+}
+}
+GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckOptions& options){
     GameDataCheck check;
     try{
         std::ifstream in(package/gameDataManifestName,std::ios::binary);
         if(!in){check.problems.push_back("No ffseraph-data.txt here. Copy the whole exported folder from the launcher.");return check;}
         std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+        in.close();
         check.manifest=parseGameDataPackage(text);
+        const auto key=recordKey(package/gameDataManifestName,text);
         const auto game=package/"game";
 #ifdef __3DS__
         std::map<std::string,std::uintmax_t> sizes;
@@ -115,10 +129,27 @@ GameDataCheck verifyGameDataPackage(const fs::path& package){
         if(check.manifest.musicLoops&&!fs::is_regular_file(package/gameDataMusicLoopsName))
             check.problems.push_back("Missing ffseraph-music-loops.txt beside the game folder.");
         if(!check.problems.empty())return check;
+        if(!options.record.empty()){
+            std::ifstream remembered(options.record,std::ios::binary);
+            std::string header,line;
+            if(std::getline(remembered,header)&&header==recordHeader&&std::getline(remembered,line)&&line==key){
+                check.remembered=true;
+                if(options.progress)options.progress(1,1);
+                check.ok=true;
+                return check;
+            }
+        }
         // Content decides compatibility. The legacy replay fingerprint also
         // reads art-adjacent files such as audio, but this check never compares it.
-        if(storyGameDataContent(game)!=check.manifest.content)
+        if(storyGameDataContent(game,options.progress)!=check.manifest.content)
             check.problems.push_back("The game data differs from the exported data (content identity).");
+        else if(!options.record.empty()){
+            // A record that cannot be written only means the next start checks again.
+            try{
+                if(options.record.has_parent_path())fs::create_directories(options.record.parent_path());
+                replaceFileContents(options.record,std::string(recordHeader)+"\n"+key+"\n",ReplaceOptions{},"Game data check record");
+            }catch(const std::exception&){}
+        }
     }catch(const std::exception& e){check.problems.push_back(e.what());}
     check.ok=check.problems.empty();
     return check;

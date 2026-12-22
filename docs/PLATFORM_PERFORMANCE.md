@@ -82,6 +82,47 @@ The 23 captures from `--smoke` and `--device-shots` are byte-identical to
 0.2.27 with the software renderer, and with the OpenGL renderer. These
 figures compare the two versions. They do not predict console speed.
 
+## Console start-up and frame work (0.3.1)
+
+Reports from Switch, PS Vita and New 3DS described slow play and long
+loading screens. Logs from those devices were not available, so 0.3.1
+removed the largest costs that the code and a desktop profile showed.
+Confidence: MEDIUM for the effect on each console until its `ffseraph.log`
+confirms it; HIGH for the measured desktop figures and for unchanged output.
+
+| Work | Before | 0.3.1 |
+| --- | --- | --- |
+| Game-data check on each start | sizes, then 91 MB read for the content identity | sizes; the content identity is measured once per export and kept in `game-data-check.txt` |
+| First save on a device export | replay and artwork fingerprints, about 400 MB read on the game thread | identities from the export manifest |
+| First recovery copy | about 490 MB read by the capture writer | identities from the export manifest |
+| Battle effect | `btlefc_sp.dat` (2.25 MB) read for each effect | read once per run |
+| Field menu, battle start | text table (753 KB) read each time | read once per run |
+| Field script start | every event script of the map copied | scripts shared |
+
+On the test computer (one x86 core), a world-map tick fell from 0.15 to
+0.06 ms. Field drawing now blends identity-colour pixels in integers,
+resolves each column of an unrotated billboard once and copies or skips
+four fully opaque or fully transparent pixels at a time. Averaged over 600
+frames of a scripted walk from one field save:
+
+| Field frame on the test computer | Before | 0.3.1 |
+| --- | --- | --- |
+| 640×384 | 0.54 ms | 0.40 ms |
+| 960×544 (PS Vita) | 0.92 ms | 0.67 ms |
+| 1280×720 (Switch) | 1.42 ms | 1.05 ms |
+| 400×240 | 0.25 ms | 0.18 ms |
+| Map with an animated background, all four sizes | 13.2 ms | 6.7 ms |
+
+The raster hash of every frame matched for ten saves, including 301 battle
+frames. The 120 `--device-shots` captures from those saves and the
+`--smoke` captures are byte-identical with the software and the OpenGL
+renderer. PS Vita now runs at 444 MHz (CPU), 222 MHz (bus and GPU) and
+166 MHz (GPU crossbar) while the game is open. Switch keeps game speed
+when a frame is late and logs frame timing, like the other consoles.
+
+Console logs also record `Game data check: OK (checked before) in N ms`,
+`First frame N ms after start`, and the time of each load and save.
+
 ## Platform priorities
 
 | Target | Highest-value next measurement | Likely optimization if the measurement confirms it |
@@ -91,8 +132,8 @@ figures compare the two versions. They do not predict console speed.
 | Desktop Linux ARM64 | Verify the new compiler flags and distinguish native GL/GLES from software GL. | Use the same CPU benchmarks and tune only for the target CPU after comparing exact output. |
 | Android ARM64, ARMv7 and emulator ABIs | Measure frame pacing and audio underruns over a longer scene on a physical device. | Reuse scene buffers and prevent decode or texture pressure from blocking frame work. Check ARMv7 separately after the 32-bit type fixes. |
 | R36S and similar ROCKNIX devices | Compare GPU-backed GLES and software using `rocknix.log` on the same save. | Move recurring tile or sprite work out of the CPU compositor if draw time still exceeds budget. Fix GPU selection first when logs show software fallback. |
-| Switch | Verify NRO boot, graphics backend and frame pacing on hardware. The linked player includes GLES2 and software. | Keep working textures resident and avoid redundant uploads. Profile data load and audio at map and battle transitions. |
-| PS Vita | Verify graphics and application memory on hardware. Vita3K held 30 FPS on the world map and in a battle with the GXM renderer. | Bound decoded assets and encoded audio, then remove upload and present overhead if GXM is the limiting stage. [SDL2 Vita notes](https://wiki.libsdl.org/SDL2/README-vita) |
+| Switch | Read `fps`, `draw_audio_ms` and the start-up lines from `ffseraph.log` on hardware after 0.3.1. The linked player includes GLES2 and software. | Keep working textures resident and avoid redundant uploads. Profile data load and audio at map and battle transitions. |
+| PS Vita | Verify graphics, memory and the 0.3.1 frame timing on hardware. Vita3K held 30 FPS on the world map and in a battle with the GXM renderer. | Bound decoded assets and encoded audio, then remove upload and present overhead if GXM is the limiting stage. [SDL2 Vita notes](https://wiki.libsdl.org/SDL2/README-vita) |
 | PS4 | Read `draw_audio_ms` and `present_ms` from `ffseraph.log` on hardware. The player draws with the CPU at 1920×1080. | Split the enlargement of the scene across CPU cores if draw time exceeds budget. |
 | New 3DS | Verify the first playable field/battle path, actual heap, text legibility and frame pacing on hardware. | Reduce retained assets and reuse buffers before adding a GPU-backed scene path. The current SDL2 backend uses software; Citro3D is a candidate for draw work that remains above budget. [SDL2 New 3DS notes](https://wiki.libsdl.org/SDL2/README-n3ds) |
 

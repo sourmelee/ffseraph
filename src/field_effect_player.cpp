@@ -251,7 +251,7 @@ std::shared_ptr<PreparedFieldEffect> preparedFieldAsset(std::vector<std::shared_
     const int entry=localizedFieldEffect(command.bank,command.entry,language);
     for(const auto& asset:p) if(asset->command.bank==command.bank && asset->resolvedEntry==entry) return asset;
     auto asset=std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
-        Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){
+        *Bytes::shared(root/"btlefc_sp.dat"),*Bytes::shared(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){
             if(key.bank==EffectImageKey::characterBank)
                 return loadFieldImage(root,key.entry<0x200?"mon":"fldchr",key.entry<0x200?key.entry:key.entry-0x200,0);
             return loadEffectImage(root,key);

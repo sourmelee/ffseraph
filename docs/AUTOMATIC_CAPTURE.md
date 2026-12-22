@@ -48,7 +48,8 @@ The writer never receives live runtime pointers. Input-thread work records a
 state fingerprint and compressed-journal prefix; copying and disk writes occur
 only for a due checkpoint or a new stop, with disk I/O on the worker. The input
 thread never waits for capture I/O. Asset identity is computed/cached on the
-worker; text layout and the actual session RNG seed accompany every checkpoint.
+worker, or taken from the export manifest on a checked device export (0.3.1);
+text layout and the actual session RNG seed accompany every checkpoint.
 
 Retention uses fixed slots. The before member of a stop holds a legacy replay
 or a bounded native continuation. Each of the five stop diagnostics can use

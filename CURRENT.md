@@ -2,6 +2,12 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.1** shortens console start-up and frame work: the export
+  check measures the data once per export, saves and recovery copies use the
+  export's identities, large tables are read once, field scripts are shared
+  and the field raster is faster with identical pixels. Switch uses its
+  printed button letters and Vita keeps the touch controls hidden after a
+  button press. [Measurements](docs/PLATFORM_PERFORMANCE.md#console-start-up-and-frame-work-031)
 - FFSeraph **0.3.0** is the first release with every supported platform in
   one set of downloads. It adds [PS4 and PS Vita homebrew
   previews](docs/PLAYSTATION.md), played in shadPS4 and Vita3K. Neither has a

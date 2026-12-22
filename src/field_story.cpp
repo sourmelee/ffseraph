@@ -97,9 +97,9 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
 void FieldStoryRuntime::loadFieldTextTables() {
     if(!banks.language)throw Unsupported("Field system message needs the persistent language selector");
     if(systemTextLanguage_!=*banks.language) {
-        const auto data=Bytes::load(root_/"system_message.msd");
-        fieldSystemMessages_=battleSystemMessages(data,*banks.language);
-        fieldItemText_=battleLocalizedSection(data,0x1c,2,*banks.language);
+        const auto data=Bytes::shared(root_/"system_message.msd");
+        fieldSystemMessages_=battleSystemMessages(*data,*banks.language);
+        fieldItemText_=battleLocalizedSection(*data,0x1c,2,*banks.language);
         systemTextLanguage_=*banks.language;
     }
 }
@@ -115,7 +115,7 @@ const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
 }
 std::string FieldStoryRuntime::fieldCurrencyText() const {
     if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
-    return battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language).at(0xcb);
+    return battleSystemMessages(*Bytes::shared(root_/"system_message.msd"),*banks.language).at(0xcb);
 }
 std::string FieldStoryRuntime::battleMessageText(int id) {
     return parseBattleMessage(battleMessages_.at(std::size_t(id)));
@@ -163,7 +163,7 @@ std::array<std::string,3> FieldStoryRuntime::battleResultMemberText(unsigned slo
 namespace {
 bool modelPayload(const BattlePlayerModel& m){return m.singleImage?!m.textures.empty():bool(m.data);}
 using A=FieldActor;
-ScenarioStart start(const std::filesystem::path& root) {return scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);}
+ScenarioStart start(const std::filesystem::path& root) {return scenarioStarts(*Bytes::shared(root/"boot_data.dat")).at(0);}
 void bindAnimation(FieldAnimationBinding& b,std::shared_ptr<const BattleAnimation> data,std::vector<int> textures,int sequence,unsigned rate=16) {
     // SetAnimeID stores the requested ID even when the parent has no such
     // sequence. MtxAnmData::Draw then draws nothing; retained hidden map actors
@@ -189,7 +189,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
      characterData_(Bytes::load(root/"field_anm.dat")),resourceData_(Bytes::load(root/"feanm.dat")),
      starting_(startingData(Bytes::load(root/"chara_set.dat"))),party_(scenarioInitialParty(start(root),starting_.characters.size())),
      index_(mapPackIndex(Bytes::load(root/"mpkh0.dat"))),random_(seed) {
-    const auto boot=Bytes::load(root/"boot_data.dat");
+    const auto bootData=Bytes::shared(root/"boot_data.dat");const auto& boot=*bootData;
     resources.loadSystemNumberImage();
     loadBattleTables(battlePersistent,boot);
     battleFusions=decodeBattleFusions(boot);
@@ -241,10 +241,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         FieldShop next;
         next.definition=std::move(definition);
         next.title=parseStoryText(storyMessages_.records[title].text,names);
-        const auto strings=Bytes::load(root_/"system_message.msd");
-        next.currency=battleSystemMessages(strings,*banks.language).at(0xcb);
-        next.itemNames=battleLocalizedSection(strings,0x1c,2,*banks.language);
-        if(next.definition.magic)next.magicNames=battleLocalizedSection(strings,0x24,2,*banks.language);
+        const auto strings=Bytes::shared(root_/"system_message.msd");
+        next.currency=battleSystemMessages(*strings,*banks.language).at(0xcb);
+        next.itemNames=battleLocalizedSection(*strings,0x1c,2,*banks.language);
+        if(next.definition.magic)next.magicNames=battleLocalizedSection(*strings,0x24,2,*banks.language);
         for(int id:next.definition.ids) {
             const auto& table=next.definition.magic?next.magicNames:next.itemNames;
             if(id<=0||std::size_t(id)>=table.size()||table[id].empty())
@@ -259,9 +259,9 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         }
         fieldShop=std::move(next);
     };
-    names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
-    scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
-    mapNames=fieldMapNames(Bytes::load(root/"system_message.msd"),1);
+    names.defaults=fieldMemberNames(*Bytes::shared(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
+    scene.helpCatalog=fieldHelpCatalog(*Bytes::shared(root/"system_message.msd"),1);
+    mapNames=fieldMapNames(*Bytes::shared(root/"system_message.msd"),1);
     scene.showMapName=[this](bool replace,int id){fieldShowMapName(work.mapNameEnabled,work.mapNameId,replace,id);work.mapNameScripted=true;};
     scene.dialogueControl=[this](unsigned opcode,int operand){
         if(opcode==0x30)fieldSetMessageSkipMode(work.messageSkipMode,unsigned(operand));
@@ -544,7 +544,7 @@ Bytes FieldStoryRuntime::readMap(int id) const {
 }
 void FieldStoryRuntime::loadStoryData(int scenario,int destination) {
     if(scenario==loadedStoryBank_)return;
-    const auto descriptors=scenarioStarts(Bytes::load(root_/"boot_data.dat"));
+    const auto descriptors=scenarioStarts(*Bytes::shared(root_/"boot_data.dat"));
     if(scenario<0||std::size_t(scenario)>=descriptors.size()||!banks.language)
         throw Unsupported("Story change has invalid scenario or language");
     const auto bank=std::to_string(scenario);
@@ -654,12 +654,12 @@ void FieldStoryRuntime::enterBattleScene() {
             battleAllocationTags.set(5);
             if(!battleOpeningStage) throw Unsupported("Battle entry requires the actual retained field raster");
             if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
-            const auto messages=Bytes::load(root_/"system_message.msd");
-            battleMessages_=battleSystemMessages(messages,*banks.language);
-            battleScriptMessages_=battleScriptMessages(messages,*banks.language);
-            loadBattleControlMessages(battleControls,messages,*banks.language);
+            const auto messages=Bytes::shared(root_/"system_message.msd");
+            battleMessages_=battleSystemMessages(*messages,*banks.language);
+            battleScriptMessages_=battleScriptMessages(*messages,*banks.language);
+            loadBattleControlMessages(battleControls,*messages,*banks.language);
             BattleSceneServices services;
-            services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
+            services.loadScript=[this]{return *Bytes::shared(root_/"bsc.dat");};
             services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
             services.parsedSystemMessage=[&](int id){
                 const auto& text=battleMessages_.at(std::size_t(id));
@@ -836,8 +836,8 @@ void FieldStoryRuntime::loadMap(const std::array<std::int32_t,6>& request) {
     lookActorSlot=player[A::slot];record("InitLookActor");
     }
     initScroll();
-    record("InitScroll");const auto attributes=Bytes::load(root_/"capk.dat");
-    for(unsigned i=0;i<2;++i) if(map.images.ids[i]>=0) chipAttributes[i]=fieldChipAttributes(attributes,unsigned(map.images.ids[i]));
+    record("InitScroll");const auto attributes=Bytes::shared(root_/"capk.dat");
+    for(unsigned i=0;i<2;++i) if(map.images.ids[i]>=0) chipAttributes[i]=fieldChipAttributes(*attributes,unsigned(map.images.ids[i]));
     local=fieldEvents(mapBytes_);
     for(std::size_t i=0;i<local.size();++i) if(local[i].header[7]==0) {
         if(reload) actors->reloadImage(local[i]);
@@ -1116,7 +1116,7 @@ void FieldStoryRuntime::startDebugEncounter(int formationId,int backgroundId) {
         throw Unsupported("An encounter needs an idle debug field.");
     const int bank=banks.variable(5,0);
     if(formationId<0||backgroundId<0||bank<0)throw Unsupported("Invalid encounter selection.");
-    const auto record=formation(Bytes::load(root_/"form.bin"),unsigned(bank),unsigned(formationId));
+    const auto record=formation(*Bytes::shared(root_/"form.bin"),unsigned(bank),unsigned(formationId));
     if(!record.found||record.enemyIds.empty())
         throw Unsupported("This formation has no enemy records in the current bank.");
     std::array<std::int32_t,10> work{};
@@ -1485,7 +1485,7 @@ void FieldStoryRuntime::setBattleJoinPartyMember(int slot,int character) {
 void FieldStoryRuntime::setBattleJoinPlayer(unsigned slot,int character) {
     if(slot>=battlePartySlotCount)throw Unsupported("JOIN_PARTY actor outside the original party slots");
     if(!battlePersistent.members.count(character))throw Unsupported("JOIN_PARTY lacks persistent member ownership");
-    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(*Bytes::shared(root_/"btlanm_sp.dat"),0,entry));};
     const auto object=setBattlePlayerBeforeModel(battle,slot,character,0,battlePartySlotCount,battlePersistent,memberTables,*scene.effects);
     battleInit.object(slot)=BattlePlayerObject{object,int(slot),character,true,true,false};
     auto& model=battleModels[slot];
@@ -1504,7 +1504,7 @@ void FieldStoryRuntime::enterBattleJoinActor(unsigned slot) {
 }
 void FieldStoryRuntime::refreshBattlePlayerModel(unsigned slot) {
     const auto actor=battle.actor(slot);
-    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(*Bytes::shared(root_/"btlanm_sp.dat"),0,entry));};
     setBattlePlayerModel(battleModels[slot],actor,battlePersistent.members.at(actor.i32(0x10)),memberTables,battlePartySlotCount,*scene.effects,resources,animation);
 }
 void FieldStoryRuntime::setBattleFieldElementPalette(unsigned mask,bool expiring) {
@@ -1577,7 +1577,7 @@ bool FieldStoryRuntime::advanceGradualStone(unsigned slot,int step){
     return addBattleGradualStone(battle,slot,step,death,[this](unsigned k,bool hook){killBattleActor(k,hook);});
 }
 void FieldStoryRuntime::loadEnemyTransformModel(unsigned slot,int image,int palette) {
-    const auto loader=[this](unsigned id){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,id));};
+    const auto loader=[this](unsigned id){return std::make_shared<const BattleAnimation>(battleAnimation(*Bytes::shared(root_/"btlanm_sp.dat"),0,id));};
     setBattleEnemyModel(battleEnemies.templates.at(slot-5),battle.actor(slot),image,palette,true,*scene.effects,resources,loader,&battleModels.at(slot));
 }
 void FieldStoryRuntime::transformEnemy(unsigned slot,bool animate){
@@ -2464,9 +2464,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(!battleInit.partyCompleted) {
             const auto& group=party_.groups.at(party_.active);
-            std::optional<Bytes> animationBytes;
+            std::shared_ptr<const Bytes> animationBytes;
             const auto animation=[&](unsigned entry) {
-                if(!animationBytes) animationBytes=Bytes::load(root_/"btlanm_sp.dat");
+                if(!animationBytes) animationBytes=Bytes::shared(root_/"btlanm_sp.dat");
                 return std::make_shared<const BattleAnimation>(battleAnimation(*animationBytes,0,entry));
             };
             for(unsigned slot=battleInit.nextPartySlot;slot<battlePartySlotCount;++slot) {
@@ -2487,9 +2487,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(!battleEnemies.completed) {
             const auto count=battle.view().i32(0x6cec);if(count<0 || count>8) throw Unsupported("InitBtl enemy count outside original formation owner");
-            std::optional<Bytes> animationBytes;
+            std::shared_ptr<const Bytes> animationBytes;
             const auto animation=[&](unsigned entry) {
-                if(!animationBytes) animationBytes=Bytes::load(root_/"btlanm_sp.dat");
+                if(!animationBytes) animationBytes=Bytes::shared(root_/"btlanm_sp.dat");
                 return std::make_shared<const BattleAnimation>(battleAnimation(*animationBytes,0,entry));
             };
             for(unsigned i=battleEnemies.next;i<unsigned(count);++i) {

@@ -52,6 +52,12 @@ inline std::string padButtonName(unsigned buttons) {
 #if defined(__PS4__)
     constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","OPTIONS","Touch pad","L3","R3",
         "L1","R1","L2","R2","×","○","□","△"};
+#elif defined(__SWITCH__)
+    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","+","-","L stick","R stick",
+        "L","R","ZL","ZR","A","B","X","Y"};
+#elif defined(__3DS__)
+    constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","START","SELECT","L3","R3",
+        "L","R","ZL","ZR","A","B","X","Y"};
 #elif defined(__vita__)
     constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","START","SELECT","L3","R3",
         "L","R","L2","R2","×","○","□","△"};

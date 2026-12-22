@@ -40,6 +40,56 @@ void mixPixel(std::uint8_t* dst,const std::uint8_t* src,const PaletteColor& colo
         dst[k]=std::uint8_t((ink*alpha+dst[k]*(255-alpha)+127)/255);
     }
 }
+bool identityColor(const PaletteColor& color) {
+    return color.multiply==std::array<float,4>{1,1,1,1} && color.add[0]==0 && color.add[1]==0 && color.add[2]==0;
+}
+// mixPixel for an identity palette colour, in integers only. Every step is
+// the same arithmetic as mixPixel once multiply is 1 and add is 0, so the
+// result is byte-identical; alpha 0 leaves dst unchanged and alpha 255
+// stores the ink, exactly as the general blend rounds them.
+inline void mixPlainPixel(std::uint8_t* dst,const std::uint8_t* src,std::uint32_t tint,unsigned opacity,
+                          std::uint32_t fog=0,unsigned fogWeight=0) {
+    const unsigned alpha=unsigned(src[3])*(tint&255U)*opacity/65025;
+    if(!alpha) return;
+    for(unsigned k=0;k<3;++k) {
+        const unsigned base=unsigned(src[k])*((tint>>(24-8*k))&255U)/255;
+        const unsigned ink=(base*(255-fogWeight)+((fog>>(24-8*k))&255U)*fogWeight+127)/255;
+        dst[k]=std::uint8_t(alpha==255?ink:(ink*alpha+dst[k]*(255-alpha)+127)/255);
+    }
+}
+// mixPlainPixel with a white tint, full opacity and no fog: alpha is the
+// source alpha and the ink is the source colour.
+inline void blendOver(std::uint8_t* out,const std::uint8_t* pixel) {
+    const unsigned alpha=pixel[3];
+    if(alpha==255){out[0]=pixel[0];out[1]=pixel[1];out[2]=pixel[2];}
+    else if(alpha)for(unsigned k=0;k<3;++k)out[k]=std::uint8_t((pixel[k]*alpha+out[k]*(255-alpha)+127)/255);
+}
+// blendOver for a run of n unflipped pixels. Four pixels that are all
+// transparent are skipped and four that are all opaque copy their colour
+// while keeping the destination alpha, as blendOver does per pixel.
+inline void blendRow(std::uint8_t* out,const std::uint8_t* in,int n) {
+    static constexpr std::uint8_t alphaBytes[8]{0,0,0,255,0,0,0,255};
+    std::uint64_t alphas;std::memcpy(&alphas,alphaBytes,8);
+    int i=0;
+    for(;i+4<=n;i+=4,in+=16,out+=16) {
+        std::uint64_t a,b;std::memcpy(&a,in,8);std::memcpy(&b,in+8,8);
+        const std::uint64_t ma=a&alphas,mb=b&alphas;
+        if((ma|mb)==0) continue;
+        if(ma==alphas&&mb==alphas) {
+            std::uint64_t c,d;std::memcpy(&c,out,8);std::memcpy(&d,out+8,8);
+            c=(a&~alphas)|(c&alphas);d=(b&~alphas)|(d&alphas);
+            std::memcpy(out,&c,8);std::memcpy(out+8,&d,8);
+            continue;
+        }
+        for(int k=0;k<4;++k) blendOver(out+k*4,in+k*4);
+    }
+    for(;i<n;++i,in+=4,out+=4) blendOver(out,in);
+}
+inline void mixAnyPixel(bool plain,std::uint8_t* dst,const std::uint8_t* src,const PaletteColor& color,
+                        std::uint32_t tint,unsigned opacity,std::uint32_t fog=0,unsigned fogWeight=0) {
+    if(plain) mixPlainPixel(dst,src,tint,opacity,fog,fogWeight);
+    else mixPixel(dst,src,color,tint,opacity,fog,fogWeight);
+}
 std::array<int,2> spriteSample(int u,int v,int w,int h,int flip) {
     if(flip<4)return {(flip&1)?w-1-u:u,(flip&2)?h-1-v:v};
     switch(flip) {
@@ -75,25 +125,25 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
                 std::memcpy(out,row+left*4,std::size_t(right-left)*4);
                 continue;
             }
-            for(int i=left;i<right;++i,out+=4){
-                const auto* pixel=row+((flip&1)?w-1-i:i)*4;const unsigned alpha=pixel[3];
-                if(alpha==255){out[0]=pixel[0];out[1]=pixel[1];out[2]=pixel[2];}
-                else if(alpha)for(unsigned k=0;k<3;++k)out[k]=std::uint8_t((pixel[k]*alpha+out[k]*(255-alpha)+127)/255);
-            }
+            if(flip&1) for(int i=left;i<right;++i,out+=4) blendOver(out,row+(w-1-i)*4);
+            else blendRow(out,row+left*4,right-left);
         }
         return;
     }
     // The original animation quad uses physical texture UVs and
     // GL_CLAMP_TO_EDGE. The destination still covers the full frame.
-    for(int j=top;j<bottom;++j)
+    const bool plain=identityColor(color);
+    for(int j=top;j<bottom;++j) {
+        const unsigned rowOpacity=y+j+0.5>=waterline?opacity/2:opacity;
+        auto* out=dst.rgba.data()+(std::size_t(y+j)*dst.width+x)*4;
         for(int i=left;i<right;++i) {
             const auto sample=spriteSample(i,j,w,h,flip);
             const auto row=std::clamp(sy+sample[1],0,src.height-1);
             const auto col=std::clamp(sx+sample[0],0,src.width-1);
             const auto at=(std::size_t(row)*src.width+col)*4;
-            const auto to=(std::size_t(y+j)*dst.width+x+i)*4;
-            mixPixel(dst.rgba.data()+to,src.rgba.data()+at,color,tint,y+j+0.5>=waterline?opacity/2:opacity);
+            mixAnyPixel(plain,out+std::size_t(i)*4,src.rgba.data()+at,color,tint,rowOpacity);
         }
+    }
 }
 const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
     if(slot>=44 && slot<108) {const auto& v=s.resources.characters().at(std::size_t(slot-44));return v.asset?&artworkPixels(*v.asset):nullptr;}
@@ -141,16 +191,53 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
                 };
                 const int x0=minPixel(anchorX,sxScale,ax,bx,dst.width),x1=maxPixel(anchorX,sxScale,ax,bx,dst.width);
                 const int y0=minPixel(anchorY,syScale,ay,by,dst.height),y1=maxPixel(anchorY,syScale,ay,by,dst.height);
-                for(int j=y0;j<y1;++j)for(int i=x0;i<x1;++i) {
+                const bool plain=identityColor(color);
+                const auto mix=[&](int i,int j,int u,int v) {
+                    const auto sample=spriteSample(u,v,rect.width,rect.height,flip);
+                    const int sx=std::clamp(int(rect.x)+sample[0],0,image->width-1);
+                    const int sy=std::clamp(int(rect.y)+sample[1],0,image->height-1);
+                    mixAnyPixel(plain,dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
+                                image->rgba.data()+(std::size_t(sy)*image->width+sx)*4,
+                                color,part.color,j+0.5>=waterline?opacity/2:opacity);
+                };
+                if(cosine==1.0 && sine==0.0 && x0<x1) {
+                    // Unrotated (scaled billboards, background copies): u
+                    // depends only on the column and v only on the row, so
+                    // compute each once. Same expressions, same samples.
+                    std::vector<int> columns(std::size_t(x1-x0));
+                    for(int i=x0;i<x1;++i) {
+                        const double u=(i+0.5-anchorX)/sxScale;
+                        columns[std::size_t(i-x0)]=u<0||u>=destWidth?-1:int(u);
+                    }
+                    if(flip<4) {
+                        // spriteSample mirrors u by column and v by row:
+                        // resolve the clamped texel column once as well.
+                        for(auto& u:columns) if(u>=0)
+                            u=std::clamp(int(rect.x)+((flip&1)?int(rect.width)-1-u:u),0,image->width-1);
+                        const bool simple=plain && part.color==0xffffffffU;
+                        for(int j=y0;j<y1;++j) {
+                            const double v=(j+0.5-anchorY)/syScale;
+                            if(v<0||v>=destHeight)continue;
+                            const int texelRow=std::clamp(int(rect.y)+((flip&2)?int(rect.height)-1-int(v):int(v)),0,image->height-1);
+                            const auto* row=image->rgba.data()+std::size_t(texelRow)*image->width*4;
+                            auto* out=dst.rgba.data()+std::size_t(j)*dst.width*4;
+                            const unsigned rowOpacity=j+0.5>=waterline?opacity/2:opacity;
+                            if(simple && rowOpacity==255) {
+                                for(int i=x0;i<x1;++i) if(const int u=columns[std::size_t(i-x0)];u>=0)
+                                    blendOver(out+std::size_t(i)*4,row+std::size_t(u)*4);
+                            } else for(int i=x0;i<x1;++i) if(const int u=columns[std::size_t(i-x0)];u>=0)
+                                mixAnyPixel(plain,out+std::size_t(i)*4,row+std::size_t(u)*4,color,part.color,rowOpacity);
+                        }
+                    } else for(int j=y0;j<y1;++j) {
+                        const double v=(j+0.5-anchorY)/syScale;
+                        if(v<0||v>=destHeight)continue;
+                        for(int i=x0;i<x1;++i) if(const int u=columns[std::size_t(i-x0)];u>=0) mix(i,j,u,int(v));
+                    }
+                } else for(int j=y0;j<y1;++j)for(int i=x0;i<x1;++i) {
                     const double dx=(i+0.5-anchorX)/sxScale,dy=(j+0.5-anchorY)/syScale;
                     const double u=cosine*dx+sine*dy,v=-sine*dx+cosine*dy;
                     if(u<0||v<0||u>=destWidth||v>=destHeight)continue;
-                    const auto sample=spriteSample(int(u),int(v),rect.width,rect.height,flip);
-                    const int sx=std::clamp(int(rect.x)+sample[0],0,image->width-1);
-                    const int sy=std::clamp(int(rect.y)+sample[1],0,image->height-1);
-                    mixPixel(dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
-                             image->rgba.data()+(std::size_t(sy)*image->width+sx)*4,
-                             color,part.color,j+0.5>=waterline?opacity/2:opacity);
+                    mix(i,j,int(u),int(v));
                 }
                 drawn|=x0<x1&&y0<y1;
             }
@@ -251,6 +338,7 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
         int lastTileX=INT32_MIN,sourceX=0,sourceY=0;
         const ImagePixels* image=nullptr;
         const PaletteColor* color=nullptr;
+        bool plain=false;
         for(int x=0;x<out.pixels.width;++x) {
             const int wx=int(std::floor(row.mapX+x*row.stepX))+scroll[0],tileX=floorTile(wx);
             if(tileX!=lastTileX) {
@@ -264,11 +352,12 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
                     if(frame<0||unsigned(frame)>>8!=tile>>8)throw Unsupported("Live field animated chip crossed its sheet");
                     image=texture(s,108+(frame>>8));
                     color=&s.resources.palette.controllers.texture(108+(frame>>8)).color;
+                    plain=identityColor(*color);
                     sourceX=(frame&15)*32;sourceY=((frame&255)>>4)*32+repeat(wy,32);
                 }
             }
             if(image&&sourceY<image->height&&sourceX+repeat(wx,32)<image->width)
-                mixPixel(out.pixels.rgba.data()+(y*out.pixels.width+x)*4,
+                mixAnyPixel(plain,out.pixels.rgba.data()+(y*out.pixels.width+x)*4,
                     image->rgba.data()+(std::size_t(sourceY)*image->width+sourceX+repeat(wx,32))*4,
                     *color,0xffffffffU,255,fog,row.fogWeight);
         }

@@ -16,7 +16,7 @@ To rehearse a tag without changing its GitHub release, run:
 
 ```sh
 gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.0 -F publish=false
+  -f tag=v0.3.1 -F publish=false
 ```
 
 Download the `verified-release` Actions artifact to inspect the assembled set.
@@ -46,7 +46,7 @@ expected version and does not need to exist yet:
 
 ```sh
 gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.0 -F build_only=true
+  -f tag=v0.3.1 -F build_only=true
 ```
 
 ## Set up Android signing
