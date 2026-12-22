@@ -1,5 +1,22 @@
 # FFSeraph development roadmap
 
+## Player-facing 0.3.x work — 2026-12-22
+
+Agreed after 0.3.1, in this order (fixes first):
+
+1. Done in 0.3.2: the New 3DS stack crash, console crash reports and
+   symbols, Save Transfer step limits, Options → Graphics (Mobile assets by
+   kind and their device export), Options → Game data, the frame-rate overlay,
+   Screen fit with Zoom, Save Transfer cards on both devices, and Save
+   Transfer on PS4 and PS Vita (compiled; hardware run pending).
+2. New 3DS bottom screen: field menu and shops (tap to choose), battle
+   command and target windows, and the minimap with party HP when idle.
+   Dialogue stays on the top screen.
+3. New 3DS screen flip: the game on the bottom screen; the top shows the
+   area map with the party's position, HP, MP and status, the location, gil
+   and play time.
+4. A PS4 crash report like the New 3DS and Switch ones.
+
 ## Current agreed direction: corpus-driven capability batches — 2026-10-30
 
 Use the whole retail corpus to classify unsupported boundaries, rank generic

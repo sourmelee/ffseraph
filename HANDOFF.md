@@ -1,5 +1,73 @@
 # FFSeraph next-session handoff
 
+0.3.2 fixes the New 3DS crash in 0.3.0 and 0.3.1 and adds the graphics
+choices asked for after 0.3.1.
+
+- **New 3DS crash.** A photo of the Luma exception screen gave a data abort
+  at address 0 in `LightLock_Lock`, called from `CondVar_WaitTimeout`.
+  Rebuilding the 0.3.0 sources in CI gave a byte-identical `.3dsx`, so the
+  addresses could be matched. libctru gives `std::thread` a 32 KiB stack;
+  `StoryCapture`'s worker kept a 44 KB `Job` on it and overwrote the next
+  block, another thread's stack. A Linux run with 32 KiB thread stacks
+  (an `LD_PRELOAD` shim) crashed in `StoryCapture::Impl::run` the same way.
+  Jobs now live on the heap (the frame is 200 bytes), and
+  `src/console_threads.cpp` wraps `__syscall_thread_create` so threads
+  started without a size get 256 KiB (New 3DS) or 512 KiB (Switch).
+  Confidence HIGH for the cause; hardware confirmation pending.
+- **Crash reports.** `src/console_crash.cpp` writes registers, the fault and
+  code addresses found on the stack to `ffseraph.log` on New 3DS (libctru
+  `threadOnException`, every thread through the wrapper) and Switch
+  (`__libnx_exception_handler`). Both console workflows upload the program
+  with symbols as `symbols-*` artifacts. PS4 and Vita have no handler yet;
+  Vita's own crash dumps can be read with the `symbols-PSVita` file.
+- **Save Transfer.** Each step has its own time limit instead of two minutes
+  for the whole transfer, errors name the step and say when the other device
+  closed the connection, the New 3DS uses 4 KiB pieces, and results go to
+  `ffseraph.log`. The 3DS receive failure ("the connection ended before it
+  was complete") was not reproduced; the old total limit on the sender is
+  the most likely cause. Ask for both devices' `ffseraph.log` if it returns.
+  The receiver now waits up to five minutes for record 2, which the sender
+  sends only after its player confirms the code.
+- **Save Transfer details.** The send list, the sending page, the received
+  save and the replace prompt use Load Game's cards (`Desktop::fileCard`,
+  `summaryCard`, `drawFileCard(label,card,...)`). The receiver builds its card
+  from `decodeNativeSaveSummary` of the received bytes after the usual
+  compatibility and restore checks.
+- **PS4 and PS Vita transfer.** `seraph_lan_save` now builds for both. Vita
+  uses VitaSDK's BSD sockets (newlib starts SceNet itself) and `getentropy`;
+  PS4 uses libkernel's sockets and `kern.arandom`, falling back to
+  `/dev/urandom`. Device types 7 (PS4) and 8 (PS Vita). A test peer on the same
+  computer sent to shadPS4 and Vita3K and received from Vita3K; shadPS4's
+  PS4 never reached the peer when sending (its broadcast was not seen).
+  Vita3K failed `accept(fd,nullptr,nullptr)`, so the listener now always
+  passes an address buffer. BSD and PS4 builds set `sin_len`. Vita links
+  `cmake/vita-sce-room.ld`, which ends the code segment on a page so
+  `vita-elf-create` always has room for its import tables (it failed once
+  SceNet was linked).
+- **Mobile assets by kind.** Options → Graphics on every build turns the
+  Mobile textures on by kind (`src/app_graphics_menu.h`; prefixes fldchr,
+  mon, mc, btlbg, efcimg, feimg, sysimg). The overlay decodes on first use
+  and trims to a per-console budget (`artworkCacheBudget`). The launcher's
+  device export copies them to `FFSeraph-data/mobile`, listed as
+  `mobile-file` lines in the manifest; the game checks sizes and keeps the
+  Android textures for any problem. The per-texture launcher window is gone.
+- **Screen fit.** Options → Display starts with Screen fit and Zoom
+  (`screenFitSettings`, `integerCropScale`, `followFieldFocus` in
+  `src/presentation.h`). Automatic is Expanded on handhelds and Pixel-perfect
+  crop on TVs and PCs; the 3DS keeps Custom. See
+  [Screen fit](docs/PRESENTATION.md#screen-fit-032).
+- **Expanded edges.** The map's outside tile now fills the whole expanded
+  view, so the opening narration is blue to the edges on Vita. Native
+  640×384 hashes are unchanged for all ten bench saves.
+- **Options → Game data** and a frame-rate overlay under Graphics.
+
+Validation: full Linux `ctest` (193 passed, none failed), `--smoke` at the
+same state fingerprint as 0.3.1 with and without a Mobile export, the 192 KiB
+main-stack smoke, device shots for each Screen fit at ten sizes, and the
+launcher's unit tests (17). Switch, New 3DS, Android, PS4 and Vita compile
+in CI. Next: a hardware transfer to and from PS4 and Vita, then
+the New 3DS bottom screen and screen flip ([roadmap](docs/ROADMAP.md)).
+
 0.3.1 answers reports that Switch, PS Vita and New 3DS play slowly and that
 Vita and 3DS sit on the loading screen. No console log came with the
 reports, so the changes remove the largest costs found in code and in a

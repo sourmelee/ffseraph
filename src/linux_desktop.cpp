@@ -832,7 +832,7 @@ class Desktop {
     void open(FrontPage page){
 #ifdef SERAPH_LAN_SAVE_TRANSFER
         if(page_==FrontPage::saveTransfer&&page!=page_){
-            lan_.reset();lanIncoming_.reset();lanSlots_.clear();
+            lan_.reset();lanIncoming_.reset();lanSlots_.clear();lanCards_.clear();lanIncomingCard_.reset();lanSendingCard_.reset();
         }
 #endif
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
@@ -962,29 +962,29 @@ class Desktop {
         save(slotPath(slot_),NativeSaveKind::normal);
         open(fileParent_);clearSaveResult(true);notice_="Game saved.";
     }
+    // A save card from a summary: the same checks and location as Load Game.
+    FileCard summaryCard(NativeSaveSummary info,int slot){
+        FileCard card;card.exists=true;
+        if(!saveSlotAcceptsProfile(slot,info.debugProfile!=0)){card.notice="This game uses a different kind of save slot.";return card;}
+        if(!nativeSaveGameDataCompatible(info,identity())){card.notice="This save needs different game data.";return card;}
+        card.save=std::move(info);
+        try{
+            if(!saveLocations_)saveLocations_.emplace(settings_.root);
+            card.location=saveLocations_->name(card.save->map,card.save->mapNameId,card.save->story);
+        }catch(const std::exception&){card.location="Unknown location";}
+        if(card.save->suspended)card.location="Session from "+card.location;
+        return card;
+    }
+    // slot decides the kind of save the card may show (debugSaveSlot or not).
+    FileCard fileCard(const fs::path& path,int slot){
+        FileCard card;
+        card.exists=nativeSaveExists(path);
+        if(!card.exists){card.notice=slot==debugSaveSlot?"Reserved for debug saves":"Empty";return card;}
+        try{return summaryCard(readNativeSaveSummary(path),slot);}
+        catch(const std::exception&){card.notice="Save unavailable or incompatible.";return card;}
+    }
     void files(FrontPage page){
-        for(int i=0;i<totalSaveSlots;++i){
-            auto& card=summaries_[i];
-            card={};
-            const auto path=slotPath(i);
-            card.exists=nativeSaveExists(path);
-            if(!card.exists){
-                card.notice=i==debugSaveSlot?"Reserved for debug saves":"Empty";
-                continue;
-            }
-            try{
-                auto info=readNativeSaveSummary(path);
-                if(!saveSlotAcceptsProfile(i,info.debugProfile!=0)){card.notice="This game uses a different kind of save slot.";continue;}
-                if(!nativeSaveGameDataCompatible(info,identity())){card.notice="This save needs different game data.";continue;}
-                card.save=std::move(info);
-            }catch(const std::exception&){card.notice="Save unavailable or incompatible.";continue;}
-            const auto& info=*card.save;
-            try{
-                if(!saveLocations_)saveLocations_.emplace(settings_.root);
-                card.location=saveLocations_->name(info.map,info.mapNameId,info.story);
-            }catch(const std::exception&){card.location="Unknown location";}
-            if(info.suspended)card.location="Session from "+card.location;
-        }
+        for(int i=0;i<totalSaveSlots;++i)summaries_[i]=fileCard(slotPath(i),i);
         fileParent_=page_;notice_.clear();open(page);
     }
     void hostRequest(){
@@ -1009,6 +1009,14 @@ class Desktop {
     std::unique_ptr<NativeSaveState> lanIncoming_;
     struct LanSlot {int number;bool occupied;};
     std::vector<LanSlot> lanSlots_;
+    // Save Transfer shows saves as the Load list does: a card per slot, the
+    // save being sent, and the received save before it is kept.
+    std::vector<FileCard> lanCards_;
+    std::optional<FileCard> lanSendingCard_,lanIncomingCard_;
+    static constexpr int lanSourceTop=51,lanSourcePitch=92,lanDestinationTop=146,lanDestinationPitch=95;
+    bool lanCardPage()const{return lanPage_==LanPage::source||lanPage_==LanPage::destination;}
+    int lanCardsPerPage()const{return lanPage_==LanPage::source?3:2;}
+    int lanCardFirst()const{return cursor_/lanCardsPerPage()*lanCardsPerPage();}
     int lanDestination_=0;
 
     fs::path lanPath(int slot)const{return slot==normalSaveSlots?quickPath():slotPath(slot);}
@@ -1020,11 +1028,14 @@ class Desktop {
         notice_.clear();pressedRow_.reset();
     }
     void lanFiles(bool source){
-        lanSlots_.clear();
+        lanSlots_.clear();lanCards_.clear();
         for(int i=0;i<=normalSaveSlots;++i){
             const auto path=lanPath(i);
             const bool occupied=source?fs::is_regular_file(path):nativeSaveExists(path);
-            if(!source||occupied)lanSlots_.push_back({i,occupied});
+            if(!source||occupied){
+                lanSlots_.push_back({i,occupied});
+                lanCards_.push_back(fileCard(path,i==normalSaveSlots?0:i));
+            }
         }
         const auto empty=std::find_if(lanSlots_.begin(),lanSlots_.end(),[](const auto& slot){return !slot.occupied;});
         lanPage(source?LanPage::source:LanPage::destination,
@@ -1083,6 +1094,7 @@ class Desktop {
         // Validation uses a temporary runtime before offering a destination.
         loadNativeSave(*saved,settings_.root,configureStoryFixedWidth10,identity());
         lanIncoming_=std::move(saved);
+        lanIncomingCard_=summaryCard(decodeNativeSaveSummary(bytes),0);
         lanFiles(false);
     }
     void lanPoll(){
@@ -1110,7 +1122,7 @@ class Desktop {
         }
         lanIncoming_->kind=lanDestination_==normalSaveSlots?NativeSaveKind::quick:NativeSaveKind::normal;
         writeNativeSave(path,*lanIncoming_);
-        lanIncoming_.reset();
+        lanIncoming_.reset();lanIncomingCard_.reset();
         lanPage(LanPage::done);notice_="Saved to "+lanLabel(lanDestination_)+".";
     }
     void lanBack(){
@@ -1118,7 +1130,7 @@ class Desktop {
         if(lanPage_==LanPage::overwrite){
             lanPage(LanPage::destination,lanDestination_);return;
         }
-        lan_.reset();lanIncoming_.reset();
+        lan_.reset();lanIncoming_.reset();lanIncomingCard_.reset();lanSendingCard_.reset();
         lanPage(LanPage::menu);
     }
     void lanAction(Action action){
@@ -1126,7 +1138,7 @@ class Desktop {
         const int rows=int(lanRows().size());
         if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
         if(action==Action::previous||action==Action::next||action==Action::left||action==Action::right)
-            cursor_=std::clamp(cursor_+(action==Action::previous||action==Action::left?-7:7),0,rows-1);
+            cursor_=std::clamp(cursor_+(action==Action::previous||action==Action::left?-1:1)*(lanCardPage()?lanCardsPerPage():7),0,rows-1);
         settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
         if(action!=Action::confirm)return;
         try{
@@ -1138,7 +1150,11 @@ class Desktop {
                 break;
             case LanPage::source:
                 if(cursor_==rows-1)lanBack();
-                else lanStart(readNativeSaveTransfer(lanPath(lanSlots_[cursor_].number)));
+                else{
+                    auto bytes=readNativeSaveTransfer(lanPath(lanSlots_[cursor_].number));
+                    lanSendingCard_=lanCards_[std::size_t(cursor_)];
+                    lanStart(std::move(bytes));
+                }
                 break;
             case LanPage::network:
                 if(cursor_==rows-1)lanBack();
@@ -1813,6 +1829,20 @@ class Desktop {
             if(row<=totalSaveSlots)return row;
             return {};
         }
+#ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer&&lanCardPage()){
+            const int top=lanPage_==LanPage::source?lanSourceTop:lanDestinationTop;
+            const int pitch=lanPage_==LanPage::source?lanSourcePitch:lanDestinationPitch;
+            if(x<8||x>=632||y<top||(y-top)%pitch>=89||(y-top)/pitch>=lanCardsPerPage())return {};
+            const int row=lanCardFirst()+(y-top)/pitch;
+            if(row<int(lanRows().size()))return row;
+            return {};
+        }
+        if(page_==FrontPage::saveTransfer&&lanPage_==LanPage::overwrite){
+            if(x<190||x>=450||y<245||y>=311)return {};
+            return (y-245)/33;
+        }
+#endif
         const Rect list=page_==FrontPage::overwrite?Rect{223,211,194,78}:frontList();
         if(x<list[0]||x>=list[0]+list[2]||y<list[1]+5||y>=list[1]+list[3]-7)return {};
         return (y-list[1]-5)/33+(page_==FrontPage::overwrite?0:frontFirst());
@@ -3096,13 +3126,18 @@ class Desktop {
     int filesPerPage()const{return portrait_?4:gameFileRowsPerPage;}
     void drawFileCard(int slot,int y,bool selected){drawFileCard(slot,y,selected,CardLayout{});}
     void drawFileCard(int slot,int y,bool selected,const CardLayout& c){
+        const auto label=slot==totalSaveSlots?"Back":slot==debugSaveSlot?"Debug File":"File "+std::to_string(slot+1);
+        drawFileCard(label,slot==totalSaveSlots?nullptr:&summaries_[slot],y,selected,c);
+    }
+    // card null: a card with only its label (Back).
+    void drawFileCard(const std::string& label,const FileCard* shown,int y,bool selected){drawFileCard(label,shown,y,selected,CardLayout{});}
+    void drawFileCard(const std::string& label,const FileCard* shown,int y,bool selected,const CardLayout& c){
         const Rect box{8,y,c.width,c.height};
         canvas_.panel(box);
         if(selected)canvas_.panel({16,y+6,107,21},true);
-        const auto label=slot==totalSaveSlots?"Back":slot==debugSaveSlot?"Debug File":"File "+std::to_string(slot+1);
         canvas_.text(label,{23,y+6,105,21},14,selected?accent:ink,16);
-        if(slot==totalSaveSlots)return;
-        const auto& card=summaries_[slot];
+        if(!shown)return;
+        const auto& card=*shown;
         if(!card.save){canvas_.text(card.notice,{138,y+24,464,42},14,muted,18);return;}
         const auto& save=*card.save;
         const auto minutes=std::min<std::uint32_t>(5999U,save.frames/(30*60));
@@ -3132,6 +3167,34 @@ class Desktop {
     void drawFront(){
         if(settingsList()){drawSettings();return;}
 #ifdef SERAPH_LAN_SAVE_TRANSFER
+        if(page_==FrontPage::saveTransfer&&(lanCardPage()||lanPage_==LanPage::overwrite)){
+            ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
+            canvas_.fill({0,0,width,height},0x101b39ff);
+            canvas_.panel({0,0,width,46});
+            canvas_.text(lanPage_==LanPage::source?"Send a save":"Keep the received save",{8,0,width-16,46},19,ink,18);
+            const int rows=int(lanRows().size());
+            if(lanCardPage()){
+                const int per=lanCardsPerPage(),first=lanCardFirst();
+                canvas_.text(std::to_string(first/per+1)+" / "+std::to_string((rows-1)/per+1),{532,12,91,21},12,muted,4);
+                const int top=lanPage_==LanPage::source?lanSourceTop:lanDestinationTop;
+                const int pitch=lanPage_==LanPage::source?lanSourcePitch:lanDestinationPitch;
+                for(int i=first;i<std::min(rows,first+per);++i){
+                    const bool back=i==rows-1;
+                    drawFileCard(back?"Back":lanLabel(lanSlots_[std::size_t(i)].number),back?nullptr:&lanCards_[std::size_t(i)],
+                                 top+(i-first)*pitch,cursor_==i);
+                }
+            }else{
+                const auto replaced=std::find_if(lanSlots_.begin(),lanSlots_.end(),[&](const auto& slot){return slot.number==lanDestination_;});
+                if(replaced!=lanSlots_.end())
+                    drawFileCard(lanLabel(lanDestination_),&lanCards_[std::size_t(replaced-lanSlots_.begin())],lanDestinationTop,false);
+                listPanel({190,240,260,78},lanRows(),cursor_,33);
+            }
+            if(lanPage_!=LanPage::source&&lanIncomingCard_)drawFileCard("Received",&*lanIncomingCard_,lanSourceTop,false);
+            canvas_.paragraph(!notice_.empty()?notice_:lanHint(),{16,334,608,21},12,notice_.empty()?ink:accent);
+            canvas_.text(prompts(lanCardPage()?"{confirm} Choose    {cancel} Back    {members} Page":"{confirm} Choose    {cancel} Back"),
+                         {16,356,608,20},12,ink,18);
+            return;
+        }
         if(page_==FrontPage::saveTransfer){
             canvas_.panel({0,0,width,height});
             canvas_.text("Save Transfer",{16,12,608,34},22,ink,18);
@@ -3141,7 +3204,11 @@ class Desktop {
                 canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(lanRows().size()),
                              {92,62,456,24},12,muted,4);
             listPanel(frontList(),lanRows(),cursor_,33,frontFirst(),frontShown());
-            canvas_.paragraph(lanHint(),{16,334,608,21},12,notice_.empty()?ink:accent);
+            if(lanPage_==LanPage::network&&lanSending_&&lanSendingCard_){
+                ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
+                drawFileCard("Sending",&*lanSendingCard_,226,false);
+            }
+            canvas_.paragraph(!notice_.empty()?notice_:lanHint(),{16,334,608,21},12,notice_.empty()?ink:accent);
             canvas_.text(prompts("{confirm} Choose    {cancel} Back"),{16,356,608,20},12,ink,18);
             return;
         }
@@ -4236,9 +4303,14 @@ int Desktop::smoke(){
             open(FrontPage::saveTransfer);
             lanReceive(bytes);
             require(cursor_==1&&!fs::exists(slotPath(1)),"Save Transfer did not select the first empty slot");
+            require(lanIncomingCard_&&lanIncomingCard_->save&&lanIncomingCard_->location==summaries_[slot].location&&
+                    lanCards_.size()==lanSlots_.size()&&lanCards_[0].save&&!lanCards_[1].save,
+                    "Save Transfer did not describe the received save and the slots like Load Game");
+            frame("save-transfer-received");
             key(SDLK_UP);key(SDLK_RETURN);
             require(lanPage_==LanPage::overwrite&&cursor_==1&&readNativeSaveTransfer(slotPath(slot))==existing,
                     "Save Transfer overwrote a slot before confirmation");
+            frame("save-transfer-replace");
             key(SDLK_RETURN);
             require(lanPage_==LanPage::destination,"Save Transfer did not return to slot choice");
             key(SDLK_DOWN);key(SDLK_RETURN);
@@ -4247,6 +4319,18 @@ int Desktop::smoke(){
                     nativePersistentFingerprint(copied)==nativePersistentFingerprint(incoming),
                     "Save Transfer changed the persistent state of the received copy");
             require(readNativeSaveTransfer(slotPath(slot))==existing,"Save Transfer changed the source file");
+            require(!lanIncomingCard_,"Save Transfer kept the received card after saving");
+            lanBack();lanFiles(true);
+            require(lanPage_==LanPage::source&&lanSlots_.size()==2&&lanCards_.size()==2&&lanCards_[1].save,
+                    "Save Transfer's send list did not show the saved files as cards");
+            frame("save-transfer-source");
+            // The sending page keeps the chosen save in view (no network here).
+            lanSendingCard_=lanCards_[0];lanSending_=true;lanStatus_={};lanStatus_.code="1234 5678";
+            lanStatus_.phase=LanSavePhase::pairing;lanPage(LanPage::network);
+            frame("save-transfer-sending");
+            lanBack();
+            require(lanPage_==LanPage::menu&&!lanSendingCard_,"Save Transfer kept the sending card after Back");
+            key(SDLK_ESCAPE);
             open(FrontPage::game);
             require(nativeRuntimeFingerprint(*story_)==saved,"Installing a copy changed the live party");
         }

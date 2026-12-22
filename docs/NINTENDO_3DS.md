@@ -24,6 +24,33 @@ stops at broadcast setup. Azahar's
 socket-option map omits the broadcast option used by the sender.
 [Azahar socket implementation](https://github.com/azahar-emu/azahar/blob/master/src/core/hle/service/soc/soc_u.cpp)
 
+## Crashes and crash reports
+
+0.3.0 and 0.3.1 could crash with a data abort at address 0 in
+`LightLock_Lock`. The automatic recovery writer ran on a thread with
+libctru's default 32 KiB stack and kept a 44 KB job on it, overwriting the
+next thread's stack. 0.3.2 moves the job to the heap and gives every thread
+started without a size 256 KiB. Confidence: HIGH from the matched addresses
+and a desktop run with 32 KiB stacks; not yet confirmed on hardware.
+
+From 0.3.2 a crash writes a report to `ffseraph.log` before the Luma screen:
+the exception kind, thread, `pc`, `lr`, `sp`, fault address and status,
+`r0`–`r12`, and the code addresses found on the stack. Match them with the
+`symbols-New-3DS` file of the same version
+([release builds](RELEASE_AUTOMATION.md#console-symbols)). Copy
+`ffseraph.log` before starting the game again; it is replaced on start.
+
+## Save Transfer
+
+Since 0.3.2 each step of a transfer has its own time limit: up to five
+minutes to compare the pairing codes, and 30 seconds without progress while
+copying. The New 3DS sends and receives 4 KiB at a time. If a transfer
+fails, the message names the step and whether the other device closed the
+connection, and both devices write the result to `ffseraph.log`. 0.3.0 and
+0.3.1 gave the whole transfer two minutes on the sending side, so a slow
+code comparison on the 3DS could end it with "the connection ended before
+it was complete".
+
 ## Test on a device
 
 1. Copy the `3ds` directory from the preview ZIP to the root of your SD card.

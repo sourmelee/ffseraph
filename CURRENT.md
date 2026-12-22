@@ -2,6 +2,11 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.2** fixes the New 3DS crash (a worker thread overflowed its
+  32 KiB stack), writes console crash reports to `ffseraph.log`, gives Save
+  Transfer a time limit per step, and adds Options → Graphics (Mobile assets
+  by kind, exported to `FFSeraph-data/mobile`), Options → Game data and
+  Screen fit (Expanded, Pixel-perfect, Pixel-perfect crop) on every build.
 - FFSeraph **0.3.1** shortens console start-up and frame work: the export
   check measures the data once per export, saves and recovery copies use the
   export's identities, large tables are read once, field scripts are shared

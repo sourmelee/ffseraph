@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.3.2
+
+- Save Transfer shows saves the way Load Game does: a card with location,
+  play time, leader, level, HP, MP and party for each save to send, the
+  chosen save while pairing, the received save above the destination slots,
+  and both saves before a replace.
+- Add Save Transfer to PS4 and PS Vita, with the same pairing and
+  encryption as the other builds. Other devices list them as PS4 and PS Vita
+  (older builds show "FFSeraph").
 - Fix the New 3DS crash in 0.3.0. The automatic recovery writer kept a
   44 KB job on a 32 KiB thread stack and overwrote the memory next to it,
   so another thread crashed later at a null lock. Jobs now live on the
@@ -11,8 +20,9 @@
   (`symbols-New-3DS`, `symbols-Switch`, `symbols-PS4`, `symbols-PSVita`),
   so a crash address can be matched to a function.
 - Give Save Transfer a time limit per step instead of two minutes for the
-  whole transfer, so comparing codes on a slow device no longer times out
-  the other side. Errors now say which step failed and whether the other
+  whole transfer: each device waits up to five minutes for the other player
+  to compare the codes, so a slow comparison no longer times out the other
+  side. Errors now say which step failed and whether the other
   device closed the connection. The New 3DS sends and receives in smaller
   pieces. Results are written to `ffseraph.log`.
 - Add **Options → Graphics** on every build: choose which Mobile asset

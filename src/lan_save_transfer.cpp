@@ -20,6 +20,12 @@
 #include <malloc.h>
 #elif defined(__SWITCH__)
 #include <switch.h>
+#elif defined(__vita__)
+// Hidden by -std=c++17 in newlib's <unistd.h>.
+extern "C" int getentropy(void*,std::size_t);
+#elif defined(__PS4__)
+// OpenOrbis has no <sys/sysctl.h>; libkernel exports the FreeBSD call.
+extern "C" int sysctlbyname(const char*,void*,std::size_t*,const void*,std::size_t);
 #endif
 
 #include "native_save.h"
@@ -63,7 +69,11 @@ void closeSocket(Handle fd){close(fd);}
 #endif
 void check(bool good,const char* message){if(!good)throw std::runtime_error(message);}
 constexpr std::uint8_t deviceType(){
-#ifdef __3DS__
+#ifdef __vita__
+    return 8;
+#elif defined(__PS4__)
+    return 7;
+#elif defined(__3DS__)
     return 6;
 #elif defined(__SWITCH__)
     return 5;
@@ -114,6 +124,21 @@ void randomBytes(std::uint8_t* bytes,std::size_t size) {
     check(R_SUCCEEDED(rc),"Could not initialize secure pairing.");
 #elif defined(__SWITCH__)
     randomGet(bytes,size);
+#elif defined(__vita__)
+    // VitaSDK's getentropy reads sceKernelGetRandomNumber.
+    for(std::size_t done=0;done<size;done+=256)
+        check(getentropy(bytes+done,std::min<std::size_t>(256,size-done))==0,"Could not initialize secure pairing.");
+#elif defined(__PS4__)
+    // The FreeBSD kernel's kern.arandom; /dev/urandom if the sandbox refuses it.
+    for(std::size_t done=0;done<size;){
+        std::size_t length=size-done;
+        if(sysctlbyname("kern.arandom",bytes+done,&length,nullptr,0)!=0||!length){
+            std::ifstream source("/dev/urandom",std::ios::binary);
+            check(bool(source.read(reinterpret_cast<char*>(bytes+done),std::streamsize(size-done))),"Could not initialize secure pairing.");
+            return;
+        }
+        done+=length;
+    }
 #else
     std::ifstream source("/dev/urandom",std::ios::binary);
     check(bool(source.read(reinterpret_cast<char*>(bytes),std::streamsize(size))),"Could not initialize secure pairing.");
@@ -151,7 +176,7 @@ public:
 };
 sockaddr_in ipv4(std::uint32_t address,std::uint16_t port) {
     sockaddr_in out{};
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__PS4__)
     out.sin_len=sizeof out;
 #endif
     out.sin_family=AF_INET;
@@ -165,7 +190,7 @@ void bindPort(const Socket& socket,std::uint16_t port){
           "Could not listen on the local network. Close other transfer screens and try again.");
 }
 std::string peerLabel(unsigned device,std::uint32_t address,std::uint16_t port) {
-    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS"};
+    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita"};
     std::string result=names[device<std::size(names)?device:0];
     auto digits=ntohl(address);
     result+="  ";
@@ -361,8 +386,10 @@ struct LanSaveTransfer::Session {
     }
     std::vector<std::uint8_t> readRecord(const Socket& socket,const Keys& keys,std::uint8_t id,std::size_t limit){
         std::array<std::uint8_t,5> header{};
-        // The pairing confirmation waits for the other player to compare codes.
-        exchange(socket,header.data(),header.size(),false,recordStep(id),id==1?Clock::duration(5min):Clock::duration(30s));
+        // Records 1 and 2 each follow the other player's code comparison
+        // (record 1 the receiver's, record 2 the sender's), so wait as long
+        // as a pairing may take.
+        exchange(socket,header.data(),header.size(),false,recordStep(id),id<=2?Clock::duration(5min):Clock::duration(30s));
         const auto size=(std::uint32_t(header[1])<<24)|(std::uint32_t(header[2])<<16)|(std::uint32_t(header[3])<<8)|header[4];
         check(header[0]==id&&size>0&&size<=limit,"Invalid save transfer record.");
         std::array<std::uint8_t,tagSize> tag{};
@@ -397,9 +424,12 @@ struct LanSaveTransfer::Session {
                        reinterpret_cast<const sockaddr*>(&broadcast),sizeof broadcast);
                 next=Clock::now()+500ms;
             }
-            const auto client=accept(listener.fd(),nullptr,nullptr);
+            // Some console stacks refuse a null address here.
+            sockaddr_in from{};AddrLength fromLength=sizeof from;
+            const auto client=accept(listener.fd(),reinterpret_cast<sockaddr*>(&from),&fromLength);
             if(client!=invalid)return client;
-            check(waiting(socketError()),"Could not accept the receiving device.");
+            const int error=socketError();
+            if(!waiting(error))throw std::runtime_error("Could not accept the receiving device (network error "+std::to_string(error)+").");
             wait();
         }
     }

@@ -16,7 +16,7 @@ To rehearse a tag without changing its GitHub release, run:
 
 ```sh
 gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.1 -F publish=false
+  -f tag=v0.3.2 -F publish=false
 ```
 
 Download the `verified-release` Actions artifact to inspect the assembled set.
@@ -46,8 +46,27 @@ expected version and does not need to exist yet:
 
 ```sh
 gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.1 -F build_only=true
+  -f tag=v0.3.2 -F build_only=true
 ```
+
+## Console symbols
+
+Both console workflows keep each console program with its symbols as an
+Actions artifact for 90 days: `symbols-New-3DS` and `symbols-Switch`
+(`FFSeraph-vX.Y.Z-TARGET.elf`) from **Complete release for Android and
+Nintendo**, and `symbols-PS4` and `symbols-PSVita` from **PS4 and PS Vita
+packages**. They are not release downloads. To read a crash report from
+`ffseraph.log`, match its `pc`, `lr` and stack addresses with the same
+version's file:
+
+```sh
+arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.2-New-3DS.elf 0x28a0a0
+```
+
+Switch reports give offsets from the program's base; pass those to
+`aarch64-none-elf-addr2line`. A New 3DS report needs no base. These files are
+built from the same sources as the release, so a re-run of the workflow at the
+tag gives the same addresses.
 
 ## Set up Android signing
 

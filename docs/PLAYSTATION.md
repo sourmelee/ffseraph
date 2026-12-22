@@ -53,10 +53,17 @@ The game shows the matching button names. They can be changed under
 On PS Vita, touching the screen shows the on-screen controls and any button
 press or stick movement hides them again. The rear touch pad is not used.
 
+**Options → Graphics** turns Mobile assets on by kind, and **Options →
+Display → Screen fit** picks Expanded, Pixel-perfect or Pixel-perfect crop.
+Automatic is Pixel-perfect crop on PS4 (3× at 1080p) and Expanded on Vita.
+
 ## If something goes wrong
 
 FFSeraph writes `ffseraph.log` in its data folder and replaces it on each
-start. Copy it before starting the game again.
+start. Copy it before starting the game again. PS4 and Vita builds do not
+write a crash report yet. For a Vita crash dump, the `symbols-PSVita` file of
+the same version ([release builds](RELEASE_AUTOMATION.md#console-symbols))
+matches its addresses.
 
 Without `FFSeraph-data`, or with an empty file named `device-check.enabled`
 beside it, the game opens a check of the screen, buttons, sound and storage
@@ -73,8 +80,11 @@ FFSeraph version, `ffseraph.log` and, if you ran the check, `report.txt`.
   records this as `fps` and `updates_hz`.
 - Pictures keep whole-pixel scaling. Battles on the 960×544 Vita screen are
   therefore framed at 1×.
-- Save Transfer and the built-in updater are not available. Copy saves over
-  FTP or USB, and install new packages by hand.
+- Save Transfer is included from 0.3.2 but has not run on a console. In the
+  emulators, PS Vita sent and received saves and PS4 received them; sending
+  from PS4 is untested (see below). If it fails, copy saves over FTP or USB
+  and send `ffseraph.log`. The built-in updater is not available; install
+  new packages by hand.
 - The icons are placeholders.
 
 ## What has been tested
@@ -99,6 +109,18 @@ and touch controls in Vita3K. The first start measured the export in 2.3 s
 (shadPS4) and 2.5 s (Vita3K) and later starts checked sizes in under 0.5 s.
 Saving took 7 ms instead of reading the game data again. On Vita3K a tap
 showed the touch controls, and a D-pad or × press hid them until the next tap.
+
+The 0.3.2 code ran Save Transfer against the Linux build on the same
+computer:
+
+| Transfer | PS4 (shadPS4) | PS Vita (Vita3K) |
+| --- | --- | --- |
+| Receive from Linux: discovery, code, save card, keep in a new file | Pass | Pass |
+| Send to Linux: save cards, discovery, code, copy | Not shown: the Linux build never saw the emulated PS4's broadcast | Pass |
+
+Vita3K refused `accept` with no address buffer, so 0.3.2 always passes one.
+The PS4 send path uses the same code as the other builds; whether the
+emulator or the console drops the broadcast needs a hardware test.
 
 An emulator does not show console speed, memory limits or package
 installation. A console build leaves preview after the title, field, battle,

@@ -51,13 +51,17 @@ the next import.
 
 1. Connect both devices to the same local network and open **More → Save
    Transfer** on each. Both games need the Save Transfer menu.
-2. Select **Send a save** and choose a file or Quick Save. On the other
-   device, select **Receive a save**, then choose the sender from the list.
+2. Select **Send a save** and choose a file or Quick Save. Each save is
+   shown as in Load Game: location, play time, leader, level, HP, MP and
+   party. The chosen save stays on screen while the devices pair. On the
+   other device, select **Receive a save**, then choose the sender from the
+   list.
 3. Compare the entire pairing code on both devices. Select **Codes match**
    on each only if every character matches.
-4. Choose a destination on the receiving device. The first empty slot is
-   selected initially. Replacing an occupied slot requires a second
-   confirmation. The sender's file stays in place.
+4. Check the received save at the top of the receiving screen, then choose a
+   destination below it. Each slot shows what it holds, and the first empty
+   slot is selected initially. Replacing an occupied slot shows both saves
+   and asks again. The sender's file stays in place.
 
 The receiving game checks the save with its installed game data before
 offering a destination. Compatible older ordinary saves and Quick Saves can
@@ -65,7 +69,8 @@ be copied. Debug saves, recovery sessions and replay files are excluded.
 If the sender does not appear, check local-network permission, your firewall
 and whether the Wi-Fi network allows devices to see each other. Transfer uses
 authenticated encryption, runs only while the transfer is open and needs no
-account or internet connection.
+account or internet connection. Every build has it, PS4 and PS Vita included
+from 0.3.2.
 
 ### Windows x64
 
