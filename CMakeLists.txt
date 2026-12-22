@@ -336,7 +336,7 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
       "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"
       "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
   if(CMAKE_SYSTEM_NAME MATCHES "^(Nintendo3DS|NintendoSwitch)$")
-    target_sources(ffseraph_desktop PRIVATE src/console_threads.cpp)
+    target_sources(ffseraph_desktop PRIVATE src/console_threads.cpp src/console_crash.cpp)
     target_link_options(ffseraph_desktop PRIVATE "LINKER:--wrap=__syscall_thread_create")
   endif()
   if(CMAKE_SYSTEM_NAME STREQUAL "Nintendo3DS")
