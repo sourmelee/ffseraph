@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New 3DS: the touch screen shows a status page with the location, gil,
+  play time, party HP, MP and status, and the area map; in battle, the
+  party's and enemies' battle windows. **Options → Graphics → Swap screens**
+  plays on the touch screen and moves the page to the top screen, and
+  **Status screen** turns the page off. On a computer, `--second-screen`
+  opens a 320×240 window that stands in for the touch screen.
+
 ## 0.3.2
 
 - Save Transfer shows saves the way Load Game does: a card with location,

@@ -63,6 +63,11 @@ int main() {
               graphicsMenuLabels(p,false).front().find("Not found")!=std::string::npos,"labels");
         check(adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),1)&&p.overlay==1&&adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&
               adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&p.overlay==2,"the frame-rate overlay cycles both ways");
+        check(p.statusScreen&&!p.swapScreens&&adjustGraphicsMenu(p,int(GraphicsMenuRow::swapScreens),1)&&p.swapScreens&&
+              adjustGraphicsMenu(p,int(GraphicsMenuRow::statusScreen),1)&&!p.statusScreen,"screen rows toggle");
+        check(graphicsMenuLabels(p,true,false)[std::size_t(GraphicsMenuRow::swapScreens)].find("New 3DS only")!=std::string::npos&&
+              graphicsMenuLabels(p,true,true)[std::size_t(GraphicsMenuRow::swapScreens)].find("On")!=std::string::npos,
+              "screen rows name the device that has them");
         p.mobile=true;p.categories=mobileCategoryBit(MobileCategory::tilesets)|mobileCategoryBit(MobileCategory::menus);
         check(parseGraphicsPreferences(serializeGraphicsPreferences(p))==p,"preferences round trip");
         check(parseGraphicsPreferences("FFSeraph graphics 1\nmobile=1\nmobile-characters=2\n")==GraphicsPreferences{},

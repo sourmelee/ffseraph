@@ -603,6 +603,7 @@ struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
     fs::path smoke,load,matrix,checkpoint,shots;
     std::string screenFit; // --screen-fit: this run only
+    bool secondScreen=false; // --second-screen: a 320x240 status window, as on the New 3DS
     int shotTicks=0;
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
@@ -623,6 +624,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--artwork-options")options.artworkOptions=take();
         else if(arg=="--mobile-art")options.mobileArt=take()=="1";
         else if(arg=="--screen-fit")options.screenFit=take(); // auto, expanded, pixel, crop or custom, for this run
+        else if(arg=="--second-screen")options.secondScreen=true;
         else if(arg=="--smoke")options.smoke=take();
         else if(arg=="--load-save")options.load=take();
         else if(arg=="--presentation-matrix")options.matrix=take();
@@ -644,6 +646,23 @@ class Desktop {
     SDL_Window* window_;
     SDL_Renderer* renderer_;
     Canvas canvas_;
+    // A second screen (the New 3DS touch screen, or --second-screen on a
+    // computer): the status page, or the game when the screens are swapped.
+    // exchangeScreens() trades it with window_, renderer_ and canvas_.
+    struct SecondScreen {SDL_Window* window;SDL_Renderer* renderer;Canvas canvas;Uint32 id;};
+    std::optional<SecondScreen> second_;
+    bool swapped_=false;
+    std::string statusShown_;
+    std::chrono::steady_clock::time_point statusAt_{},statusChecked_{};
+    void exchangeScreens(){
+        std::swap(window_,second_->window);std::swap(renderer_,second_->renderer);std::swap(canvas_,second_->canvas);
+        swapped_=!swapped_;
+    }
+    bool gameOnSecondScreen()const{return second_&&graphics_.swapScreens;}
+    // Input from the screen that shows the status page goes nowhere.
+    bool statusScreenInput(Uint32 window)const{
+        return second_&&window!=0&&(window==second_->id)!=graphics_.swapScreens;
+    }
     DisplayFileState display_;
     // Portrait phones: picture at the top, the UI band below it (portrait_layout.h).
     bool portrait_=false;
@@ -1186,7 +1205,7 @@ class Desktop {
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded,automaticFit(),
             layout_.field.integer?layout_.field.integerScale:0);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
-        if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable());
+        if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable(),bool(second_));
         if(page_==FrontPage::gameData)return gameDataRows();
         if(page_==FrontPage::pause){
             if(!developer())return {"Resume","Load Game","Options","Return to Title"};
@@ -1520,6 +1539,9 @@ class Desktop {
                 if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::back){if(action==Action::confirm)closeSettings();}
                 else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay){
                     adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();
+                }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::statusScreen||GraphicsMenuRow(cursor_)==GraphicsMenuRow::swapScreens){
+                    if(!second_)notice_="This device has one screen.";
+                    else{adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();statusShown_.clear();}
                 }else if(!mobileAvailable())notice_=graphicsMenuHint(cursor_,false);
                 else if(adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1))saveGraphics();
             }
@@ -2206,7 +2228,13 @@ class Desktop {
         if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
             keys_.clear();pad_.clear();pending_.clear();disarmPointer();fingers_.clear();touchHeld_.clear();
         }
-        if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP){touch(e.tfinger,e.type);return;}
+        if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP){
+            if(!statusScreenInput(e.tfinger.windowID))touch(e.tfinger,e.type);
+            return;
+        }
+        if((e.type==SDL_MOUSEMOTION&&statusScreenInput(e.motion.windowID))||
+           ((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&statusScreenInput(e.button.windowID))||
+           (e.type==SDL_MOUSEWHEEL&&statusScreenInput(e.wheel.windowID)))return;
         // Taps arrive as mouse clicks too: ignore them while a finger is on
         // the pad, and let a tap elsewhere act at once (no arming click).
         const bool touchMouse=(e.type==SDL_MOUSEMOTION&&e.motion.which==SDL_TOUCH_MOUSEID)||
@@ -3602,6 +3630,113 @@ class Desktop {
     }
     // Options > Graphics > Frame rate: the last half second, top right.
     std::string frameRateText_;
+public:
+    void attachSecondScreen(SDL_Window* window,SDL_Renderer* renderer,const fs::path& font){
+        second_.emplace(SecondScreen{window,renderer,Canvas(renderer,font),SDL_GetWindowID(window)});
+    }
+private:
+    // The status page: location, gil and play time, the party, and the area
+    // map; in battle the party's battle windows. It is drawn on the screen
+    // without the game, a few times a second or when its text changes.
+    void drawStatusScreen(){
+        if(!second_)return;
+        const bool onSecond=!graphics_.swapScreens;
+        if(onSecond)exchangeScreens();
+        try{statusPage();}catch(const std::exception& e){std::cerr<<"Status screen: "<<e.what()<<'\n';statusShown_="error";}
+        if(onSecond)exchangeScreens();
+    }
+    void statusPage(){
+        const auto now=std::chrono::steady_clock::now();
+        // Looked at four times a second; the 3DS draws without a GPU.
+        if(!statusShown_.empty()&&now-statusChecked_<std::chrono::milliseconds(250))return;
+        statusChecked_=now;
+        const bool fighting=story_&&page_==FrontPage::game&&battle()&&battlePartyHudVisible(story_->battle);
+        std::vector<std::string> lines;     // location, money and time, then a line per member
+        std::vector<std::uint32_t> colors;
+        std::optional<ImagePixels> mini;
+        if(!graphics_.statusScreen)lines.push_back("");
+        else if(!story_)lines={"FFSeraph "+std::string(checkpointRuntime)};
+        else{
+            const auto& s=*story_;
+            try{
+                if(!saveLocations_)saveLocations_.emplace(settings_.root);
+                std::optional<int> named;if(s.work.mapNameId)named=s.work.mapNameId;
+                lines.push_back(saveLocations_->name(s.mapId,named,*s.banks.story));
+            }catch(const std::exception&){lines.push_back("");}
+            const auto minutes=std::min(5999U,s.frame/(30*60));
+            const auto time=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
+            const auto& money=s.scene.money;
+            lines.push_back((money?"Gil "+std::to_string(money->wallets.at(money->side)):std::string())+"|Time "+time);
+            colors={accent,ink};
+            if(!fighting)try{
+                if(!fileArt_)fileArt_.emplace(settings_.root);
+                auto& art=*fileArt_;
+                const auto& party=s.partyGroups();
+                for(int i=0;i<5;++i){
+                    const int id=party.groups.at(party.active).at(std::size_t(i));
+                    if(id<0)continue;
+                    const auto image=s.battlePersistent.members.at(std::size_t(id)).view();
+                    const auto member=[&](int kind){return fieldMenuMemberText(image,art.tables,kind,art.jobs,[&](int m){return art.messages.at(m);});};
+                    const auto st=image.u32(0x120);
+                    const char* status=st&0x80?"KO":st&0x40?"Stone":st&0x20?"Toad":st&0x10?"Mini":st&8?"Silence":st&4?"Zombie":st&2?"Blind":st&1?"Poison":"";
+                    lines.push_back(s.names.members.at(id)+"|"+status+"|HP "+member(4)+"/"+member(5)+"   MP "+member(6)+"/"+member(7));
+                    colors.push_back(st&0xc0?0xff6868ffU:ink);
+                }
+            }catch(const std::exception&){}
+            if(!fighting&&s.map.optionDc33)mini=fieldMiniMapOverlay(s,constants_);
+        }
+        std::string shown;
+        for(const auto& line:lines)shown+=line+"\n";
+        if(mini)shown+="map "+std::to_string(mini->width)+"x"+std::to_string(mini->height)+" "+
+            std::to_string(std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char*>(mini->rgba.data()),mini->rgba.size())));
+        // Battle windows animate; elsewhere only a change is drawn.
+        if(!fighting&&shown==statusShown_&&now-statusAt_<std::chrono::seconds(5))return;
+        statusShown_=shown;statusAt_=now;
+        const auto keepRegion=region_;const auto keepLayout=layout_;const auto keepBand=band_;const auto keepPlace=place_;
+        check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));region_.x=region_.y=0;
+        // One UI pixel per screen pixel on handheld screens, whole steps on larger windows.
+        const int scale=std::max(1,std::min(region_.width/400,region_.height/240));
+        band_=fixedUiSpace({0,0,region_.width,region_.height},scale);
+        canvas_.space(band_.originX,band_.originY,band_.scale,band_.clip);
+        canvas_.clear();
+        if(graphics_.statusScreen){
+            const int w=band_.width,h=band_.height;
+            canvas_.fill({0,0,w,h},0x101b39ff);
+            const int top=lines.size()>1?46:28;
+            canvas_.panel({4,4,w-8,top-4});
+            canvas_.text(lines[0],{12,6,w-24,20},12,lines.size()>1?accent:ink,lines.size()>1?0:18);
+            if(lines.size()>1){
+                const auto split=lines[1].find('|');
+                canvas_.text(lines[1].substr(0,split),{12,24,w/2,20},12,ink);
+                canvas_.text(lines[1].substr(split+1),{w/2,24,w/2-12,20},12,ink,4);
+            }
+            if(fighting){
+                auto& s=*story_;
+                if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
+                const bool targets=s.battle.view().u8(0x7c4c)!=0;
+                auto party=battlePartyHud(s.battle,5,hud_->animation,targets,
+                    [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,classicBattleUi());
+                const int below=placeHud(party,4,top+4,w-8);
+                if(below+40<h)placeHud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}),4,below+4,w-8);
+            }else if(lines.size()>2){
+                const int mapWidth=mini?std::min(mini->width,w/2):0;
+                const int rows=int(lines.size())-2,listWidth=w-8-(mini?mapWidth+6:0);
+                const int pitch=std::min(38,(h-top-8)/std::max(1,rows));
+                canvas_.panel({4,top+2,listWidth,rows*pitch+8});
+                for(int i=0;i<rows;++i){
+                    const auto& line=lines[std::size_t(i)+2];
+                    const auto a=line.find('|'),b=line.find('|',a+1);
+                    const int y=top+6+i*pitch;
+                    canvas_.text(line.substr(0,a),{12,y,listWidth-16,18},12,ink);
+                    canvas_.text(line.substr(a+1,b-a-1),{12,y,listWidth-16,18},12,0xffcc88ffU,4);
+                    canvas_.text(line.substr(b+1),{12,y+16,listWidth-16,18},12,colors[std::size_t(i)+2]);
+                }
+                if(mini)canvas_.image(*mini,{w-4-mapWidth,top+2,mapWidth,mini->height*mapWidth/std::max(1,mini->width)});
+            }
+        }
+        SDL_RenderPresent(renderer_);
+        region_=keepRegion;layout_=keepLayout;band_=keepBand;place_=keepPlace;
+    }
     void drawFrameRate(){
         if(!graphics_.overlay||frameRateText_.empty()||sceneOnly_)return;
         const int width=graphics_.overlay==1?76:300;
@@ -3757,6 +3892,7 @@ public:
             try{
                 if(titleAudio_)titleAudio_->pump();
                 if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
+                if(gameOnSecondScreen())exchangeScreens();
                 draw();
 #ifdef SERAPH_ROCKNIX_R36S
                 drawUpdatePrompt();
@@ -3765,6 +3901,8 @@ public:
             catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);draw();}
             const auto beforePresent=measure?Clock::now():start;
             SDL_RenderPresent(renderer_);
+            if(swapped_)exchangeScreens();
+            drawStatusScreen();
             if(consoleFullscreen&&!firstFrameLogged_){
                 firstFrameLogged_=true;
                 std::cerr<<"First frame "<<millisecondsSince(processStart)<<" ms after start\n";
@@ -3855,13 +3993,21 @@ int Desktop::deviceShots(){
     applyScreenFitOption();
     if(settings_.shotLoad)files(FrontPage::load);
     constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480},
-        {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440}};
+        {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440},{0,0,400,240},{0,0,320,240}};
+    SDL_SetWindowMinimumSize(window_,1,1);
     for(const auto& size:sizes){
         SDL_SetWindowSize(window_,size.width,size.height);
         draw();
         const auto name="shot-"+std::to_string(size.width)+"x"+std::to_string(size.height);
         canvas_.capture(settings_.shots/(name+".bmp"));
         std::cout<<name<<" frame="<<story_->frame<<" battle="<<battle()<<'\n';
+    }
+    if(second_){
+        // The status page on the 320x240 second screen.
+        exchangeScreens();
+        statusShown_.clear();statusAt_={};statusPage();
+        canvas_.capture(settings_.shots/"status.bmp");
+        exchangeScreens();
     }
     return 0;
 }
@@ -4782,8 +4928,23 @@ static int runGame(int argc,char** argv){
 #endif
         check(SDL_SetRenderDrawBlendMode(render.get(),SDL_BLENDMODE_BLEND));
         if(probeFolder)return deviceCheck(render.get(),fontFile,*probeFolder,probeHelp,automaticCheck);
+        // The New 3DS touch screen (display 1), or a window that stands in
+        // for it. Declared before the game so it outlives the game's canvas.
+        Owned<SDL_Window,SDL_DestroyWindow> secondWindow(nullptr,SDL_DestroyWindow);
+        Owned<SDL_Renderer,SDL_DestroyRenderer> secondRender(nullptr,SDL_DestroyRenderer);
+        if(consolePlatform()==ConsolePlatform::nintendo3ds||options.secondScreen){
+            const bool console=consolePlatform()==ConsolePlatform::nintendo3ds;
+            auto flags=console?Uint32(SDL_WINDOW_FULLSCREEN):Uint32(0);
+            if(!options.smoke.empty()||!options.shots.empty()||!options.matrix.empty())flags|=SDL_WINDOW_HIDDEN;
+            secondWindow.reset(SDL_CreateWindow("FFSeraph status",console?SDL_WINDOWPOS_UNDEFINED_DISPLAY(1):SDL_WINDOWPOS_CENTERED,
+                console?SDL_WINDOWPOS_UNDEFINED_DISPLAY(1):SDL_WINDOWPOS_CENTERED,320,240,flags));
+            if(secondWindow)secondRender.reset(SDL_CreateRenderer(secondWindow.get(),-1,software?SDL_RENDERER_SOFTWARE:SDL_RENDERER_ACCELERATED));
+            if(secondRender)check(SDL_SetRenderDrawBlendMode(secondRender.get(),SDL_BLENDMODE_BLEND));
+            else std::cerr<<"Second screen unavailable: "<<SDL_GetError()<<'\n';
+        }
         // On the heap: small handheld main stacks (M1).
         const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),fontFile);
+        if(secondRender)desktop->attachSecondScreen(secondWindow.get(),secondRender.get(),fontFile);
         return desktop->run();
     }catch(const std::exception& error){
         std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;

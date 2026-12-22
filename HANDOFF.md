@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+After 0.3.2 (unreleased): the New 3DS touch screen shows a status page, and
+Graphics → Swap screens moves the game to it. `Desktop::SecondScreen` holds the
+second window, renderer and `Canvas`; `exchangeScreens()` trades them with
+`window_`, `renderer_` and `canvas_`, so `draw()` and `statusPage()` run
+unchanged on either screen. Input from the screen showing the status page is
+ignored (`statusScreenInput`). `runGame` creates the second window on SDL
+display 1 with `SDL_WINDOW_FULLSCREEN` (SDL's N3DS touch goes to that
+display's full-screen window) or, with `--second-screen`, a 320×240 window on
+a computer. `--device-shots` with `--second-screen` also writes `status.bmp`
+and 400×240 / 320×240 game shots. Not yet run on a 3DS or an emulator. Next:
+the field menu, shops and battle commands on the touch screen.
+
 0.3.2 fixes the New 3DS crash in 0.3.0 and 0.3.1 and adds the graphics
 choices asked for after 0.3.1.
 

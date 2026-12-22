@@ -47,24 +47,35 @@ struct GraphicsPreferences {
     bool mobile=false;               // quick switch (F1, controller combo)
     MobileCategoryMask categories=0; // chosen categories
     int overlay=0;                   // frame-rate overlay: 0 off, 1 FPS, 2 FPS and timings
+    // Two-screen devices (New 3DS): the other screen shows the status page,
+    // and swapScreens puts the game on the touch screen.
+    bool statusScreen=true,swapScreens=false;
     // What the renderer replaces right now.
     MobileCategoryMask active() const {return mobile?categories:0;}
-    bool operator==(const GraphicsPreferences& o) const {return mobile==o.mobile&&categories==o.categories&&overlay==o.overlay;}
+    bool operator==(const GraphicsPreferences& o) const {
+        return mobile==o.mobile&&categories==o.categories&&overlay==o.overlay&&
+               statusScreen==o.statusScreen&&swapScreens==o.swapScreens;
+    }
 };
 
-enum class GraphicsMenuRow {mobile,first,last=first+int(mobileCategoryCount)-1,all,overlay,back,count};
-inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,bool available) {
+enum class GraphicsMenuRow {mobile,first,last=first+int(mobileCategoryCount)-1,all,overlay,statusScreen,swapScreens,back,count};
+// twoScreens: the device has a second screen (New 3DS).
+inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,bool available,bool twoScreens=false) {
     const auto on=[](bool value){return std::string(value?"On":"Off");};
     std::vector<std::string> rows{"Mobile assets    "+(available?on(p.mobile):std::string("Not found"))};
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         rows.push_back(std::string(mobileCategories[i].label)+"    "+on(p.categories&(1U<<i)));
     rows.push_back(p.categories==allMobileCategories?"Turn all off":"Turn all on");
     rows.push_back("Frame rate    "+std::string(p.overlay==0?"Hidden":p.overlay==1?"FPS":"FPS and timings"));
+    rows.push_back("Status screen    "+(twoScreens?on(p.statusScreen):std::string("New 3DS only")));
+    rows.push_back("Swap screens    "+(twoScreens?on(p.swapScreens):std::string("New 3DS only")));
     rows.push_back("Back");
     return rows;
 }
 inline const char* graphicsMenuHint(int row,bool available) {
     if(GraphicsMenuRow(row)==GraphicsMenuRow::overlay)return "Shows frames per second and the time each frame takes.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::statusScreen)return "The other screen shows the area map, party, location, gil and time.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::swapScreens)return "Plays on the touch screen; the status page moves to the top.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::back)return "Any mix of categories works. Missing textures stay Android.";
     if(!available)return "Export with Mobile assets in the launcher to use them here.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::mobile)return "Switches between Android and your Mobile choices (F1).";
@@ -85,6 +96,8 @@ inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int delta) {
         return true;
     }
     if(r==GraphicsMenuRow::overlay){p.overlay=((p.overlay+(delta<0?-1:1))%3+3)%3;return true;}
+    if(r==GraphicsMenuRow::statusScreen){p.statusScreen=!p.statusScreen;return true;}
+    if(r==GraphicsMenuRow::swapScreens){p.swapScreens=!p.swapScreens;return true;}
     if(r==GraphicsMenuRow::all){
         p.categories=p.categories==allMobileCategories?0:allMobileCategories;
         p.mobile=p.categories!=0;
@@ -99,7 +112,8 @@ inline void toggleMobileAssets(GraphicsPreferences& p) {
 }
 
 inline std::string serializeGraphicsPreferences(const GraphicsPreferences& p) {
-    std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\noverlay="+std::to_string(p.overlay)+"\n";
+    std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\noverlay="+std::to_string(p.overlay)+
+        "\nstatus-screen="+(p.statusScreen?"1":"0")+"\nswap-screens="+(p.swapScreens?"1":"0")+"\n";
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         out+=std::string("mobile-")+mobileCategories[i].key+"="+((p.categories>>i)&1U?"1":"0")+"\n";
     return out;
@@ -116,6 +130,8 @@ inline GraphicsPreferences parseGraphicsPreferences(const std::string& text) {
         if(key=="overlay"&&(value=="0"||value=="1"||value=="2")){p.overlay=value[0]-'0';continue;}
         if(value!="0"&&value!="1")continue;
         if(key=="mobile")p.mobile=value=="1";
+        else if(key=="status-screen")p.statusScreen=value=="1";
+        else if(key=="swap-screens")p.swapScreens=value=="1";
         else for(std::size_t i=0;i<mobileCategoryCount;++i)
             if(key==std::string("mobile-")+mobileCategories[i].key){
                 if(value=="1")p.categories|=1U<<i;else p.categories&=~(1U<<i);

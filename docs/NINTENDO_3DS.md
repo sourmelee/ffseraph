@@ -51,6 +51,25 @@ connection, and both devices write the result to `ffseraph.log`. 0.3.0 and
 code comparison on the 3DS could end it with "the connection ended before
 it was complete".
 
+## Two screens (after 0.3.2)
+
+The touch screen shows a status page: the location, gil and play time, each
+party member's HP, MP and status, and the area map where the map has one. In
+battle it shows the party's and enemies' battle windows instead. It is redrawn
+when its text changes (checked four times a second) and four times a second
+in battle, so it costs little drawing time.
+
+**Options → Graphics → Swap screens** puts the game, dialogue included, on the
+touch screen and the status page on the top screen. The game then uses the
+320×240 screen at 1×, so it shows less of the map, and touches act on the game
+as on a phone. **Status screen** turns the page off; that screen then stays
+black. Menus and shops on the touch screen are planned next.
+
+Confidence: MEDIUM. The page and the swap were checked on a computer with a
+second 320×240 window (`--second-screen`); the 3DS code creates that window
+on the touch screen (SDL display 1) and has not run on hardware or an
+emulator yet.
+
 ## Test on a device
 
 1. Copy the `3ds` directory from the preview ZIP to the root of your SD card.
