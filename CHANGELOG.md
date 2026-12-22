@@ -26,6 +26,14 @@
   game finds that folder by itself, checks the sizes and keeps the Android
   textures if anything is missing. Each texture is decoded the first time it
   is drawn, within a memory budget on small devices.
+- Add a frame-rate overlay under **Options → Graphics**: FPS, or FPS with
+  the game, draw and present times.
+- Add **Options → Game data**: the export's check result, size, content
+  identity and exporting version, the Mobile assets found and their memory,
+  and **Recheck now**.
+- Write a crash report to `ffseraph.log` on New 3DS and Switch: registers,
+  fault address and the return addresses on the stack, to match with the
+  symbols artifact of the build.
 - Launcher: remove the per-texture Mobile artwork window; the game chooses
   by kind. **Use Mobile artwork** becomes **Start with every Mobile category
   on**. **Include review drafts** converts every review draft on the next

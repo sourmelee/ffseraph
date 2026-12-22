@@ -145,7 +145,11 @@ combatant while choosing a target.
 | Fast-forward a scene whose dialogue you have seen | F | (bind under Controls) |
 
 **Party menu → Config → FFSeraph** opens audio settings, Display,
-Controls, Window Colors, Gameplay, including assists, and Graphics. Switch between
+Controls, Window Colors, Gameplay, including assists, Graphics and Game
+data. Graphics also shows a frame-rate overlay (FPS, or FPS with the game,
+draw and present times). Game data shows the export's check, its size and
+content identity, the Mobile assets found, and **Recheck now**, which reads
+every gameplay file again. Switch between
 Game and FFSeraph with Q/E, LB/RB, or the tabs. Music keeps playing while
 you browse. Back returns to the party menu from either tab and to the
 parent setting from a submenu. Configure remappable

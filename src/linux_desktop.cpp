@@ -816,11 +816,11 @@ class Desktop {
     std::string backHint()const{return prompt(cancelControl);}
     bool settingsList()const{
         return page_==FrontPage::options||page_==FrontPage::partyConfig||
-            page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics;
+            page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData;
     }
     bool inPartySettings()const{
         return page_==FrontPage::partyConfig||(settingsParent_==FrontPage::partyConfig&&
-            (page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||
+            (page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData||
              page_==FrontPage::controls||page_==FrontPage::windowColors));
     }
     bool pauseAudio()const{return stopped_||paused_||(page_!=FrontPage::game&&!inPartySettings());}
@@ -1158,13 +1158,14 @@ class Desktop {
         if(page_==FrontPage::saveTransfer)return lanRows();
 #endif
         if(page_==FrontPage::options||page_==FrontPage::partyConfig){
-            std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay","Graphics"};
+            std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay","Graphics","Game data"};
             if(page_==FrontPage::options)rows.push_back("Back");
             return rows;
         }
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
         if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable());
+        if(page_==FrontPage::gameData)return gameDataRows();
         if(page_==FrontPage::pause){
             if(!developer())return {"Resume","Load Game","Options","Return to Title"};
             return {"Resume","Load Game","Options","Debug Tools","Return to Title"};
@@ -1408,7 +1409,7 @@ class Desktop {
                 pointerPulse(actionMask(Action::cancel));
             }
             else if(page_==FrontPage::options||page_==FrontPage::pause)open(returnPage_);
-            else if(page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics)closeSettings();
+            else if(page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData)closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
             else if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
@@ -1444,6 +1445,19 @@ class Desktop {
                 if(adjustGameplayMenu(gameplay_,cursor_,action==Action::left?-1:1))saveGameplay();
                 else if(action==Action::confirm)closeSettings();
             }
+        }else if(page_==FrontPage::gameData){
+            if(action==Action::confirm){
+                const int rows=int(frontRows().size());
+                if(cursor_==rows-1)closeSettings();
+                else if(cursor_==rows-2){
+                    if(!fs::exists(settings_.root.parent_path()/gameDataManifestName))
+                        notice_="The launcher checks this data on PC. Recheck is for exported data.";
+                    else{
+                        checkGameData(true);
+                        notice_=dataCheck_&&dataCheck_->ok?"Game data checked: no problems.":"Game data: "+packageProblem_;
+                    }
+                }
+            }
         }else if(page_==FrontPage::graphics){
             if(action==Action::left||action==Action::right||action==Action::confirm){
                 if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::back){if(action==Action::confirm)closeSettings();}
@@ -1478,7 +1492,8 @@ class Desktop {
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
             if(action==Action::confirm){
                 if(cursor_<3)option(1);
-                else if(cursor_==8)open(returnPage_);
+                else if(cursor_==9)open(returnPage_);
+                else if(cursor_==8)openSettings(FrontPage::gameData);
                 else if(cursor_==7)openSettings(FrontPage::graphics);
                 else if(cursor_==6)openSettings(FrontPage::gameplay);
                 else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
@@ -2725,7 +2740,7 @@ class Desktop {
         const bool tabs=page_==FrontPage::partyConfig;
         const bool root=tabs||page_==FrontPage::options;
         settingsFrame(tabs?"Config":root?"Options":page_==FrontPage::display?"Display":
-            page_==FrontPage::graphics?"Graphics":"Gameplay");
+            page_==FrontPage::graphics?"Graphics":page_==FrontPage::gameData?"Game data":"Gameplay");
         if(tabs)configTabs(false);
         const auto rows=frontRows();
         const int first=frontFirst(),shown=frontShown();
@@ -2740,13 +2755,14 @@ class Desktop {
                 if(index==0)value=activeSoundtrack()==Soundtrack::original?"Original":"Chiptune";
                 if(index==1)value=std::to_string(volume_)+"%";
                 if(index==2)value=muted_?"Off":"On";
-                canvas_.text(index<3?"<  "+value+"  >":index==8?"":" >",configBox({360,y,254,20}),12,ink,4);
+                canvas_.text(index<3?"<  "+value+"  >":index==9?"":" >",configBox({360,y,254,20}),12,ink,4);
             }
         }
         canvas_.text(prompts("{vertical} Select    {horizontal} Change    {confirm} Choose    {cancel} Back"),
             configBox({14,326,612,20}),12);
         if(!tabs)canvas_.text(!notice_.empty()?notice_:page_==FrontPage::gameplay?std::string(gameplayMenuHint(cursor_)):
-            page_==FrontPage::graphics?std::string(graphicsMenuHint(cursor_,mobileAvailable())):std::string(),
+            page_==FrontPage::graphics?std::string(graphicsMenuHint(cursor_,mobileAvailable())):
+            page_==FrontPage::gameData?std::string("Recheck reads every gameplay file again, like a first start."):std::string(),
             configBox({14,352,612,20}),12,notice_.empty()?muted:accent);
     }
     void fieldMenu(){
@@ -3390,6 +3406,90 @@ class Desktop {
         }
         ui();
     }
+    // A device package (game_data_package.h): check the copy before play.
+    // force measures again even when an earlier check was recorded.
+    std::optional<GameDataCheck> dataCheck_;
+    long long dataCheckMs_=0;
+    void checkGameData(bool force){
+        const auto started=std::chrono::steady_clock::now();
+        auto shown=started-std::chrono::seconds(1);
+        int percent=-1;
+        const auto screen=[&](std::size_t done,std::size_t total){
+            // Redraw when the number changes, at most a few times a second.
+            const int now=total?int(done*100/total):100;
+            const auto clock=std::chrono::steady_clock::now();
+            if(now==percent||(now<100&&clock-shown<std::chrono::milliseconds(150)))return;
+            percent=now;shown=clock;
+            SDL_PumpEvents();
+            int w=0,h=0;
+            check(SDL_GetRendererOutputSize(renderer_,&w,&h));
+            const double scale=std::min(w/double(width),h/double(height));
+            canvas_.space((w-width*scale)/2,(h-height*scale)/2,scale,{0,0,w,h});
+            canvas_.clear();
+            canvas_.panel({56,140,528,104});
+            canvas_.text(percent<0||(done==0&&total<=1)?"Checking game data":
+                "Checking game data  "+std::to_string(now)+"%",{72,146,496,92},16,ink,18);
+            SDL_RenderPresent(renderer_);
+        };
+        GameDataCheckOptions options;
+        options.record=settings_.saveDir.parent_path()/"game-data-check.txt";
+        if(force){std::error_code ignored;fs::remove(options.record,ignored);}
+        if(consoleFullscreen||force){
+            std::cerr<<"Checking game data export\n";
+            screen(0,1);
+            options.progress=screen;
+        }
+        const auto check=verifyGameDataPackage(settings_.root.parent_path(),options);
+        dataCheck_=check;dataCheckMs_=millisecondsSince(started);
+        if(consoleFullscreen)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")
+            <<(check.remembered?" (checked before)":"")<<" in "<<std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now()-started).count()<<" ms\n";
+        for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
+        if(check.ok){
+            // The export measured both identities of this data and the
+            // check confirmed the copy, so saves and recovery copies use the
+            // manifest instead of reading every file again. The artwork
+            // fingerprint, information only, is not measured here (0).
+            if(settings_.root.filename()=="game"){
+                identity_.emplace(check.manifest.replay,check.manifest.content);
+                assets_=0;
+            }
+            packageProblem_.clear();
+        }else packageProblem_=check.problems.front()+(check.problems.size()>1?
+            " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
+        for(const auto& problem:check.mobileProblems)std::cerr<<"Mobile assets: "<<problem<<'\n';
+        if(check.ok&&settings_.overlay.empty()&&!check.manifest.mobile.empty()&&!overlay_){
+            if(check.mobileOk)openMobileAssets(settings_.root.parent_path()/"mobile");
+            else artworkError_="Mobile assets are incomplete; copy the mobile folder again.";
+        }
+    }
+    std::vector<std::string> gameDataRows()const{
+        std::vector<std::string> rows;
+        const bool package=fs::exists(settings_.root.parent_path()/gameDataManifestName);
+        const auto mib=[](std::uint64_t bytes){return std::to_string((bytes+(1u<<19))>>20)+" MiB";};
+        if(package&&dataCheck_){
+            const auto& c=*dataCheck_;
+            rows.push_back("Game data    "+std::string(c.ok?"OK":"Problem: "+packageProblem_));
+            rows.push_back("Last check    "+(c.remembered?std::string("checked before, sizes only"):
+                "read every file, "+std::to_string(dataCheckMs_)+" ms"));
+            std::uint64_t bytes=0;for(const auto& f:c.manifest.files)bytes+=f.size;
+            rows.push_back("Files    "+std::to_string(c.manifest.files.size())+", "+mib(bytes));
+            char id[17];std::snprintf(id,sizeof id,"%016llx",static_cast<unsigned long long>(c.manifest.content));
+            rows.push_back("Content identity    "+std::string(id));
+            rows.push_back("Exported by    FFSeraph "+(c.manifest.runtime.empty()?std::string("?"):c.manifest.runtime));
+        }else{
+            rows.push_back("Game data    "+settings_.root.filename().string());
+            rows.push_back("Last check    by the launcher");
+        }
+        if(mobileAvailable()){
+            unsigned kinds=0;for(unsigned bits=overlay_->categories();bits;bits&=bits-1)++kinds;
+            rows.push_back("Mobile assets    "+std::to_string(overlay_->size())+" textures, "+std::to_string(kinds)+" of "+
+                std::to_string(mobileCategoryCount)+" kinds");
+            rows.push_back("Mobile in memory    "+mib(overlay_->decodedBytes()));
+        }else rows.push_back("Mobile assets    "+(artworkError_.empty()?std::string("not found"):artworkError_));
+        rows.push_back("Recheck now");rows.push_back("Back");
+        return rows;
+    }
     // Options > Graphics > Frame rate: the last half second, top right.
     std::string frameRateText_;
     void drawFrameRate(){
@@ -3409,57 +3509,7 @@ public:
             settings_.saveDir.parent_path()/"audio-options.txt","opening-audio.cfg"));
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
         gameplay_=loadGameplayPreferences(desktopPreferenceSource(gameplayFile(),"gameplay.cfg"));
-        // A device package (game_data_package.h): check the copy before play.
-        if(fs::exists(settings_.root.parent_path()/gameDataManifestName)){
-            const auto started=std::chrono::steady_clock::now();
-            auto shown=started-std::chrono::seconds(1);
-            int percent=-1;
-            const auto screen=[&](std::size_t done,std::size_t total){
-                // Redraw when the number changes, at most a few times a second.
-                const int now=total?int(done*100/total):100;
-                const auto clock=std::chrono::steady_clock::now();
-                if(now==percent||(now<100&&clock-shown<std::chrono::milliseconds(150)))return;
-                percent=now;shown=clock;
-                SDL_PumpEvents();
-                int w=0,h=0;
-                check(SDL_GetRendererOutputSize(renderer_,&w,&h));
-                const double scale=std::min(w/double(width),h/double(height));
-                canvas_.space((w-width*scale)/2,(h-height*scale)/2,scale,{0,0,w,h});
-                canvas_.clear();
-                canvas_.panel({56,140,528,104});
-                canvas_.text(percent<0||(done==0&&total<=1)?"Checking game data":
-                    "Checking game data  "+std::to_string(now)+"%",{72,146,496,92},16,ink,18);
-                SDL_RenderPresent(renderer_);
-            };
-            GameDataCheckOptions options;
-            options.record=settings_.saveDir.parent_path()/"game-data-check.txt";
-            if(consoleFullscreen){
-                std::cerr<<"Checking game data export\n";
-                screen(0,1);
-                options.progress=screen;
-            }
-            const auto check=verifyGameDataPackage(settings_.root.parent_path(),options);
-            if(consoleFullscreen)std::cerr<<"Game data check: "<<(check.ok?"OK":"Failed")
-                <<(check.remembered?" (checked before)":"")<<" in "<<std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::steady_clock::now()-started).count()<<" ms\n";
-            for(const auto& problem:check.problems)std::cerr<<"Game data: "<<problem<<'\n';
-            if(check.ok){
-                // The export measured both identities of this data and the
-                // check confirmed the copy, so saves and recovery copies use the
-                // manifest instead of reading every file again. The artwork
-                // fingerprint, information only, is not measured here (0).
-                if(settings_.root.filename()=="game"){
-                    identity_.emplace(check.manifest.replay,check.manifest.content);
-                    assets_=0;
-                }
-            }else packageProblem_=check.problems.front()+(check.problems.size()>1?
-                " ("+std::to_string(check.problems.size())+" problems; see the log)":"");
-            for(const auto& problem:check.mobileProblems)std::cerr<<"Mobile assets: "<<problem<<'\n';
-            if(check.ok&&settings_.overlay.empty()&&!check.manifest.mobile.empty()){
-                if(check.mobileOk)openMobileAssets(settings_.root.parent_path()/"mobile");
-                else artworkError_="Mobile assets are incomplete; copy the mobile folder again.";
-            }
-        }
+        if(fs::exists(settings_.root.parent_path()/gameDataManifestName))checkGameData(false);
         // The launcher passes its imported textures; a desktop folder can
         // also keep them in mobile/ beside the game data.
         if(!overlay_&&artworkError_.empty()){
@@ -3925,6 +3975,13 @@ int Desktop::smoke(){
         for(int i=cursor_;i<int(GraphicsMenuRow::back);++i)key(SDLK_DOWN);
         key(SDLK_j);require(page_==FrontPage::options&&cursor_==7,"Graphics Back did not restore Options");
     }
+    {
+        key(SDLK_DOWN);key(SDLK_j);
+        require(page_==FrontPage::gameData&&frontRows().back()=="Back","Game data did not open");
+        frame("game-data");
+        cursor_=int(frontRows().size())-1;key(SDLK_j);
+        require(page_==FrontPage::options&&cursor_==8,"Game data Back did not restore Options");
+    }
     key(SDLK_ESCAPE);
     require(page_==FrontPage::title&&more_,"Back did not restore the title options parent");
     key(SDLK_ESCAPE);
@@ -3967,7 +4024,7 @@ int Desktop::smoke(){
         notice_.clear();
         require(storyStateFingerprint(*story_)==state,"Fast-forward key changed the game");
     }
-    if(settings_.overlay.empty()){
+    if(!mobileAvailable()){
         key(SDLK_F1);
         require(!graphics_.mobile&&artworkNotice_=="No Mobile assets found. Export them with the launcher.","Artwork switch gave no notice without Mobile assets");
         artworkNoticeUntil_={};
@@ -4020,7 +4077,7 @@ int Desktop::smoke(){
             const auto starts=audio_?audio_->channels()[0].starts:0;
             const auto samples=audio_?audio_->musicFramesPlayed():0;
             key(SDLK_e);
-            require(page_==FrontPage::partyConfig&&!pauseAudio()&&frontRows().size()==8,"FFSeraph tab paused music or lost settings");
+            require(page_==FrontPage::partyConfig&&!pauseAudio()&&frontRows().size()==9,"FFSeraph tab paused music or lost settings");
             frame("config-player");
             if(starts){
                 for(int i=0;i<100&&audio_->musicFramesPlayed()==samples;++i)SDL_Delay(5);
@@ -4032,7 +4089,7 @@ int Desktop::smoke(){
             button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
             require(page_==FrontPage::partyConfig,"Right shoulder did not select FFSeraph");
             for(int i=0;i<3;++i)key(SDLK_DOWN);
-            for(auto child:{FrontPage::display,FrontPage::controls,FrontPage::windowColors,FrontPage::gameplay,FrontPage::graphics}){
+            for(auto child:{FrontPage::display,FrontPage::controls,FrontPage::windowColors,FrontPage::gameplay,FrontPage::graphics,FrontPage::gameData}){
                 const int row=cursor_;
                 key(SDLK_RETURN);
                 require(page_==child&&!pauseAudio(),"Config child paused music");
