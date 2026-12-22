@@ -62,8 +62,17 @@ in battle, so it costs little drawing time.
 **Options → Graphics → Swap screens** puts the game, dialogue included, on the
 touch screen and the status page on the top screen. The game then uses the
 320×240 screen at 1×, so it shows less of the map, and touches act on the game
-as on a phone. **Status screen** turns the page off; that screen then stays
-black. Menus and shops on the touch screen are planned next.
+as on a phone. **Second screen** turns the page off; that screen then stays
+black.
+
+When the party menu or a shop is open, it moves to the touch screen and the
+top screen keeps the map. In battle the party, enemy and command windows
+move there, laid out at 1× like the portrait band; the top shows the battle
+with its messages and results. Tap a row to choose it; drag up or down to
+scroll a list. **Second screen sleep** turns the touch screen's backlight off
+after a minute without input on the status page; any button or tap wakes
+it. The party menu still uses the scaled 640×384 layout on the 320×240
+screen, so some labels are cramped.
 
 Confidence: MEDIUM. The page and the swap were checked on a computer with a
 second 320×240 window (`--second-screen`); the 3DS code creates that window

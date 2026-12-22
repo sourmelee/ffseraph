@@ -72,6 +72,19 @@
 // battle and save paths use larger automatic state images.
 extern "C" {
 unsigned int __stacksize__=1024*1024;
+// libctru's gsp::Lcd calls, declared here to keep <3ds.h> out of this file.
+int gspLcdInit(void);
+int GSPLCD_PowerOnBacklight(unsigned screen);
+int GSPLCD_PowerOffBacklight(unsigned screen);
+}
+namespace {
+// The touch screen's backlight, for the second screen's sleep.
+void bottomBacklight(bool on){
+    static const bool ready=gspLcdInit()>=0;
+    if(!ready)return;
+    constexpr unsigned bottom=2; // GSPLCD_SCREEN_BOTTOM
+    if(on)GSPLCD_PowerOnBacklight(bottom);else GSPLCD_PowerOffBacklight(bottom);
+}
 }
 #endif
 
@@ -606,6 +619,7 @@ struct Options {
     bool secondScreen=false; // --second-screen: a 320x240 status window, as on the New 3DS
     int shotTicks=0;
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
+    bool shotMenu=false; // --shot-party-menu: open the party menu first
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
 // GAME_DATA is optional: without it (no arguments, or options only) the game
@@ -633,6 +647,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--device-shots")options.shots=take(); // Layout screenshots at device sizes (needs --load-save).
         else if(arg=="--shot-ticks")options.shotTicks=std::stoi(take());
         else if(arg=="--shot-load-page")options.shotLoad=true;
+        else if(arg=="--shot-party-menu")options.shotMenu=true;
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
         else throw std::runtime_error("Unknown option "+arg);
@@ -659,6 +674,28 @@ class Desktop {
         swapped_=!swapped_;
     }
     bool gameOnSecondScreen()const{return second_&&graphics_.swapScreens;}
+    // What the second screen shows: the status page, or the windows that
+    // move off the game screen (party menu and shops, battle commands).
+    enum class SecondPage {status,fieldMenu,battle};
+    bool drawingSecond_=false;
+    PixelRect secondRegion_{};PresentationLayout secondLayout_{};
+    std::chrono::steady_clock::time_point secondAt_{},lastInput_{std::chrono::steady_clock::now()};
+    unsigned inputSerial_=0,secondSerial_=~0U;
+    bool secondAsleep_=false;
+    SecondPage secondPage()const{
+        if(!second_||!graphics_.statusScreen||graphics_.swapScreens||!story_||page_!=FrontPage::game||paused_||map_)
+            return SecondPage::status;
+        const auto& s=*story_;
+        if(battle()){
+            const bool scene=s.battle.view().i32(0x6de8)==0;
+            if(!scene&&!s.battleEnd.completed&&!sceneOnly_)return SecondPage::battle;
+            return SecondPage::status;
+        }
+        if(s.fieldMenu.active()||s.fieldShopOpen())return SecondPage::fieldMenu;
+        return SecondPage::status;
+    }
+    // While true, the game screen leaves these windows to the second screen.
+    bool secondScreenUi()const{return !drawingSecond_&&secondPage()!=SecondPage::status;}
     // Input from the screen that shows the status page goes nowhere.
     bool statusScreenInput(Uint32 window)const{
         return second_&&window!=0&&(window==second_->id)!=graphics_.swapScreens;
@@ -674,6 +711,7 @@ class Desktop {
     struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
     std::optional<Placement> place_;
     int bandBelow_=8; // portrait battle: band row under the party window
+    std::optional<Placement> secondListPlace_; // the battle list as drawn on the second screen
     std::optional<UiSpace> hudOverlay_; // classic battle windows, squeezed clear of the lowest fighter
     GameplayPreferences gameplay_;
     SceneFastForward fastForward_;
@@ -1539,7 +1577,8 @@ class Desktop {
                 if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::back){if(action==Action::confirm)closeSettings();}
                 else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay){
                     adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();
-                }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::statusScreen||GraphicsMenuRow(cursor_)==GraphicsMenuRow::swapScreens){
+                }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::statusScreen||GraphicsMenuRow(cursor_)==GraphicsMenuRow::swapScreens||
+                        GraphicsMenuRow(cursor_)==GraphicsMenuRow::secondSleep){
                     if(!second_)notice_="This device has one screen.";
                     else{adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();statusShown_.clear();}
                 }else if(!mobileAvailable())notice_=graphicsMenuHint(cursor_,false);
@@ -1897,7 +1936,12 @@ class Desktop {
             for(const auto& b:story_->battleControls.targetButtons.at(index))
                 if(b&&pointerHit(physical,UiFamily::overlay,corner(b->rect),b->rect))return std::pair{8,b->id+8};
         }
-        const auto point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
+        // On the second screen the list sits where the band placed it.
+        std::optional<Point> point;
+        if(drawingSecond_&&secondListPlace_){
+            const auto& p=*secondListPlace_;
+            point=Point{(physical[0]-p.x)/(p.scale*p.kx),(physical[1]-p.y)/(p.scale*p.ky)};
+        }else point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
         const auto box=battleListBox(index);
         if(point&&inside(*point,Rect{box[0]+4,box[1]+4,box[2]-8,box[3]-8})){
             const auto& list=*story_->battleScene.subLists.at(index);
@@ -1912,7 +1956,7 @@ class Desktop {
                     return std::pair{int(index),row};
             }
         }
-        if(targets&&inside(physical,layout_.battle.clip)){
+        if(targets&&!drawingSecond_&&inside(physical,layout_.battle.clip)){
             const auto p=layout_.battle.toScene(physical[0],physical[1]);
             std::optional<std::pair<int,int>> best;
             double distance=0;
@@ -2227,6 +2271,19 @@ class Desktop {
 #endif
         if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){
             keys_.clear();pad_.clear();pending_.clear();disarmPointer();fingers_.clear();touchHeld_.clear();
+        }
+        if(e.type==SDL_KEYDOWN||e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_FINGERDOWN||e.type==SDL_MOUSEBUTTONDOWN||
+           e.type==SDL_MOUSEWHEEL)noteInput();
+        if(second_&&!graphics_.swapScreens){
+            // Taps on the second screen act on the windows it shows; SDL
+            // sends them as mouse events too, so the finger events go unused.
+            const Uint32 from=e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP?e.tfinger.windowID:
+                e.type==SDL_MOUSEMOTION?e.motion.windowID:e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP?e.button.windowID:
+                e.type==SDL_MOUSEWHEEL?e.wheel.windowID:0;
+            if(from&&from==second_->id){
+                if(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL)secondPointer(e);
+                return;
+            }
         }
         if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP){
             if(!statusScreenInput(e.tfinger.windowID))touch(e.tfinger,e.type);
@@ -2614,6 +2671,7 @@ class Desktop {
                 }
                 place_=bandPlace(area,8,bandBelow_);
             }
+            if(drawingSecond_)secondListPlace_=place_;
         }
         if(!compact){
             const auto& heading=story_->battleControls.headings.at(index);
@@ -2737,6 +2795,14 @@ class Desktop {
         }else if(mode==BattleRenderMode::sceneVisibility)canvas_.screen(layout_.effects,0xffffffffU);
         canvas_.scene(scene.pixels,layout_.battle,{0,0,width,height});
         if(s.battleEnd.completed||mode==BattleRenderMode::sceneVisibility||sceneOnly_)return;
+        if(!secondScreenUi())battleWindows();
+        place_.reset();hudOverlay_.reset();
+        ui();
+        battleMessages();
+    }
+    // The party and enemy windows and the command lists.
+    void battleWindows(){
+        const auto& s=*story_;
         if(battlePartyHudVisible(s.battle)){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool targets=s.battle.view().u8(0x7c4c)!=0;
@@ -2758,8 +2824,10 @@ class Desktop {
             }
         }
         battleMenu();
-        place_.reset();hudOverlay_.reset();
-        ui();
+    }
+    // Results, captions and battle messages: always with the battle scene.
+    void battleMessages(){
+        const auto& s=*story_;
         if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
             [&](unsigned i){return s.battleResultMemberText(i);})){
             if(portrait_){
@@ -3088,7 +3156,7 @@ class Desktop {
     void drawField(){
         auto& s=*story_;const auto& scene=s.scene;
         if(!sceneOnly_&&(map_||s.worldMap)){world(map_?*map_:*s.worldMap);return;}
-        if(!sceneOnly_&&(s.fieldMenu.active()||s.fieldShopOpen())){fieldMenu();return;}
+        if(!sceneOnly_&&(s.fieldMenu.active()||s.fieldShopOpen())&&!secondScreenUi()){fieldMenu();return;}
         const auto& transform=layout_.field;
         auto area=transform.logical;
         const bool plain=!s.fieldSceneReleased&&!s.battleOpeningStage&&s.effectPlayer.runtime->active.empty();
@@ -3638,8 +3706,106 @@ private:
     // The status page: location, gil and play time, the party, and the area
     // map; in battle the party's battle windows. It is drawn on the screen
     // without the game, a few times a second or when its text changes.
+    void drawSecondScreen(){
+        if(!second_)return;
+        const auto page=secondPage();
+        if(page!=SecondPage::status){
+            wakeSecond();
+            const auto now=std::chrono::steady_clock::now();
+            // Redrawn after input at once, otherwise ten times a second for
+            // the gauges and cursor; the 3DS draws without a GPU.
+            if(inputSerial_==secondSerial_&&now-secondAt_<std::chrono::milliseconds(100))return;
+            secondSerial_=inputSerial_;secondAt_=now;
+            exchangeScreens();
+            const auto keepRegion=region_;const auto keepLayout=layout_;const auto keepBand=band_;const auto keepPlace=place_;
+            const bool keepPortrait=portrait_;
+            try{
+                check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));region_.x=region_.y=0;
+                layout_=presentationFor(false);place_.reset();hudOverlay_.reset();
+                drawingSecond_=true;
+                canvas_.space(0,0,1,{0,0,region_.width,region_.height});
+                canvas_.clear();
+                canvas_.fill({0,0,region_.width,region_.height},0x0c183aff);
+                if(page==SecondPage::fieldMenu)fieldMenu();
+                else{
+                    // The portrait band's layouts: party and enemy windows
+                    // across the top, commands under them, all at whole scale.
+                    portrait_=true;secondListPlace_.reset();
+                    band_=fixedUiSpace({0,0,region_.width,region_.height},std::max(1,std::min(region_.width/320,region_.height/240)));
+                    battleWindows();
+                }
+                place_.reset();hudOverlay_.reset();
+                SDL_RenderPresent(renderer_);
+                secondRegion_=region_;secondLayout_=layout_;
+            }catch(const std::exception& e){std::cerr<<"Second screen: "<<e.what()<<'\n';}
+            drawingSecond_=false;
+            region_=keepRegion;layout_=keepLayout;band_=keepBand;place_=keepPlace;portrait_=keepPortrait;
+            exchangeScreens();
+            statusShown_.clear();
+            return;
+        }
+        drawStatusScreen();
+    }
+    // Any input wakes the second screen; the status page sleeps after a
+    // minute without it when the player allows.
+    // Pointer input on the second screen, in its own layout. A vertical drag
+    // scrolls the list under it a row per 24 pixels and is not a tap.
+    std::optional<int> secondDragY_;bool secondDragged_=false;
+    void secondPointer(const SDL_Event& e){
+        if(secondPage()==SecondPage::status||secondRegion_.empty())return;
+        SDL_Event event=e;
+        if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){secondDragY_=e.button.y;secondDragged_=false;}
+        if(e.type==SDL_MOUSEMOTION&&secondDragY_&&(e.motion.state&SDL_BUTTON_LMASK)){
+            const int rows=(e.motion.y-*secondDragY_)/24;
+            if(!rows)return;
+            secondDragged_=true;*secondDragY_+=rows*24;
+            event={};event.type=SDL_MOUSEWHEEL;event.wheel.y=rows;event.wheel.direction=SDL_MOUSEWHEEL_NORMAL;
+        }
+        if(e.type==SDL_MOUSEBUTTONUP){
+            const bool dragged=secondDragged_;secondDragY_.reset();secondDragged_=false;
+            if(dragged){pressedRow_.reset();pressedGame_=false;return;}
+        }
+        exchangeScreens();
+        const auto keepRegion=region_;const auto keepLayout=layout_;const bool keepPortrait=portrait_;
+        const auto keepBand=band_;
+        region_=secondRegion_;layout_=secondLayout_;portrait_=secondPage()==SecondPage::battle;drawingSecond_=true;
+        if(portrait_)band_=fixedUiSpace({0,0,region_.width,region_.height},std::max(1,std::min(region_.width/320,region_.height/240)));
+        pointerEnabled_=true;ignoreClick_=false;
+        try{pointer(event);}
+        catch(const std::exception& error){if(page_==FrontPage::game&&story_)stop(error);else notice_=error.what();}
+        drawingSecond_=false;
+        region_=keepRegion;layout_=keepLayout;portrait_=keepPortrait;band_=keepBand;
+        exchangeScreens();
+    }
+public:
+    void wakeSecond(){
+        if(!secondAsleep_)return;
+        secondAsleep_=false;statusShown_.clear();
+#ifdef __3DS__
+        bottomBacklight(true);
+#endif
+    }
+private:
+    void noteInput(){
+        ++inputSerial_;lastInput_=std::chrono::steady_clock::now();
+        if(second_)wakeSecond();
+    }
     void drawStatusScreen(){
         if(!second_)return;
+        if(graphics_.secondSleep&&graphics_.statusScreen&&!secondAsleep_&&
+           std::chrono::steady_clock::now()-lastInput_>std::chrono::minutes(1)){
+            // Black first (and the 3DS backlight off), then nothing until input.
+            secondAsleep_=true;
+            const bool onSecond=!graphics_.swapScreens;
+            if(onSecond)exchangeScreens();
+            canvas_.space(0,0,1,{0,0,1,1});canvas_.clear();SDL_RenderPresent(renderer_);
+            if(onSecond)exchangeScreens();
+#ifdef __3DS__
+            if(onSecond)bottomBacklight(false);
+#endif
+            return;
+        }
+        if(secondAsleep_)return;
         const bool onSecond=!graphics_.swapScreens;
         if(onSecond)exchangeScreens();
         try{statusPage();}catch(const std::exception& e){std::cerr<<"Status screen: "<<e.what()<<'\n';statusShown_="error";}
@@ -3902,7 +4068,7 @@ public:
             const auto beforePresent=measure?Clock::now():start;
             SDL_RenderPresent(renderer_);
             if(swapped_)exchangeScreens();
-            drawStatusScreen();
+            drawSecondScreen();
             if(consoleFullscreen&&!firstFrameLogged_){
                 firstFrameLogged_=true;
                 std::cerr<<"First frame "<<millisecondsSince(processStart)<<" ms after start\n";
@@ -3992,6 +4158,13 @@ int Desktop::deviceShots(){
     display_.expanded=true;display_.debug=false; // Player defaults (the constructor skips preferences here).
     applyScreenFitOption();
     if(settings_.shotLoad)files(FrontPage::load);
+    if(settings_.shotMenu&&story_){
+        SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=SDL_CONTROLLER_BUTTON_X;event(e);
+        for(int i=0;i<3;++i)tick();
+        e.type=SDL_CONTROLLERBUTTONUP;event(e);
+        for(int i=0;i<60&&!(story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1);++i)tick();
+        if(!story_->fieldMenu.active())std::cerr<<"The party menu did not open\n";
+    }
     constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480},
         {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440},{0,0,400,240},{0,0,320,240}};
     SDL_SetWindowMinimumSize(window_,1,1);
@@ -4003,11 +4176,25 @@ int Desktop::deviceShots(){
         std::cout<<name<<" frame="<<story_->frame<<" battle="<<battle()<<'\n';
     }
     if(second_){
-        // The status page on the 320x240 second screen.
+        // The 320x240 second screen: the status page, or the windows moved there.
+        statusShown_.clear();statusAt_={};statusChecked_={};secondSerial_=inputSerial_+1;
+        drawSecondScreen();
         exchangeScreens();
-        statusShown_.clear();statusAt_={};statusPage();
-        canvas_.capture(settings_.shots/"status.bmp");
+        canvas_.capture(settings_.shots/"second.bmp");
         exchangeScreens();
+        // A tap on the second list row of the shown battle list, as a check.
+        if(secondPage()==SecondPage::battle&&secondListPlace_){
+            if(const auto index=battleList()){
+                const auto& rows=story_->battleControls.rows.at(*index);
+                const auto r=battleRow(*index,1);const auto& p=*secondListPlace_;
+                const int x=int(p.x+(r[0]+r[2]/2)*p.scale*p.kx),y=int(p.y+(r[1]+r[3]/2)*p.scale*p.ky);
+                const int before=rows.cursor;
+                SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.windowID=second_->id;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;
+                event(e);e.type=SDL_MOUSEBUTTONUP;event(e);
+                for(int i=0;i<3;++i)tick();
+                std::cout<<"second-screen tap at "<<x<<","<<y<<": cursor "<<before<<" -> "<<story_->battleControls.rows.at(*index).cursor<<'\n';
+            }
+        }
     }
     return 0;
 }
@@ -4945,7 +5132,9 @@ static int runGame(int argc,char** argv){
         // On the heap: small handheld main stacks (M1).
         const auto desktop=std::make_unique<Desktop>(std::move(options),window.get(),render.get(),fontFile);
         if(secondRender)desktop->attachSecondScreen(secondWindow.get(),secondRender.get(),fontFile);
-        return desktop->run();
+        const int code=desktop->run();
+        desktop->wakeSecond();
+        return code;
     }catch(const std::exception& error){
         std::cerr<<"FFSeraph. "<<error.what()<<'\n';return 1;
     }

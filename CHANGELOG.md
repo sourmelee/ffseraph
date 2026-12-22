@@ -8,6 +8,14 @@
   plays on the touch screen and moves the page to the top screen, and
   **Status screen** turns the page off. On a computer, `--second-screen`
   opens a 320×240 window that stands in for the touch screen.
+- The second screen also takes the party menu and shops in the field, and
+  the party, enemy and command windows in battle (laid out at whole scale
+  like the portrait band); taps choose, and a vertical drag scrolls a list.
+  The game screen then shows only the map or battle. The second screen
+  redraws after input or at most ten times a second, and the status page
+  sleeps after a minute without input (**Second screen sleep**; on the
+  New 3DS the touch screen's backlight turns off). `--shot-party-menu`
+  opens the party menu before `--device-shots`.
 
 ## 0.3.2
 

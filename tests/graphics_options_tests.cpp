@@ -64,8 +64,9 @@ int main() {
         check(adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),1)&&p.overlay==1&&adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&
               adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&p.overlay==2,"the frame-rate overlay cycles both ways");
         check(p.statusScreen&&!p.swapScreens&&adjustGraphicsMenu(p,int(GraphicsMenuRow::swapScreens),1)&&p.swapScreens&&
-              adjustGraphicsMenu(p,int(GraphicsMenuRow::statusScreen),1)&&!p.statusScreen,"screen rows toggle");
-        check(graphicsMenuLabels(p,true,false)[std::size_t(GraphicsMenuRow::swapScreens)].find("New 3DS only")!=std::string::npos&&
+              adjustGraphicsMenu(p,int(GraphicsMenuRow::statusScreen),1)&&!p.statusScreen&&p.secondSleep&&
+              adjustGraphicsMenu(p,int(GraphicsMenuRow::secondSleep),1)&&!p.secondSleep,"screen rows toggle");
+        check(graphicsMenuLabels(p,true,false)[std::size_t(GraphicsMenuRow::swapScreens)].find("Two-screen devices")!=std::string::npos&&
               graphicsMenuLabels(p,true,true)[std::size_t(GraphicsMenuRow::swapScreens)].find("On")!=std::string::npos,
               "screen rows name the device that has them");
         p.mobile=true;p.categories=mobileCategoryBit(MobileCategory::tilesets)|mobileCategoryBit(MobileCategory::menus);
