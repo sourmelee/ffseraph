@@ -40,8 +40,8 @@ jobs:
       # FFOracle pinned evidence is read from its git history (full clone).
       - uses: actions/checkout@v5
         with:
-          repository: sourmelee/FFOracle
-          path: FFOracle
+          repository: sourmelee/ffl-ffd-analysis
+          path: Python
           fetch-depth: 0
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libsdl2-dev libsdl2-ttf-dev
@@ -68,8 +68,8 @@ jobs:
           path: ffseraph
       - uses: actions/checkout@v5
         with:
-          repository: sourmelee/FFOracle
-          path: FFOracle
+          repository: sourmelee/ffl-ffd-analysis
+          path: Python
           fetch-depth: 0
       - name: Install MinGW-w64
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build g++-mingw-w64-x86-64
@@ -88,8 +88,8 @@ jobs:
           path: ffseraph
       - uses: actions/checkout@v5
         with:
-          repository: sourmelee/FFOracle
-          path: FFOracle
+          repository: sourmelee/ffl-ffd-analysis
+          path: Python
           fetch-depth: 0
       - name: Configure
         working-directory: ffseraph

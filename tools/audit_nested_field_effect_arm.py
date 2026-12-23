@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 from pathlib import Path
-from oracle_checkout import oracle_root
 import struct
 import sys
 
@@ -12,7 +11,7 @@ from export_field_screen_animation_arm import SOURCE_HASHES
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--oracle", type=Path, default=oracle_root())
+    parser.add_argument("--oracle", type=Path, default=Path("../Python"))
     parser.add_argument("--assets", type=Path, default=Path("../Android/proper_obb"))
     args = parser.parse_args()
     sys.dont_write_bytecode = True

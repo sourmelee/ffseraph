@@ -240,7 +240,7 @@ build/linux-launcher-venv/bin/pip install 'PyInstaller==6.16.0' Pillow NumPy
 PYTHON="$PWD/build/linux-launcher-venv/bin/python" bash build-launcher-linux.sh
 ~~~
 
-The script uses the pinned FFOracle checkout at `../FFOracle` by default.
+The script uses the pinned FFOracle checkout at `../Python` by default.
 Set `FFORACLE_ROOT` to use another checkout and `OUTPUT_DIR` to choose
 the package directory. The default output is `build/portable-launcher-linux/`.
 
@@ -264,7 +264,7 @@ For Android, `bash build-android.sh` builds `build/android/FFSeraph.apk`
 ### Tests without retail data
 
 CMake presets build into `build/` and run only the tests that need no retail
-data. FFOracle evidence is read from the history of the `../FFOracle` checkout,
+data. FFOracle evidence is read from the history of the `../Python` checkout,
 so clone it in full (not shallow). Imports whose pinned inputs are absent are
 skipped, and their tests are reported as disabled with the label `provenance`.
 
@@ -305,7 +305,7 @@ cmake --preset windows-mingw-cross && cmake --build --preset windows-mingw-cross
   **GuyPerfect** researched Mobile scratchpad extraction and the Java
   engine. **PowerPanda** investigated the Mobile sprite formats.
   **Colmines92's FFDimensionsTool** supplied the reference Android extraction.
-  [FFOracle research credits](https://github.com/sourmelee/FFOracle/blob/main/docs/reference/credits.md)
+  [FFOracle research credits](https://github.com/sourmelee/ffl-ffd-analysis/blob/main/docs/reference/credits.md)
 - **itouhiro's PixelMplus** provides the pixel font. **Sean Barrett and the
   stb contributors** provide image and Vorbis decoders. The launcher tools use
   Python, Tcl/Tk, Pillow, NumPy and PyInstaller. The shared player uses SDL and

@@ -12,12 +12,6 @@
   proportions, centred, instead of being stretched to the screen's height
   (sprites no longer drift from their rows).
 - `--shot-menu-confirm N` confirms N times after `--shot-party-menu`.
-- A fresh clone configures with a full FFOracle checkout again: imports that
-  need the local `reports` folder are skipped, as the README says.
-- Builds, tests and workflows use FFOracle from its new repository
-  `sourmelee/FFOracle` in a sibling `FFOracle` folder. `FFORACLE_ROOT` still
-  overrides it, and a sibling `Python` folder still works. The bundled
-  converter's pinned revision is unchanged.
 
 ## 0.3.3
 

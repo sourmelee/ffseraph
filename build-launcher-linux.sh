@@ -4,9 +4,7 @@ set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 python=${PYTHON:-python3}
-oracle=${FFORACLE_ROOT:-"$repo/../FFOracle"}
-# The checkout was named Python before 2026-12-22.
-[[ -d "$oracle" || -n "${FFORACLE_ROOT:-}" || ! -d "$repo/../Python/ffd" ]] || oracle="$repo/../Python"
+oracle=${FFORACLE_ROOT:-"$repo/../Python"}
 build=${BUILD_DIR:-"$repo/build/linux-desktop"}
 output=${OUTPUT_DIR:-"$repo/build/portable-launcher-linux"}
 jobs=${BUILD_JOBS:-4}

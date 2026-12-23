@@ -48,12 +48,10 @@ echo "Built $binary"
 # font and SDL libraries inside). Data and saves live in
 # ~/Library/Application Support/FFSeraph. Needs Python 3.11+ with Tk,
 # Pillow, NumPy and PyInstaller 6.16.0, the FFOracle checkout (FFORACLE_ROOT,
-# default ../FFOracle) and `brew install dylibbundler`.
+# default ../Python) and `brew install dylibbundler`.
 [[ "${BUNDLE:-0}" == 1 ]] || exit 0
 python=${PYTHON:-python3}
-oracle=${FFORACLE_ROOT:-"$repo/../FFOracle"}
-# The checkout was named Python before 2026-12-22.
-[[ -d "$oracle" || -n "${FFORACLE_ROOT:-}" || ! -d "$repo/../Python/ffd" ]] || oracle="$repo/../Python"
+oracle=${FFORACLE_ROOT:-"$repo/../Python"}
 output=${OUTPUT_DIR:-"$repo/build/macos-app"}
 "$python" -c 'import sys, tkinter, PIL, numpy, PyInstaller; sys.exit(not (sys.version_info >= (3, 11) and PyInstaller.__version__ == "6.16.0"))' ||
     { echo "Use Python 3.11 or newer with Tk, Pillow, NumPy, and PyInstaller 6.16.0." >&2; exit 1; }

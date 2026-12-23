@@ -33,7 +33,7 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
       - uses: actions/checkout@v5
         with:
-          repository: sourmelee/FFOracle
+          repository: sourmelee/ffl-ffd-analysis
           ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
           path: build/oracle
       - uses: actions/setup-python@v6
