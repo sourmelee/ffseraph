@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+FFOracle moved on 2026-12-22 to `sourmelee/FFOracle` (same commit ids), local
+folder `../FFOracle`. CMake, the launcher builds, the workflows and the tools
+they run find it through `FFORACLE_ROOT`, then `../FFOracle`, then `../Python`;
+Python tools use `tools/oracle_checkout.py`. Evidence scripts of finished
+milestones still name `../Python`: that folder stays as the frozen old checkout
+and holds every commit they pin. New scripts use `oracle_root()`. Repository
+images show only FFSeraph's own interface (see NOTICE.md).
+
 0.3.3: the New 3DS touch screen shows a status page, and
 Graphics → Swap screens moves the game to it. `Desktop::SecondScreen` holds the
 second window, renderer and `Canvas`; `exchangeScreens()` trades them with

@@ -36,7 +36,7 @@ Options are environment variables:
 - `BUILD_JOBS` (default 2, which suits 4 GB of memory).
 - `ASSETS=/path/to/proper_obb` for the retail tests.
 - `ORACLE_TESTS=ON`. This needs the FFOracle checkout beside the repo as
-  `../Python`.
+  `../FFOracle`.
 - `TARGETS="ffseraph_desktop seraph_touch_pad_tests ..."`.
 
 ## Run
@@ -74,7 +74,7 @@ commands from the project directory. Reuse an existing sibling FFOracle
 clone if it contains the commit in `launcher/recipe-source.json`.
 
 ```sh
-git clone https://github.com/sourmelee/ffl-ffd-analysis ../Python
+git clone https://github.com/sourmelee/FFOracle ../FFOracle
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install PyInstaller==6.16.0 Pillow numpy ninja
@@ -90,7 +90,7 @@ the alternative Homebrew build below.
 ```
 brew install dylibbundler
 python3 -m pip install pillow numpy pyinstaller==6.16.0   # Python 3.11+ with Tk (python.org build)
-git clone https://github.com/sourmelee/ffl-ffd-analysis ../Python   # FFOracle; or set FFORACLE_ROOT
+git clone https://github.com/sourmelee/FFOracle ../FFOracle   # FFOracle; or set FFORACLE_ROOT
 BUNDLE=1 bash build-macos.sh                                 # -> build/macos-app/FFSeraph.app
 ```
 
