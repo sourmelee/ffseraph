@@ -23,8 +23,17 @@ three menu looks released together, layouts per look, one Font option.
   keeps its own first row (`battlePageFirst_`); the lists' original rects
   and scroll in the battle state are untouched. `--shot-items`,
   `--shot-magic NAME` and `--shot-tap ROW` fill and check it in pictures.
-- Still to do in this phase: the party menu pages, title /
-  Options / Save-Load, and shops, each approved from pictures with the three
+- **Party menu pages.** `party_pages.h` (`party_pages_live_story`) lays out
+  all ten pages per look from text widths; `Desktop::partyView` measures and
+  `partyPage` draws. `FieldMenu::presentation` stays the 640x384 original:
+  the Windows tool draws it, and the menu's own move sound and list wrapping
+  in `field_story.cpp` compare it, so a look can never change a replay. The
+  one-column looks leave out `fieldMenuConsoleInput` on the main page
+  (`partyMenuInput`), which is the model's own one-column stepping.
+  `--shot-items` and `--shot-job N` also fill the party menu in pictures,
+  and `--shot-taps` checks that a pointer reaches every row of a page.
+  The FFSeraph tab of Config still has the old frame until Options is done.
+- Still to do in this phase: title / Options / Save-Load, and shops, each approved from pictures with the three
   looks side by side (`--device-shots` with `--shot-look`, `--shot-font`,
   `--shot-keys`). The Display option "Battle layout" and the frontend's
   original Android arrangement are gone; the Windows tool keeps its flag.

@@ -22,6 +22,19 @@
   Remaster style opens the list beside the party window where the names
   fit. Rows are closer together, quantities stand near their names, small
   arrows show that a list goes on, and the MP cost is always in view.
+- Party menu pages per look, laid out for the screen instead of stretched:
+  FFD keeps two command columns and the description at the bottom; Classic
+  (Advance) has separate title and command windows, the description at the
+  top and the commands in one column beside the party; Pixel Remaster style
+  puts the commands at the left and keeps the member, or the party, beside
+  the list. New 3DS, second-screen and portrait sizes have their own
+  arrangement for each look; portrait text is larger.
+- In the party menu, Equipment shows what fits the pointed-at slot before
+  you open it (Classic, Pixel Remaster), Job shows the new numbers and what
+  the job teaches together, Config describes each setting, and the main page
+  shows the location and play time.
+- With touch or a mouse the party menu pages have a Back button, a tap on
+  the member shows the next one, and Status has a Page entry.
 - Portrait phones and second screens have their own battle arrangement for
   each look, with taller rows on tall screens and the target list of a
   second screen beside large Back and side buttons.

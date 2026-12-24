@@ -19,6 +19,10 @@ inline constexpr std::uint32_t fieldMenuConsoleInput=0x04000000U;
 inline constexpr std::uint32_t fieldItemsSortInput=0x10000000U;
 inline constexpr std::uint32_t fieldReserveInput=0x20000000U;
 inline constexpr std::array<int,4> fieldItemsSortRect{195,3,242,25};
+// A tap on the Config page's other tab; the frontend's own, never a menu key.
+inline constexpr std::uint32_t fieldMenuTabKey=0x80000000U;
+// A tap on a page's member: the next one, as the frontend's member key does.
+inline constexpr std::uint32_t fieldMenuMemberKey=0x40000000U;
 int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,int* preferredColumn=nullptr);
 int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
 std::vector<std::array<int,3>> fieldMenuEquipmentIcons(std::uint32_t,int x,int y);
@@ -40,13 +44,20 @@ struct FieldMenuPresentation {
     struct Command {std::array<int,4> rect; std::uint32_t key;};
     std::vector<Command> commands;
     ImagePixels sprites;
-    // The design space of every coordinate above: 640x384, or the compact
-    // main page's own size (FieldMenu::presentation's `compact`).
+    // Only the looks' own pages (party_pages.h) fill these: list windows and
+    // member cards for a tap, a picked row, windows drawn over the page with
+    // their text (from `overlayText` on), whether the main commands are in
+    // one column, and whether the page has tabs.
+    std::vector<std::array<int,4>> lists,marked;
+    struct Member {int slot; std::array<int,4> rect;};
+    std::vector<Member> members;
+    std::vector<int> overlays;
+    int overlayText=-1;
+    bool column=false,tabs=false;
+    // The design space of every coordinate above: 640x384, or the size a
+    // look's own page was laid out for.
     std::array<int,2> space{640,384};
 };
-// The main page's compact layout fits screens below 640x384 UI pixels or
-// taller than wide (New 3DS 320x240 and 400x240, portrait phones).
-inline constexpr std::array<int,2> fieldMenuCompactMinimum{320,240};
 // Native scalar MenuClass fields retain their original offsets. Android widgets,
 // texture allocation and font drawing are independent desktop presentation seams.
 struct FieldMenu {
@@ -97,6 +108,6 @@ struct FieldMenu {
         FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false,bool consoleGrid=false,bool itemsSort=false,bool reserves=false);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
         const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr,
-        std::array<int,2> spriteCanvas={640,384},std::array<int,2> compact={0,0})const;
+        std::array<int,2> spriteCanvas={640,384})const;
 };
 }

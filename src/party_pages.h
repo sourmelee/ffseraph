@@ -1,0 +1,38 @@
+#pragma once
+// The party menu's pages for each menu look (ui_look.h), measured for the
+// font and screen in use. FFSeraph's own arrangement of the state that
+// FieldMenu owns; FieldMenu::presentation keeps the 640x384 original and is
+// what the menu's own list handling compares, whatever the look.
+//
+//   FFD       title bar, page, description at the bottom; the command list
+//             in two columns
+//   Advance   separate title and command windows, the description under
+//             them, lists at the bottom; the commands in one column
+//   Remaster  one bar, the description under it, the member always in a
+//             column on the left; the commands in one column
+//
+// A small screen (New 3DS, 320x240 second screen) and a tall one (portrait
+// phone) have their own order for each look.
+#include "field_menu.h"
+
+namespace seraph {
+struct PartyPageStyle {
+    int look=0;                              // UiLook
+    int width=640,height=360;                // the page, in UI pixels
+    int line=12,step=14;                     // text height and line pitch
+    int handTip=9,handBody=14;               // see BattleStripText
+    bool pointer=false;                      // touch or mouse: a Back button, taller rows
+    bool sprites=true;                       // draw the party's pictures
+    std::function<int(const std::string&)> measure;
+    std::function<std::string(std::string)> prompts; // names the keys in "{confirm}" and the like
+    std::string location,time;
+    std::map<int,int>* scroll=nullptr;       // the first row shown of each list, kept between frames
+};
+FieldMenuPresentation partyPages(const FieldMenu&,const std::array<int,8>& ids,const BattlePersistentState&,
+    const BattleMemberTables&,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag,
+    const PartyPageStyle&);
+// The whole UI scale for a party page on a screen of w x h pixels: about
+// 640x360 UI pixels, never fewer than 320x240; `percent` is the player's
+// UI size.
+int partyPageScale(int w,int h,int percent=100);
+}

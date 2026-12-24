@@ -152,7 +152,11 @@ Two UI spaces share the settings:
 
 * **Overlay** families (battle HUD, battle command/target lists, dialogue,
   speaker names, Yes/No, map-name banner, top messages, story sentences).
-* **Panel** families (party menu and all its pages, shops, Help, game files,
+* **Party menu pages** are laid out for the screen itself in whole UI
+  pixels (`src/party_pages.h`, `partyPageScale`): about 640×360 of them on a
+  landscape screen, about 360 across on a portrait phone, never fewer than
+  320×240. UI scale applies; positions are not stretched.
+* **Panel** families (shops, Help, game files,
   and contextual panels) start from a 640×384 design space and clamp to a
   scale that holds it. Adaptive panels can scale below 1× if a narrow
   viewport would otherwise clip the controls.
@@ -177,7 +181,7 @@ Adaptive anchoring (`UiSpace::offset`) places each original design group:
 | Map-name banner | top, full-width band |
 | Story sentences | centre (composed against the original frame) |
 | Dialogue, money, Yes/No | bottom (or top when the script places the message at the top) |
-| Party menu pages, shops, Help, game files | the panels, rows and labels use the available canvas |
+| Shops, Help, game files | the panels, rows and labels use the available canvas |
 | Name entry and chapter prompt | centre (panel) |
 
 Safe margins (0–64 UI px) inset every anchored group. **Original** UI layout

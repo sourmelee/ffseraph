@@ -1,0 +1,88 @@
+// Every party menu page in each menu look (party_pages.h), for the screens
+// FFSeraph runs on and both font widths: windows on the page without
+// overlapping, text and cursor inside it, and drawing that changes nothing.
+#include "party_pages.h"
+#include "story_save.h"
+#include <iostream>
+using namespace seraph;
+void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
+int main(int argc,char** argv){try{
+    check(argc==3,"Expected assets and the field fixture");const std::filesystem::path root=argv[1],path=argv[2];
+    const auto source=readStoryCheckpoint(path);const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+    auto configure=[&](FieldStoryRuntime& s){const auto width=[](const std::string& t){return int(t.size())*10;};auto* owner=&s;s.fieldStringWidth=width;
+        s.scene.sentenceLayout=[owner,&messages,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
+        s.scene.messageLayout=[owner,&messages,width](int bank,int id,int w){check(bank==0,"Message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
+    auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,c.assets,10,root,configure);while(!replay.step()){}return replay.take();};
+    StoryJournal journal=source.journal;journal.inputs.pop_back();journal.ticks-=32;
+    auto s=std::make_unique<FieldStoryRuntime>(root,source.seed);configure(*s);
+    for(const auto& a:journal.inputs)for(unsigned n=0;n<a.repeat;++n)check(!applyStoryInput(*s,a).service,"Verified prefix service");
+    constexpr std::uint32_t pad=fieldMenuConsoleInput|fieldItemsSortInput|fieldReserveInput,up=0x20000,down=0x80000,right=0x40000,ok=0x100000,back=0x400000;
+    auto tick=[&](std::uint32_t keys=0){StoryInput a;a.keys=keys;a.confirm=(keys&ok)!=0;journal.append(a);check(!applyStoryInput(*s,a).service,"Menu reached a field service");};
+    for(int i=0;i<30&&!s->canOpenFieldMenu();++i)tick();
+    StoryInput open;open.kind=StoryInput::Kind::fieldMenuRest;journal.append(open);applyStoryInput(*s,open);
+    for(int i=0;i<40&&!(s->fieldMenu.active()&&s->fieldMenu.state.view().i32(4)==1);++i)tick();
+    check(s->fieldMenu.active(),"The party menu did not open");
+    auto& menu=s->fieldMenu;const auto v=menu.state.view();
+    auto press=[&](std::uint32_t key){tick(key|pad);tick(pad);};
+
+    check(partyPageScale(1280,720)==2&&partyPageScale(1920,1080)==3&&partyPageScale(640,480)==1&&partyPageScale(400,240)==1&&
+        partyPageScale(320,240)==1&&partyPageScale(960,544)==2&&partyPageScale(1080,2340)==3&&partyPageScale(1280,720,50)==1&&partyPageScale(1280,720,300)==3,"Page scale");
+    int drawn=0;
+    int wrong=0;const auto expect=[&](bool good,const std::string& why){if(!good&&++wrong<=40)std::cerr<<why<<'\n';};
+    const auto layouts=[&](const std::string& name,bool cursor){
+        const auto before=storyStateFingerprint(*s);
+        constexpr std::array<int,2> sizes[]{{640,360},{640,480},{1280,480},{480,272},{400,240},{320,240},{360,780},{540,1170}};
+        for(int look=0;look<3;++look)for(const auto& size:sizes)for(int wide:{6,8})for(bool pointer:{false,true}){
+            const auto where=name+" look "+std::to_string(look)+" "+std::to_string(size[0])+"x"+std::to_string(size[1])+" font "+std::to_string(wide);
+            std::map<int,int> scroll;PartyPageStyle style;
+            style.look=look;style.width=size[0];style.height=size[1];style.step=wide==6?15:14;style.pointer=pointer;style.scroll=&scroll;
+            style.measure=[wide](const std::string& t){return int(t.size())*wide;};
+            style.location="Overworld";style.time="12:34";
+            const auto p=partyPages(menu,s->scene.partyMembers->ids(),s->battlePersistent,s->memberTables,123456,
+                [&](int id){return s->battleSystemMessage(id);},s->banks.inventory.get(),style);
+            const auto inside=[&](std::array<int,4> r){return r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
+            const auto shown=[](std::array<int,4> r){return std::to_string(r[0])+","+std::to_string(r[1])+","+std::to_string(r[2])+","+std::to_string(r[3]);};
+            expect(!p.windows.empty()&&!p.text.empty(),where+": empty page");
+            const auto over=[&](std::size_t i){return std::find(p.overlays.begin(),p.overlays.end(),int(i))!=p.overlays.end();};
+            for(std::size_t i=0;i<p.windows.size();++i){
+                expect(inside(p.windows[i]),where+": window off the page "+shown(p.windows[i]));
+                for(std::size_t j=0;j<i;++j)if(!over(i)&&!over(j)){
+                    const auto &a=p.windows[i],&b=p.windows[j];
+                    expect(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1],where+": windows overlap "+shown(a)+" and "+shown(b));
+                }
+            }
+            for(const auto& t:p.text)expect(t.x>=0&&t.y>=0&&t.x<size[0]&&t.y+t.height<=size[1]+2,where+": text off the page: "+t.text);
+            for(const auto& r:p.selections)expect(inside(r),where+": cursor off the page "+shown(r));
+            for(const auto& c:p.commands)expect(inside(c.rect),where+": bar entry off the page "+shown(c.rect));
+            if(cursor)expect(!p.selections.empty(),where+": no cursor");
+            expect(p.space==size,where+": page size");
+            expect((pointer&&v.i32(0x10))==std::any_of(p.commands.begin(),p.commands.end(),[](const auto& c){return c.key==0x400000U;}),where+": Back button");
+            ++drawn;
+        }
+        expect(storyStateFingerprint(*s)==before,name+": drawing changed the game");
+    };
+    const auto page=[&](int entry,int screen){
+        for(int i=0;i<24&&v.i32(0x20)!=entry;++i)press(((v.i32(0x20)^entry)&1)?right:down);
+        press(ok);if(v.i32(0x10)!=screen&&v.i32(0x40)==1){layouts("choose a member",true);press(ok);}
+        for(int i=0;i<10&&v.i32(0x10)!=screen;++i)tick(pad);
+        check(v.i32(0x10)==screen,"Menu page "+std::to_string(screen));
+    };
+    const auto leave=[&]{for(int i=0;i<12&&v.i32(0x10)!=0;++i)press(back);check(v.i32(0x10)==0,"Back to the main page");if(v.i32(0x40)==1)press(back);};
+    layouts("main",false);
+    // Without the grid input Up and Down walk the ten commands in one column.
+    {
+        const int first=v.i32(0x20);tick(down|fieldItemsSortInput|fieldReserveInput);tick();check(v.i32(0x20)==(first+1)%10,"One column: Down");
+        tick(up|fieldItemsSortInput|fieldReserveInput);tick();check(v.i32(0x20)==first,"One column: Up");
+    }
+    page(2,3);layouts("items",true);press(up);check(menu.itemSortFocus,"Sort");layouts("sort items",true);press(down);press(ok);layouts("use an item",false);leave();
+    page(3,4);layouts("magic",false);press(ok);layouts("spells",false);leave();
+    page(4,5);layouts("equipment",true);press(up);layouts("equipment commands",true);press(down);press(ok);layouts("equipment list",true);leave();
+    page(1,2);layouts("abilities",false);for(int i=0;i<8&&v.i32(0x40)!=1;++i){press(ok);if(v.i32(0x40)!=1)press(down);}layouts("ability list",true);leave();
+    page(0,1);layouts("jobs",true);press(ok);layouts("job list",true);press(ok);layouts("job preview",false);leave();
+    page(5,6);layouts("status",false);press(right);layouts("status page 2",false);leave();
+    page(6,7);layouts("rows",true);press(ok);layouts("row picked",true);press(ok);leave();
+    page(7,8);layouts("config",true);leave();
+    page(8,9);layouts("quick save",true);leave();
+    check(!wrong,std::to_string(wrong)+" layout errors");
+    std::cout<<drawn<<" pages laid out\n";return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

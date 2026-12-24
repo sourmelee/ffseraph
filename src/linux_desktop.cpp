@@ -6,6 +6,7 @@
 #include "app_name_screen.h"
 #include "ui_look.h"
 #include "battle_page.h"
+#include "party_pages.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
 #include "player_title.h"
@@ -801,6 +802,8 @@ struct Options {
     bool secondScreen=false; // --second-screen: a 320x240 status window, as on the New 3DS
     int shotTicks=0;
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
+    bool shotTaps=false; // --shot-taps: check that a pointer reaches every row of the party menu page
+    int shotJob=0;       // --shot-job N, with --shot-items: every member's job in the pictures
     bool shotMenu=false; // --shot-party-menu: open the party menu first
     int shotMenuConfirm=0; // --shot-menu-confirm N: then confirm N times
     bool shotName=false;   // --shot-name-screen: open the name screen for the leader first
@@ -837,6 +840,8 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-ticks")options.shotTicks=std::stoi(take());
         else if(arg=="--shot-load-page")options.shotLoad=true;
         else if(arg=="--shot-party-menu")options.shotMenu=true;
+        else if(arg=="--shot-taps")options.shotTaps=true;
+        else if(arg=="--shot-job")options.shotJob=std::stoi(take());
         else if(arg=="--shot-menu-confirm")options.shotMenuConfirm=std::stoi(take());
         else if(arg=="--shot-keys")options.shotKeys=take();
         else if(arg=="--shot-name-screen")options.shotName=true;
@@ -2273,58 +2278,83 @@ class Desktop {
         StoryInput edge;
         edge.keys=keys;edge.confirm=confirm;
         if(story_->battleGame.current==3)edge.keys|=fieldSafeDashMotorInput;
-        if(story_->fieldMenu.active())edge.keys|=fieldMenuConsoleInput|fieldItemsSortInput|fieldReserveInput;
+        if(story_->fieldMenu.active())edge.keys|=partyMenuInput();
         step(edge);
     }
     void pointerPulse(std::uint32_t keys){
         pointerTick(keys);pointerTick();
     }
     bool fieldPage()const{return page_==FrontPage::game&&story_&&story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;}
-    FieldMenuPresentation partyView(std::array<int,2> spriteCanvas={}){
+    // How the party menu's model reads directions. The Advance and Remaster
+    // looks list the main commands in one column, which Up and Down walk.
+    std::uint32_t partyMenuInput()const{
+        const auto menu=story_->fieldMenu.state.view();
+        const bool column=uiLook!=UiLook::ffd&&menu.i32(0x10)==0&&menu.i32(0x40)==0;
+        return fieldItemsSortInput|fieldReserveInput|(column?0U:fieldMenuConsoleInput);
+    }
+    std::map<int,int> partyScroll_; // each party menu list's first shown row
+    int partyScrollPage_=-1;
+    std::map<std::string,int> partyWidths_;std::pair<int,double> partyFont_{-1,0};
+    std::string placeName(){
+        const auto& s=*story_;
+        try{
+            if(!saveLocations_)saveLocations_.emplace(settings_.root);
+            std::optional<int> named;if(s.work.mapNameId)named=s.work.mapNameId;
+            return saveLocations_->name(s.mapId,named,*s.banks.story);
+        }catch(const std::exception&){return {};}
+    }
+    std::string playTime()const{
+        const auto minutes=std::min(5999U,story_->frame/(30*60));
+        return std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
+    }
+    FieldMenuPresentation partyView(bool sprites=false){
         auto& s=*story_;auto& scene=s.scene;
-        const auto compact=menuFrame().compact;
-        return s.fieldMenu.presentation(scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
+        const auto frame=menuFrame();
+        canvas_.ui(frame.space,UiAnchor::topLeft); // text is measured in the page's own units
+        const auto state=s.fieldMenu.state.view();
+        const int page=state.i32(0x10)*8+state.i32(0x38);
+        if(page!=partyScrollPage_){partyScroll_.clear();partyScrollPage_=page;}
+        PartyPageStyle style;
+        style.look=int(uiLook);style.width=frame.space.width;style.height=frame.space.height;
+        style.line=canvas_.lineHeight(12);style.step=canvas_.linePitch(12);
+        const auto hand=canvas_.handRoom();style.handTip=hand[0];style.handBody=hand[1];
+        style.pointer=pointerEnabled_;style.sprites=sprites;
+        // Widths are kept while the font and scale stay: a full bag is long.
+        if(partyFont_!=std::make_pair(graphics_.font,canvas_.unit())||partyWidths_.size()>4096){partyFont_={graphics_.font,canvas_.unit()};partyWidths_.clear();}
+        style.measure=[this](const std::string& t){
+            const auto [at,fresh]=partyWidths_.try_emplace(t,0);
+            if(fresh)at->second=canvas_.measure(t,12);
+            return at->second;
+        };
+        style.prompts=[this](std::string t){return prompts(std::move(t));};
+        if(!state.i32(0x10)){style.location=placeName();style.time=playTime();}
+        style.scroll=&partyScroll_;
+        return partyPages(s.fieldMenu,scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
             scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},
-            s.banks.inventory.get(),spriteCanvas,compact);
+            s.banks.inventory.get(),style);
     }
     FieldShopLayout stockLayout()const{
         return fieldShopLayout(menuPanelBounds(&layout_.panel).width,story_->fieldShop->hasEquipmentOffers(story_->battlePersistent));
     }
-    // The party menu's frame. Its main page uses the compact layout on
-    // screens under 640x384 physical pixels or taller than wide, at a whole
-    // scale (New 3DS 1x, portrait phones about 540 UI pixels wide); other
-    // pages keep the 640x384 design, at its own proportions in portrait.
-    struct MenuFrame {UiSpace space;PixelRect bounds;std::array<int,2> compact{0,0};};
+    // The frame of the party menu or a shop. The party menu's pages
+    // (party_pages.h) are measured for the screen, in whole UI pixels; a shop
+    // keeps the 640x384 design, at its own proportions in portrait.
+    struct MenuFrame {UiSpace space;PixelRect bounds;bool page=false;};
     MenuFrame menuFrame()const{
         const auto& panel=layout_.panel;
-        const PixelRect area=panel.clip;
+        PixelRect area=panel.clip;
         MenuFrame f{panel,menuPanelBounds(&panel)};
-        const bool portrait=area.height>area.width;
-        const bool small=area.width<presentationNativeWidth||area.height<presentationNativeHeight;
         if(!story_||story_->fieldShopOpen()||!story_->fieldMenu.active())return f;
-        if(story_->fieldMenu.state.view().i32(0x10)==0&&(portrait||small)){
-            int k=std::max(1,std::min(area.width/fieldMenuCompactMinimum[0],area.height/fieldMenuCompactMinimum[1]));
-            if(portrait)k=std::max(1,std::min(k,area.width/480));
-            f.space=fixedUiSpace(area,k);
-            f.bounds={0,0,f.space.width,f.space.height};
-            f.compact={f.space.width,f.space.height};
-        }else if(portrait){
-            const auto b=f.bounds;
-            const double scale=std::min(double(b.width)/presentationNativeWidth,double(b.height)/presentationNativeHeight);
-            const int w=int(presentationNativeWidth*scale),h=int(presentationNativeHeight*scale);
-            f.bounds={b.x+(b.width-w)/2,b.y+(b.height-h)/2,w,h};
-        }
+        const int mx=int(panel.marginX*panel.scale),my=int(panel.marginY*panel.scale);
+        if(area.width-2*mx>=320&&area.height-2*my>=240){area.x+=mx;area.y+=my;area.width-=2*mx;area.height-=2*my;}
+        f.space=fixedUiSpace(area,partyPageScale(area.width,area.height,display_.presentation.uiScalePercent));
+        f.bounds={0,0,f.space.width,f.space.height};f.page=true;
         return f;
-    }
-    MenuCanvas partyPanel()const{
-        const auto f=menuFrame();
-        if(f.compact[0])return {{0,0,f.compact[0],f.compact[1]},f.bounds};
-        return {PixelRect{0,0,width,height},f.bounds};
     }
     std::optional<Point> partyPointer(Point physical)const{
         const auto f=menuFrame();
         if(!inside(physical,f.space.clip))return {};
-        return f.space.toDesign(physical[0],physical[1],f.compact[0]?UiAnchor::topLeft:UiAnchor::center);
+        return f.space.toDesign(physical[0],physical[1],f.page?UiAnchor::topLeft:UiAnchor::center);
     }
     MenuCanvas fieldPanel(std::optional<FieldShopLayout> stock={})const{
         return {stock?PixelRect{stock->x,0,stock->width,height}:PixelRect{0,0,width,height},menuPanelBounds(&layout_.panel)};
@@ -2357,33 +2387,32 @@ class Desktop {
         if(pick&&shop.cursor==target)pointerTick(0,true);
         return true;
     }
-    bool pointParty(Point p,bool pick){
+    bool pointParty(Point point,bool pick){
         if(!fieldPage())return false;
-        const auto point=partyPanel().toSource(p[0],p[1]);
         const auto menu=story_->fieldMenu.state.view();
         const int mode=menu.i32(0x10),phase=menu.i32(0x40);
         const auto hit=[&](Rect r){return inside(point,r);};
-        if(mode==8&&point[1]<32){
-            if(pick&&hit(seraphTab))input(Action::next);
-            return true;
-        }
-        if((mode==3&&phase==5)||(mode==4&&phase==2)){
-            const bool magic=mode==4,all=magic?menu.i32(0x2b4)!=0:menu.u8(0x2c4)!=0;
-            const auto ids=story_->scene.partyMembers->ids();
-            for(int slot=0;slot<int(ids.size());++slot)if(ids[slot]>=0&&hit(fieldTargetCard(magic,slot))){
-                for(int i=0;!all&&menu.i32(0x30)!=slot&&i<int(ids.size());++i){
-                    pointerPulse(actionMask(slot>menu.i32(0x30)?Action::down:Action::up));
-                    if(!fieldPage()||menu.i32(0x10)!=mode||menu.i32(0x40)!=phase)return true;
-                }
-                if(pick&&(all||menu.i32(0x30)==slot))pointerTick(0,true);
+        {
+            // Bar entries (Back, Sort, Optimize, tabs) and member cards take a tap directly.
+            const auto view=partyView();
+            const bool over=!view.overlays.empty()&&mode!=0; // a question is open over the page
+            for(const auto& command:view.commands)if(hit(command.rect)&&(!over||command.key==0x400000U)){
+                if(pick){if(command.key==fieldMenuTabKey)input(Action::next);
+                    else pointerPulse(command.key==fieldMenuMemberKey?actionMask(Action::next):command.key);}
                 return true;
             }
-            return false;
-        }
-        const bool itemList=mode==3&&(phase==0||phase==12);
-        if(itemList&&hit(fieldItemsSortRect)){
-            if(pick)pointerPulse(0x200000U);
-            return true;
+            if(!view.members.empty()){
+                const bool all=mode==4?menu.i32(0x2b4)!=0:menu.u8(0x2c4)!=0;
+                for(const auto& card:view.members)if(hit(card.rect)){
+                    for(int i=0;!all&&menu.i32(0x30)!=card.slot&&i<8;++i){
+                        pointerPulse(actionMask(card.slot>menu.i32(0x30)?Action::down:Action::up));
+                        if(!fieldPage()||menu.i32(0x10)!=mode||menu.i32(0x40)!=phase)return true;
+                    }
+                    if(pick&&(all||menu.i32(0x30)==card.slot))pointerTick(0,true);
+                    return true;
+                }
+                return false;
+            }
         }
         const auto nearest=[&](const FieldMenuPresentation& view){
             return *std::min_element(view.selections.begin(),view.selections.end(),[&](Rect a,Rect b){
@@ -2398,13 +2427,8 @@ class Desktop {
         std::optional<Action> last;
         for(int i=0;i<32&&fieldPage();++i){
             const auto view=partyView();
-            for(const auto& arrow:view.scrollArrows)if(hit(arrow.rect)){
+            for(const auto& arrow:view.scrollArrows)if(hit({arrow.rect[0]-8,arrow.rect[1]-6,arrow.rect[2]+14,arrow.rect[3]+12})){
                 if(pick)pointerPulse(actionMask(arrow.down?Action::down:Action::up));
-                return true;
-            }
-            // The command entries (Optimize, Remove all, Sort) take a tap directly.
-            for(const auto& command:view.commands)if(hit(command.rect)){
-                if(pick)pointerPulse(command.key);
                 return true;
             }
             if(view.selections.empty())return false;
@@ -2416,8 +2440,10 @@ class Desktop {
             std::optional<Rect> window;
             for(const auto& candidate:view.windows)if(inside(center,candidate)&&
                 (!window||candidate[2]*candidate[3]<(*window)[2]*(*window)[3]))window=candidate;
-            const bool fromSort=itemList&&story_->fieldMenu.itemSortFocus&&inside(point,Rect{0,32,width,280});
-            if(!window||(!hit(*window)&&!fromSort))return false;
+            // From an entry of the bar the way down leads to the list.
+            const bool fromBar=(story_->fieldMenu.itemSortFocus||story_->fieldMenu.commandFocus>=0)&&
+                std::any_of(view.lists.begin(),view.lists.end(),hit);
+            if(!window||(!hit(*window)&&!fromBar))return false;
             const auto miss=std::make_tuple(focus,int(point[0])/16,int(point[1])/16);
             if(!pick&&i==0&&fieldHoverMiss_==miss)return true;
             const auto next=point[1]<focus[1]?Action::up:point[1]>=focus[1]+focus[3]?Action::down:
@@ -2471,11 +2497,8 @@ class Desktop {
             if(const auto at=partyPointer(physical))pointParty(*at,pick);
             return;
         }
-        if(story_->fieldMenu.active()||story_->fieldShopOpen()){
-            if(const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center)){
-                if(story_->fieldShopOpen())pointShop(*at,pick);
-                else pointParty(*at,pick);
-            }
+        if(story_->fieldShopOpen()){
+            if(const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center))pointShop(*at,pick);
             return;
         }
         if(scene.nameInput.active){
@@ -2937,7 +2960,7 @@ class Desktop {
                 else input.keys|=actionMask(Action::cancel);
             }
             if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
-            if(story_->fieldMenu.active())input.keys|=fieldMenuConsoleInput|fieldItemsSortInput|fieldReserveInput;
+            if(story_->fieldMenu.active())input.keys|=partyMenuInput();
             if(run_&&quickAvailable())input.keys|=battleRunHeldInput;else run_=false;
             if(battleBack_){
                 const auto menu=story_->battle.view();
@@ -3594,8 +3617,7 @@ class Desktop {
         }
     }
     Rect configBox(Rect r)const{
-        const bool party=page_==FrontPage::game&&story_&&story_->fieldMenu.active();
-        return rect((party?partyPanel():fieldPanel()).rect(r[0],r[1],r[2],r[3]));
+        return rect(fieldPanel().rect(r[0],r[1],r[2],r[3]));
     }
     void configTabs(bool game){
         canvas_.panel(configBox(gameTab),game);
@@ -3641,22 +3663,51 @@ class Desktop {
             page_==FrontPage::gameData?std::string("Recheck reads every gameplay file again, like a first start."):std::string(),
             configBox({14,352,612,20}),12,notice_.empty()?muted:accent);
     }
+    // A page of the party menu in the chosen look (party_pages.h).
+    void partyPage(){
+        const auto menu=partyView(true);
+        const auto frame=menuFrame();
+        canvas_.ui(frame.space,UiAnchor::topLeft);
+        canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
+        const auto over=[&](int i){return std::find(menu.overlays.begin(),menu.overlays.end(),i)!=menu.overlays.end();};
+        const auto select=[&](bool above){
+            for(const auto& r:menu.selections){
+                bool covered=false;const Point centre{r[0]+r[2]/2.0,r[1]+r[3]/2.0};
+                for(int i:menu.overlays)covered=covered||inside(centre,menu.windows[std::size_t(i)]);
+                if(covered==above)canvas_.select(r);
+            }
+        };
+        const std::size_t split=menu.overlayText<0?menu.text.size():std::size_t(menu.overlayText);
+        const auto words=[&](std::size_t from,std::size_t to){
+            for(std::size_t i=from;i<to;++i){const auto& t=menu.text[i];canvas_.text(t.text,{t.x,t.y,t.width,t.height},12,t.color,t.flags);}
+        };
+        for(int i=0;i<int(menu.windows.size());++i)if(!over(i))canvas_.panel(menu.windows[std::size_t(i)]);
+        for(const auto& r:menu.marked)canvas_.panel(r,true);
+        select(false);
+        for(const auto& t:menu.icons)icon(t[0],t[1],t[2]);
+        if(!menu.sprites.rgba.empty())canvas_.image(menu.sprites,{0,0,menu.sprites.width,menu.sprites.height});
+        for(const auto& arrow:menu.scrollArrows)canvas_.text(arrow.down?"v":"^",arrow.rect,12,accent,18);
+        words(0,split);
+        for(int i:menu.overlays)canvas_.panel(menu.windows[std::size_t(i)]);
+        select(true);
+        words(split,menu.text.size());
+    }
     void fieldMenu(){
+        if(!story_->fieldShopOpen()){partyPage();return;}
         auto& s=*story_;auto& scene=s.scene;
         const auto frame=menuFrame();
-        if(frame.compact[0])canvas_.ui(frame.space,UiAnchor::topLeft);else ui();
+        ui();
         const auto bounds=frame.bounds;
-        const auto stock=s.fieldShopOpen()?std::optional<FieldShopLayout>(stockLayout()):std::nullopt;
-        const auto placement=stock?fieldPanel(stock):partyPanel();
+        const auto stock=stockLayout();
+        const auto placement=fieldPanel(stock);
         std::optional<FieldShopComparison> comparison;
         const auto menu=[&]{
-            if(!stock)return partyView({bounds.width,bounds.height});
             const auto& shop=*s.fieldShop;
             if(const int id=shop.comparisonItem(s.battlePersistent))comparison=fieldShopCompareEquipment(id,scene.partyMembers->ids(),s.battlePersistent,s.memberTables);
-            return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,*stock,comparison?&*comparison:nullptr);
+            return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,stock,comparison?&*comparison:nullptr);
         }();
         const auto box=[&](Rect r){return rect(placement.rect(r[0],r[1],r[2],r[3]));};
-        canvas_.fill(rect(frame.space.canvas(frame.compact[0]?UiAnchor::topLeft:UiAnchor::center)),0x0c183aff);
+        canvas_.fill(rect(frame.space.canvas(UiAnchor::center)),0x0c183aff);
         for(const auto& r:menu.windows)canvas_.panel(box(r));
         for(const auto& r:menu.selections)canvas_.select(box(r));
         for(const auto& t:menu.icons)icon(t[0],int(std::lround(placement.x(t[1]))),int(std::lround(placement.y(t[2]))));
@@ -3666,7 +3717,7 @@ class Desktop {
             if(!fileArt_)fileArt_.emplace(settings_.root);
             for(int i=0;i<int(comparison->party.size());++i){
                 const auto& entry=comparison->party[i];
-                const auto p=stock->portrait(i);
+                const auto p=stock.portrait(i);
                 const int x=int(std::lround(placement.x(p[0]))),y=int(std::lround(placement.y(p[1])));
                 const auto& sprite=fileArt_->portrait(s.battlePersistent.members.at(entry.member));
                 canvas_.image(sprite,{x-21,y-18,42,36});
@@ -3681,9 +3732,6 @@ class Desktop {
             const int x=right&&!t.width?t.x-300:t.x;
             const int w=t.width?t.width:right?300:placement.source.right()-t.x;
             canvas_.text(prompts(t.text),box({x,t.y,w,t.height}),12,t.color,t.flags);
-        }
-        if(!stock&&s.fieldMenu.state.view().i32(0x10)==8){
-            configTabs(true);
         }
     }
     std::string prompts(std::string text)const{
@@ -4912,12 +4960,32 @@ int Desktop::deviceShots(){
     display_.expanded=true;display_.debug=false; // Player defaults (the constructor skips preferences here).
     applyScreenFitOption();
     if(settings_.shotLoad)files(FrontPage::load);
+    if(settings_.shotItems&&story_&&!battle()&&story_->banks.inventory){
+        // Stand-in stock and spells for the party menu's pictures. Shots are never saved.
+        auto& bag=*story_->banks.inventory;int at=0;
+        for(const auto& [id,record]:story_->battlePersistent.items){
+            const auto type=record.view().u8(0x10);
+            if(id<=0||at>=90||story_->battleControls.items.at(std::size_t(id))[0].empty())continue;
+            if(type&&at%9>=4&&id%7)continue;
+            bag.slots[bag.activeBag][std::size_t(at++)]=id;bag.counts[bag.activeBag][std::size_t(id)]=1+at*7%99;
+        }
+        for(auto& [memberId,member]:story_->battlePersistent.members){
+            auto m=member.view();
+            for(unsigned i=0;i<32;++i){m.put8(0x5c+i,0xff);m.put8(0x2b4+i,0xff);}
+            // Some levels in every job, and JP.
+            for(unsigned i=2;i<20;++i){m.put8(0xc4+i,std::uint8_t(5+i%9));m.put8(0xd8+i,std::uint8_t(12+i%9));}
+            m.put32(0xc0,12);
+        }
+        story_->battlePersistent.learnedJobs=~0U;
+        if(settings_.shotJob>0)for(const int id:story_->scene.partyMembers->ids())if(id>=0)
+            changeFieldJob(story_->battlePersistent.members.at(std::size_t(id)),bag,story_->battlePersistent,story_->memberTables,settings_.shotJob);
+    }
     if(settings_.shotMenu&&story_){
         SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=SDL_CONTROLLER_BUTTON_Y;event(e);
         for(int i=0;i<3;++i)tick();
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
         for(int i=0;i<60&&!(story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1);++i)tick();
-        if(!story_->fieldMenu.active())std::cerr<<"The party menu did not open\n";
+        if(!story_||!story_->fieldMenu.active()){std::cerr<<"The party menu did not open\n";return 1;}
         for(int n=0;n<settings_.shotMenuConfirm;++n){pointerTick(0,true);for(int i=0;i<30;++i)tick();}
     }
     if(settings_.shotItems&&story_&&battle()){
@@ -4988,6 +5056,33 @@ int Desktop::deviceShots(){
         const auto name="shot-"+std::to_string(size.width)+"x"+std::to_string(size.height);
         canvas_.capture(settings_.shots/(name+".bmp"));
         std::cout<<name<<" frame="<<story_->frame<<" battle="<<battle()<<'\n';
+    }
+    if(settings_.shotTaps&&story_&&fieldPage()){
+        int checked=0,missed=0;
+        for(const auto& size:{PixelRect{0,0,1280,720},PixelRect{0,0,1080,2340},PixelRect{0,0,400,240},PixelRect{0,0,320,240}}){
+            SDL_SetWindowSize(window_,size.width,size.height);draw();pointerEnabled_=true;draw();
+            const int screen=story_->fieldMenu.state.view().i32(0x10),phase=story_->fieldMenu.state.view().i32(0x40);
+            std::set<Rect> rows;
+            const auto note=[&]{const auto view=partyView();if(view.selections.size()==1)rows.insert(view.selections[0]);};
+            note();
+            for(const auto action:{Action::down,Action::down,Action::down,Action::down,Action::down,Action::down,Action::down,Action::down,Action::down,Action::down,
+                Action::right,Action::down,Action::down,Action::right,Action::up,Action::up,Action::up,Action::left}){
+                if(screen==8&&(action==Action::left||action==Action::right))continue; // changes a setting
+                pointerPulse(actionMask(action));note();
+            }
+            for(const auto& row:rows){
+                const Point middle{row[0]+row[2]/2.0,row[1]+row[3]/2.0};
+                if(story_->fieldMenu.state.view().i32(0x40)!=phase||!fieldPage())break;
+                const auto view=partyView();
+                if(std::none_of(view.lists.begin(),view.lists.end(),[&](Rect r){return inside(middle,r);})&&view.members.empty()&&view.overlays.empty())continue;
+                pointParty(middle,false);
+                const auto now=partyView();++checked;
+                if(std::none_of(now.selections.begin(),now.selections.end(),[&](Rect r){return inside(middle,r);})){
+                    ++missed;std::cout<<"missed "<<size.width<<"x"<<size.height<<" screen "<<screen<<" at "<<middle[0]<<","<<middle[1]<<'\n';
+                }
+            }
+        }
+        std::cout<<"taps checked "<<checked<<" missed "<<missed<<'\n';
     }
     if(settings_.shotTap>=0&&story_&&battle()){
         // A tap on a row of the shown battle list on a portrait phone.
