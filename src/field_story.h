@@ -201,6 +201,8 @@ public:
     // scratch banks, LoadMap(map, layer, x, y, direction, 0). Native saves only.
     void enterLoadedGame(const std::array<std::int32_t,6>& request,bool resumeActors=false);
     void setFieldTextLayout(SentenceMeasure);
+    // A battle script's message with its values filled in; throws for an unknown id.
+    std::string battleMessageForPreview(int id){return battleScriptMessageText(id);}
     bool canOpenFieldMenu()const;
     FieldWorldMap makeWorldMap()const;
     void startDebugEncounter(int formationId,int backgroundId);

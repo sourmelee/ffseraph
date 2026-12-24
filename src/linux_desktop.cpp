@@ -1838,7 +1838,8 @@ class Desktop {
         l.field=fieldSceneTransform(d.picture,settings,expand&&!battle());
         l.overlay=fixedUiSpace(d.picture,d.scale);
         l.panel=reflow?reflowUiSpace({0,0,region_.width,bottom}):uiSpace({0,0,region_.width,bottom},p,UiFamily::panel);
-        band_=fixedUiSpace(d.band,d.scale);
+        // Dialogue and the battle windows have the menus' text size.
+        band_=fixedUiSpace(d.band,std::max(d.scale,partyPageScale(region_.width,region_.height)));
         portraitPage_=fixedUiSpace({0,0,region_.width,bottom},d.scale);
         return l;
     }
@@ -3983,7 +3984,7 @@ class Desktop {
                 // A draw with a width (the looks' measured columns) keeps to it.
                 const bool right=(d.flags&7)==4;
                 const int w=r[2]>0?r[2]:right?52:130;
-                canvas_.text(d.text,{r[0]-(right?w:0),r[1],w,20},12,d.color,d.flags);
+                canvas_.text(d.text,{r[0]-(right?w:0),r[1],w,std::max(20,canvas_.lineHeight(12))},12,d.color,d.flags);
                 break;
             }
             }
@@ -4302,7 +4303,7 @@ class Desktop {
         if(!hidden)canvas_.panel(box);
         if(compact){
             const int hint=strip_->commandHint;
-            canvas_.text(rows.heading,{box[0]+10,box[1]+4,box[2]-18-(hint?hint+8:0),18},12,accent,16);
+            canvas_.text(rows.heading,{box[0]+10,box[1]+4,box[2]-18-(hint?hint+8:0),std::max(18,canvas_.lineHeight(12))},12,accent,16);
             if(hint)canvas_.text(picturePrompt(shopModeControl)+" Menu",{box[0]+box[2]-8-hint,box[1]+4,hint,18},9,muted,20);
         }
         canvas_.clip({box[0]+4,box[1]+4,box[2]-8,box[3]-8});
@@ -4398,7 +4399,9 @@ class Desktop {
         const auto hand=canvas_.handRoom();text.handTip=hand[0];text.handBody=hand[1];
         if(drawingSecond_&&list&&*list&&s.battle.view().u8(0x7c4c))
             for(const auto& button:s.battleScene.subLists.at(*list)->buttons)if(button)text.targetName=std::max(text.targetName,canvas_.measure(button->text,12));
-        strip_=portrait_?battleBandStrip(int(uiLook),text,band_.width,band_.height):battleStrip(int(uiLook),text);
+        // Under the windows of a phone: the target buttons (layoutBattlePage).
+        const int buttons=drawingSecond_?0:40;
+        strip_=portrait_?battleBandStrip(int(uiLook),text,band_.width,std::max(240,band_.height-buttons)):battleStrip(int(uiLook),text);
         if(portrait_&&drawingSecond_)secondListPlace_=place_;
     }
     void battleWindows(){
@@ -4506,7 +4509,10 @@ class Desktop {
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
             int letters=typed_.limit();
-            openingWindow(battleWindow,{10,276,620,100},[&]{
+            std::vector<std::string> page;
+            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
+            if(smallTextWindow(page))textWindow(10,376,620,{},page,true,letters,battleWindow);
+            else openingWindow(battleWindow,{10,276,620,100},[&]{
                 for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(TypedText::take(lines[first+i],letters),{20,280+22*int(i),600,22},12);
             });
         }
@@ -4777,10 +4783,14 @@ class Desktop {
             const int y=s.work.dialogueControlsScripted&&fieldMessageWindowY(message)!=292?0:276;
             ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);
             dialogueSpace_=[this,y]{ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);};
-            openingWindow(dialogueWindow,{10,y,620,100},[&]{
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
-            if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
+            std::vector<std::string> page;
+            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
+            if(smallTextWindow(page))textWindow(10,y?376:0,620,speaker?message.speaker:std::string{},page,y!=0,typed_.limit(),dialogueWindow);
+            else openingWindow(dialogueWindow,{10,y,620,100},[&]{
+            if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
             int letters=typed_.limit();
             for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())
@@ -4830,33 +4840,51 @@ class Desktop {
         }catch(const std::exception&){}
         if(lines.empty())return;
         bandUi();
-        const int width=band_.width-16,height=int(lines.size())*22+12;
+        // Five members keep clear of the pad.
+        const int row=std::clamp((band_.height-24)/int(lines.size()),canvas_.lineHeight(12)+1,22);
+        const int width=band_.width-16,height=int(lines.size())*row+12;
         canvas_.panel({8,8,width,height});
-        canvas_.text(lines[0],{20,12,width-24,22},12,accent,16);
-        for(std::size_t i=1;i<lines.size();++i)canvas_.text(lines[i],{20,12+int(i)*22,width-24,22},12,ink,16);
+        for(std::size_t i=0;i<lines.size();++i)canvas_.text(lines[i],{20,14+int(i)*row,width-24,row},12,i?ink:accent,16);
     }
     // A text window across the top of the portrait band: an optional title
     // line, then `lines` re-wrapped to the band's width (original line breaks
     // are kept). Returns the window's bottom in band UI pixels.
     int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8,int letters=INT_MAX,int id=0){
         bandUi();
-        return textWindow(8,top,band_.width-16,title,lines,false,letters,id);
+        // Where the room under `top` is too small, over what stands there.
+        const int height=textWindowHeight(textWindowLines(band_.width-16,lines).size(),!title.empty());
+        return textWindow(8,std::clamp(band_.height-height,0,top),band_.width-16,title,lines,false,letters,id);
+    }
+    // A line of text is taller than the design's 22 units on a small screen.
+    int textWindowPitch(){return std::max(22,canvas_.lineHeight(12)+1);}
+    int textWindowHead(bool title){return title?std::max(22,canvas_.lineHeight(12)+5):4;}
+    int textWindowHeight(std::size_t lines,bool title){return std::max(textWindowHead(title)+int(lines)*textWindowPitch()+8,100);}
+    std::vector<std::string> textWindowLines(int width,const std::vector<std::string>& lines){
+        std::vector<std::string> wrapped;std::string rest;
+        for(std::size_t i=0;i<lines.size();++i){
+            auto parts=canvas_.wrap(rest.empty()?lines[i]:rest+' '+lines[i],width-24,12);rest.clear();
+            if(parts.empty())parts.emplace_back();
+            // Words that do not fit go in front of the next line, where that
+            // one goes on with the sentence.
+            if(parts.size()>1&&i+1<lines.size()&&!lines[i+1].empty()&&lines[i+1][0]>='a'&&lines[i+1][0]<='z'){rest=parts.back();parts.pop_back();}
+            wrapped.insert(wrapped.end(),parts.begin(),parts.end());
+        }
+        return wrapped;
+    }
+    // The original's 620x100 message window has no room for this text.
+    bool smallTextWindow(const std::vector<std::string>& lines){
+        return canvas_.lineHeight(12)>18||std::any_of(lines.begin(),lines.end(),[&](const auto& line){return canvas_.measure(line,12)>596;});
     }
     // A dialogue-style window at UI (x, y) in the current space, `width`
     // wide, its lines re-wrapped; `up` grows it upward from y. Returns the
     // edge away from y.
     int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up,int letters=INT_MAX,int id=0){
-        std::vector<std::string> wrapped;
-        for(const auto& line:lines){
-            auto parts=canvas_.wrap(line,width-24,12);
-            if(parts.empty())parts.emplace_back();
-            wrapped.insert(wrapped.end(),parts.begin(),parts.end());
-        }
-        const int head=title.empty()?4:22,height=std::max(head+int(wrapped.size())*22+8,100);
+        const auto wrapped=textWindowLines(width,lines);
+        const int pitch=textWindowPitch(),head=textWindowHead(!title.empty()),height=textWindowHeight(wrapped.size(),!title.empty());
         const int top=up?y-height:y;
         const auto words=[&]{
-            if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,18},12);
-            for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(TypedText::take(wrapped[i],letters),{x+12,top+head+int(i)*22,width-24,22},12);
+            if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,head-4},12);
+            for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(TypedText::take(wrapped[i],letters),{x+12,top+head+int(i)*pitch,width-24,pitch},12);
         };
         if(id)openingWindow(id,{x,top,width,height},words);
         else{canvas_.panel({x,top,width,height});words();}
@@ -5167,7 +5195,8 @@ class Desktop {
         const int label=std::max(12,c/2/12*12);
         const auto button=[&](const PixelRect& r,TouchControl control,const char* text){
             canvas_.fill({r.x,r.y,r.width,r.height},held(control)?lit:idle);
-            canvas_.text(text,{r.x,r.y,r.width,r.height},label,0xffffffd0,2|16);
+            int size=label;while(size>12&&canvas_.measure(text,size)>r.width-4)size-=12; // a wide font
+            canvas_.text(text,{r.x,r.y,r.width,r.height},size,0xffffffd0,2|16);
         };
         button(l.confirm,TouchControl::confirm,"A");
         button(l.cancel,TouchControl::cancel,"B");
@@ -5952,6 +5981,30 @@ int Desktop::deviceShots(){
             auto& scene=story_->scene;
             scene.helpInput.set(2,0,name=="help",scene.helpCatalog);scene.helpInput.open();
             for(int i=0;i<8;++i)tick();
+        }else if(name=="dialogue"){
+            // The story page whose lines are the longest, as the game wraps it.
+            auto& scene=story_->scene;const int size=scene.messageConstants->u8(0x70);
+            FieldMessageContent longest;std::size_t most=0;
+            for(int id=0;id<20000;++id)try{
+                auto page=scene.messageLayout(0,id,396);
+                if(page.lines.size()<std::size_t(size))continue;
+                std::size_t letters=0;for(int i=0;i<size;++i)letters+=page.lines[std::size_t(i)].size();
+                if(letters>most&&!page.speaker.empty()){most=letters;longest=std::move(page);}
+            }catch(const std::exception&){}
+            std::cerr<<"dialogue of "<<most<<" letters in "<<size<<" lines\n";
+            scene.message.set(std::move(longest.lines),std::move(longest.speaker),0,0,0x11,14,true,false,1,*scene.messageConstants);
+            scene.message.words[FieldMessage::mode]=scene.message.words[FieldMessage::next]=3;scene.message.words[FieldMessage::shown]=size;
+        }else if(name=="battle-message"){
+            // The battle page with the most letters.
+            std::string longest;std::size_t most=0;
+            for(int id=0;id<4000;++id)try{
+                const auto text=story_->battleMessageForPreview(id);
+                std::istringstream in(text);std::string line;std::size_t letters=0;
+                for(int i=0;i<4&&std::getline(in,line);++i)letters+=line.size();
+                if(letters>most){most=letters;longest=text;}
+            }catch(const std::exception&){}
+            std::cerr<<"battle message of "<<most<<" letters\n";
+            startBattleBottomMessage(story_->battle,story_->battleScene.bottomMessageLines,longest);
         }else if(name=="victory"||name=="spoils"){
             // Stand-ins for the end of a battle, on a battle checkpoint.
             auto v=story_->battle.view();

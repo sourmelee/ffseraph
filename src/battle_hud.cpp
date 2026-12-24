@@ -121,7 +121,7 @@ std::vector<BattleHudDraw> battleEnemyHud(const BattleState& b,const std::functi
     for(int i=0;i<5;++i)if(groups[i][0]!=-1){
         const int y=s.enemyTop+s.enemyRow*i;
         column(out,enemy(groups[i][0]),s.enemy[0]+s.enemyNameX,y,s.enemyNameWidth);
-        if(groups[i][1]>1)column(out,std::to_string(groups[i][1]),s.enemy[0]+s.enemyCountRight,y,std::max(8,s.enemyCountRight-s.enemyNameX-s.enemyNameWidth),12);
+        if(groups[i][1]>1&&s.enemyCounts)column(out,std::to_string(groups[i][1]),s.enemy[0]+s.enemyCountRight,y,std::max(8,s.enemyCountRight-s.enemyNameX-s.enemyNameWidth),12);
     }
     return out;
 }

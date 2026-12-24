@@ -32,6 +32,11 @@
 - Help: Up and Down read line by line, Left, Right and Confirm by a page, a
   finger moves the text, and Confirm goes back at the end. The last topic, a
   web link, shows a notice instead of stopping the game.
+- Battle windows and dialogue on small screens: on a portrait phone their
+  text has the size of the menus, with five commands in view above the pad;
+  on a New 3DS and at 320x240 rows, bars and message windows grow with the
+  text, so nothing cuts it, and a line too wide for the window wraps. Enemy
+  names no longer disappear behind their count with Press Start 2P.
 
 ## 0.3.6
 

@@ -163,6 +163,12 @@ Two UI spaces share the settings:
   Place names on the World Map come from `fieldEventDestinations`, because
   every retail place names the empty message 0 (HIGH, checked on seven saves). Help keeps its
   own reading position, which is not part of the game's state.
+* **Battle and dialogue text on small screens**: the band under a portrait
+  picture uses the menus' scale (`partyPageScale`). In landscape below
+  640x384 a text line is taller than the design's rows, so
+  `battle_strip.h` takes its row pitch from the line, and `textWindow`
+  replaces the original 620x100 message window (`smallTextWindow`).
+  `--shot-page dialogue` and `battle-message` show the longest retail pages.
 * **Long texts** (`src/text_fit.h`, `Canvas::place`): a text wider than its
   place ends in an ellipsis; in the row under the cursor, and outside lists,
   it scrolls instead. Widths leave out the last column of a letter, which is
