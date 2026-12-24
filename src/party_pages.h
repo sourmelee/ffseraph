@@ -14,6 +14,7 @@
 // A small screen (New 3DS, 320x240 second screen) and a tall one (portrait
 // phone) have their own order for each look.
 #include "field_menu.h"
+#include <optional>
 
 namespace seraph {
 struct PartyPageStyle {
@@ -40,6 +41,7 @@ struct SettingsPage {
     std::string title,note,hint,notice;
     std::vector<std::string> tabs;int tab=-1;
     std::vector<SettingsRow> rows;int cursor=0;
+    std::optional<std::array<std::uint32_t,4>> swatches;int swatch=0; // the window colours of the four corners
     std::string question;int answer=1;                    // a Yes / No over the page
     struct {bool shown=false;std::string title;int value=1,least=1,most=100;} slider; // a value on a bar over the page
 };

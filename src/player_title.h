@@ -8,7 +8,7 @@ namespace seraph {
 class PlayerTitle {
     std::unique_ptr<FieldEffectPlayer> player_;
     int controller_=-1,frame_=0,slide_=-1,blink_=0;
-    bool dirty_=true;
+    bool dirty_=true,aside_=true;
     ImagePixels screen_,fallback_;
     std::filesystem::path root_;
     void fallback(const std::exception& error){
@@ -34,7 +34,10 @@ public:
     bool waitingForStart()const{return slide_<0;}
     bool ready()const{return slide_==20;}
     bool prompt()const{return slide_<0&&frame_>=duration()&&blink_<20;}
-    int shift()const{return std::max(0,slide_)*4;}
+    double progress()const{return std::max(0,slide_)/20.0;} // of the slide that makes room for the menu
+    int shift()const{return aside_?std::max(0,slide_)*4:0;}
+    // Whether the logo moves aside for a menu at its right; true when that changed.
+    bool slideAside(bool on){if(on==aside_)return false;aside_=on;dirty_=true;return true;}
     std::uint32_t background()const{return (std::uint32_t(std::max(0,slide_)*255/20)*0x01010100u)|255u;}
     void advance(){
         blink_=(blink_+1)%30;

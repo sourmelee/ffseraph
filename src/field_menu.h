@@ -59,6 +59,9 @@ struct FieldMenuPresentation {
     std::vector<Fill> fills;                 // drawn over the overlays, under their text
     std::array<int,4> slider{},sliderValue{};
     std::vector<std::array<int,4>> answers;  // each answer of an open question
+    struct Face {int file,member;std::array<int,2> at;}; // a party picture (56x48) of a save, -1 for the pinned one
+    std::vector<Face> faces;
+    int pageRows=0;                          // how many rows of the list are in view
     bool column=false,tabs=false;
     // The design space of every coordinate above: 640x384, or the size a
     // look's own page was laid out for.

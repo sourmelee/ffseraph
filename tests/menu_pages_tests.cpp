@@ -1,0 +1,80 @@
+// The save lists, command menus and the title's menu in each menu look, for
+// the screens FFSeraph runs on and both font widths. No game data needed.
+#include "menu_pages.h"
+#include <iostream>
+#include <stdexcept>
+using namespace seraph;
+using Rect=std::array<int,4>;
+void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
+int main(){try{
+    int drawn=0;
+    for(int look=0;look<3;++look)for(const auto& size:std::array<std::array<int,2>,9>{{{640,360},{640,480},{1280,480},{640,400},{480,272},{400,240},{320,240},{360,780},{540,1170}}})
+    for(int wide:{6,8})for(bool pointer:{false,true}){
+        const std::string where=" (look "+std::to_string(look)+", "+std::to_string(size[0])+"x"+std::to_string(size[1])+", "+std::to_string(wide)+")";
+        std::map<int,int> scroll;PartyPageStyle style;
+        style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;style.scroll=&scroll;
+        style.measure=[wide](const std::string& t){return int(t.size())*wide;};
+        const auto within=[&](Rect r){return r[2]>0&&r[3]>0&&r[0]>=0&&r[1]>=0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
+        const auto sound=[&](const FieldMenuPresentation& p,const std::string& name){
+            ++drawn;
+            for(const auto& r:p.windows)check(within(r),name+": window off the page"+where);
+            for(const auto& r:p.selections)check(within(r),name+": cursor off the page"+where);
+            for(const auto& m:p.members)check(within(m.rect),name+": row off the page"+where);
+            for(const auto& r:p.answers)check(within(r),name+": answer off the page"+where);
+            for(const auto& t:p.text)check(t.x>=0&&t.y>=-1&&t.x+(t.flags&6?t.width:std::min(t.width,int(t.text.size())*wide))<=size[0]&&t.y+t.height<=size[1]+2,
+                name+": text off the page: "+t.text+where);
+            for(const auto& f:p.faces){
+                const Rect body{f.at[0]+12,f.at[1]+2,32,46}; // the member inside the picture
+                check(within(body),name+": picture off the page"+where);
+                bool inside=false;
+                for(const auto& w:p.windows)inside=inside||(body[0]>=w[0]&&body[1]>=w[1]&&body[0]+body[2]<=w[0]+w[2]&&body[1]+body[3]<=w[1]+w[3]);
+                check(inside,name+": picture across a window"+where);
+                for(const auto& g:p.faces)check(&f==&g||f.at[1]!=g.at[1]||std::abs(f.at[0]-g.at[0])>=26,name+": pictures overlap"+where);
+            }
+        };
+        FileEntry save;save.save=true;save.location="Yggdrasil: Middle Level";save.time="99:59";save.gil="99,999,999 gil";
+        for(auto& m:save.party)m={"Graham","Black Mage","99","9999","9999","999","999",true};
+        FilePage files;files.title="Load";files.note="1 / 30";files.hint="Choose a file to load.";
+        for(int i=0;i<30;++i){
+            FileEntry e;if(i%3!=1){e=save;e.assisted=i%2;}else e.notice="This save needs different game data.";
+            e.label="File "+std::to_string(i+1);files.files.push_back(e);
+        }
+        for(bool pinned:{false,true}){
+            if(pinned){files.pinned=save;files.pinned->label="Received";}
+            for(files.cursor=0;files.cursor<30;++files.cursor){
+                const auto p=filePage(files,style);
+                sound(p,"files");
+                check(p.selections.size()==1&&p.pageRows>0,"One file is chosen"+where);
+                check(std::any_of(p.members.begin(),p.members.end(),[&](const auto& m){return m.slot==files.cursor;}),"The chosen file is in view"+where);
+            }
+            files.cursor=4;files.question="Replace File 5 with the received save?";files.answers={"Replace","Choose another"};
+            const auto asked=filePage(files,style);sound(asked,"question");
+            check(asked.answers.size()==2&&asked.selections.size()==1&&!asked.overlays.empty(),"The question takes the cursor"+where);
+            files.question.clear();
+        }
+        sound(filePage({0,"Send a save","","No ordinary saves or Quick Save found.",{},{}},style),"no files");
+
+        CommandPage commands;commands.title="Save Transfer";commands.hint="Connect both devices to the same Wi-Fi or LAN.";
+        for(int i=0;i<12;++i)commands.rows.push_back("Living room device "+std::to_string(i));
+        for(commands.cursor=0;commands.cursor<12;++commands.cursor){
+            const auto p=commandPage(commands,style);sound(p,"commands");
+            check(p.selections.size()==1,"One command is chosen"+where);
+        }
+        commands.cursor=0;commands.rows={"Codes match","Cancel"};commands.code="1234 5678";commands.file=save;commands.file->label="Sending";
+        sound(commandPage(commands,style),"pairing");
+        CommandPage pause;pause.title="Pause";pause.over=true;pause.rows={"Resume","Load Game","Options","Debug Tools","Return to Title"};
+        const auto over=commandPage(pause,style);sound(over,"pause");
+        check(over.members.size()==5&&over.windows.size()==1,"The pause menu is one window"+where);
+
+        const Rect logo{size[0]/16,size[1]/8,size[0]*10/16,size[1]*3/8};
+        const bool below=titleMenuBelow(style,logo);
+        check(below||look==0,"Only FFD puts the menu beside the logo"+where);
+        for(const auto& rows:{std::vector<std::string>{"New Game","Load Game","More"},{"Resume","Continue Quick Save","New Game","Load Game","More"}}){
+            const auto p=titlePage({rows,1,"This Quick Save belongs to different game data.","0.3.5",logo},style);sound(p,"title");
+            const auto& menu=p.lists.at(0);
+            check(below?menu[1]>=logo[1]+logo[3]:menu[0]>=logo[0]+logo[2],"The title menu covers the logo"+where);
+            check(p.members.size()==rows.size(),"Every title command is in view"+where);
+        }
+    }
+    std::cout<<drawn<<" menu pages laid out\n";return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
