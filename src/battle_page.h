@@ -100,7 +100,7 @@ inline BattlePage battlePage(int look,const BattlePageText& t,int W,int H,int le
             p.help={0,0,W,help};
             if(back&&!t.hands)p.back={W-back,y-bar,back,bar};
         }else{
-            p.help={0,top-help,width,help+1}; // no seam to the window under it
+            p.help={0,top-help,width,help+3}; // no seam to the window under it
             if(back&&!t.hands)p.back={width-back,top-help-bar,back,bar};
         }
     }

@@ -11,7 +11,7 @@ namespace {
 using Rect=std::array<int,4>;
 void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 bool shown(const Rect& r){return r[2]>0&&r[3]>0;}
-bool apart(const Rect& a,const Rect& b,int seam=1){
+bool apart(const Rect& a,const Rect& b,int seam=3){
     return !shown(a)||!shown(b)||a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]+seam||b[1]+b[3]<=a[1]+seam;
 }
 bool within(const Rect& r,int W,int H){return !shown(r)||(r[0]>=0&&r[1]>=0&&r[0]+r[2]<=W&&r[1]+r[3]<=H);}
