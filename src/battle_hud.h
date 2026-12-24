@@ -27,6 +27,9 @@ std::vector<BattleHudDraw> battlePartyHud(const BattleState&,unsigned partyCount
 // exclusively in the runtime. Dead/absent/special groups use original rules.
 std::vector<BattleHudDraw> battleEnemyHud(const BattleState&,
     const std::function<std::string(int)>& enemy);
+// The enemy window's row (0..4) that lists battle slot `slot`, by the same
+// grouping; -1 when the window does not list it.
+int battleEnemyHudRow(const BattleState&,unsigned slot);
 bool battlePartyHudVisible(const BattleState&);
 BattleDrawCommand battleHudIcon(const BattleHudAssets&,const BattleHudDraw&);
 }

@@ -95,6 +95,22 @@ std::vector<BattleHudDraw> battleEnemyHud(const BattleState& b,const std::functi
     for(int i=0;i<5;++i)if(groups[i][0]!=-1){text(out,enemy(groups[i][0]),6,280+21*i);if(groups[i][1]>1)text(out,std::to_string(groups[i][1]),162,280+21*i,12);}
     return out;
 }
+int battleEnemyHudRow(const BattleState& b,unsigned slot){
+    if(slot<5||slot>=13)return -1;
+    std::array<int,6> groups;groups.fill(-1);unsigned distinct=0;bool special=false;
+    const auto listed=[&](unsigned i){const auto a=b.actor(i);return a.u8(0)&&!(a.u8(0xb4)&0xc0);};
+    if(!listed(slot))return -1;
+    for(unsigned i=5;i<13;++i){
+        if(!listed(i))continue;
+        const auto a=b.actor(i);
+        if(a.u8(0xba)&1){special=true;continue;}
+        for(unsigned j=0;j<5;++j)if(groups[j]==a.i32(0x10)||groups[j]==-1){if(groups[j]==-1){groups[j]=a.i32(0x10);++distinct;}break;}
+    }
+    const auto a=b.actor(slot);
+    if(a.u8(0xba)&1)return special&&distinct<5?int(distinct):-1;
+    for(int j=0;j<5;++j)if(groups[std::size_t(j)]==a.i32(0x10))return j;
+    return -1;
+}
 BattleDrawCommand battleHudIcon(const BattleHudAssets& assets,const BattleHudDraw& d){
     const auto& f=assets.animation.frames.at(d.value);const int texture=assets.animation.imageReferences.at(f.texture)[1];
     if(texture<0||texture>=4)throw Unsupported("Battle HUD icon requires its original system texture");

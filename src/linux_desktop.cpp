@@ -351,8 +351,9 @@ public:
         pointAt(p.x,p.y+p.h/2,float(std::max(1.0,std::round(scale_))));
     }
     // A hand whose fingertip touches the physical point (x, y).
-    void pointAt(float x,float y,float scale){
-        if(handMode_)hands_.push_back({x-handTip*scale,y,scale});
+    // `always`: also with touch or a mouse (a battle target has no bar).
+    void pointAt(float x,float y,float scale,bool always=false){
+        if((handMode_||always)&&hand_&&!hand_->rgba.empty())hands_.push_back({x-handTip*scale,y,scale});
     }
     void hands(){
         if(hands_.empty())return;
@@ -2074,7 +2075,7 @@ class Desktop {
             point=Point{(physical[0]-p.x)/(p.scale*p.kx),(physical[1]-p.y)/(p.scale*p.ky)};
         }else point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
         const auto box=battleListBox(index);
-        if(point&&inside(*point,Rect{box[0]+4,box[1]+4,box[2]-8,box[3]-8})){
+        if(!targetListHidden()&&point&&inside(*point,Rect{box[0]+4,box[1]+4,box[2]-8,box[3]-8})){
             const auto& list=*story_->battleScene.subLists.at(index);
             const auto& rows=story_->battleControls.rows.at(index);
             const bool compact=!index&&classicBattleUi();
@@ -2874,7 +2875,15 @@ class Desktop {
             const auto& r=d.rect;
             switch(d.kind){
             case BattleHudKind::window:canvas_.panel(r);break;
-            case BattleHudKind::border:if(d.value==2)canvas_.panel(r,true);break;
+            case BattleHudKind::border:
+                if(d.value==2)canvas_.panel(r,true);
+                if(d.value==3){ // The chosen target's row: a frame.
+                    constexpr std::uint32_t gold=0xffd040ffU,wash=0xffd04030U;
+                    canvas_.fill(r,wash);
+                    canvas_.fill({r[0],r[1],r[2],1},gold);canvas_.fill({r[0],r[1]+r[3]-1,r[2],1},gold);
+                    canvas_.fill({r[0],r[1],1,r[3]},gold);canvas_.fill({r[0]+r[2]-1,r[1],1,r[3]},gold);
+                }
+                break;
             case BattleHudKind::icon:icon(d.value,r[0],r[1]);break;
             case BattleHudKind::fill:canvas_.fill(r,d.color);break;
             case BattleHudKind::text:{
@@ -2983,7 +2992,9 @@ class Desktop {
             }
             if(drawingSecond_)secondListPlace_=place_;
         }
-        if(!compact){
+        const bool hidden=targetListHidden();
+        if(!compact&&!(hidden&&!pointerEnabled_)){
+            // With touch or a mouse the heading stays, as the way back.
             const auto& heading=story_->battleControls.headings.at(index);
             const Rect r=heading?heading->rect:Rect{500,8,136,40};
             ui(UiFamily::overlay,inventoryPage()?UiAnchor::top:UiAnchor::topRight);
@@ -2991,14 +3002,14 @@ class Desktop {
             canvas_.text(rows.heading+(heading&&heading->id==2?"   "+backHint():""),{r[0]+10,r[1],r[2]-20,r[3]},12,accent,16);
         }
         ui(UiFamily::overlay,battleListAnchor(index));
-        canvas_.panel(box);
+        if(!hidden)canvas_.panel(box);
         if(compact){
             canvas_.text(rows.heading,{box[0]+10,box[1]+4,75,18},12,accent,16);
             canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+83,box[1]+4,50,18},9,muted,20);
         }
         canvas_.clip({box[0]+4,box[1]+4,box[2]-8,box[3]-8});
         const int first=compact?firstClassicCommand(rows):0;
-        const int end=compact?std::min(first+classicCommandRows,int(list->buttons.size())):int(list->buttons.size());
+        const int end=hidden?first:compact?std::min(first+classicCommandRows,int(list->buttons.size())):int(list->buttons.size());
         for(int i=first;i<end;++i){
             const auto& button=*list->buttons[i];
             if(!compact&&!button.visible)continue;
@@ -3015,7 +3026,9 @@ class Desktop {
             if(button.count>=0)canvas_.text(std::to_string(button.count),{row[0]+row[2]-30,row[1],24,row[3]},12,ink,20);
         }
         canvas_.restoreClip();
-        if(v.u8(0x7c4c)&&index>=3&&index<6){
+        if(v.u8(0x7c4c)&&index>=3&&index<6&&!(hidden&&!pointerEnabled_)){
+            // The side and One/All switches: for touch and the mouse only
+            // (the directions do the same with buttons).
             for(const auto& button:story_->battleControls.targetButtons[index])if(button){
                 const auto r=button->rect;
                 ui(UiFamily::overlay,corner(r));
@@ -3118,16 +3131,27 @@ class Desktop {
             const bool targets=s.battle.view().u8(0x7c4c)!=0;
             auto party=battlePartyHud(s.battle,5,hud_->animation,targets,
                 [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,classicBattleUi());
+            auto enemies=classicBattleUi()||!targets?battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}):std::vector<BattleHudDraw>{};
+            // The chosen target is framed in these windows (its own list is
+            // not drawn here: see targetListHidden).
+            if(const auto target=battleTarget()){
+                const int shift=classicBattleUi()?308:0;
+                for(unsigned slot=0;slot<5;++slot)if(battleTargets(*target,slot)&&s.battle.actor(slot).u8(0))
+                    party.push_back({BattleHudKind::border,{shift+2,int(slot)*21+277,634-shift,21},3});
+                std::set<int> rows;
+                for(unsigned slot=5;slot<13;++slot)if(battleTargets(*target,slot))rows.insert(battleEnemyHudRow(s.battle,slot));
+                if(!enemies.empty())for(const int row:rows)if(row>=0)
+                    enemies.push_back({BattleHudKind::border,{2,277+21*row,164,21},3});
+            }
             if(portrait_){
                 // Portrait band: party status across the full width, the
                 // commands below it on the left and the enemies on the right.
                 bandBelow_=placeHud(party,8,8,band_.width-16)+8;
-                if(classicBattleUi()||!targets)
-                    placeHud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}),band_.width/2+4,bandBelow_,band_.width/2-12);
+                if(!enemies.empty())placeHud(enemies,band_.width/2+4,bandBelow_,band_.width/2-12);
             }else{
-                if(classicBattleUi()||!targets){
+                if(!enemies.empty()){
                     ui(UiFamily::overlay,UiAnchor::bottomLeft);
-                    hud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}));
+                    hud(enemies);
                 }
                 ui(UiFamily::overlay,UiAnchor::bottomRight);
                 hud(party);
@@ -3137,24 +3161,39 @@ class Desktop {
     }
     // While a target is chosen with buttons, the hand points at it on the
     // battlefield: one combatant, or each one of a whole side.
-    void targetHands(){
-        const auto& s=*story_;const auto v=s.battle.view();
-        if(!v.u8(0x7c4c)||sceneOnly_)return;
+    // The target row under the cursor while a target is chosen: a slot, or
+    // -2 all allies, -4 all opponents, -6 everyone.
+    std::optional<int> battleTarget()const{
+        const auto& s=*story_;
+        if(!s.battle.view().u8(0x7c4c))return {};
         const auto index=battleList();
-        if(!index)return;
+        if(!index)return {};
         const auto& rows=s.battleControls.rows.at(*index);
-        if(rows.cursor<0||rows.cursor>=int(rows.values.size()))return;
-        const int target=rows.values[std::size_t(rows.cursor)];
+        if(rows.cursor<0||rows.cursor>=int(rows.values.size()))return {};
+        return rows.values[std::size_t(rows.cursor)];
+    }
+    static bool battleTargets(int target,unsigned slot){
+        return target==int(slot)||target==-6||(target==-4&&slot>=5)||(target==-2&&slot<5);
+    }
+    // The target list is not drawn beside the battlefield: the hand marks
+    // the target there and its name is framed in the bottom windows. A
+    // second screen keeps the list, as the place to tap.
+    bool targetListHidden()const{return story_->battle.view().u8(0x7c4c)&&!drawingSecond_;}
+    void targetHands(){
+        if(sceneOnly_)return;
+        const auto chosen=battleTarget();
+        if(!chosen)return;
+        const int target=*chosen;
         std::map<unsigned,SceneBox> boxes;
         for(const auto& [slot,box]:drawnBattleActors_){
-            if(!(target==int(slot)||target==-6||(target==-4&&slot>=5)||(target==-2&&slot<5)))continue;
+            if(!battleTargets(target,slot))continue;
             auto [at,fresh]=boxes.try_emplace(slot,box);
             if(!fresh){auto& b=at->second;b.left=std::min(b.left,box.left);b.top=std::min(b.top,box.top);b.right=std::max(b.right,box.right);b.bottom=std::max(b.bottom,box.bottom);}
         }
         const auto& t=layout_.battle;
         const float scale=float(std::max(1.0,std::floor(t.scale)));
         for(const auto& [slot,box]:boxes)
-            canvas_.pointAt(float(t.physicalX(box.left)),float(t.physicalY((box.top+box.bottom)/2)),scale);
+            canvas_.pointAt(float(t.physicalX(box.left)),float(t.physicalY((box.top+box.bottom)/2)),scale,true);
     }
     // Results, captions and battle messages: always with the battle scene.
     void battleMessages(){
