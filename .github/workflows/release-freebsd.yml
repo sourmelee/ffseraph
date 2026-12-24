@@ -11,8 +11,6 @@ on:
         description: Also run the packages on FreeBSD systems
         type: boolean
         default: true
-  push:
-    branches: [freebsd]
   workflow_call:
     inputs:
       ref:
@@ -80,7 +78,7 @@ jobs:
 
   # Not part of a release: it depends on FreeBSD's servers.
   check:
-    if: inputs.check == true || github.event_name == 'push'
+    if: inputs.check == true
     needs: build
     name: Run ${{ matrix.arch }} on FreeBSD ${{ matrix.release }}
     runs-on: ubuntu-24.04
