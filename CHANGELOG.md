@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Menu looks (Options → Graphics → Menu look): **FFD**, **Classic
+  (Advance)** and **Pixel Remaster style**. Each has its own window frame
+  and colours; Window colors still override the colours. A fresh install
+  starts with FFD.
+- Font (Options → Graphics → Font): **PixelMplus12** or **Press Start 2P**,
+  the same in every look. A `font.ttf` (or `font-8.ttf`, with the font's
+  pixel size) in the folder that holds the saves folder is offered as "Your
+  font". Text a chosen font has no characters for is drawn in PixelMplus12.
+- Battle windows per look, with columns measured for the font in use: FFD
+  keeps the enemy, command and party windows side by side; Classic
+  (Advance) pops the command window up against the party window; Pixel
+  Remaster style opens it at the left edge and draws the gauge as a thin
+  bar under each name. Where three windows do not fit (Press Start 2P on a
+  New 3DS), FFD pops its command window up as well. Portrait screens and
+  second screens keep one arrangement for now.
+- Packages carry Press Start 2P (SIL Open Font License) beside PixelMplus12.
+
 ## 0.3.5
 
 - Menus use the game's pointing hand as the selection cursor while buttons

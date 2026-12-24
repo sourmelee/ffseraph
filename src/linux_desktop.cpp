@@ -319,6 +319,16 @@ class Canvas {
     }
 public:
     const fs::path& fontFile()const{return fontPath_;}
+    // The hand in the current space: how far its fingertip reaches right of
+    // a selection's left edge, and how far its body extends left of it.
+    std::array<int,2> handRoom()const{
+        const double s=std::max(1.0,std::round(scale_));
+        const int width=hand_&&hand_->width>0?hand_->width:23;
+        return {int(std::ceil(handTip*s/scale_)),int(std::ceil((width-handTip)*s/scale_))};
+    }
+    int lineHeight(int size){font();return int(std::ceil(referenceHeight_*glyphScale(size)/scale_));}
+    // Logical width of `value` at `size` in the current space.
+    int measure(const std::string& value,int size){return value.empty()?0:textWidth(value,size);}
     // Adds a font the player can choose; false when the file cannot be used.
     bool addFace(const fs::path& path,int pixels,std::string name){
         if(faces_.empty())faces_.push_back({fontPath_,fontPixels,"PixelMplus12"});
@@ -2931,13 +2941,15 @@ class Desktop {
     void applyLook(){
         uiLook=UiLook(std::clamp(graphics_.look,0,int(uiLookKeys.size())-1));
         canvas_.useFace(graphics_.font);
+        if(second_)second_->canvas.useFace(graphics_.font);
     }
     // The fonts beside PixelMplus12: Press Start 2P from the package, and a
     // player's own font.ttf (or font-<pixels>.ttf, such as font-8.ttf for an
     // 8 px design) in the folder that holds the saves folder.
-    void findFonts(){
-        const auto bundled=canvas_.fontFile().parent_path()/"PressStart2P-Regular.ttf";
-        canvas_.addFace(bundled,8,"Press Start 2P");
+    void findFonts(){findFonts(canvas_);}
+    void findFonts(Canvas& canvas){
+        const auto bundled=canvas.fontFile().parent_path()/"PressStart2P-Regular.ttf";
+        canvas.addFace(bundled,8,"Press Start 2P");
         std::error_code error;
         for(fs::directory_iterator at(settings_.saveDir.parent_path(),error),end;!error&&at!=end;at.increment(error)){
             const auto name=at->path().filename().u8string();
@@ -2945,7 +2957,7 @@ class Desktop {
             if(name.rfind("font",0)!=0||(extension!=".ttf"&&extension!=".otf"))continue;
             int pixels=12;
             if(name.size()>5&&name[4]=='-')pixels=std::clamp(std::atoi(name.c_str()+5),6,32);
-            if(canvas_.addFace(at->path(),pixels,"Your font"))break;
+            if(canvas.addFace(at->path(),pixels,"Your font"))break;
         }
     }
     void saveGraphics(){
@@ -3005,8 +3017,10 @@ class Desktop {
             case BattleHudKind::icon:icon(d.value,r[0],r[1]);break;
             case BattleHudKind::fill:canvas_.fill(r,d.color);break;
             case BattleHudKind::text:{
+                // A draw with a width (the looks' measured columns) keeps to it.
                 const bool right=(d.flags&7)==4;
-                canvas_.text(d.text,{r[0]-(right?52:0),r[1],right?52:130,20},12,d.color,d.flags);
+                const int w=r[2]>0?r[2]:right?52:130;
+                canvas_.text(d.text,{r[0]-(right?w:0),r[1],w,20},12,d.color,d.flags);
                 break;
             }
             }
@@ -3070,14 +3084,21 @@ class Desktop {
         return !v.u8(0x7c4c)&&v.i32(0x6e18)>=2&&v.i32(0x6e18)<=5;
     }
     UiAnchor battleListAnchor(unsigned index)const{
+        if(!index&&strip_)return strip_->commandAnchor==BattleStrip::Anchor::left?UiAnchor::bottomLeft:
+            strip_->commandAnchor==BattleStrip::Anchor::right?UiAnchor::bottomRight:UiAnchor::bottom;
         if(!index&&classicBattleUi())return UiAnchor::bottom;
         return inventoryPage()?UiAnchor::top:corner(story_->battleScene.subLists[index]->rect);
     }
     Rect battleListBox(unsigned index)const{
+        if(!index&&strip_)return strip_->command;
         return !index&&classicBattleUi()?rect(classicCommandPanel):story_->battleScene.subLists[index]->rect;
     }
     Rect battleRow(unsigned index,int row)const{
         const auto& list=*story_->battleScene.subLists[index];
+        if(!index&&strip_){
+            return {strip_->commandRowX,strip_->commandTop+(row-firstClassicCommand(story_->battleControls.rows[0]))*strip_->commandRow,
+                strip_->commandRowWidth,strip_->commandRow};
+        }
         if(!index&&classicBattleUi()){
             return {classicCommandPanel.x+4,classicCommandTop+(row-firstClassicCommand(story_->battleControls.rows[0]))*classicCommandRowHeight,
                 classicCommandPanel.width-12,classicCommandRowHeight};
@@ -3121,7 +3142,11 @@ class Desktop {
         }
         ui(UiFamily::overlay,battleListAnchor(index));
         if(!hidden)canvas_.panel(box);
-        if(compact){
+        if(compact&&strip_){
+            const int hint=strip_->commandHint;
+            canvas_.text(rows.heading,{box[0]+10,box[1]+4,box[2]-18-(hint?hint+8:0),18},12,accent,16);
+            if(hint)canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+box[2]-8-hint,box[1]+4,hint,18},9,muted,20);
+        }else if(compact){
             canvas_.text(rows.heading,{box[0]+10,box[1]+4,75,18},12,accent,16);
             canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+83,box[1]+4,50,18},9,muted,20);
         }
@@ -3138,9 +3163,9 @@ class Desktop {
                 if(mode==2)image=battleSpellListIcon(story_->battlePersistent.magic.at(button.id).view().u8(0x10),button.active);
                 if(mode>=3&&mode<=5)image=battleItemListIcon(story_->battlePersistent.items.at(button.id).view().u8(0x10),button.active);
             }
-            const int inset=compact?8:image>=0?36:16;
+            const int inset=compact&&strip_?strip_->commandInset:compact?std::max(8,canvas_.handRoom()[0]+2):image>=0?36:16;
             if(image>=0)icon(image,row[0]+14,row[1]+13);
-            canvas_.text(button.text,{row[0]+inset,row[1],row[2]-inset-28,row[3]},12,button.active?ink:muted,16);
+            canvas_.text(button.text,{row[0]+inset,row[1],row[2]-inset-(compact&&strip_?2:28),row[3]},12,button.active?ink:muted,16);
             if(button.count>=0)canvas_.text(std::to_string(button.count),{row[0]+row[2]-30,row[1],24,row[3]},12,ink,20);
         }
         canvas_.restoreClip();
@@ -3247,19 +3272,43 @@ class Desktop {
         if(battlePartyHudVisible(s.battle)){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool targets=s.battle.view().u8(0x7c4c)!=0;
-            auto party=battlePartyHud(s.battle,5,hud_->animation,targets,
-                [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,classicBattleUi());
-            auto enemies=classicBattleUi()||!targets?battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}):std::vector<BattleHudDraw>{};
+            const auto memberName=[&](int id){return s.names.members.at(id);};
+            const auto enemyName=[&](int id){return s.battleControls.enemies.at(id);};
+            const auto systemText=[&](int id){return s.battleSystemMessage(id);};
+            // The look's own windows, measured for the font, on the main
+            // screen in landscape; the band layouts keep the classic ones.
+            strip_.reset();
+            if(classicBattleUi()&&!portrait_&&!drawingSecond_){
+                ui(UiFamily::overlay,UiAnchor::bottomLeft);
+                BattleStripText text;
+                text.width=[&](const std::string& value){return canvas_.measure(value,12);};
+                for(unsigned slot=0;slot<5;++slot)if(s.battle.actor(slot).u8(0))text.names.push_back(memberName(s.battle.actor(slot).i32(0x10)));
+                if(const auto& list=s.battleScene.subLists.at(0))for(const auto& button:list->buttons)if(button)text.commands.push_back(button->text);
+                text.enemies=battleEnemyHudNames(s.battle,enemyName);
+                text.actor=s.battleControls.rows.at(0).heading;
+                text.hint=canvas_.measure(prompt(shopModeControl)+" Menu",9);
+                text.gauge=int(hud_->animation.frames.at(0x88).width);
+                text.line=canvas_.lineHeight(12);
+                {const auto list=battleList();text.commandShown=list&&*list==0;}
+                const auto hand=canvas_.handRoom();text.handTip=hand[0];text.handBody=hand[1];
+                strip_=battleStrip(int(uiLook),text);
+            }
+            auto party=strip_?battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,*strip_):
+                battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,classicBattleUi());
+            auto enemies=strip_?battleEnemyHud(s.battle,enemyName,*strip_):
+                classicBattleUi()||!targets?battleEnemyHud(s.battle,enemyName):std::vector<BattleHudDraw>{};
             // The chosen target is framed in these windows (its own list is
             // not drawn here: see targetListHidden).
             if(const auto target=battleTarget()){
                 const int shift=classicBattleUi()?308:0;
+                const Rect partyRows=strip_?Rect{strip_->party[0]+2,strip_->top-3,strip_->party[2]-6,strip_->row}:Rect{shift+2,277,634-shift,21};
+                const Rect enemyRows=strip_?Rect{strip_->enemy[0]+2,strip_->top-3,strip_->enemy[2]-4,strip_->row}:Rect{2,277,164,21};
                 for(unsigned slot=0;slot<5;++slot)if(battleTargets(*target,slot)&&s.battle.actor(slot).u8(0))
-                    party.push_back({BattleHudKind::border,{shift+2,int(slot)*21+277,634-shift,21},3});
+                    party.push_back({BattleHudKind::border,{partyRows[0],partyRows[1]+int(slot)*partyRows[3],partyRows[2],partyRows[3]},3});
                 std::set<int> rows;
                 for(unsigned slot=5;slot<13;++slot)if(battleTargets(*target,slot))rows.insert(battleEnemyHudRow(s.battle,slot));
                 if(!enemies.empty())for(const int row:rows)if(row>=0)
-                    enemies.push_back({BattleHudKind::border,{2,277+21*row,164,21},3});
+                    enemies.push_back({BattleHudKind::border,{enemyRows[0],enemyRows[1]+enemyRows[3]*row,enemyRows[2],enemyRows[3]},3});
             }
             if(portrait_){
                 // Portrait band: party status across the full width, the
@@ -3281,6 +3330,9 @@ class Desktop {
     // battlefield: one combatant, or each one of a whole side.
     // The target row under the cursor while a target is chosen: a slot, or
     // -2 all allies, -4 all opponents, -6 everyone.
+    // The look's battle windows as last drawn (battle_strip.h); empty while
+    // the classic or band layout is in use.
+    std::optional<BattleStrip> strip_;
     std::optional<int> battleTarget()const{
         const auto& s=*story_;
         if(!s.battle.view().u8(0x7c4c))return {};
@@ -4187,6 +4239,7 @@ class Desktop {
 public:
     void attachSecondScreen(SDL_Window* window,SDL_Renderer* renderer,const fs::path& font){
         second_.emplace(SecondScreen{nullptr,window,renderer,Canvas(renderer,font),SDL_GetWindowID(window),{}});
+        findFonts(second_->canvas);second_->canvas.useFace(graphics_.font);
     }
 private:
     // The status page: location, gil and play time, the party, and the area
@@ -4282,6 +4335,7 @@ public:
                     std::shared_ptr<void> owner(surface,[renderer](void* p){SDL_DestroyRenderer(renderer);SDL_FreeSurface(static_cast<SDL_Surface*>(p));});
                     second_.emplace(SecondScreen{owner,nullptr,renderer,Canvas(renderer,font),androidSecondId,
                         [surface]{a::postSecondSurface(surface->pixels,surface->pitch,surface->w,surface->h);}});
+                    findFonts(second_->canvas);second_->canvas.useFace(graphics_.font);
                     std::cerr<<"Second display: "<<change->width<<"x"<<change->height<<'\n';
                 }else{
                     if(surface)SDL_FreeSurface(surface);

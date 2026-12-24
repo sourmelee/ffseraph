@@ -68,6 +68,15 @@ widget-owned headings, party records, field roots and actor/image owners survive
 
 Arrows select a row; Enter/Space confirm; Backspace cancels target selection.
 
+The menu looks (after 0.3.5) lay the classic windows out again from text
+measurements (`src/battle_strip.h`, FFSeraph's own; `battle_strip_contracts`):
+the party columns are sized from the widest name and from "9999", so a wider
+font moves the columns instead of running them together, and the command
+window is side by side (FFD), a raised pop-up against the party window
+(Advance), or at the left edge (Remaster). Row contents, gauge colours and
+status rules are those of `battlePartyHud` and `battleEnemyHud` (HIGH for
+the content, which is unchanged; the arrangement is a design choice).
+
 Since 0.3.5 the adapter's directions depart from the original list on purpose
 (owner decision; the original is touch-first and has no such keys). Lists and
 grids wrap, a held direction repeats (`MenuKeyRepeat`: nine frames, then every

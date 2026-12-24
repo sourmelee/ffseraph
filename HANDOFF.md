@@ -1,5 +1,28 @@
 # FFSeraph next-session handoff
 
+Looks phase (branch `looks`, after 0.3.5; owner decisions 2026-12-24):
+three menu looks released together, layouts per look, one Font option.
+
+- **Look and font.** `ui_look.h` (`UiLook`, each look's colours),
+  `Canvas::lookPanel` (frames), `GraphicsPreferences::look` / `font` with
+  their rows in `app_graphics_menu.h`, `Desktop::applyLook` and
+  `findFonts`. `Canvas` holds the fonts as faces: 0 is PixelMplus12, the
+  reference for sizes; a font of 12 pixels or fewer keeps the reference
+  pixel multiple, `faceFor` falls back to the reference for missing glyphs,
+  and a second screen's canvas gets the same faces.
+- **Battle windows.** `battle_strip.h` measures the enemy, command and
+  party windows per look from text widths (`battle_strip_contracts`); the
+  strip overloads of `battlePartyHud` / `battleEnemyHud` draw them, and
+  `Desktop::strip_` feeds `battleListBox`, `battleRow`, the target frames
+  and the pointer hit tests. Only the main screen in landscape uses it;
+  portrait bands and second screens still reflow the classic windows.
+- Still to do in this phase: battle item and magic lists, portrait and
+  second-screen arrangements per look, then the party menu pages, title /
+  Options / Save-Load, and shops, each approved from pictures with the three
+  looks side by side (`--device-shots` with `--shot-look`, `--shot-font`,
+  `--shot-keys`). The Display option "Battle layout" still switches to the
+  original Android arrangement, which ignores the looks.
+
 0.3.5, the UI overhaul's input phase (owner decisions 2026-12-24; the
 v0.3.4 tag carries version 0.3.3 files and produced no release): hand
 cursor, directional fixes, target-all, name screen and bindings.

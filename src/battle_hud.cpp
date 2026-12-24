@@ -95,6 +95,88 @@ std::vector<BattleHudDraw> battleEnemyHud(const BattleState& b,const std::functi
     for(int i=0;i<5;++i)if(groups[i][0]!=-1){text(out,enemy(groups[i][0]),6,280+21*i);if(groups[i][1]>1)text(out,std::to_string(groups[i][1]),162,280+21*i,12);}
     return out;
 }
+namespace {
+std::array<std::array<int,2>,6> enemyGroups(const BattleState& b){
+    std::array<std::array<int,2>,6> groups;for(auto& g:groups)g={-1,0};unsigned distinct=0,special=0;
+    for(unsigned i=5;i<13;++i){const auto a=b.actor(i);if(!a.u8(0)||(a.u8(0xb4)&0xc0))continue;
+        if(a.u8(0xba)&1){++special;continue;}
+        for(unsigned j=0;j<5;++j)if(groups[j][0]==a.i32(0x10)||groups[j][0]==-1){if(groups[j][0]!=a.i32(0x10)){groups[j][0]=a.i32(0x10);++distinct;}++groups[j][1];break;}
+    }
+    if(special)groups[distinct]={0xdf,int(special)};
+    return groups;
+}
+void column(Draws& out,std::string s,int x,int y,int width,int flags=9,std::uint32_t color=0xffffffffU){
+    out.push_back({BattleHudKind::text,{x,y,width,0},0,flags,color,std::move(s)});
+}
+}
+std::vector<std::string> battleEnemyHudNames(const BattleState& b,const std::function<std::string(int)>& enemy){
+    std::vector<std::string> names;
+    const auto groups=enemyGroups(b);
+    for(int i=0;i<5;++i)if(groups[i][0]!=-1)names.push_back(enemy(groups[i][0]));
+    return names;
+}
+std::vector<BattleHudDraw> battleEnemyHud(const BattleState& b,const std::function<std::string(int)>& enemy,const BattleStrip& s){
+    const auto groups=enemyGroups(b);
+    Draws out{{BattleHudKind::window,s.enemy}};
+    for(int i=0;i<5;++i)if(groups[i][0]!=-1){
+        const int y=s.top+s.row*i;
+        column(out,enemy(groups[i][0]),s.enemy[0]+s.enemyNameX,y,s.enemyNameWidth);
+        if(groups[i][1]>1)column(out,std::to_string(groups[i][1]),s.enemy[0]+s.enemyCountRight,y,std::max(8,s.enemyCountRight-s.enemyNameX-s.enemyNameWidth),12);
+    }
+    return out;
+}
+std::vector<BattleHudDraw> battlePartyHud(const BattleState& b,unsigned count,const BattleAnimation& animation,
+    bool targets,const std::function<std::string(int)>& member,const std::function<std::string(int)>& message,int language,const BattleStrip& s){
+    if(count>5)throw Unsupported("Battle party HUD exceeds original active party slots");
+    Draws out;const auto v=b.view();
+    out.push_back({BattleHudKind::window,s.party});
+    std::optional<int> selected;if(v.u8(0x6e0d)&&v.u64(0x6e20)){const auto slot=battleActorSlot(v.u64(0x6e20));if(!slot)throw Unsupported("Battle party HUD lost its selected actor");selected=b.actor(*slot).i32(4);}
+    for(unsigned slot=0;slot<count;++slot){const int y=int(slot)*s.row+s.top;const auto a=b.actor(slot);const bool active=selected&&*selected==int(slot);
+        out.push_back({BattleHudKind::border,{s.party[0]+2,y-3,s.party[2]-6,s.row},active?2:0});
+        if(!a.u8(0))continue;
+        const auto name=member(a.i32(0x10));
+        column(out,name,s.nameX,y,s.nameWidth+2,9,active?0x000000ff:0xffffffff);
+        if(active)column(out,name,s.nameX-1,y-1,s.nameWidth+2,9,0xf8f800ff);
+        column(out,std::to_string(a.i32(0x30)),s.hpRight,y,s.numberWidth,12,a.i8(0xb4)<0?0xff0000ff:a.u8(0xbb)&0x20?0xf26522ff:0xffffffff);
+        column(out,"/",s.slashX,y,s.maxRight-s.numberWidth-s.slashX);
+        column(out,std::to_string(a.i32(0x2c)),s.maxRight,y,s.numberWidth,12);
+        column(out,std::to_string(a.i32(0x38)),s.mpRight,y,s.mpWidth,12);
+        {
+            // The ATB gauge: the original frame and its fill, or the thin
+            // bar of the Remaster look under the row.
+            const auto& frame=animation.frames.at(0x88);const auto& inside=animation.frames.at(0x89);
+            const int gx=s.thinGauge?s.gaugeX:s.gaugeX+int(inside.x)-int(frame.x);
+            const int gy=s.thinGauge?y+s.gaugeDrop:y+4+int(inside.y)-int(frame.y);
+            const int width=s.thinGauge?s.gaugeWidth:int(inside.width),thick=s.thinGauge?s.gaugeThick:4;
+            if(s.thinGauge)fill(out,gx,gy,width,thick,0x00000080);
+            else icon(out,0x88,s.gaugeX,y+4);
+            const bool casting=a.u8(0xbe)&0x30;
+            const int amount=casting?width:gauge(a.i32(0x408),a.i32(0x40c),width);
+            if(amount>0){std::uint32_t dark,light;
+                if(a.i32(0x408)>=a.i32(0x40c)&&(a.u8(0xbe)&0x38)){dark=0x283090ff;light=0xf8e000ff;}
+                else if(a.i32(0x138)==16){dark=0xd0d0d0ff;light=0xf8f8f0ff;}
+                else if(a.i32(0x138)<17){dark=0x10a0a0ff;light=0x28f8f8ff;}
+                else {dark=0xb41818ff;light=0xf83030ff;}
+                if(s.thinGauge)fill(out,gx,gy,amount,thick,light);
+                else{fill(out,gx,gy,amount,4,dark);fill(out,gx,gy+1,amount,2,light);}
+                if(casting){const int cast=a.i32(0x414)>0?gauge(a.i32(0x410),a.i32(0x414),width):width;
+                    if(cast>0){
+                        if(s.thinGauge)fill(out,gx,gy,cast,thick,0x00f878ff);
+                        else{fill(out,gx,gy,cast,4,0x00f878ff);fill(out,gx,gy+1,cast,2,0xf8f8f8ff);}
+                    }}
+            }
+        }
+        // Status: the icons while commands are chosen; while a target is
+        // chosen, what stops the member from being one, in words.
+        const int id=targets?errorMessage(a):-1;
+        if(id>=0&&s.statusWidth>0)column(out,message(id),s.statusX,y,s.statusWidth);
+        else if(s.statusWidth>=14){
+            Draws icons;statusIcons(icons,v,a,s.statusX,y,language);
+            for(auto& d:icons)if(d.rect[0]+14<=s.statusX+s.statusWidth)out.push_back(std::move(d));
+        }
+    }
+    return out;
+}
 int battleEnemyHudRow(const BattleState& b,unsigned slot){
     if(slot<5||slot>=13)return -1;
     std::array<int,6> groups;groups.fill(-1);unsigned distinct=0;bool special=false;
