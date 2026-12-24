@@ -73,6 +73,8 @@ Build in a fresh checkout. The engine is C++17.
   compilation. For a native Ubuntu 24.04 ARM64 build, use the commands in
   the [manual workflow](../.github/workflows/portable-preview.yml) under
   `linux-arm`. Run `./FFSeraphGame` beside your exported package.
+- **FreeBSD** — `bash build-freebsd.sh x86_64|arm64|x86` on Linux. See
+  [FFSeraph on FreeBSD](FREEBSD.md).
 - **Android** — see [Android setup](ANDROID_BUILD.md). Install NDK r27,
   platform 34, Build Tools 34.0.0, JDK 17, CMake and Ninja. Set
   `ANDROID_SDK` and `ANDROID_NDK`, then run `bash build-android.sh` on Linux.

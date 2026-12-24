@@ -7,8 +7,8 @@ The workflow builds all packages from the resolved commit, assembles one set of
 checksums, and publishes from a draft only after the builds and checks pass.
 
 The downloads cover Windows x64, x86 and ARM64, Linux x86-64 and ARM64,
-macOS Apple silicon and Intel, both Android APKs, ROCKNIX R36S, Switch,
-New Nintendo 3DS, PS4 and PS Vita. Windows, Linux and ROCKNIX also get the
+macOS Apple silicon and Intel, FreeBSD x86-64, ARM64 and x86, both Android APKs, ROCKNIX R36S, Switch,
+New Nintendo 3DS, PS4 and PS Vita. Windows, Linux, FreeBSD and ROCKNIX also get the
 files used by the built-in updater. Switch, New 3DS, PS4 and PS Vita remain
 previews.
 
@@ -39,6 +39,9 @@ which pins every file by SHA-256. It then runs `build-ps4.sh` or
 `build-vita.sh`. To update an SDK, change its address and digest in that
 script. The jobs use no secrets, console keys or Sony software.
 [PlayStation guide](PLAYSTATION.md)
+
+**FreeBSD packages** (`release-freebsd.yml`) builds the FreeBSD part and, when
+run by hand, also runs it on FreeBSD systems. [FreeBSD guide](FREEBSD.md)
 
 To test Android, Switch and New 3DS builds before tagging, run **Complete
 release for Android and Nintendo** with `build_only`. The tag gives the

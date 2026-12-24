@@ -37,6 +37,9 @@
   on a New 3DS and at 320x240 rows, bars and message windows grow with the
   text, so nothing cuts it, and a line too wide for the window wraps. Enemy
   names no longer disappear behind their count with Press Start 2P.
+- FreeBSD downloads for x86-64, ARM64 and x86 (FreeBSD 14), with built-in
+  updates. They use the SDL2 packages of your system and the game data
+  exported by the launcher. Not yet played on a FreeBSD desktop.
 
 ## 0.3.6
 

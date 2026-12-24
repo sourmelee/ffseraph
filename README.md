@@ -285,6 +285,9 @@ and writes `build/linux-device-arm64/FFSeraph-linux-arm64/`. Players add the
 `FFSeraph-data` folder exported by the launcher's **Export for device…**.
 [Linux device build](docs/LINUX_DEVICE_BUILD.md) · [R36S on ROCKNIX](docs/ROCKNIX_R36S.md)
 
+For FreeBSD, `bash build-freebsd.sh x86_64` (or `arm64`, `x86`) cross-builds
+the game from Linux. [Play and build on FreeBSD](docs/FREEBSD.md)
+
 The experimental New Nintendo 3DS player uses the 400×240 top screen and
 the same exported game data. `bash build-new-3ds.sh` builds a local 3DSX
 and a ZIP for the SD card. [New 3DS build and test guide](docs/NINTENDO_3DS.md)

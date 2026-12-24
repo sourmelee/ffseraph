@@ -32,6 +32,11 @@ platform behaviour.
   run on the Pi 400 and on handheld firmware. Emulated runs only; hardware
   results go in `docs/LINUX_DEVICE_BUILD.md`. (HIGH for the build, LOW for
   devices until tested)
+- FreeBSD (implemented 24 December): x86-64, ARM64 and x86 packages
+  cross-built with Zig for FreeBSD 14.0, with the player's own SDL2 packages.
+  x86 is for FreeBSD 14 only, because FreeBSD 15 has no i386 release (owner
+  decision). (HIGH for build and the headless checks on FreeBSD 14.5 and 15.2, LOW for
+  a desktop session until tested)
 - Stack budget (15 December): the game's main loop must fit in 192 KiB of
   stack (`linux_desktop_stack_budget`); measured peak in the smoke run is
   between 128 and 160 KiB. Console ports run the game loop on a thread they
