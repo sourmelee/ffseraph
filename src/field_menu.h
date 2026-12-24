@@ -51,6 +51,7 @@ struct FieldMenuPresentation {
     std::vector<std::array<int,4>> lists,marked;
     struct Member {int slot; std::array<int,4> rect;};
     std::vector<Member> members;
+    std::vector<std::array<int,4>> pictures; // the room each member's picture was given
     std::vector<int> overlays;
     int overlayText=-1;
     bool column=false,tabs=false;

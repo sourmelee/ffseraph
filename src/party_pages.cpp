@@ -59,8 +59,20 @@ struct Pages {
         const auto& pixels=artworkPixels(image);
         for(const auto& cmd:battleModelDraw(model,{float(x),float(y)},0))drawBattleRectangle(p.sprites,pixels,cmd);
     }
-    // About 36 pixels wide and 40 high around (x, y).
-    void sprite(int slot,int x,int y){
+    // The battle pictures' own extents around their anchor, over every job:
+    // 22 above and 24 below, 16 left and 17 right standing, 23 and 25 down.
+    // A picture is drawn only where all of that fits.
+    static constexpr int pictureH=46,pictureW=48,standingW=34;
+    // The anchor of a picture centred in r; r is reserved for it.
+    std::array<int,2> anchor(Rect r){
+        p.pictures.push_back(r);
+        return {r[0]+r[2]/2-(r[2]<pictureW?0:1),r[1]+(r[3]-pictureH)/2+22};
+    }
+    // Job preview: the member already wears the new job's outfit.
+    bool preview=false;
+    void sprite(int slot,Rect r){
+        const auto [x,y]=anchor(r);
+        if(preview){if(menu.jobPreviewModel.data)drawModel(menu.jobPreviewModel,menu.jobPreviewImage,x,y);return;}
         if(!s.sprites)return;
         const auto physical=menu.formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);
         auto model=menu.models.at(physical);const auto m=data(slot);
@@ -157,6 +169,10 @@ struct Pages {
     }
 
     // --- Members ----------------------------------------------------------
+    // The job under a name; while choosing a new one, both.
+    std::string jobLine(int slot)const{
+        return preview&&slot==v.i32(0x38)?member(slot,1)+" > "+named(menu.jobs,fieldJobChoice(v)):member(slot,1);
+    }
     struct Side {std::string label,value;std::uint32_t color=ink;};
     std::string ailment(int slot)const{
         const auto st=data(slot).u32(0x120);
@@ -170,10 +186,10 @@ struct Pages {
     void card(int slot,Rect r,std::vector<Side> side={},int spriteShift=0){
         if(side.empty())side={{"HP",member(slot,4)+slash+member(slot,5),health(slot)},{"MP",member(slot,6)+slash+member(slot,7)}};
         int lines=std::clamp(r[3]/std::clamp(s.line,12,13),1,3);
-        const bool picture=r[3]>=40&&r[2]>=36+wide("MMMMMMMM")+pad;
-        if(picture){sprite(slot,r[0]+18+spriteShift,r[1]+r[3]/2+3);r[0]+=40;r[2]-=40;}
+        const bool picture=r[3]>=pictureH&&r[2]>=pictureW+wide("MMMMMMMM")+pad;
+        if(picture){sprite(slot,{r[0]+spriteShift,r[1],pictureW,r[3]});r[0]+=pictureW+2;r[2]-=pictureW+2;}
         r[0]+=spriteShift;r[2]-=spriteShift;
-        const auto name=member(slot,0),job=member(slot,1),level="LV "+member(slot,2),ill=ailment(slot);
+        const auto name=member(slot,0),job=jobLine(slot),level="LV "+member(slot,2),ill=ailment(slot);
         const auto illColor=ill=="KO"||ill=="Stone"?danger:ailing;
         int labelW=0,valueW=wide("999"+slash+"999");
         for(const auto& e:side){labelW=std::max(labelW,wide(e.label)+4);valueW=std::max(valueW,wide(e.value));}
@@ -182,7 +198,7 @@ struct Pages {
         for(int other=0;other<8;++other)if(ids[std::size_t(other)]!=-1){
             const auto sick=ailment(other);const int lv=wide("LV "+member(other,2));
             least=std::max({least,wide(member(other,0)),lv});
-            left=std::max({left,least,wide(member(other,1)),lv+(sick.empty()?0:10+wide(sick))});
+            left=std::max({left,least,wide(jobLine(other)),lv+(sick.empty()?0:10+wide(sick))});
         }
         const bool jobs=left+12+sideW<=r[2];if(!jobs)left=least;
         if(lines==3&&!jobs&&left+12+sideW<=r[2])lines=2;
@@ -234,7 +250,7 @@ struct Pages {
         window(r);
         std::vector<int> shown;for(int slot=0;slot<8;++slot)if(ids[std::size_t(slot)]!=-1)shown.push_back(slot);
         if(shown.empty())return;
-        const int cap=tall?76:small?46:52,h=std::min(cap,(r[3]-8)/int(shown.size()));
+        const int cap=tall?76:small?pictureH:54,h=std::min(cap,(r[3]-8)/int(shown.size()));
         for(std::size_t i=0;i<shown.size();++i){
             const Rect at{r[0]+2+s.handBody,r[1]+4+int(i)*h,r[2]-8-s.handBody,h};
             if(active){p.members.push_back({shown[i],at});if(all||shown[i]==cursor)p.selections.push_back(at);}
@@ -246,7 +262,7 @@ struct Pages {
         window(r);card(slot,{r[0]+pad,r[1]+3,r[2]-2*pad,r[3]-6},std::move(side));
         if(s.pointer)p.commands.push_back({r,fieldMenuMemberKey}); // a tap shows the next member
     }
-    int stripHeight()const{return small?0:std::max(48,(tall?3:2)*s.step+14);}
+    int stripHeight()const{return small?0:std::max(pictureH+8,(tall?3:2)*s.step+14);}
     int leftColumn()const{
         const int need=40+wide("MMMMMMMMMM")+2*pad+14;
         return std::clamp(W*32/100,std::min(need,W*42/100),tall?W*42/100:260);
@@ -306,6 +322,12 @@ struct Pages {
             if(wide(s.location)+24+wide(clock)+right<=at[2]){put(clock,{at[0],at[1],at[2]-right,at[3]},4,detail);put(s.location,at,0,accent);}
             else put(wide(s.location)+right<=at[2]?s.location:clock,at,0,accent);
         };
+        // A notice opens over the foot of the party window.
+        const auto notice=[&](int x,int w){
+            if(menu.notice.empty())return;
+            const int lines=int(wrap(tip,w-2*pad).size());const Rect r{x,H-lines*s.step-14,w,lines*s.step+14};
+            window(r);p.overlays.push_back(int(p.windows.size())-1);help=r;p.overlayText=int(p.text.size());describe(tip);
+        };
         const int one=label+hand+pad+6;
         if(s.look==0){
             const int stripH=small?s.line+10:tall?s.line+26:s.line+16;
@@ -338,10 +360,7 @@ struct Pages {
                 const int right=std::max(one,small?0:W*28/100),infoH=(small?2:3)*(small?s.step:row)+(small?8:12);
                 party({0,0,W-right,H},small?64:78);
                 commands({W-right,0,right,H-infoH},1,std::min(30,(H-infoH-8)/10));info({W-right,H-infoH,right,infoH},!small);
-                if(!tip.empty()&&!menu.notice.empty()){
-                    const int lines=int(wrap(tip,W-right-2*pad).size());const Rect r{0,H-lines*s.step-14,W-right,lines*s.step+14};
-                    window(r);p.overlays.push_back(int(p.windows.size())-1);help=r;p.overlayText=int(p.text.size());describe(tip);
-                }
+                notice(0,W-right);
             }
         }else{
             const int stripH=small?s.line+10:tall?s.line+26:s.line+16;
@@ -351,7 +370,13 @@ struct Pages {
             }else{
                 // The commands first, at the left; the party beside them.
                 const int left=std::max(one,small?0:W*26/100);
-                commands({0,0,left,H-stripH},1,std::min(32,(H-stripH-8)/10));party({left,0,W-left,H-stripH},small?64:78);
+                if(small){
+                    // The pictures need the whole height; the numbers go under the commands.
+                    const int infoH=2*s.step+8;
+                    commands({0,0,left,H-infoH},1,(H-infoH-8)/10);info({0,H-infoH,left,infoH},false);party({left,0,W-left,H},64);
+                    notice(left,W-left);return;
+                }
+                commands({0,0,left,H-stripH},1,std::min(32,(H-stripH-8)/10));party({left,0,W-left,H-stripH},78);
             }
             strip({0,H-stripH,W,stripH});
         }
@@ -426,7 +451,7 @@ struct Pages {
             if(small||tall){shown(cut(at,small?s.line+9:bar));targets(at,v.i32(0x30),all);}
             else if(plan==0){memberWindow(caster,cut(at,stripHeight()));shown(cut(at,bar));targets(at,v.i32(0x30),all);}
             else if(plan==1){auto party=split(at,W*60/100);targets(party,v.i32(0x30),all);shown(cut(at,bar));memberWindow(caster,cut(at,stripHeight()+s.step));window(at);}
-            else{auto left=split(at,leftColumn());memberWindow(caster,cut(left,3*s.step+18));shown(cut(left,bar));window(left);targets(at,v.i32(0x30),all);}
+            else{auto left=split(at,leftColumn());memberWindow(caster,cut(left,std::max(pictureH+8,3*s.step+18)));shown(cut(left,bar));window(left);targets(at,v.i32(0x30),all);}
             return;
         }
         const auto commandList=[&](Rect r){
@@ -460,11 +485,11 @@ struct Pages {
             if(tall)commandList(cut(at,std::clamp(int(magic.commands.size()),2,4)*row+8));else commandList(split(at,std::max(commandW,W*26/100)));
             spellList(at);
         }else if(plan==1){
-            auto top=cut(at,tall?4*row+8:std::max(3*s.step+18,3*row+8));
+            auto top=cut(at,tall?4*row+8:std::max(std::max(pictureH+8,3*s.step+18),3*row+8));
             memberWindow(caster,split(top,W-std::max(commandW,W*36/100)));commandList(top);spellList(at);
         }else{
             auto left=split(at,std::max(leftColumn(),commandW));
-            memberWindow(caster,cut(left,3*s.step+18));commandList(left);spellList(at);
+            memberWindow(caster,cut(left,std::max(pictureH+8,3*s.step+18)));commandList(left);spellList(at);
         }
         const int spell=phase==1&&!magic.spells.empty()?magic.spells.at(std::size_t(magic.cursor)):0;
         const std::string about=magic.commands.empty()?"":named(menu.commands,magic.commands.at(std::size_t(std::clamp(command,0,int(magic.commands.size())-1))),1);
@@ -551,8 +576,8 @@ struct Pages {
             if(tall){memberWindow(slot,cut(at,stripHeight()));slots(cut(at,five),0);numbers(cut(at,7*row+8));choices(at);}
             else{Rect left=split(at,W-statsW);if(!small)memberWindow(slot,cut(at,stripHeight()));numbers(at);slots(cut(left,five),0);choices(left);}
         }else{
-            if(tall){Rect left=split(at,std::max(leftColumn(),statsW));memberWindow(slot,cut(left,3*s.step+18));numbers(left);slots(cut(at,five),0);choices(at);}
-            else{Rect left=split(at,statsW);if(!small)memberWindow(slot,cut(left,3*s.step+14));numbers(left);slots(cut(at,five),0);choices(at);}
+            if(tall){Rect left=split(at,std::max(leftColumn(),statsW));memberWindow(slot,cut(left,std::max(pictureH+8,3*s.step+18)));numbers(left);slots(cut(at,five),0);choices(at);}
+            else{Rect left=split(at,statsW);if(!small)memberWindow(slot,cut(left,std::max(pictureH+8,3*s.step+14)));numbers(left);slots(cut(at,five),0);choices(at);}
         }
         const int selected=choosing?equipment.ids.at(std::size_t(equipment.cursor)):m.u16(0x4e +2*unsigned(part));
         const char* about[]{"Equip the strongest equipment in the bag.","Remove all equipment.","Change the order of the list."};
@@ -600,7 +625,7 @@ struct Pages {
             if(tall){memberWindow(slot,cut(at,stripHeight()));owned(cut(at,std::max(5,cells)*row+8));choices(at);}
             else{choices(split(at,W*54/100));memberWindow(slot,cut(at,stripHeight()));owned(at);}
         }else{
-            Rect left=split(at,std::max(leftColumn(),std::min(need+20,W/2)));memberWindow(slot,cut(left,3*s.step+18));owned(left);choices(at);
+            Rect left=split(at,std::max(leftColumn(),std::min(need+20,W/2)));memberWindow(slot,cut(left,std::max(pictureH+8,3*s.step+18)));owned(left);choices(at);
         }
         const int line=picking?v.i32(0x2c):v.i32(0x28);
         const int about=picking?line>0&&line<=game.selectAbilityCount?int(game.selectAbilities.at(std::size_t(line-1))):0:line>=0&&line<cells?cellId(line):0;
@@ -635,17 +660,16 @@ struct Pages {
         const std::vector<Side> side{{"JLV",member(slot,3)+(m.u8(0x34)>=2?" / "+std::to_string(cap(m.u8(0x34))):"")},{"JP",std::to_string(m.i32(0xc0))}};
         const auto who=[&]{
             if(small)return;
-            if(s.look==2&&!tall){Rect left=split(at,std::min(leftColumn(),W-4*(s.handBody+44+wide("White Mage"))-10));memberWindow(slot,cut(left,3*s.step+18),side);window(left);
-                if(phase==2&&s.sprites&&menu.jobPreviewModel.data)drawModel(menu.jobPreviewModel,menu.jobPreviewImage,left[0]+left[2]/2,left[1]+left[3]/2);
-            }else memberWindow(slot,cut(at,stripHeight()),side);
+            if(s.look==2&&!tall){Rect left=split(at,std::min(leftColumn(),W-4*(s.handBody+standingW+10+wide("White Mage"))-10));memberWindow(slot,cut(left,std::max(pictureH+8,3*s.step+18)),side);window(left);}
+            else memberWindow(slot,cut(at,stripHeight()),side);
         };
+        preview=phase==2;
         if(phase==2){
             who();
             const bool learned=v.i32(0x2c)!=0;
             window(at);
-            Rect top{at[0]+pad,at[1]+3,at[2]-2*pad,small?s.step+4:40};int x=top[0];
-            if(!small&&!(s.look==2&&!tall)&&s.sprites&&menu.jobPreviewModel.data){drawModel(menu.jobPreviewModel,menu.jobPreviewImage,x+18,top[1]+23);x+=44;}
-            put(jobName(job),{x,top[1],top[2],top[3]},0,accent);
+            Rect top{at[0]+pad,at[1]+3,at[2]-2*pad,s.step+(small?4:10)};
+            put(jobName(job),top,0,accent);
             if(job>=2)put("JLV "+std::to_string(level(job))+" / "+std::to_string(cap(job)),top,4);
             at[1]+=top[3]+3;at[3]-=top[3]+3;
             // Side by side where there is room; else Left and Right turn the page.
@@ -675,14 +699,16 @@ struct Pages {
             return;
         }
         who();
-        const int count=v.i32(0x3c0),rows=std::max(1,(count+3)/4),cellH=std::clamp((at[3]-8)/std::max(rows,small?1:5),2*s.step+2,tall?84:52);
+        const int count=v.i32(0x3c0),rows=std::max(1,(count+3)/4),fit=(at[3]-8)/std::max(rows,small?1:5);
+        const int cellW=(at[2]-6)/4-s.handBody+s.handTip; // names beside the pictures, below them, or neither
+        const bool above=tall,beside=!above&&cellW>=standingW+4+wide("White Mage")&&(!small||fit>=pictureH);
+        const bool bare=!above&&!beside&&wide("White Mage")>cellW-s.handTip-1;
+        const int least=above?pictureH+2*s.step+6:beside||bare?pictureH:2*s.step+2,cellH=std::max(least,std::min(fit,tall?84:54));
         const auto physical=v.u32(0x54+4*unsigned(slot));const auto& person=game.members.at(std::size_t(ids.at(std::size_t(slot))));
         auto model=menu.models.at(physical);model.clock.sequence=0;
         list(11,at,4,count,v.i32(0x28),phase==1,[&](int i,Rect c){
             const int id=v.i32(0x370+4*unsigned(i));
             c[0]-=s.handTip;c[2]+=s.handTip+4; // the picture stands under the hand
-            const bool above=tall&&cellH>=36+2*s.step,beside=!above&&c[2]>=38+wide("White Mage")&&cellH>=36;
-            const bool bare=!above&&!beside&&wide("White Mage")>c[2]-s.handTip-2+s.handBody-2; // no room for names: pictures, and the name below
             if((beside||above||bare)&&s.sprites&&model.data){
                 auto costume=person;costume.view().put8(0x34,std::uint8_t(id));
                 const auto look=battlePlayerAppearance(costume,tables,0,true,true);
@@ -691,9 +717,9 @@ struct Pages {
                     const auto path=menu.images.at(physical).source.parent_path()/("fldchr"+std::to_string(look.image)+"_"+std::to_string(look.palette)+"_1.png");
                     if(std::filesystem::is_regular_file(path)){art->second=decodeFieldImage(Bytes::load(path));art->second.source=path;}
                 }
-                if(!art->second.pixels.rgba.empty())drawModel(model,art->second,c[0]+18,above?c[1]+24:c[1]+c[3]/2+3);
+                if(!art->second.pixels.rgba.empty()){const auto [x,y]=anchor({c[0],c[1]+(above?1:0),standingW,above?pictureH:c[3]});drawModel(model,art->second,x,y);}
             }
-            const int x=c[0]+(beside||bare?38:s.handTip+2),room=c[0]+c[2]-x+(beside?0:s.handBody-2),y=above?c[1]+c[3]-2*s.step-4:c[1]+(c[3]-2*s.step)/2;
+            const int x=c[0]+(beside||bare?standingW+4:s.handTip+2),room=c[0]+c[2]-x+(beside?0:s.handBody-2),y=above?c[1]+c[3]-2*s.step-4:c[1]+(c[3]-2*s.step)/2;
             const bool current=m.u8(0x34)==id;
             if(bare){if(id>=2)put(std::to_string(level(id)),{x,c[1],room,c[3]},0,current?accent:ink);return;}
             put(jobName(id),{x,y,room,s.step},0,current?accent:ink);
@@ -758,10 +784,10 @@ struct Pages {
                 memberWindow(slot,cut(at,(small?2:3)*s.step+14),life);
                 Rect left=split(at,W*44/100);window(left);pairs(in(left),growth,most);window(at);columns(in(at),{body5,fight});
             }else if(s.look==0){
-                Rect left=split(at,W/2);const int top=small?2*s.step+10:3*s.step+18;
+                Rect left=split(at,W/2);const int top=small?2*s.step+10:std::max(pictureH+8,3*s.step+18);
                 Rect face=cut(left,top),blood=cut(at,top);
                 window(face);window(blood);
-                Rect f=in(face);const bool picture=f[3]>=40;if(picture){sprite(slot,f[0]+18,f[1]+f[3]/2+3);f[0]+=44;f[2]-=44;}
+                Rect f=in(face);const bool picture=f[3]>=pictureH;if(picture){sprite(slot,{f[0],f[1],pictureW,f[3]});f[0]+=pictureW+4;f[2]-=pictureW+4;}
                 const int n=picture?3:2,y=f[1]+(f[3]-n*s.step)/2;
                 put(T(0),{f[0],y,f[2],s.step});put(ailment(slot),{f[0],y,f[2],s.step},4,ailing);
                 if(n==3){put(T(1),{f[0],y+s.step,f[2],s.step},0,detail);put(message(0x50)+" "+T(2),{f[0],y+2*s.step,f[2],s.step},0,detail);}
@@ -816,14 +842,14 @@ struct Pages {
         }else if(small){Rect left=split(at,W/2);worn(cut(left,five));known(left);set(at,true);
         }else if(s.look==0){memberWindow(slot,cut(at,stripHeight()));Rect left=split(at,W*34/100);known(left);worn(cut(at,five));set(at,false);
         }else if(s.look==1){Rect top=cut(at,five);worn(split(top,W*56/100));memberWindow(slot,top);known(split(at,W*34/100));set(at,false);
-        }else{Rect left=split(at,leftColumn());memberWindow(slot,cut(left,3*s.step+18));known(left);worn(cut(at,five));set(at,false);}
+        }else{Rect left=split(at,leftColumn());memberWindow(slot,cut(left,std::max(pictureH+8,3*s.step+18)));known(left);worn(cut(at,five));set(at,false);}
     }
 
     // --- Row, Config, Quick Save ------------------------------------------
     void formationPage(){
         header(message(29));Rect at=body;
         const int count=menu.reserveNavigation?rosterCount():activeRows,visible=std::min(count,std::max(5,std::min(8,(at[3]-8)/36)));
-        const int cursor=v.i32(0x24),rowH=std::min(tall?84:small?40:52,(at[3]-8)/std::min(5,visible));
+        const int cursor=v.i32(0x24),rowH=std::min(tall?84:small?pictureH:54,(at[3]-8)/std::min(5,visible));
         const int tag=std::max(wide("Reserve"),wide("Front"))+10;
         list(71,at,1,count,cursor,true,[&](int slot,Rect c){
             const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;

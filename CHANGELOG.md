@@ -33,6 +33,9 @@
   you open it (Classic, Pixel Remaster), Job shows the new numbers and what
   the job teaches together, Config describes each setting, and the main page
   shows the location and play time.
+- Member pictures always stay inside their window: each one gets the room
+  the largest outfit and the fallen pose need, or is left out. The Job
+  preview shows the member once, wearing the new job.
 - With touch or a mouse the party menu pages have a Back button, a tap on
   the member shows the next one, and Status has a Page entry.
 - Portrait phones and second screens have their own battle arrangement for

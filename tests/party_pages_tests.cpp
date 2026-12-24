@@ -22,6 +22,7 @@ int main(int argc,char** argv){try{
     StoryInput open;open.kind=StoryInput::Kind::fieldMenuRest;journal.append(open);applyStoryInput(*s,open);
     for(int i=0;i<40&&!(s->fieldMenu.active()&&s->fieldMenu.state.view().i32(4)==1);++i)tick();
     check(s->fieldMenu.active(),"The party menu did not open");
+    s->battlePersistent.learnedJobs=~0U; // the fullest Job page
     auto& menu=s->fieldMenu;const auto v=menu.state.view();
     auto press=[&](std::uint32_t key){tick(key|pad);tick(pad);};
 
@@ -51,6 +52,18 @@ int main(int argc,char** argv){try{
                     expect(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1],where+": windows overlap "+shown(a)+" and "+shown(b));
                 }
             }
+            // Every member picture stays in one window and clear of the others,
+            // and nothing is drawn outside the room given to the pictures.
+            for(std::size_t i=0;i<p.pictures.size();++i){
+                const auto& a=p.pictures[i];
+                expect(std::any_of(p.windows.begin(),p.windows.end(),[&](const auto& w){return a[0]>=w[0]&&a[1]>=w[1]+2&&a[0]+a[2]<=w[0]+w[2]&&a[1]+a[3]<=w[1]+w[3]-2;}),where+": picture leaves its window "+shown(a));
+                expect(a[2]>=34&&a[3]>=46,where+": picture room too small "+shown(a));
+                for(std::size_t j=0;j<i;++j){const auto& b=p.pictures[j];
+                    expect(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1],where+": pictures overlap "+shown(a)+" and "+shown(b));}
+            }
+            if(!p.sprites.rgba.empty()&&name.rfind("status",0)!=0)for(int y=0;y<size[1];++y)for(int x=0;x<size[0];++x)
+                if(p.sprites.rgba[4*(std::size_t(y)*unsigned(size[0])+unsigned(x))+3]&&std::none_of(p.pictures.begin(),p.pictures.end(),[&](const auto& a){return x>=a[0]&&y>=a[1]&&x<a[0]+a[2]&&y<a[1]+a[3];})){
+                    expect(false,where+": picture drawn outside its room at "+std::to_string(x)+","+std::to_string(y));y=size[1];break;}
             for(const auto& t:p.text)expect(t.x>=0&&t.y>=0&&t.x<size[0]&&t.y+t.height<=size[1]+2,where+": text off the page: "+t.text);
             for(const auto& r:p.selections)expect(inside(r),where+": cursor off the page "+shown(r));
             for(const auto& c:p.commands)expect(inside(c.rect),where+": bar entry off the page "+shown(c.rect));
