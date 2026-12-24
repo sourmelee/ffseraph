@@ -22,6 +22,16 @@
   Dragging a list never chooses a row. Rows are taller where a finger needs
   them. Battle item and magic lists move by whole rows.
 - Lists that go on show small drawn arrows instead of the letters v and ^.
+- The game's own screens follow the menu look and the screen size too: the
+  name screen (now with the member's picture), the World Map, Help, and the
+  EXP and items after a battle. Counts of won items and Help lines that were
+  cut show in full.
+- World Map: the list names every town and dungeon (the retail data leaves
+  the names empty, so they come from the maps the entrances lead to), the
+  chosen place is framed on the map, and rows and tabs take a tap.
+- Help: Up and Down read line by line, Left, Right and Confirm by a page, a
+  finger moves the text, and Confirm goes back at the end. The last topic, a
+  web link, shows a notice instead of stopping the game.
 
 ## 0.3.6
 

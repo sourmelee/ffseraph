@@ -13,7 +13,7 @@ template<class Report> int cutTexts(const FieldMenuPresentation& p,const std::fu
     const std::vector<std::string>& names,const Report& report){
     int rows=0;
     for(const auto& t:p.text){
-        if(t.width<=0||width(t.text)-1<=t.width)continue; // the last column of a letter is its spacing
+        if(t.width<=0||(width(t.text)-1)*(t.fontSize>14?2:1)<=t.width)continue; // the last column of a letter is its spacing
         const int x=t.x+t.width/2,y=t.y+t.height/2;
         const auto in=[&](const std::array<int,4>& r){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];};
         if(std::any_of(p.lists.begin(),p.lists.end(),in)||std::any_of(p.members.begin(),p.members.end(),[&](const auto& m){return in(m.rect);})){++rows;continue;}

@@ -2213,7 +2213,7 @@ class Desktop {
             if(mask){
                 const auto before=std::make_pair(map_->tab,map_->selection);
                 const bool closes=map_->step(mask,[](int){});
-                if(closes||before!=std::make_pair(map_->tab,map_->selection))menuCueInGame(1);
+                if(closes||before!=std::make_pair(map_->tab,map_->selection))menuCue(1);
                 if(closes)map_.reset();
             }
             return;
@@ -3065,7 +3065,7 @@ class Desktop {
     // the one of the map button take the same steps as buttons.
     void pointMap(Point p,bool pick){
         const auto current=[&]()->const FieldWorldMap&{return map_?*map_:*story_->worldMap;};
-        const auto press=[&](std::uint32_t key){if(map_){if(map_->step(key,[](int){}))map_.reset();menuCueInGame(1);}else pointerPulse(key);};
+        const auto press=[&](std::uint32_t key){if(map_){if(map_->step(key,[](int){}))map_.reset();menuCue(1);}else pointerPulse(key);};
         const auto view=mapView(current());
         for(const auto& c:view.commands)if(inside(p,c.rect)){if(pick)press(c.key);return;}
         for(const auto& row:view.members)if(inside(p,row.rect)){
@@ -6193,6 +6193,13 @@ int Desktop::smoke(){
     tick();require(intro_->ready()&&!story_,"Title input started gameplay");
     frame("title-menu");
     {
+        // The page leaves the title's own picture in view.
+        SDL_Color seen{};const auto ground=color(intro_->background());draw();
+        const SDL_Rect corner{region_.width-3,2,1,1};
+        check(SDL_RenderReadPixels(renderer_,&corner,SDL_PIXELFORMAT_RGBA32,&seen,4));
+        require(std::abs(seen.r-ground.r)+std::abs(seen.g-ground.g)+std::abs(seen.b-ground.b)<12,"The title page covers the title's picture");
+    }
+    {
         // The menu stands beside the logo, or under it, never over it.
         const auto shifted=logoBounds();const auto space=pageFrame().space;
         const auto place=titlePlace(pageStyle(space),space);const auto menu=pageView().lists.at(0);
@@ -6831,6 +6838,27 @@ int Desktop::smoke(){
             }
             require(!story_->fieldShopOpen(),"Exit did not leave the shop");
         }
+        if(story_->canOpenFieldMenu()&&story_->map.optionDc33&&story_->resources.miniMap()){
+            // The World Map of the map button: real names, the tabs, a tap
+            // on a row, and nothing of it in the game's own state.
+            const auto field=storyStateFingerprint(*story_);
+            const auto press=[&](SDL_Keycode code){key(code);tick();tick();};
+            key(SDLK_m);require(map_.has_value(),"The map button did not open the World Map");
+            for(int tab=0;tab<2;++tab){
+                press(tab?SDLK_RIGHT:SDLK_LEFT);draw();
+                require(map_->tab==tab,"The World Map did not change its list");
+                for(const auto& place:map_->places)if(place.kind==FieldWorldMap::tabKind(tab))
+                    require(!worldPlaceName(place).empty(),"A place on the World Map has no name");
+                if(map_->list.size()<2)continue;
+                const int from=map_->selection;press(SDLK_DOWN);require(map_->selection==from+1,"Down did not walk the places");
+                if(!map_->selection)press(SDLK_DOWN);
+                frame(tab?"world-map-dungeons":"world-map-towns");
+                pointerEnabled_=true;const auto view=mapView(*map_);
+                pointMap({view.members[0].rect[0]+20.0,view.members[0].rect[1]+4.0},true);
+                require(map_->selection==0,"A tap did not choose a place");pointerEnabled_=false;
+            }
+            key(SDLK_BACKSPACE);require(!map_&&storyStateFingerprint(*story_)==field,"The World Map changed the game");
+        }
         std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';
         return 0;
     }else{
@@ -6957,7 +6985,34 @@ int Desktop::smoke(){
     }
     require(!battle()&&page_==FrontPage::game&&!stopped_,"Opening battle did not complete and return to the field");
     frame("battle-field-return");
-    std::cout<<"desktop_smoke frame="<<story_->frame<<" map="<<story_->mapId<<" state="<<storyStateFingerprint(*story_)<<'\n';
+    std::ostringstream summary;
+    summary<<"desktop_smoke frame="<<story_->frame<<" map="<<story_->mapId<<" state="<<storyStateFingerprint(*story_);
+    {
+        // Help, opened by hand: every line of a topic can be read with
+        // buttons and with a finger, and the web link does not stop the game.
+        auto& help=story_->scene.helpInput;
+        const auto press=[&](SDL_Keycode code){key(code);tick();tick();};
+        help.set(0,0,true,story_->scene.helpCatalog);help.open();for(int i=0;i<8;++i)tick();
+        press(SDLK_DOWN);press(SDLK_DOWN);require(help.column==2&&help.current==1,"Down did not walk the Help topics");
+        frame("help-topics");
+        press(SDLK_RETURN);tick();require(helpReading(),"Confirm did not open a Help topic");
+        frame("help-text");
+        const auto lines=[&]{return helpView().listViews.at(0);};
+        const int last=lines().rows-lines().visible;
+        if(last>0){
+            press(SDLK_DOWN);require(helpTop_==1,"Down did not read on");press(SDLK_UP);require(helpTop_==0,"Up did not read back");
+            for(int i=0;i<60&&helpTop_<last;++i)press(SDLK_RIGHT);
+            require(helpTop_==last&&helpReading(),"Right did not reach the end of the topic");
+            for(int i=0;i<60&&helpTop_>0;++i)press(SDLK_LEFT);
+            while(helpTop_<last&&helpReading())press(SDLK_RETURN);
+        }
+        require(helpReading(),"Confirm left the topic before its end");
+        press(SDLK_RETURN);tick();require(!helpReading()&&help.active,"Confirm at the end did not go back to the topics");
+        for(int i=0;i<20&&help.column!=14&&int(story_->scene.helpCatalog.columns.size())>14;++i)press(SDLK_UP);
+        press(SDLK_RETURN);tick();require(!stopped_&&help.active&&!helpReading(),"The Help web link stopped the game");notice_.clear();
+        press(SDLK_BACKSPACE);for(int i=0;i<12;++i)tick();require(!help.active,"Cancel did not close Help");
+    }
+    std::cout<<summary.str()<<'\n';
     return 0;
 }
 // Runs without retail data and writes only into a separate diagnostic directory.

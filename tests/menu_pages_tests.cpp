@@ -1,6 +1,7 @@
 // The save lists, command menus and the title's menu in each menu look, for
 // the screens FFSeraph runs on and both font widths. No game data needed.
 #include "menu_pages.h"
+#include "scene_pages.h"
 #include "page_checks.h"
 #include <cmath>
 #include <iostream>
@@ -17,8 +18,9 @@ int main(){try{
         style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;if(hold==2)style.finger=size[1]>size[0]?34:size[1]<300||size[0]<430?22:28;style.scroll=&scroll;
         style.measure=[wide](const std::string& t){return int(t.size())*wide;};
         const auto within=[&](Rect r){return r[2]>0&&r[3]>0&&r[0]>=0&&r[1]>=0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
+        std::vector<std::string> shown; // names a page only shows, which scroll by themselves
         const auto sound=[&](const FieldMenuPresentation& p,const std::string& name){
-            ++drawn;cut+=cutTexts(p,style.measure,{},[&](const std::string& t){check(false,name+": cut text: "+t+where);});
+            ++drawn;cut+=cutTexts(p,style.measure,shown,[&](const std::string& t){check(false,name+": cut text: "+t+where);});
             for(const auto& r:p.windows)check(within(r),name+": window off the page"+where);
             for(const auto& r:p.selections)check(within(r),name+": cursor off the page"+where);
             for(const auto& m:p.members)check(within(m.rect),name+": row off the page"+where);
@@ -99,6 +101,49 @@ int main(){try{
             for(const auto& c:p.commands)check(within(c.rect),"A shop button is off the page"+where);
             if(pointer)for(std::uint32_t key:{0x100000U,0x400000U})check(std::any_of(p.commands.begin(),p.commands.end(),[&](const auto& c){return c.key==key;}),"The question has its buttons"+where);
             shop.asking=false;shop.party=party;
+        }
+
+        NamePage name;name.caption="Please enter a name.";name.name="Graham";name.hint="Type or pick letters  X Done";name.member=1;
+        for(int i=0;i<30;++i)name.letters.push_back(i==29?"SP":std::string(1,char('A'+i%26)));
+        for(bool keyboard:{false,true}){
+            name.commands={"ABC","abc","123","Back","Default","Done"};if(keyboard)name.commands.push_back("Keyboard");
+            for(name.cursor=0;name.cursor<30+int(name.commands.size());++name.cursor){
+                const auto p=namePage(name,style);sound(p,"name");
+                check(p.selections.size()==1&&p.members.size()==30+name.commands.size()&&(p.pageRows==1||p.pageRows==2)&&p.faces.size()==1&&within(p.view),"The name screen has every cell"+where);
+                for(const auto& a:p.members)for(const auto& b:p.members)check(&a==&b||a.rect[0]+a.rect[2]<=b.rect[0]||b.rect[0]+b.rect[2]<=a.rect[0]||a.rect[1]+a.rect[3]<=b.rect[1]||b.rect[1]+b.rect[3]<=a.rect[1],"Cells overlap"+where);
+                // The hand (body and tip) stays on the page.
+                if(!pointer)check(p.selections[0][0]>=style.handBody-2,"No room for the hand"+where);
+            }
+        }
+        MapPage map;map.hint="List  Zoom";
+        for(int n:{0,3,40}){
+            map.places.clear();for(int i=0;i<n;++i)map.places.push_back(i?"Mt. Lux: East Base":"Northern Cave Entrance");
+            for(map.cursor=n?0:-1;map.cursor<n;++map.cursor){
+                const auto p=mapPage(map,style);sound(p,"map");
+                check(p.view[2]==p.view[3]&&p.view[2]>=120&&within(p.view)&&int(p.selections.size())==(n&&map.cursor>=0),"The map is a square on the page"+where);
+                if(!n)break;
+            }
+        }
+        HelpPage help;help.title="Changing Equipment During Battle";help.hint="Read  Back";
+        for(int i=0;i<15;++i)help.topics.push_back("Changing Equipment During Battle");
+        for(help.cursor=0;help.cursor<15;++help.cursor)sound(helpPage(help,style),"help topics");
+        help.reading=true;for(int i=0;i<60;++i)help.lines.push_back(i%7==6?"":i%7==5?"the end.":"A line of help that the original breaks for its own screen, word by word,");
+        for(help.top=0;help.top<400;++help.top){
+            const auto p=helpPage(help,style);sound(p,"help text");const auto& l=p.listViews.at(0);
+            check(l.cursor==std::min(help.top,std::max(0,l.rows-l.visible)),"Help keeps its line"+where);
+            if(l.cursor<help.top)break;
+        }
+        // What a battle brought has the room above the battle windows.
+        if(size[1]==240||size[1]==360){
+            auto above=style;above.height=size[1]==240?(size[0]==320?115:150):220;
+            const auto fits=[&](const FieldMenuPresentation& p,const std::string& what){
+                sound(p,what);for(const auto& r:p.windows)check(r[1]+r[3]<=above.height,what+": under the battle windows"+where);};
+            VictoryPage won;won.totals={{"Gil","9999999"},{"EXP","9999999"},{"AP","999"}};won.titles={"NEXT","EXP","AP"};
+            for(int i=0;i<5;++i)won.rows.push_back({"Graham",i==1?"LEVEL UP":"9999999",i==2?"LEVEL UP":"999"});
+            for(bool right:{false,true}){won.right=right;fits(victoryPage(won,above),"victory");}
+            shown={"Sagittarius Bow"};
+            std::vector<SpoilsItem> items;for(int i=0;i<10;++i){items.push_back({i?"Shining Sword":"Sagittarius Bow",99,60});fits(spoilsPage("Received an item.",items,above),"spoils");}
+            shown.clear();
         }
 
         const Rect logo{size[0]/16,size[1]/8,size[0]*10/16,size[1]*3/8};
