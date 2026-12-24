@@ -4393,9 +4393,9 @@ class Desktop {
         drawPage(menu,menuFrame());
     }
     // `over`: the page is one window over the game, which opens and closes.
-    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame,bool over=false){
+    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame,bool over=false,bool ground=true){
         canvas_.ui(frame.space,UiAnchor::topLeft);
-        if(!over)canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
+        if(!over&&ground)canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
         const auto above=[&](int i){return std::find(menu.overlays.begin(),menu.overlays.end(),i)!=menu.overlays.end();};
         const auto select=[&](bool top){
             for(const auto& r:menu.selections){
@@ -4835,7 +4835,7 @@ class Desktop {
             const double w=pixels.width*factor,h=pixels.height*factor;
             canvas_.painting(pixels,box(at[0]+(320-intro_->shift())*q-w/2,at[1]+172*q-h/2,w,h));
         }else canvas_.text("FFSeraph",box(at[0]+(110-intro_->shift())*at[2]/640,at[1]+125*at[2]/640,420*at[2]/640,82*at[2]/640),32,accent,18);
-        if(intro_->ready())drawPage(pageView(),frame,false);
+        if(intro_->ready())drawPage(pageView(),frame,false,false); // over the title's own picture
         else if(intro_->prompt()){
             ui();
             canvas_.text(touchPad_&&!padPrompt_?"Tap to start":prompts("Press {confirm} to start"),{20,316,600,32},16,ink,18);
