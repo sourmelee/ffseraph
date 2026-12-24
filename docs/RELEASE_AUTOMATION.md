@@ -105,6 +105,10 @@ Keep player saves, game data and firmware out of the build jobs.
 GitHub can take a few seconds to list a new draft and its files. The publish
 job waits up to two minutes for each before it stops.
 
+When GitHub has no machine free for a job within 15 minutes, it cancels the
+job and the release fails. `release-retry.yml` starts such jobs again, up to
+three times. A job that ran and failed is not retried.
+
 If publication was interrupted, use **Re-run failed jobs** so the publish job
 receives the original signed artifacts. The job resumes a partial draft when
 its existing files match the verified artifact. Use a new tag to publish
