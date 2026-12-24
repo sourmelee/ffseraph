@@ -26,6 +26,9 @@
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
 #include <stdio.h>
+#elif defined(__FreeBSD__)
+#include <sys/types.h>
+#include <sys/sysctl.h>
 #endif
 extern char** environ;
 #endif
@@ -62,6 +65,12 @@ Target target() {
     return {"Linux-arm64", "-game-update"};
 #elif defined(__linux__) && defined(__x86_64__)
     return {"Linux-x86_64", "-game-update"};
+#elif defined(__FreeBSD__) && defined(__aarch64__)
+    return {"FreeBSD-arm64", "-game-update"};
+#elif defined(__FreeBSD__) && defined(__x86_64__)
+    return {"FreeBSD-x86_64", "-game-update"};
+#elif defined(__FreeBSD__) && defined(__i386__)
+    return {"FreeBSD-x86", "-game-update"};
 #else
     return {"", ""};
 #endif
@@ -197,7 +206,13 @@ void fetch(const std::string& url, const fs::path& output, std::uint64_t limit, 
 #else
     auto args = arguments;
     args.insert(args.end(), {"--output", output.string()});
+#ifdef __FreeBSD__
+    const std::string curl = "/usr/local/bin/curl"; // the package; the base system has none
+    if (!fs::exists(curl)) throw std::runtime_error("Updates need curl: run pkg install curl.");
+    run(curl, args);
+#else
     run("/usr/bin/curl", args);
+#endif
 #endif
 #endif
     if (fs::file_size(output) > limit) throw std::runtime_error("The update exceeds the expected size.");
@@ -232,6 +247,8 @@ std::string sha256(const fs::path& file) {
     const auto output = file.parent_path() / "digest.txt";
 #ifdef __APPLE__
     run("/usr/bin/shasum", {"-a", "256", file.string()}, output);
+#elif defined(__FreeBSD__)
+    run("/sbin/sha256", {"-q", file.string()}, output);
 #else
     run("/usr/bin/sha256sum", {file.string()}, output);
 #endif
@@ -277,7 +294,16 @@ void install(const fs::path& file) {
     if (executable.filename() != L"FFSeraphGame.exe")
         throw std::runtime_error("Use the portable FFSeraphGame.exe to install this update.");
 #else
+#ifdef __FreeBSD__
+    int name[4]{CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1};
+    std::vector<char> image(4096);
+    auto length = image.size();
+    if (sysctl(name, 4, image.data(), &length, nullptr, 0) != 0)
+        throw std::runtime_error("Could not find the game executable.");
+    const auto executable = fs::canonical(image.data());
+#else
     const auto executable = fs::canonical("/proc/self/exe");
+#endif
     if (executable.filename() != "FFSeraphGame")
         throw std::runtime_error("Use the portable FFSeraphGame to install this update.");
 #endif

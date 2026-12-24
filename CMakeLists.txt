@@ -377,7 +377,8 @@ if(TARGET ffseraph_desktop)
   add_test(NAME sdl_device_check COMMAND ffseraph_desktop --device-check "${CMAKE_CURRENT_BINARY_DIR}/sdl-device-check")
   set_tests_properties(sdl_device_check PROPERTIES LABELS "contract;frontend"
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 20)
-  if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # The PS4 toolchain is a FreeBSD to CMake; it has no updater.
+  if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT SERAPH_OPENORBIS))
     add_executable(seraph_update_install_tests tests/player_update_install_tests.cpp
       src/release_update.cpp src/player_update.cpp)
     target_compile_definitions(seraph_update_install_tests PRIVATE
@@ -605,7 +606,7 @@ seraph_test(NAME game_data_identity_contracts COMMAND seraph_game_data_identity_
 add_executable(seraph_native_save_golden_tests tests/native_save_golden_tests.cpp)
 target_link_libraries(seraph_native_save_golden_tests PRIVATE seraph_core)
 seraph_test(NAME native_save_golden COMMAND seraph_native_save_golden_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native_save_golden_v1.ffsave")
-if(TARGET seraph_lan_save AND NOT CMAKE_CROSSCOMPILING)
+if(TARGET seraph_lan_save AND (NOT CMAKE_CROSSCOMPILING OR (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND NOT SERAPH_OPENORBIS)))
   add_executable(seraph_lan_save_tests tests/lan_save_transfer_tests.cpp)
   target_link_libraries(seraph_lan_save_tests PRIVATE seraph_lan_save)
   add_test(NAME lan_save_transfer COMMAND seraph_lan_save_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native_save_golden_v1.ffsave")

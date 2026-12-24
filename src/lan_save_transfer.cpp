@@ -26,6 +26,9 @@ extern "C" int getentropy(void*,std::size_t);
 #elif defined(__PS4__)
 // OpenOrbis has no <sys/sysctl.h>; libkernel exports the FreeBSD call.
 extern "C" int sysctlbyname(const char*,void*,std::size_t*,const void*,std::size_t);
+#elif defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+#include <ifaddrs.h>
+#include <net/if.h>
 #endif
 
 #include "native_save.h"
@@ -183,6 +186,41 @@ sockaddr_in ipv4(std::uint32_t address,std::uint16_t port) {
     out.sin_addr.s_addr=address;
     out.sin_port=htons(port);
     return out;
+}
+// Where to announce a sender: everyone on the local network. FreeBSD before 15
+// sends 255.255.255.255 to the router when there is a default route, so the
+// networks' own broadcast addresses go with it there. Seeing a sender twice
+// does no harm: the receiver lists an address and port once.
+std::vector<std::uint32_t> broadcastAddresses() {
+    std::vector<std::uint32_t> result{INADDR_BROADCAST};
+#if defined(__PS4__)
+    // No list of interfaces here. The PS4's system derives from FreeBSD 9, so
+    // add the usual home network of this console's address, a /24. Connecting
+    // a datagram socket sends nothing; it only picks the address.
+    const Handle probe=::socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
+    if(probe!=invalid){
+        const auto outside=ipv4(htonl(0x08080808U),53);
+        sockaddr_in local{};AddrLength length=sizeof local;
+        if(connect(probe,reinterpret_cast<const sockaddr*>(&outside),sizeof outside)==0&&
+           getsockname(probe,reinterpret_cast<sockaddr*>(&local),&length)==0&&local.sin_addr.s_addr)
+            result.push_back(local.sin_addr.s_addr|htonl(0xffU));
+        closeSocket(probe);
+    }
+#elif defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+    ifaddrs* list=nullptr;
+    if(getifaddrs(&list)==0){
+        for(const auto* i=list;i;i=i->ifa_next){
+            if(!i->ifa_addr||!i->ifa_broadaddr||i->ifa_addr->sa_family!=AF_INET||
+               !(i->ifa_flags&IFF_UP)||!(i->ifa_flags&IFF_BROADCAST))continue;
+            sockaddr_in address{};
+            std::memcpy(&address,i->ifa_broadaddr,std::min<std::size_t>(sizeof address,i->ifa_broadaddr->sa_len));
+            const auto value=address.sin_addr.s_addr;
+            if(value&&std::find(result.begin(),result.end(),value)==result.end())result.push_back(value);
+        }
+        freeifaddrs(list);
+    }
+#endif
+    return result;
 }
 void bindPort(const Socket& socket,std::uint16_t port){
     const auto address=ipv4(INADDR_ANY,port);
@@ -415,13 +453,15 @@ struct LanSaveTransfer::Session {
         beacon[protocol.size()+2]=std::uint8_t(port);
         Socket discovery(::socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP));
         discovery.enable(SO_BROADCAST);
-        const auto broadcast=ipv4(INADDR_BROADCAST,discoveryPort);
         auto next=Clock::now();limit(10min);
         for(;;){
             tick();
             if(Clock::now()>=next){
-                sendto(discovery.fd(),reinterpret_cast<const char*>(beacon.data()),int(beacon.size()),0,
-                       reinterpret_cast<const sockaddr*>(&broadcast),sizeof broadcast);
+                for(const auto address:broadcastAddresses()){
+                    const auto broadcast=ipv4(address,discoveryPort);
+                    sendto(discovery.fd(),reinterpret_cast<const char*>(beacon.data()),int(beacon.size()),0,
+                           reinterpret_cast<const sockaddr*>(&broadcast),sizeof broadcast);
+                }
                 next=Clock::now()+500ms;
             }
             // Some console stacks refuse a null address here.

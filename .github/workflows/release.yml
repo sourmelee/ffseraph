@@ -93,6 +93,12 @@ jobs:
       tag: ${{ inputs.tag }}
       ref: ${{ needs.source.outputs.sha }}
 
+  freebsd:
+    needs: source
+    uses: ./.github/workflows/release-freebsd.yml
+    with:
+      ref: ${{ needs.source.outputs.sha }}
+
   playstation:
     needs: source
     uses: ./.github/workflows/release-playstation.yml
@@ -127,7 +133,7 @@ jobs:
           retention-days: 7
 
   assemble:
-    needs: [desktop, mac-and-linux-arm, windows-arm, playstation, sign-android]
+    needs: [desktop, mac-and-linux-arm, windows-arm, freebsd, playstation, sign-android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -189,6 +195,8 @@ jobs:
           - Windows x64 and Linux x86-64 include the portable launcher. Windows x86,
             Windows ARM64 and Linux ARM64 include the game.
           - macOS includes ad-hoc-signed Apple silicon and Intel app bundles.
+          - FreeBSD x86-64, ARM64 and x86 include the game and use the SDL2 packages
+            of your FreeBSD system.
           - Android has separate signed ARM and Intel APKs.
           - ROCKNIX R36S, Switch, New Nintendo 3DS, PS4 and PS Vita use the
             device-specific packages. The Nintendo and PlayStation downloads are

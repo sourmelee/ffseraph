@@ -19,7 +19,9 @@ LanSaveStatus until(LanSaveTransfer& transfer,LanSavePhase phase,bool needPeer=f
         if(status.phase==phase&&(!needPeer||!status.peers.empty()))return status;
         std::this_thread::sleep_for(20ms);
     }while(std::chrono::steady_clock::now()<deadline);
-    throw std::runtime_error("Timed out waiting for the local transfer.");
+    const auto last=transfer.status();
+    throw std::runtime_error("Timed out waiting for step "+std::to_string(int(phase))+(needPeer?" with a peer":"")+
+        ": at step "+std::to_string(int(last.phase))+" with "+std::to_string(last.peers.size())+" peers.");
 }
 void rejected(const std::vector<std::uint8_t>& bytes){
     try{decodeNativeSaveTransfer(bytes);}
