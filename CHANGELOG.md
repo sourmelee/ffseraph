@@ -11,6 +11,11 @@
   HUD profit; the names of chapters stay sharp. The launcher's new box **Draw
   missing Mobile textures in the phone's style** turns it off for the next
   import. Import your files again once to get them.
+- Fixed: opening the party menu before the first battle of a new game
+  stopped the game. The game's own story always has a battle first, so only
+  games made with FFArchitect could meet it.
+- Line breaks in item descriptions no longer show as "¥" (the menu pages of
+  0.3.6 fixed it); tests now watch for it on every menu and shop page.
 
 ## 0.3.7
 
@@ -57,11 +62,6 @@
 - FreeBSD downloads for x86-64, ARM64 and x86 (FreeBSD 14), with built-in
   updates. They use the SDL2 packages of your system and the game data
   exported by the launcher. Not yet played on a FreeBSD desktop.
-- Fixed: opening the party menu before the first battle of a new game
-  stopped the game. The game's own story always has a battle first, so only
-  games made with FFArchitect could meet it.
-- Line breaks in item descriptions no longer show as "¥" (the menu pages of
-  0.3.6 fixed it); tests now watch for it on every menu and shop page.
 
 ## 0.3.6
 

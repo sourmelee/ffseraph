@@ -5,6 +5,9 @@ Push a `vMAJOR.MINOR.PATCH` tag for a commit already on `main`. That starts
 The tag must match the versions in `CMakeLists.txt` and the Android manifest.
 The workflow builds all packages from the resolved commit, assembles one set of
 checksums, and publishes from a draft only after the builds and checks pass.
+The workflow itself comes from `main`, so nothing in it may depend on a
+newer source than the tag: the FFOracle version for the launcher is read from
+`launcher/recipe-source.json` of the tagged commit.
 
 The downloads cover Windows x64, x86 and ARM64, Linux x86-64 and ARM64,
 macOS Apple silicon and Intel, FreeBSD x86-64, ARM64 and x86, both Android
