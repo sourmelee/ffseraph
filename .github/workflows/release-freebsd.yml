@@ -1,0 +1,112 @@
+name: FreeBSD packages
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        required: true
+        default: main
+        type: string
+      check:
+        description: Also run the packages on FreeBSD systems
+        type: boolean
+        default: true
+  push:
+    branches: [freebsd]
+  workflow_call:
+    inputs:
+      ref:
+        description: Verified source commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: FreeBSD ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, arm64, x86]
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config python3-pip libsdl2-dev libsdl2-ttf-dev
+      - name: Cross-build and package
+        env:
+          EXTRA_TARGETS: >-
+            seraph_file_replace_tests seraph_native_save_golden_tests
+            seraph_scene_fast_forward_tests seraph_release_update_tests
+            seraph_update_install_tests seraph_menu_pages_tests seraph_lan_save_tests
+        run: |
+          bash build-freebsd.sh "$ARCH"
+          version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' CMakeLists.txt)
+          name="FFSeraph-v${version}-FreeBSD-$ARCH"
+          game="build/freebsd-$ARCH/FFSeraph-freebsd-$ARCH"
+          file "$game/FFSeraphGame" | tee "$RUNNER_TEMP/file.txt"
+          grep -q 'for FreeBSD 14' "$RUNNER_TEMP/file.txt"
+          tar -C "$game" --owner=0 --group=0 -czf "$name.tar.gz" .
+          cp "$game/FFSeraphGame" "$name-game-update"
+          mkdir -p payload/tests payload/fixtures
+          cp -R "$game" payload/package
+          for test in $EXTRA_TARGETS; do cp "build/freebsd-$ARCH/build/$test" payload/tests/; done
+          cp tests/fixtures/native_save_golden_v1.ffsave payload/fixtures/
+          tar -cf "check-$ARCH.tar" payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-FreeBSD-${{ matrix.arch }}
+          path: |
+            FFSeraph-v*-FreeBSD-${{ matrix.arch }}.tar.gz
+            FFSeraph-v*-FreeBSD-${{ matrix.arch }}-game-update
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v6
+        with:
+          name: check-FreeBSD-${{ matrix.arch }}
+          path: check-${{ matrix.arch }}.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  # Not part of a release: it depends on FreeBSD's servers.
+  check:
+    if: inputs.check == true || github.event_name == 'push'
+    needs: build
+    name: Run ${{ matrix.arch }} on FreeBSD ${{ matrix.release }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { release: '14.5', arch: x86_64 }
+          - { release: '15.2', arch: x86_64 }
+          - { release: '14.5', arch: x86 }
+          - { release: '15.2', arch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: check-FreeBSD-${{ matrix.arch }}
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-arm qemu-efi-aarch64 qemu-utils genisoimage xz-utils
+          if [[ -e /dev/kvm ]]; then sudo chmod 666 /dev/kvm; fi
+      - name: Run the package and its tests
+        run: |
+          tar -xf "check-${{ matrix.arch }}.tar"
+          bash tools/check_freebsd_vm.sh "${{ matrix.release }}" "${{ matrix.arch }}" payload "$RUNNER_TEMP/vm"

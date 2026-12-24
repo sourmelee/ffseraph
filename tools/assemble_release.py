@@ -19,6 +19,7 @@ ALIASES = {
 }
 WINDOWS = {"x64": 0x8664, "x86": 0x14C, "arm64": 0xAA64}
 LINUX = {"x86_64": 62, "arm64": 183}
+FREEBSD = {"x86_64": 62, "arm64": 183, "x86": 3}
 MAC = {"arm64": 0x100000C, "x86_64": 0x1000007}
 ANDROID = {"arm": {"arm64-v8a", "armeabi-v7a"}, "intel": {"x86", "x86_64"}}
 PS4_CONTENT = b"IV0000-FFSE00001_00-FFSERAPH00000000"
@@ -51,6 +52,9 @@ def check_binary(data, kind, machine):
             return
     elif kind == "ELF" and data[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<H", data, 18)[0] == machine:
         return
+    elif (kind == "FreeBSD ELF" and data[:6] == (b"\x7fELF\x01\x01" if machine == 3 else b"\x7fELF\x02\x01") and
+          struct.unpack_from("<H", data, 18)[0] == machine and b"/libexec/ld-elf.so.1\0" in data[:4096]):
+        return
     elif kind == "Mach-O" and data[:4] == b"\xcf\xfa\xed\xfe" and struct.unpack_from("<I", data, 4)[0] == machine:
         return
     raise ValueError(f"Expected {kind} executable for machine {machine:#x}")
@@ -61,6 +65,7 @@ def assemble(tag, staging, output):
     packages = {
         *(f"Windows-{arch}.zip" for arch in WINDOWS),
         *(f"Linux-{arch}.tar.gz" for arch in LINUX),
+        *(f"FreeBSD-{arch}.tar.gz" for arch in FREEBSD),
         *(f"macOS-{arch}.zip" for arch in MAC),
         *(f"Android-{arch}.apk" for arch in ANDROID),
         "ROCKNIX-R36S-arm64.zip", "Switch-preview.zip", "New-3DS-preview.zip",
@@ -68,7 +73,9 @@ def assemble(tag, staging, output):
     }
     updates = {
         f"Windows-{arch}-game-update.exe" for arch in WINDOWS
-    } | {f"Linux-{arch}-game-update" for arch in LINUX} | {"ROCKNIX-R36S-arm64-game-update"}
+    } | {f"Linux-{arch}-game-update" for arch in LINUX} | {
+        f"FreeBSD-{arch}-game-update" for arch in FREEBSD
+    } | {"ROCKNIX-R36S-arm64-game-update"}
     expected_names = {ALIASES.get(suffix, prefix + suffix) for suffix in packages | updates}
     optional_names = {prefix + "Windows-arm64-game-update.exe", prefix + "Linux-arm64-game-update"}
     names = {path.name for path in staging.iterdir()}
@@ -90,15 +97,18 @@ def assemble(tag, staging, output):
             data = zip_member(source, "FFSeraphGame.exe")
             check_binary(data, "PE", WINDOWS[arch])
             game_update(data, f"Windows-{arch}-game-update.exe")
-        elif suffix.startswith("Linux-"):
-            arch = suffix.removeprefix("Linux-").removesuffix(".tar.gz")
+        elif suffix.startswith(("Linux-", "FreeBSD-")):
+            system, arch = suffix.removesuffix(".tar.gz").split("-")
             with tarfile.open(source, "r:gz") as archive:
                 check_paths(archive.getnames())
                 member = next(m for m in archive if m.isfile() and PurePosixPath(m.name) == PurePosixPath("FFSeraphGame"))
                 with archive.extractfile(member) as binary:
                     data = binary.read()
-            check_binary(data, "ELF", LINUX[arch])
-            game_update(data, f"Linux-{arch}-game-update")
+            if system == "Linux":
+                check_binary(data, "ELF", LINUX[arch])
+            else:
+                check_binary(data, "FreeBSD ELF", FREEBSD[arch])
+            game_update(data, f"{system}-{arch}-game-update")
         elif suffix.startswith("macOS-"):
             arch = suffix.removeprefix("macOS-").removesuffix(".zip")
             check_binary(zip_member(source, "FFSeraph.app/Contents/MacOS/FFSeraphGame"), "Mach-O", MAC[arch])
