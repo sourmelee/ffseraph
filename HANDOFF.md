@@ -14,10 +14,16 @@ three menu looks released together, layouts per look, one Font option.
   party windows per look from text widths (`battle_strip_contracts`); the
   strip overloads of `battlePartyHud` / `battleEnemyHud` draw them, and
   `Desktop::strip_` feeds `battleListBox`, `battleRow`, the target frames
-  and the pointer hit tests. Only the main screen in landscape uses it;
-  portrait bands and second screens still reflow the classic windows.
-- Still to do in this phase: battle item and magic lists, portrait and
-  second-screen arrangements per look, then the party menu pages, title /
+  and the pointer hit tests. `battleBandStrip` is the version for portrait
+  bands and second screens (`Desktop::layoutBattleStrip` picks).
+- **Battle lists.** `battle_page.h` (`battle_page_contracts`) lays out the
+  item, magic and equipment pages (`battlePage`, `battleBandPage`) and a
+  second screen's target list (`battleTargetPage`);
+  `layoutBattlePage` / `drawBattlePage` / `battlePageHit` use it. The page
+  keeps its own first row (`battlePageFirst_`); the lists' original rects
+  and scroll in the battle state are untouched. `--shot-items`,
+  `--shot-magic NAME` and `--shot-tap ROW` fill and check it in pictures.
+- Still to do in this phase: the party menu pages, title /
   Options / Save-Load, and shops, each approved from pictures with the three
   looks side by side (`--device-shots` with `--shot-look`, `--shot-font`,
   `--shot-keys`). The Display option "Battle layout" still switches to the

@@ -5,6 +5,7 @@
 #include "app_display_menu.h"
 #include "app_name_screen.h"
 #include "ui_look.h"
+#include "battle_page.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
 #include "player_title.h"
@@ -326,6 +327,8 @@ public:
         const int width=hand_&&hand_->width>0?hand_->width:23;
         return {int(std::ceil(handTip*s/scale_)),int(std::ceil((width-handTip)*s/scale_))};
     }
+    double unit()const{return scale_;}
+    int linePitch(int size){return lineStep(size);}
     int lineHeight(int size){font();return int(std::ceil(referenceHeight_*glyphScale(size)/scale_));}
     // Logical width of `value` at `size` in the current space.
     int measure(const std::string& value,int size){return value.empty()?0:textWidth(value,size);}
@@ -801,6 +804,8 @@ struct Options {
     int shotMenuConfirm=0; // --shot-menu-confirm N: then confirm N times
     bool shotName=false;   // --shot-name-screen: open the name screen for the leader first
     bool shotPointer=false; // --shot-pointer: draw as with touch or a mouse
+    int shotTap=-1;             // --shot-tap
+    bool shotItems=false;std::string shotMagic; // --shot-items, --shot-magic
     int shotLook=-1,shotFont=-1; // --shot-look, --shot-font
     std::string shotKeys;  // --shot-keys up,down,left,right,confirm,cancel,menu,map,previous,next: then press these
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
@@ -839,6 +844,9 @@ Options parse(int argc,char** argv){
             for(std::size_t i=0;i<uiLookKeys.size();++i)if(name==uiLookKeys[i])options.shotLook=int(i);
         }
         else if(arg=="--shot-font")options.shotFont=std::atoi(take().c_str()); // 0 PixelMplus12, 1 Press Start 2P, 2 the player's font
+        else if(arg=="--shot-items")options.shotItems=true;           // full item lists in battle pictures
+        else if(arg=="--shot-magic"){options.shotItems=true;options.shotMagic=take();} // and this command first, e.g. "White Magic"
+        else if(arg=="--shot-tap")options.shotTap=std::atoi(take().c_str()); // tap this battle list row on a portrait phone
         else if(arg=="--shot-pointer")options.shotPointer=true; // The touch and mouse look: bars, no hand.
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
@@ -2169,19 +2177,50 @@ class Desktop {
         input.amount=(list<<16)|(row<<1)|int(pick);
         recordInput(input);
     }
+    // A physical point in the units the look's battle windows are laid out in.
+    std::optional<Point> battlePoint(Point physical,UiAnchor anchor)const{
+        if(!portrait_)return pointerIn(physical,UiFamily::overlay,anchor);
+        if(!inside(physical,band_.clip))return {};
+        return Point{(physical[0]-band_.originX)/band_.scale,(physical[1]-band_.originY)/band_.scale};
+    }
+    UiAnchor battlePageAnchor()const{return battlePage_&&battlePage_->party?UiAnchor::topLeft:UiAnchor::top;}
+    std::optional<std::pair<int,int>> battlePageHit(Point physical,unsigned index)const{
+        const auto& page=*battlePage_;
+        const auto at=battlePoint(physical,battlePageAnchor());
+        if(!at)return {};
+        if(index==5&&inventoryPage())for(int hand=0;hand<2;++hand)if(inside(*at,page.hands[std::size_t(hand)]))return std::pair{6,hand};
+        std::size_t slot=1; // buttons[0] is Back
+        if(!inventoryPage())for(const auto& b:story_->battleControls.targetButtons.at(index))if(b&&slot<page.buttons.size()){
+            if(inside(*at,page.buttons[slot]))return std::pair{8,b->id+8};
+            ++slot;
+        }
+        if(inside(*at,page.list)){
+            const auto& list=*story_->battleScene.subLists.at(index);
+            const int count=std::min(int(list.buttons.size()),int(story_->battleControls.rows.at(index).values.size()));
+            for(int row=0;row<count;++row){
+                const auto& button=*list.buttons[row];
+                if(battlePageShows(index,row)&&!button.text.empty()&&inside(*at,battleRow(index,row)))return std::pair{int(index),row};
+            }
+        }
+        return {};
+    }
     std::optional<std::pair<int,int>> battleHit(Point physical,unsigned index)const{
-        if(index==5&&inventoryPage()){
+        if(battlePage_&&index){
+            if(const auto hit=battlePageHit(physical,index))return hit;
+        }else if(index==5&&inventoryPage()){
             for(int hand=0;hand<2;++hand)
                 if(pointerHit(physical,UiFamily::overlay,UiAnchor::top,{hand*294+2,56,294,39}))return std::pair{6,hand};
         }
         const bool targets=story_->battle.view().u8(0x7c4c)!=0;
-        if(targets){
+        if(targets&&!battlePage_){
             for(const auto& b:story_->battleControls.targetButtons.at(index))
                 if(b&&pointerHit(physical,UiFamily::overlay,corner(b->rect),b->rect))return std::pair{8,b->id+8};
         }
         // On the second screen the list sits where the band placed it.
         std::optional<Point> point;
-        if(drawingSecond_&&secondListPlace_){
+        if(battlePage_&&index);
+        else if(portrait_&&strip_)point=battlePoint(physical,UiAnchor::top);
+        else if(drawingSecond_&&secondListPlace_){
             const auto& p=*secondListPlace_;
             point=Point{(physical[0]-p.x)/(p.scale*p.kx),(physical[1]-p.y)/(p.scale*p.ky)};
         }else point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
@@ -2190,9 +2229,9 @@ class Desktop {
             const auto& list=*story_->battleScene.subLists.at(index);
             const auto& rows=story_->battleControls.rows.at(index);
             const bool compact=!index&&classicBattleUi();
-            const int first=compact?firstClassicCommand(rows):0;
+            const int first=compact?firstClassicCommand(rows,commandRowsShown()):0;
             int end=std::min(int(list.buttons.size()),int(rows.values.size()));
-            if(compact)end=std::min(end,first+classicCommandRows);
+            if(compact)end=std::min(end,first+commandRowsShown());
             for(int row=first;row<end;++row){
                 const auto& button=*list.buttons[row];
                 if((compact||button.visible)&&!button.text.empty()&&inside(*point,battleRow(index,row)))
@@ -2217,8 +2256,12 @@ class Desktop {
         const auto index=battleList();
         if(!index)return false;
         const auto& heading=story_->battleControls.headings.at(*index);
-        if(*index&&heading&&heading->id==2&&pointerHit(physical,UiFamily::overlay,
-            inventoryPage()?UiAnchor::top:UiAnchor::topRight,heading->rect)){
+        const auto onBack=[&]{
+            if(!battlePage_)return pointerHit(physical,UiFamily::overlay,inventoryPage()?UiAnchor::top:UiAnchor::topRight,heading->rect);
+            const auto at=battlePoint(physical,battlePageAnchor());
+            return at&&(inside(*at,battlePage_->back)||(!battlePage_->buttons.empty()&&inside(*at,battlePage_->buttons.front())));
+        };
+        if(*index&&heading&&heading->id==2&&onBack()){
             battleHover_.reset();
             if(pick)input(Action::cancel);
             return true;
@@ -2410,7 +2453,8 @@ class Desktop {
             (scene.message.active()||scene.sentences.awaitingInput()||(story_->loop&&story_->loop->awaitingKey()));
     }
     void gamePointer(Point physical,bool pick){
-        if(!story_||stopped_||!inside(physical,layout_.viewport))return;
+        // On a portrait phone the menus are under the picture.
+        if(!story_||stopped_||!inside(physical,portrait_?region_:layout_.viewport))return;
         if(paused_){if(pick&&battle())input(Action::confirm);return;}
         if(quick_>=0||vehicleRow_>=0){
             const bool quick=quick_>=0;
@@ -3089,14 +3133,35 @@ class Desktop {
         if(!index&&classicBattleUi())return UiAnchor::bottom;
         return inventoryPage()?UiAnchor::top:corner(story_->battleScene.subLists[index]->rect);
     }
+    // The look's list page as last drawn (battle_page.h), and its first row.
+    std::optional<BattlePage> battlePage_;
+    int battlePageFirst_=0;
+    int commandRowsShown()const{return strip_?strip_->commandRows:classicCommandRows;}
+    bool battlePageHeader(unsigned index,int row)const{
+        const auto& values=story_->battleControls.rows[index].values;
+        return row==0&&!values.empty()&&values[0]==-2&&inventoryPage();
+    }
+    bool battlePageShows(unsigned index,int row)const{
+        const auto& page=*battlePage_;
+        const auto& values=story_->battleControls.rows[index].values;
+        if(inventoryPage()&&row>0&&row<page.columns&&values[0]==-2)return false; // under the header entry
+        return page.down||(page.rowOf(row)>=battlePageFirst_&&page.rowOf(row)<battlePageFirst_+page.visible);
+    }
     Rect battleListBox(unsigned index)const{
+        if(index&&battlePage_)return battlePage_->list;
         if(!index&&strip_)return strip_->command;
         return !index&&classicBattleUi()?rect(classicCommandPanel):story_->battleScene.subLists[index]->rect;
     }
     Rect battleRow(unsigned index,int row)const{
         const auto& list=*story_->battleScene.subLists[index];
+        if(index&&battlePage_){
+            auto cell=battlePage_->cell(row,battlePageFirst_);
+            // The Equipment entry heads the item list across its columns.
+            if(battlePageHeader(index,row))cell[2]+=(battlePage_->columns-1)*battlePage_->columnWidth;
+            return cell;
+        }
         if(!index&&strip_){
-            return {strip_->commandRowX,strip_->commandTop+(row-firstClassicCommand(story_->battleControls.rows[0]))*strip_->commandRow,
+            return {strip_->commandRowX,strip_->commandTop+(row-firstClassicCommand(story_->battleControls.rows[0],strip_->commandRows))*strip_->commandRow,
                 strip_->commandRowWidth,strip_->commandRow};
         }
         if(!index&&classicBattleUi()){
@@ -3104,6 +3169,175 @@ class Desktop {
                 classicCommandPanel.width-12,classicCommandRowHeight};
         }
         auto r=list.buttons.at(row)->rect;r[1]+=int(list.scroll[1]);return r;
+    }
+    // What the list page needs to know about its rows, measured once per
+    // list: a bag holds up to 640 items.
+    struct BattlePageMeasure {
+        unsigned index=0;int mode=0,font=0;double scale=0;std::vector<int> values;
+        int name=0,count=0,help=0;
+        bool operator==(const BattlePageMeasure& o)const{
+            return index==o.index&&mode==o.mode&&font==o.font&&scale==o.scale&&values==o.values;
+        }
+    } battlePageMeasure_;
+    // Lays out the look's list page for the shown list; false where the
+    // classic windows of the original arrangement are drawn instead.
+    bool layoutBattlePage(unsigned index){
+        battlePage_.reset();
+        if(!classicBattleUi()||!strip_)return false;
+        const bool inventory=inventoryPage();
+        if(!inventory&&!portrait_)return false;
+        const auto& s=*story_;
+        const auto v=s.battle.view();const int mode=v.i32(0x6e18);
+        const auto& rows=s.battleControls.rows.at(index);const auto& list=*s.battleScene.subLists.at(index);
+        ui(UiFamily::overlay,UiAnchor::top);
+        BattlePageMeasure m{index,mode,graphics_.font,canvas_.unit(),rows.values};
+        if(!(m==battlePageMeasure_)){
+            m.count=0;
+            for(const auto& button:list.buttons)if(button&&button->id>=0){
+                m.name=std::max(m.name,canvas_.measure(button->text,12));
+                if(button->count>=0)m.count=canvas_.measure("99",12);
+                if(!inventory||button->id<=0)continue;
+                const auto& names=mode==2?s.battleControls.spells:s.battleControls.items;
+                m.help=std::max(m.help,canvas_.measure(oneLine(names.at(std::size_t(button->id))[1]),12));
+            }
+            battlePageMeasure_=std::move(m);battlePageFirst_=0;
+        }
+        BattlePageText t;
+        t.line=canvas_.lineHeight(12);t.step=canvas_.linePitch(12);
+        const auto hand=canvas_.handRoom();t.handTip=hand[0];t.handBody=hand[1];
+        t.columns=rows.columns;t.entries=int(rows.values.size());t.name=std::max(battlePageMeasure_.name,canvas_.measure("AAAAAA",12));t.count=battlePageMeasure_.count;
+        t.hands=mode==4||mode==5;t.pointer=pointerEnabled_;
+        t.back=canvas_.measure(rows.heading+(pointerEnabled_?"":"  "+backHint()),12);
+        // One line measured end to end, with a tenth more for the breaks.
+        t.helpLines=[&](int width){return width>0?(battlePageMeasure_.help*11/10+width-1)/width:1;};
+        if(mode==2)t.cost=canvas_.measure("MP 999 / 999",12);
+        if(inventory){
+            if(portrait_)battlePage_=battleBandPage(int(uiLook),t,band_.width,band_.height);
+            else{
+                const auto& space=layout_.overlay;
+                const int tall=height+space.offset(UiAnchor::bottom)[1]-space.offset(UiAnchor::top)[1];
+                battlePage_=battlePage(int(uiLook),t,width,tall,strip_->party[0]);
+            }
+        }else{
+            std::vector<int> labels{canvas_.measure(rows.heading,12)};
+            for(const auto& button:s.battleControls.targetButtons[index])if(button)labels.push_back(canvas_.measure(targetButtonLabel(index,*button),12));
+            if(drawingSecond_)battlePage_=battleTargetPage(t,strip_->enemy,int(rows.values.size()),labels);
+            else{
+                // The battlefield is the target list; the buttons go under
+                // the windows, for fingers.
+                battlePage_.emplace();
+                if(!pointerEnabled_)labels.clear();
+                int x=4;
+                const int y=std::max(strip_->party[1]+strip_->party[3],strip_->enemy[1]+strip_->enemy[3])+4;
+                for(const int w:labels){battlePage_->buttons.push_back({x,y,w+24,36});x+=w+28;}
+            }
+        }
+        battlePageFirst_=battlePage_->scroll(battlePageFirst_,rows.cursor,int(rows.values.size()));
+        return true;
+    }
+    static std::string oneLine(std::string text){
+        for(auto& c:text)if(c=='\n'||c=='\r')c=' ';
+        return text;
+    }
+    std::string targetButtonLabel(unsigned index,const BattleMenuButton& button)const{
+        const auto& rows=story_->battleControls.rows.at(index);
+        const bool all=rows.cursor>=0&&rows.cursor<int(rows.values.size())&&rows.values[std::size_t(rows.cursor)]<0;
+        return button.image==0xa1?(all?"One":"All"):(button.id==-5||button.id==-4?"Enemies":"Allies");
+    }
+    void scrollMark(int x,int y,bool down){
+        for(int i=0;i<4;++i)canvas_.fill({x-i,down?y+3-i:y+i,2*i+1,1},accent);
+    }
+    void drawBattlePage(unsigned index){
+        const auto& page=*battlePage_;const auto& s=*story_;
+        const auto v=s.battle.view();const int mode=v.i32(0x6e18);
+        const auto& rows=s.battleControls.rows.at(index);const auto& list=*s.battleScene.subLists.at(index);
+        const bool inventory=inventoryPage();
+        const auto actor=s.battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));
+        const auto shown=[](const Rect& r){return r[2]>0&&r[3]>0;};
+        if(page.party){
+            ui(UiFamily::overlay,UiAnchor::bottomRight);
+            hud(battlePartyHud(s.battle,5,hud_->animation,false,[&](int id){return s.names.members.at(id);},
+                [&](int id){return s.battleSystemMessage(id);},s.battleControls.language,*strip_));
+        }
+        ui(UiFamily::overlay,battlePageAnchor());
+        const int selected=rows.cursor>=0&&rows.cursor<int(rows.values.size())?rows.values[std::size_t(rows.cursor)]:
+            mode>=4?actor.i32(0x164+4*(mode-4)):-1;
+        std::string cost;
+        if(inventory&&mode==2&&selected>0)
+            cost="MP "+std::to_string(battleMagicCost(s.battlePersistent,actor,s.battlePersistent.magic.at(selected).view()))+" / "+std::to_string(actor.i32(0x38));
+        if(shown(page.title)){
+            canvas_.panel(page.title);
+            const auto text=mode==2?s.battleControls.commands.at(std::size_t(v.i32(0x6e28)))[0]:mode==3?std::string("Items"):s.battleSystemMessage(0x1b);
+            canvas_.text(text,{page.title[0]+12,page.title[1],page.title[2]-24,page.title[3]},12,accent,16);
+            if(uiLook==UiLook::ffd)canvas_.text(cost,{page.title[0]+12,page.title[1],page.title[2]-24,page.title[3]},12,ink,20);
+        }
+        if(shown(page.status)){
+            canvas_.panel(page.status);
+            const auto numbers="HP "+std::to_string(actor.i32(0x30))+"/"+std::to_string(actor.i32(0x2c))+"  MP "+std::to_string(actor.i32(0x38));
+            const int wide=canvas_.measure(numbers,12);
+            canvas_.text(s.names.members.at(actor.i32(0x10)),{page.status[0]+12,page.status[1],page.status[2]-32-wide,page.status[3]},12,accent,16);
+            canvas_.text(numbers,{page.status[0]+page.status[2]-12-wide,page.status[1],wide+2,page.status[3]},12,ink,16);
+        }
+        if(shown(page.back)){
+            canvas_.panel(page.back);
+            canvas_.text(rows.heading+(pointerEnabled_?"":"  "+backHint()),page.back,12,accent,18);
+        }
+        if(inventory&&mode>=4){
+            const auto member=s.battlePersistent.members.at(actor.i32(0x10)).view();
+            for(int hand=0;hand<2;++hand){
+                const auto& r=page.hands[std::size_t(hand)];const int id=actor.i32(0x164+4*hand);
+                const auto tone=equipmentPartSelectable(s.battlePersistent,member,hand)?ink:muted;
+                canvas_.panel(r);
+                const auto label=s.battleSystemMessage(equipmentTakesBothHands(s.battlePersistent,member,hand)?0x49:0x4a+hand);
+                const int wide=canvas_.measure(label,12);
+                // The hand being changed is lit; the cursor is on it only
+                // while it is not in the list.
+                canvas_.text(label,{r[0]+page.inset+10,r[1],wide+2,r[3]},12,hand==mode-4?accent:tone==muted?muted:0xa9bcd4ff,16);
+                canvas_.text(id>0?s.battleControls.items.at(std::size_t(id))[0]:"Empty",{r[0]+page.inset+20+wide,r[1],r[2]-page.inset-28-wide,r[3]},12,tone,16);
+                if(hand==mode-4&&rows.cursor<0)canvas_.select({r[0]+10,r[1]+3,r[2]-14,r[3]-6});
+            }
+        }
+        if(shown(page.help)){
+            canvas_.panel(page.help);
+            const int side=!cost.empty()&&uiLook!=UiLook::ffd?canvas_.measure("MP 999 / 999",12)+12:0;
+            const auto& names=mode==2?s.battleControls.spells:s.battleControls.items;
+            const auto text=selected>0?oneLine(names.at(std::size_t(selected))[1]):
+                mode==3?std::string(selected==-2?"Change equipment.":"Choose an item."):std::string();
+            canvas_.paragraph(text,{page.help[0]+12,page.help[1]+6,page.help[2]-24-side,page.help[3]-6},12);
+            if(side)canvas_.text(cost,{page.help[0]+page.help[2]-12-side,page.help[1]+6,side,20},12,accent,12);
+        }
+        std::size_t slot=0;
+        for(const auto& r:page.buttons){
+            canvas_.panel(r);
+            std::string label=rows.heading;
+            if(slot){
+                std::size_t at=0;
+                for(const auto& button:s.battleControls.targetButtons[index])if(button&&++at==slot)label=targetButtonLabel(index,*button);
+            }
+            canvas_.text(label,r,12,slot?ink:accent,18);++slot;
+        }
+        if(!shown(page.list))return;
+        canvas_.panel(page.list);
+        canvas_.clip({page.list[0]+4,page.list[1]+4,page.list[2]-8,page.list[3]-8});
+        for(int i=0;i<int(list.buttons.size())&&i<int(rows.values.size());++i){
+            if(!battlePageShows(index,i))continue;
+            const auto& button=*list.buttons[std::size_t(i)];
+            const auto cell=battleRow(index,i);
+            if(rows.cursor==i)canvas_.select(cell);
+            int image=-1;
+            if(inventory&&page.icon&&button.id>0)image=mode==2?battleSpellListIcon(s.battlePersistent.magic.at(button.id).view().u8(0x10),button.active):
+                battleItemListIcon(s.battlePersistent.items.at(button.id).view().u8(0x10),button.active);
+            if(image>=0)icon(image,cell[0]+page.inset,cell[1]+(cell[3]-14)/2);
+            const int inset=page.inset+(inventory&&button.id>=0?page.icon:0);
+            canvas_.text(button.text,{cell[0]+inset,cell[1],cell[2]-inset-(button.count>=0?page.count+6:0),cell[3]},12,button.active?ink:muted,16);
+            if(button.count>=0)canvas_.text(std::to_string(button.count),{cell[0]+cell[2]-page.count-3,cell[1],page.count+1,cell[3]},12,button.active?ink:muted,20);
+        }
+        canvas_.restoreClip();
+        if(!page.down){
+            const int total=(int(rows.values.size())+page.columns-1)/page.columns,x=page.list[0]+page.list[2]-9;
+            if(battlePageFirst_>0)scrollMark(x,page.list[1]+5,false);
+            if(battlePageFirst_+page.visible<total)scrollMark(x,page.list[1]+page.list[3]-9,true);
+        }
     }
     void battleMenu(){
         const auto drawn=battleList();
@@ -3114,8 +3348,9 @@ class Desktop {
         const auto& list=story_->battleScene.subLists.at(index);
         const auto& rows=story_->battleControls.rows.at(index);
         const bool compact=!index&&classicBattleUi();
+        if(index&&layoutBattlePage(index)){drawBattlePage(index);return;}
         const auto box=battleListBox(index);
-        if(portrait_){
+        if(portrait_&&!strip_){
             if(inventoryPage()){
                 // Item and magic pages keep the 640-wide design (1x) until their portrait layout.
                 place_=bandReflow({0,0,presentationNativeWidth,presentationNativeHeight},0,0,band_.width);
@@ -3151,8 +3386,8 @@ class Desktop {
             canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+83,box[1]+4,50,18},9,muted,20);
         }
         canvas_.clip({box[0]+4,box[1]+4,box[2]-8,box[3]-8});
-        const int first=compact?firstClassicCommand(rows):0;
-        const int end=hidden?first:compact?std::min(first+classicCommandRows,int(list->buttons.size())):int(list->buttons.size());
+        const int first=compact?firstClassicCommand(rows,commandRowsShown()):0;
+        const int end=hidden?first:compact?std::min(first+commandRowsShown(),int(list->buttons.size())):int(list->buttons.size());
         for(int i=first;i<end;++i){
             const auto& button=*list->buttons[i];
             if(!compact&&!button.visible)continue;
@@ -3267,32 +3502,42 @@ class Desktop {
         battleMessages();
     }
     // The party and enemy windows and the command lists.
+    // Lays out the look's enemy, command and party windows: in landscape
+    // along the bottom, in a band on portrait phones and second screens.
+    void layoutBattleStrip(){
+        strip_.reset();battlePage_.reset();
+        if(!classicBattleUi())return;
+        const auto& s=*story_;
+        if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
+        if(portrait_)place_=bandPlace({0,0,0,0},0,0); // the band's own units from here on
+        ui(UiFamily::overlay,UiAnchor::bottomLeft);
+        BattleStripText text;
+        text.width=[&](const std::string& value){return canvas_.measure(value,12);};
+        for(unsigned slot=0;slot<5;++slot)if(s.battle.actor(slot).u8(0))text.names.push_back(s.names.members.at(s.battle.actor(slot).i32(0x10)));
+        if(const auto& list=s.battleScene.subLists.at(0))for(const auto& button:list->buttons)if(button)text.commands.push_back(button->text);
+        text.enemies=battleEnemyHudNames(s.battle,[&](int id){return s.battleControls.enemies.at(id);});
+        text.actor=s.battleControls.rows.at(0).heading;
+        text.hint=canvas_.measure(prompt(shopModeControl)+" Menu",9);
+        text.gauge=int(hud_->animation.frames.at(0x88).width);
+        text.line=canvas_.lineHeight(12);
+        const auto list=battleList();text.commandShown=list&&*list==0;
+        const auto hand=canvas_.handRoom();text.handTip=hand[0];text.handBody=hand[1];
+        if(drawingSecond_&&list&&*list&&s.battle.view().u8(0x7c4c))
+            for(const auto& button:s.battleScene.subLists.at(*list)->buttons)if(button)text.targetName=std::max(text.targetName,canvas_.measure(button->text,12));
+        strip_=portrait_?battleBandStrip(int(uiLook),text,band_.width,band_.height):battleStrip(int(uiLook),text);
+        if(portrait_&&drawingSecond_)secondListPlace_=place_;
+    }
     void battleWindows(){
         const auto& s=*story_;
+        // A list page is laid out from the top of the screen.
+        if(classicBattleUi()&&battleList()&&inventoryPage())hudOverlay_.reset();
+        layoutBattleStrip();
         if(battlePartyHudVisible(s.battle)){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool targets=s.battle.view().u8(0x7c4c)!=0;
             const auto memberName=[&](int id){return s.names.members.at(id);};
             const auto enemyName=[&](int id){return s.battleControls.enemies.at(id);};
             const auto systemText=[&](int id){return s.battleSystemMessage(id);};
-            // The look's own windows, measured for the font, on the main
-            // screen in landscape; the band layouts keep the classic ones.
-            strip_.reset();
-            if(classicBattleUi()&&!portrait_&&!drawingSecond_){
-                ui(UiFamily::overlay,UiAnchor::bottomLeft);
-                BattleStripText text;
-                text.width=[&](const std::string& value){return canvas_.measure(value,12);};
-                for(unsigned slot=0;slot<5;++slot)if(s.battle.actor(slot).u8(0))text.names.push_back(memberName(s.battle.actor(slot).i32(0x10)));
-                if(const auto& list=s.battleScene.subLists.at(0))for(const auto& button:list->buttons)if(button)text.commands.push_back(button->text);
-                text.enemies=battleEnemyHudNames(s.battle,enemyName);
-                text.actor=s.battleControls.rows.at(0).heading;
-                text.hint=canvas_.measure(prompt(shopModeControl)+" Menu",9);
-                text.gauge=int(hud_->animation.frames.at(0x88).width);
-                text.line=canvas_.lineHeight(12);
-                {const auto list=battleList();text.commandShown=list&&*list==0;}
-                const auto hand=canvas_.handRoom();text.handTip=hand[0];text.handBody=hand[1];
-                strip_=battleStrip(int(uiLook),text);
-            }
             auto party=strip_?battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,*strip_):
                 battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,classicBattleUi());
             auto enemies=strip_?battleEnemyHud(s.battle,enemyName,*strip_):
@@ -3301,8 +3546,8 @@ class Desktop {
             // not drawn here: see targetListHidden).
             if(const auto target=battleTarget()){
                 const int shift=classicBattleUi()?308:0;
-                const Rect partyRows=strip_?Rect{strip_->party[0]+2,strip_->top-3,strip_->party[2]-6,strip_->row}:Rect{shift+2,277,634-shift,21};
-                const Rect enemyRows=strip_?Rect{strip_->enemy[0]+2,strip_->top-3,strip_->enemy[2]-4,strip_->row}:Rect{2,277,164,21};
+                const Rect partyRows=strip_?strip_->partyRow(0):Rect{shift+2,277,634-shift,21};
+                const Rect enemyRows=strip_?strip_->enemyRowRect(0):Rect{2,277,164,21};
                 for(unsigned slot=0;slot<5;++slot)if(battleTargets(*target,slot)&&s.battle.actor(slot).u8(0))
                     party.push_back({BattleHudKind::border,{partyRows[0],partyRows[1]+int(slot)*partyRows[3],partyRows[2],partyRows[3]},3});
                 std::set<int> rows;
@@ -3310,7 +3555,15 @@ class Desktop {
                 if(!enemies.empty())for(const int row:rows)if(row>=0)
                     enemies.push_back({BattleHudKind::border,{enemyRows[0],enemyRows[1]+enemyRows[3]*row,enemyRows[2],enemyRows[3]},3});
             }
-            if(portrait_){
+            if(portrait_&&strip_){
+                // A second screen lists the targets in the enemy window's place.
+                hud(party);
+                // With no enemy left, FFD's row under the party is free for results.
+                const bool empty=uiLook==UiLook::ffd&&enemies.size()<=1;
+                if(!(targets&&drawingSecond_)&&!empty)hud(enemies);
+                bandBelow_=std::max(strip_->party[1]+strip_->party[3],strip_->enemy[1]+strip_->enemy[3])+8;
+                if(uiLook==UiLook::ffd)bandBelow_=strip_->party[1]+strip_->party[3]+4;
+            }else if(portrait_){
                 // Portrait band: party status across the full width, the
                 // commands below it on the left and the enemies on the right.
                 bandBelow_=placeHud(party,8,8,band_.width-16)+8;
@@ -4756,6 +5009,27 @@ int Desktop::deviceShots(){
         if(!story_->fieldMenu.active())std::cerr<<"The party menu did not open\n";
         for(int n=0;n<settings_.shotMenuConfirm;++n){pointerTick(0,true);for(int i=0;i<30;++i)tick();}
     }
+    if(settings_.shotItems&&story_&&battle()){
+        // Stand-in stock, and a stand-in magic command in the first row, so
+        // that pictures show full lists. Shots are never saved.
+        auto& bag=*story_->banks.inventory;int at=0;
+        for(const auto& [id,record]:story_->battlePersistent.items){
+            (void)record;
+            if(id<=0||at>=60||story_->battleControls.items.at(std::size_t(id))[0].empty())continue;
+            if(!battleItemSelectable(story_->battlePersistent,2,id,true)&&at%6)continue; // the Item command's own rule
+            bag.slots[bag.activeBag][std::size_t(at++)]=id;bag.counts[bag.activeBag][std::size_t(id)]=1+at*7%99;
+        }
+        auto v=story_->battle.view();
+        const auto& commands=story_->battleControls.commands;
+        for(std::size_t id=1;id<commands.size()&&id<64;++id)if(commands[id][0]==settings_.shotMagic){
+            auto actor=story_->battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));
+            actor.put32(0x2b4,int(id));actor.put8(0x3b4+unsigned(id),1);actor.put32(0x38,99);
+            auto& row=*story_->battleScene.subLists[0]->buttons.at(0);
+            row.id=int(id);row.text=commands[id][0];row.active=true;
+            for(auto& [memberId,member]:story_->battlePersistent.members)for(unsigned i=0;i<32;++i){member.view().put8(0x5c+i,0xff);member.view().put8(0x2b4+i,0xff);}
+            break;
+        }
+    }
     if(settings_.shotName&&story_&&!battle()){
         // A stand-in for the event that names a character.
         auto& name=story_->scene.nameInput;
@@ -4803,6 +5077,22 @@ int Desktop::deviceShots(){
         const auto name="shot-"+std::to_string(size.width)+"x"+std::to_string(size.height);
         canvas_.capture(settings_.shots/(name+".bmp"));
         std::cout<<name<<" frame="<<story_->frame<<" battle="<<battle()<<'\n';
+    }
+    if(settings_.shotTap>=0&&story_&&battle()){
+        // A tap on a row of the shown battle list on a portrait phone.
+        SDL_SetWindowSize(window_,1080,2340);draw();
+        pointerEnabled_=true;draw();
+        if(const auto index=battleList()){
+            const auto r=battleRow(*index,settings_.shotTap);
+            const auto v=story_->battle.view();
+            const auto mode=[&]{return "list "+std::to_string(battleList()?int(*battleList()):-1)+" screen "+std::to_string(v.i32(0x6e18))+" target "+std::to_string(int(v.u8(0x7c4c)));};
+            const int x=int(band_.originX+(r[0]+r[2]/2)*band_.scale),y=int(band_.originY+(r[1]+r[3]/2)*band_.scale);
+            std::cout<<"portrait tap at "<<x<<","<<y<<": "<<mode();
+            SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.windowID=SDL_GetWindowID(window_);e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;
+            event(e);e.type=SDL_MOUSEBUTTONUP;event(e);
+            for(int i=0;i<3;++i)tick();
+            std::cout<<" -> "<<mode()<<'\n';
+        }
     }
     if(second_){
         // The 320x240 second screen: the status page, or the windows moved there.
@@ -5098,10 +5388,10 @@ int Desktop::smoke(){
             key(SDLK_LEFT);require(graphics_.look==keep.look,"The menu look did not step back");
             const int fonts=int(canvas_.faceNames().size());
             cursor_=int(GraphicsMenuRow::font);key(SDLK_RIGHT);
-            require(graphics_.font==(fonts>1?1:0),"The font row did not step through the fonts this install has");
+            require(graphics_.font==(keep.font+1)%fonts,"The font row did not step through the fonts this install has");
             frame("graphics-font");
             for(int i=1;i<fonts;++i)key(SDLK_RIGHT);
-            require(graphics_.font==0,"The font row did not wrap to PixelMplus12");
+            require(graphics_.font==keep.font,"The font row did not wrap");
         }
         frame("graphics");
         graphics_=keep;saveGraphics();applyLook();

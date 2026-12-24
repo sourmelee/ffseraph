@@ -15,8 +15,18 @@
   (Advance) pops the command window up against the party window; Pixel
   Remaster style opens it at the left edge and draws the gauge as a thin
   bar under each name. Where three windows do not fit (Press Start 2P on a
-  New 3DS), FFD pops its command window up as well. Portrait screens and
-  second screens keep one arrangement for now.
+  New 3DS), FFD pops its command window up as well.
+- Battle item, magic and equipment lists per look: FFD keeps a full page;
+  Classic (Advance) puts the list over the bottom windows and the
+  description across the top, with the battlefield between them; Pixel
+  Remaster style opens the list beside the party window where the names
+  fit. Rows are closer together, quantities stand near their names, small
+  arrows show that a list goes on, and the MP cost is always in view.
+- Portrait phones and second screens have their own battle arrangement for
+  each look, with taller rows on tall screens and the target list of a
+  second screen beside large Back and side buttons.
+- Fixed: on a portrait phone, taps on the battle windows under the picture
+  did nothing.
 - Packages carry Press Start 2P (SIL Open Font License) beside PixelMplus12.
 
 ## 0.3.5

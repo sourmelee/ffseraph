@@ -77,6 +77,11 @@ window is side by side (FFD), a raised pop-up against the party window
 status rules are those of `battlePartyHud` and `battleEnemyHud` (HIGH for
 the content, which is unchanged; the arrangement is a design choice).
 
+The list pages of the looks (`src/battle_page.h`, `battle_page_contracts`)
+draw the same rows the game's list owns, in the same column count, because
+Left and Right move by it. Geometry and scrolling are the frontend's; the
+original list rects, `scroll` and selection rules are not changed (HIGH).
+
 Since 0.3.5 the adapter's directions depart from the original list on purpose
 (owner decision; the original is touch-first and has no such keys). Lists and
 grids wrap, a held direction repeats (`MenuKeyRepeat`: nine frames, then every

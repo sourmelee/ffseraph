@@ -6,8 +6,8 @@
 namespace seraph {
 inline constexpr PixelRect classicCommandPanel{168,275,140,109};
 inline constexpr int classicCommandTop=299,classicCommandRowHeight=20,classicCommandRows=4;
-inline int firstClassicCommand(const BattleMenuRows& rows){
-    return std::clamp(rows.cursor-classicCommandRows+1,0,std::max(0,int(rows.values.size())-classicCommandRows));
+inline int firstClassicCommand(const BattleMenuRows& rows,int shown=classicCommandRows){
+    return std::clamp(rows.cursor-shown+1,0,std::max(0,int(rows.values.size())-shown));
 }
 inline std::vector<std::pair<unsigned,SceneBox>> visibleBattleActorParts(const BattleRenderImage& render){
     std::vector<std::pair<unsigned,SceneBox>> boxes;

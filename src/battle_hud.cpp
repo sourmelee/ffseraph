@@ -119,7 +119,7 @@ std::vector<BattleHudDraw> battleEnemyHud(const BattleState& b,const std::functi
     const auto groups=enemyGroups(b);
     Draws out{{BattleHudKind::window,s.enemy}};
     for(int i=0;i<5;++i)if(groups[i][0]!=-1){
-        const int y=s.top+s.row*i;
+        const int y=s.enemyTop+s.enemyRow*i;
         column(out,enemy(groups[i][0]),s.enemy[0]+s.enemyNameX,y,s.enemyNameWidth);
         if(groups[i][1]>1)column(out,std::to_string(groups[i][1]),s.enemy[0]+s.enemyCountRight,y,std::max(8,s.enemyCountRight-s.enemyNameX-s.enemyNameWidth),12);
     }
@@ -132,7 +132,7 @@ std::vector<BattleHudDraw> battlePartyHud(const BattleState& b,unsigned count,co
     out.push_back({BattleHudKind::window,s.party});
     std::optional<int> selected;if(v.u8(0x6e0d)&&v.u64(0x6e20)){const auto slot=battleActorSlot(v.u64(0x6e20));if(!slot)throw Unsupported("Battle party HUD lost its selected actor");selected=b.actor(*slot).i32(4);}
     for(unsigned slot=0;slot<count;++slot){const int y=int(slot)*s.row+s.top;const auto a=b.actor(slot);const bool active=selected&&*selected==int(slot);
-        out.push_back({BattleHudKind::border,{s.party[0]+2,y-3,s.party[2]-6,s.row},active?2:0});
+        out.push_back({BattleHudKind::border,s.partyRow(int(slot)),active?2:0});
         if(!a.u8(0))continue;
         const auto name=member(a.i32(0x10));
         column(out,name,s.nameX,y,s.nameWidth+2,9,active?0x000000ff:0xffffffff);
