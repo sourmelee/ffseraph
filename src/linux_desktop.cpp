@@ -4024,14 +4024,11 @@ class Desktop {
         ui();hud(draws);place_.reset();
         return y+bottom-top;
     }
-    // The room above the battle windows (below them on a portrait phone) in
-    // whole UI pixels, for what the battle brought.
+    // The room above the battle windows in whole UI pixels, for what the battle
+    // brought. On a portrait phone that is the whole picture.
     MenuFrame resultFrame(bool caption){
-        PixelRect area=layout_.overlay.clip;
-        if(portrait_){
-            const int top=int(std::lround(band_.originY+bandBelow_*band_.scale));
-            area={band_.clip.x,top,band_.clip.width,std::max(1,band_.clip.bottom()-top)};
-        }else{
+        PixelRect area=portrait_?layout_.viewport:layout_.overlay.clip;
+        if(!portrait_){
             const int full=area.bottom();
             if(strip_&&!secondScreenUi()){
                 ui(UiFamily::overlay,UiAnchor::bottomRight);

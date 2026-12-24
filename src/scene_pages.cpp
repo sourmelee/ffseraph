@@ -150,8 +150,7 @@ FieldMenuPresentation victoryPage(const VictoryPage& page,const PartyPageStyle& 
     for(const auto& r:page.rows){name=std::max(name,f.wide(r.name));exp=std::max(exp,f.wide(r.exp));ap=std::max(ap,f.wide(r.ap));}
     for(const auto& t:page.totals)total=std::max(total,f.wide(t[0])+24+f.wide(t[1]));
     const int gap=f.small?12:20;
-    const bool band=f.W<=430&&f.H>=200;          // under the picture of a portrait phone
-    const int w=std::min(f.W,std::max({name+exp+ap+2*gap+2*f.pad+4,total+2*f.pad,band?f.W:f.small?0:f.W*42/100}));
+    const int w=std::min(f.W,std::max({name+exp+ap+2*gap+2*f.pad+4,total+2*f.pad,f.small?0:f.W*42/100}));
     // Advance has the totals in one line across the screen, and so does any
     // look where the windows would not fit one under the other.
     const bool line=(f.s.look==1&&f.W>430)||(rows+int(page.totals.size()))*f.s.line+24>f.H;
@@ -159,7 +158,7 @@ FieldMenuPresentation victoryPage(const VictoryPage& page,const PartyPageStyle& 
     const bool joined=f.s.look==2&&!line;       // Remaster: one window
     const int h=std::clamp((f.H-24-apart)/(rows+totals),f.s.line,f.s.step+(f.small?1:5));
     const int upper=totals*h+10,lower=rows*h+10,x=page.right?f.W-w:0;
-    int y=band?0:std::clamp((f.H-upper-lower-apart)/(line?6:3),0,28);
+    int y=std::clamp((f.H-upper-lower-apart)/(line?6:3),0,28);
     const auto pair=[&](const std::array<std::string,2>& t,Rect r){f.put(t[0],r,0,detail);f.put(t[1],r,4);};
     if(line){
         f.window({0,y,f.W,upper});
