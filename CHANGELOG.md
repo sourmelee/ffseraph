@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased (0.3.8)
+
+- Mobile assets on F1 without a mix of styles: the launcher now also makes
+  stand-ins in the phone's style for the textures that no scratchpad has a
+  picture for. A full import gives 1,995 textures instead of 1,237: 1,256 of
+  the phone's own art and 739 stand-ins, of which 181 are the phone's own
+  shapes in other colors (monsters above all) and 558 are Android pictures in
+  the phone's big pixels and number of colors. All seven kinds but Menus and
+  HUD profit; the names of chapters stay sharp. The launcher's new box **Draw
+  missing Mobile textures in the phone's style** turns it off for the next
+  import. Import your files again once to get them.
+
 ## 0.3.7
 
 - No cut names: in every list the chosen row scrolls a name that is too long

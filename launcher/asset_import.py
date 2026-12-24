@@ -271,6 +271,31 @@ def stage_overlay(result, base_root, destination):
     return assets, excluded, errors
 
 
+def style_rest(assets, base_root, destination, log):
+    """Stand-ins in the phone's style for the Android textures that no scratchpad has a picture for."""
+    from PIL import Image
+    from ffd.ports import phone_style
+
+    names = [path.stem for path in base_root.glob("*.png")
+             if IMAGE_NAME.fullmatch(path.name) and not path.with_suffix(".dat").exists()]
+
+    def read(folder, stem):
+        with Image.open(folder / f"{stem}.png") as image:
+            return image.convert("RGBA")
+
+    own = {Path(row["file"]).stem: (lambda stem=Path(row["file"]).stem: read(destination, stem)) for row in assets}
+    made = phone_style.fill(names, lambda stem: read(base_root, stem), own, log)
+    rows = []
+    for stem, (image, how) in sorted(made.items()):
+        out = io.BytesIO()
+        image.save(out, "PNG")
+        payload = out.getvalue()
+        (destination / f"{stem}.png").write_bytes(payload)
+        rows.append({"file": f"{stem}.png", "recipe": phone_style.RECIPES[how], "size": list(image.size),
+                     "sha256": hashlib.sha256(payload).hexdigest()})
+    return rows
+
+
 def convert(oracle, inputs, base_root, destination, log):
     from ffd.maps.mc_overrides import load_custom_palettes
     from ffd.ports.android import AndroidBase
@@ -306,6 +331,10 @@ def convert(oracle, inputs, base_root, destination, log):
     log(f"Converting {len(selected)} selected recipes")
     result = plan(PortSet(items=selected, sources=slots), source, base, context)
     assets, excluded, errors = stage_overlay(result, base_root, destination)
+    if inputs.get("style") and not errors and not result.errors:
+        styled = style_rest(assets, base_root, destination, log)
+        assets = sorted(assets + styled, key=lambda row: row["file"])
+        excluded = {name: reason for name, reason in excluded.items() if name not in {row["file"] for row in styled}}
     return {"selected": [item.id for item in selected], "skipped": skipped, "excluded": excluded,
             "errors": result.errors + errors, "warnings": result.warnings, "assets": assets}
 
@@ -330,7 +359,7 @@ def describe_source(value, suffix):
     return {"path": str(path), "sha256": sha256(path)}
 
 
-def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=False, log=print):
+def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=False, log=print, style=False):
     workspace = workspace.resolve()
     oracle = oracle.resolve()
     catalog = catalog_at(oracle)
@@ -339,7 +368,7 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
     sys.path.insert(0, str(oracle))
     inputs = {"obb": describe_source(obb, ".obb"),
               "chapters": {slot: describe_source(path, ".sp") for slot, path in sorted(chapters.items())},
-              "jar": describe_source(jar, ".jar") if jar else None, "optional": sorted(set(optional))}
+              "jar": describe_source(jar, ".jar") if jar else None, "optional": sorted(set(optional)), "style": bool(style)}
     previous = read_profile(workspace)
     review = review_catalog(catalog)
     catalog_hash = (hashlib.sha256((sha256(catalog) + sha256(review)).encode("ascii")).hexdigest()
@@ -372,7 +401,7 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
         embedded = any(row.get("enabled", True) and row["source"].get("slot") == "Android leftovers"
                        and row.get("options", {}).get("verify_pixels")
                        for row in json.loads(catalog.read_text(encoding="utf-8"))["items"])
-        if chapters or jar or optional or embedded:
+        if chapters or jar or optional or embedded or style:
             report = convert(oracle, inputs, base_root, overlay, log)
         if report["errors"]:
             write_profile(workspace / "last-import.json", {"inputs": inputs, **report})

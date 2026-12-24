@@ -118,6 +118,8 @@ def main(argv=None):
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--recipe", action="append", default=None)
+    parser.add_argument("--style", choices=("on", "off"),
+                        help="stand-ins in the phone's style for textures that no scratchpad has (default: as last time)")
     parser.add_argument("--game-data", type=Path)
     parser.add_argument("--save-file", type=Path)
     pin = json.loads(Path(__file__).with_name("recipe-source.json").read_text(encoding="utf-8"))
@@ -153,10 +155,12 @@ def main(argv=None):
         if not selection["obb"]:
             raise ValueError("No Android OBB found. Place it beside the launcher or choose its folder.")
         recipes = args.recipe if args.recipe is not None else previous["inputs"]["optional"] if previous else []
+        style = args.style == "on" if args.style else bool(previous and previous["inputs"].get("style", True)) or not previous
         profile = import_profile(workspace, args.oracle, selection["obb"], selection["chapters"], None,
-                                 [recipe for recipe in recipes if recipe], log=lambda _: None)
+                                 [recipe for recipe in recipes if recipe], log=lambda _: None, style=style)
         moved, warnings = archive_imported_sources(install, workspace, profile)
-        print(json.dumps({"png_count": len(profile["assets"]), "skipped": len(profile["skipped"]),
+        print(json.dumps({"png_count": len(profile["assets"]),
+                          "styled": sum(row["recipe"].startswith("phone-style") for row in profile["assets"]), "skipped": len(profile["skipped"]),
                           "excluded": len(profile["excluded"]), "moved": moved, "warnings": warnings}))
     except (ValueError, OSError) as error:
         print(str(error), file=sys.stderr)

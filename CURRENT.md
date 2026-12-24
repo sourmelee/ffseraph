@@ -163,8 +163,8 @@
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
-- The converter consumes FFOracle **0.43.1** at
-  `23097ad745a7b48c151f6b89e1dc8e3deea3ff49`. This is separate from the
+- The converter consumes FFOracle **0.58.0** (and later commits) at
+  `e71fc572f29d5dfc18a73c5a94c6838e19838bf9`. This is separate from the
   gameplay and presentation contract pins. FFOracle stays read-only.
   Adopted circle authority remains
   `a8b7fe7054478d259ec2dbe4f6a356b80e242215`.

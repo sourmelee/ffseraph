@@ -45,7 +45,9 @@ assets** is cleared, so Android, handhelds and consoles get the same
 choice. A device decodes each texture the first time it appears. A missing
 or incomplete `mobile` folder never stops the game; it keeps the Android
 textures. **Include review drafts** converts the catalog's review drafts on
-the next import.
+the next import. **Draw missing Mobile textures in the phone's style** (on by
+default) makes stand-ins for what no scratchpad has a picture for, so that F1
+no longer mixes both styles; import again after changing it.
 
 ### Second screen
 

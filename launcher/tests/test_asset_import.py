@@ -224,16 +224,43 @@ class ImportTests(unittest.TestCase):
             probe.assert_not_called()
 
     def test_launcher_options_and_review_drafts(self):
-        self.assertEqual(launcher_options(self.store), {"start_mobile": False, "review_drafts": False, "export_mobile": True})
-        save_launcher_options(self.store, {"start_mobile": True, "review_drafts": True, "export_mobile": False})
-        self.assertEqual(launcher_options(self.store), {"start_mobile": True, "review_drafts": True, "export_mobile": False})
+        self.assertEqual(launcher_options(self.store), {"start_mobile": False, "review_drafts": False, "export_mobile": True, "phone_style": True})
+        chosen = {"start_mobile": True, "review_drafts": True, "export_mobile": False, "phone_style": False}
+        save_launcher_options(self.store, chosen)
+        self.assertEqual(launcher_options(self.store), chosen)
         offered = [["dec02-mon13", "review draft, monster"], ["hud", "battle_ui"], ["fx7", "review draft, picture"]]
         self.assertEqual(review_drafts(offered), ["dec02-mon13", "fx7"])
         with patch("ffseraph_launcher.convert_command") as convert:
-            convert.side_effect = lambda install, workspace, action, folder=None, recipes=None: (
-                {"optional": offered} if action == "scan" else {"recipes": recipes})
-            self.assertEqual(import_files(self.root, self.store, None, drafts=True), {"recipes": ["dec02-mon13", "fx7"]})
-            self.assertEqual(import_files(self.root, self.store, None, drafts=False), {"recipes": []})
+            convert.side_effect = lambda install, workspace, action, folder=None, recipes=None, style=None: (
+                {"optional": offered} if action == "scan" else {"recipes": recipes, "style": style})
+            self.assertEqual(import_files(self.root, self.store, None, drafts=True), {"recipes": ["dec02-mon13", "fx7"], "style": True})
+            self.assertEqual(import_files(self.root, self.store, None, drafts=False, style=False), {"recipes": [], "style": False})
+
+    def test_missing_textures_in_the_phones_style(self):
+        import sys
+        from types import ModuleType
+        from PIL import Image
+
+        base, overlay = self.root / "style-base", self.root / "style-overlay"
+        base.mkdir()
+        overlay.mkdir()
+        for name in ("mon1_0", "mon1_1", "mon2_0", "bottom"):
+            Image.new("RGBA", (4, 4), (1, 2, 3, 255)).save(base / f"{name}.png")
+        (base / "mon2_0.dat").write_bytes(b"x")
+        Image.new("RGBA", (4, 4), (9, 9, 9, 255)).save(overlay / "mon1_0.png")
+        seen = {}
+
+        def fill(names, android, phone, log):
+            seen["names"], seen["phone"] = sorted(names), {key: value().getpixel((0, 0)) for key, value in phone.items()}
+            return {"mon1_1": (android("mon1_1"), "reduced")}
+
+        ports, style = ModuleType("ffd.ports"), ModuleType("ffd.ports.phone_style")
+        style.fill, style.RECIPES, ports.phone_style = fill, {"reduced": "phone-style-reduced"}, style
+        with patch.dict(sys.modules, {"ffd": ModuleType("ffd"), "ffd.ports": ports, "ffd.ports.phone_style": style}):
+            rows = assets.style_rest([{"file": "mon1_0.png"}], base, overlay, lambda _: None)
+        self.assertEqual(seen, {"names": ["mon1_0", "mon1_1"], "phone": {"mon1_0": (9, 9, 9, 255)}})
+        self.assertEqual([(row["file"], row["recipe"], row["size"]) for row in rows], [("mon1_1.png", "phone-style-reduced", [4, 4])])
+        self.assertEqual(assets.sha256(overlay / "mon1_1.png"), rows[0]["sha256"])
 
     @patch("ffseraph_launcher.subprocess.run")
     def test_save_check_uses_game_compatibility(self, run):

@@ -21,7 +21,7 @@ def launcher_options(workspace):
         stored = json.loads((workspace / LAUNCHER_OPTIONS).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         stored = {}
-    defaults = {"start_mobile": False, "review_drafts": False, "export_mobile": True}
+    defaults = {"start_mobile": False, "review_drafts": False, "export_mobile": True, "phone_style": True}
     return {key: bool(stored.get(key, value)) for key, value in defaults.items()}
 
 
@@ -158,7 +158,7 @@ def export_device_package(executable, root, destination, mobile=None):
     return report
 
 
-def convert_command(install, workspace, action, folder=None, recipes=None):
+def convert_command(install, workspace, action, folder=None, recipes=None, style=None):
     if getattr(sys, "frozen", False):
         executable = installation() / ("FFOracleConverter.exe" if sys.platform == "win32" else "FFOracleConverter")
         if not executable.is_file():
@@ -172,6 +172,8 @@ def convert_command(install, workspace, action, folder=None, recipes=None):
     if recipes is not None:
         for recipe in recipes or [""]:
             command.extend(("--recipe", recipe))
+    if style is not None:
+        command.extend(("--style", "on" if style else "off"))
     command.append(action)
     result = subprocess.run(command, cwd=install, capture_output=True, text=True, encoding="utf-8", errors="replace",
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -180,12 +182,13 @@ def convert_command(install, workspace, action, folder=None, recipes=None):
     return json.loads(result.stdout)
 
 
-def import_files(install, workspace, folder=None, drafts=False):
-    """Import found files. With drafts, also convert every review draft the catalog offers."""
+def import_files(install, workspace, folder=None, drafts=False, style=True):
+    """Import found files. With drafts, also convert every review draft the catalog offers. With style, draw
+    what no scratchpad has a picture for in the phone's style."""
     recipes = []
     if drafts:
         recipes = review_drafts(convert_command(install, workspace, "scan", folder).get("optional"))
-    return convert_command(install, workspace, "import", folder, recipes)
+    return convert_command(install, workspace, "import", folder, recipes, style)
 
 
 def prepare_launch_profile(workspace, mode, install, *, force=False):
@@ -240,6 +243,7 @@ def gui(install, workspace, executable, smoke=None):
     use_mobile = tk.BooleanVar(value=stored["start_mobile"])
     include_drafts = tk.BooleanVar(value=stored["review_drafts"])
     export_mobile = tk.BooleanVar(value=stored["export_mobile"])
+    phone_style = tk.BooleanVar(value=stored["phone_style"])
     folder = None
     selection = {}
     checked = None
@@ -253,7 +257,7 @@ def gui(install, workspace, executable, smoke=None):
         ttk.Label(pane, textvariable=game_details, wraplength=515).pack(anchor="w", pady=(0, 12))
         def remember():
             save_launcher_options(workspace, {"start_mobile": use_mobile.get(), "review_drafts": include_drafts.get(),
-                                              "export_mobile": export_mobile.get()})
+                                              "export_mobile": export_mobile.get(), "phone_style": phone_style.get()})
 
         boxes = ttk.Frame(pane)
         boxes.pack(anchor="w", fill="x")
@@ -263,6 +267,11 @@ def gui(install, workspace, executable, smoke=None):
         drafts_box.pack(side="left", padx=(12, 0))
         export_box = ttk.Checkbutton(boxes, text="Export Mobile assets", variable=export_mobile, command=remember)
         export_box.pack(side="left", padx=(12, 0))
+        more_boxes = ttk.Frame(pane)
+        more_boxes.pack(anchor="w", fill="x", pady=(4, 0))
+        style_box = ttk.Checkbutton(more_boxes, text="Draw missing Mobile textures in the phone's style (next import)",
+                                    variable=phone_style, command=remember)
+        style_box.pack(side="left")
         actions = ttk.Frame(pane)
         actions.pack(fill="x", pady=(13, 0))
 
@@ -355,7 +364,9 @@ def gui(install, workspace, executable, smoke=None):
                                 "or choose the folder that contains them.")
             elif result is not None and action == "import":
                 count = result["png_count"]
-                status.set(f"Import complete · {count} Mobile artwork files")
+                styled = result.get("styled", 0)
+                status.set(f"Import complete · {count - styled} Mobile artwork files" +
+                           (f", {styled} more in the phone's style" if styled else ""))
                 remaining = result["skipped"] + result["excluded"]
                 details.set(f"{remaining} conversions use their Android artwork."
                             if remaining else "")
@@ -404,7 +415,7 @@ def gui(install, workspace, executable, smoke=None):
                 pending = worker.submit(export_device_package, executable, checked[0], save, mobile_folder)
             elif action == "import":
                 # Review drafts are optional conversions; the checkbox picks all or none.
-                pending = worker.submit(import_files, install, workspace, folder, include_drafts.get())
+                pending = worker.submit(import_files, install, workspace, folder, include_drafts.get(), phone_style.get())
             else:
                 pending = worker.submit(convert_command, install, workspace, action, folder)
             window.after(60, complete, action)

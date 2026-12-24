@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: sourmelee/FFOracle
-          ref: 23097ad745a7b48c151f6b89e1dc8e3deea3ff49
+          ref: e71fc572f29d5dfc18a73c5a94c6838e19838bf9
           path: build/oracle
       - uses: actions/setup-python@v6
         with:

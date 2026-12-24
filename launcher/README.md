@@ -36,6 +36,16 @@ move the verified `.obb` and `.sp` files found beside the launcher into its
 `assets/` folder. **Organize archives** does the same for an existing import.
 Archives selected from other folders stay where they are.
 
+**Draw missing Mobile textures in the phone's style** is on by default. The
+scratchpads that exist hold art for about 1,256 of Android's 2,120 textures
+of these kinds. The converter makes stand-ins for 739 more: where the phone
+has the same picture in other colors, its own shapes are recolored, otherwise
+Android's picture gets the phone's big pixels (2x2) and number of colors.
+They are marked `phone-style-recoloured` and `phone-style-reduced` in
+`active.json`. Names of chapters and logos stay as they are. From a terminal:
+`FFOracleConverter --style off import`. The setting applies to the next
+import.
+
 The game chooses Mobile textures by kind (Characters, Monsters, Tilesets,
 Battle backgrounds, Battle effects, Field effects, Menus and HUD) instead of
 one by one. Earlier per-texture choices in `artwork-options.txt` are no
