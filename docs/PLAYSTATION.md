@@ -60,8 +60,11 @@ Automatic is Pixel-perfect crop on PS4 (3× at 1080p) and Expanded on Vita.
 ## If something goes wrong
 
 FFSeraph writes `ffseraph.log` in its data folder and replaces it on each
-start. Copy it before starting the game again. PS4 and Vita builds do not
-write a crash report yet. For a Vita crash dump, the `symbols-PSVita` file of
+start. Copy it before starting the game again. If the PS4 build crashes, the
+end of the log has a short report (what failed, the registers, return
+addresses); the `symbols-PS4` file of the same version turns its addresses
+into function names. A stack overflow leaves no report. The Vita build does
+not write a crash report yet. For a Vita crash dump, the `symbols-PSVita` file of
 the same version ([release builds](RELEASE_AUTOMATION.md#console-symbols))
 matches its addresses.
 

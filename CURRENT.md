@@ -2,6 +2,14 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.6** finishes the UI overhaul with the three menu looks
+  (FFD, Classic (Advance), Pixel Remaster style) and one Font option: the
+  battle windows and lists, the party menu, Options and its pages, the
+  title, save lists, pause menu, Save Transfer and shops are laid out per
+  look and measured for the screen, small screens and portrait included.
+  It adds the Boosts page (EXP, AP and gil rates, battle helpers, save
+  anywhere, gifts), dialogue typed at the Config message speed, and a PS4
+  crash report. Nothing in it has run on a real console yet.
 - FFSeraph **0.3.5** starts the UI overhaul with input: the game's pointing
   hand as the menu cursor with buttons (the bar with touch or a mouse),
   wrapping lists, held-direction repeat and move sounds in every menu,

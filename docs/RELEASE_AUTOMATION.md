@@ -16,7 +16,7 @@ To rehearse a tag without changing its GitHub release, run:
 
 ```sh
 gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.5 -F publish=false
+  -f tag=v0.3.6 -F publish=false
 ```
 
 Download the `verified-release` Actions artifact to inspect the assembled set.
@@ -46,7 +46,7 @@ expected version and does not need to exist yet:
 
 ```sh
 gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.5 -F build_only=true
+  -f tag=v0.3.6 -F build_only=true
 ```
 
 ## Console symbols
@@ -60,11 +60,13 @@ packages**. They are not release downloads. To read a crash report from
 version's file:
 
 ```sh
-arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.5-New-3DS.elf 0x28a0a0
+arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.6-New-3DS.elf 0x28a0a0
 ```
 
-Switch reports give offsets from the program's base; pass those to
-`aarch64-none-elf-addr2line`. A New 3DS report needs no base. These files are
+Switch and PS4 reports give offsets from the program's base; pass those to
+`aarch64-none-elf-addr2line`, or for the PS4 to `llvm-addr2line` (the PS4
+program is linked at address 0, so an offset is its address). A New 3DS
+report needs no base. These files are
 built from the same sources as the release, so a re-run of the workflow at the
 tag gives the same addresses.
 

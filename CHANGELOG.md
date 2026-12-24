@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.6
 
 - Menu looks (Options → Graphics → Menu look): **FFD**, **Classic
   (Advance)** and **Pixel Remaster style**. Each has its own window frame
@@ -76,6 +76,10 @@
 - The title's logo is drawn smoothly at every size.
 - The debug save slot is listed in Developer mode only.
 - Packages carry Press Start 2P (SIL Open Font License) beside PixelMplus12.
+- PS4: a crash writes a short report to `ffseraph.log` (what failed, the
+  registers and the return addresses on the stack), like the New 3DS and
+  Switch builds. A stack overflow leaves no report. Checked in an emulator;
+  not yet seen on a console.
 
 ## 0.3.5
 

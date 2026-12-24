@@ -3,6 +3,13 @@
 #include <3ds.h>
 #elif defined(__SWITCH__)
 #include <switch.h>
+#elif defined(__PS4__)
+#include <orbis/libkernel.h>
+#include <cstdint>
+extern "C" char __text_start[],__eh_frame_start[]; // OpenOrbis link.x: the program's first byte, and past its code and constants
+// libkernel exports these; OpenOrbis 0.5.4 does not declare them.
+extern "C" int sceKernelInstallExceptionHandler(int signal,void(*handler)(int,void*));
+extern "C" int sceKernelRemoveExceptionHandler(int signal);
 #endif
 #include <algorithm>
 #include <atomic>
@@ -11,12 +18,17 @@
 #include <unistd.h>
 
 namespace seraph {
-#if defined(__3DS__) || defined(__SWITCH__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__)
 namespace {
 std::atomic<bool> reporting{false};
 // No allocation and no stdio locks: the crashed thread may hold them.
+#if defined(__PS4__)
+int logFile=-1; // a descriptor of its own for the log, opened before anything can fail
+void put(const char* text){if(logFile>=0)sceKernelWrite(logFile,text,std::strlen(text));}
+#else
 // newlib: the descriptor freopen() gave stderr (the log).
 void put(const char* text){(void)!write(stderr->_file,text,std::strlen(text));}
+#endif
 void hex(unsigned long long value,int digits,char* out){
     for(int i=digits-1;i>=0;--i){out[i]="0123456789abcdef"[value&15];value>>=4;}
     out[digits]=0;
@@ -56,12 +68,12 @@ alignas(8) unsigned char handlerStack[0x4000];
     for(;;)svcExitProcess();
 }
 }
-void installConsoleCrashReport(){installConsoleCrashReportOnThread();}
+void installConsoleCrashReport(const char*){installConsoleCrashReportOnThread();}
 void installConsoleCrashReportOnThread(){
     threadOnException(report,handlerStack+sizeof handlerStack,WRITE_DATA_TO_HANDLER_STACK);
 }
 #elif defined(__SWITCH__)
-void installConsoleCrashReport(){}
+void installConsoleCrashReport(const char*){}
 void installConsoleCrashReportOnThread(){}
 }
 extern "C" {
@@ -95,8 +107,67 @@ void __libnx_exception_handler(ThreadExceptionDump* context) {
 }
 }
 namespace seraph {
+#elif defined(__PS4__)
+namespace {
+// The system's signal numbers; the SDK's musl headers number SIGBUS 7.
+constexpr int illegalInstruction=4,arithmetic=8,busError=10,segmentFault=11;
+// The registers in the handler's context, as 64-bit words: the FreeBSD amd64
+// mcontext, which the system puts 0x40 bytes into its ucontext.
+// MEDIUM: the layout is the one emulators and homebrew use; no console run yet.
+enum Word {rdi=9,rsi,rdx,rcx,r8,r9,rax,rbx,rbp,r10,r11,r12,r13,r14,r15,trap,faultAddress,flags_,errorCode,rip,cs_,rflags,rsp};
+void report(int signal,void* context) {
+    // Returning runs the failed instruction again: with the handlers gone
+    // the system ends the program and shows its own error.
+    const auto finish=[]{for(int s:{illegalInstruction,arithmetic,busError,segmentFault})sceKernelRemoveExceptionHandler(s);};
+    if(reporting.exchange(true)){finish();return;}
+    const auto* words=static_cast<const std::uint64_t*>(context);
+    const auto base=reinterpret_cast<std::uint64_t>(__text_start);
+    std::uint64_t codeEnd=reinterpret_cast<std::uint64_t>(__eh_frame_start);
+    sceKernelLseek(logFile,0,2); // the end: the log's own stream has written since
+    put("\nCrash: ");
+    put(signal==segmentFault?"invalid memory access":signal==busError?"bus error":signal==illegalInstruction?"illegal instruction":
+        signal==arithmetic?"arithmetic exception":"exception");
+    field("\n  module base ",base,16);
+    const std::uint64_t pc=words[rip],sp=words[rsp];
+    const bool own=pc>=base&&pc<codeEnd;
+    field(own?"\n  pc +":"\n  pc (outside the program) ",own?pc-base:pc,own?8:16);
+    field(" sp ",sp,16);field(" fault address ",words[faultAddress],16);
+    field(" trap ",words[trap]&0xffffffffULL,4);field(" error ",words[errorCode],4);
+    static constexpr struct {const char* name;Word word;} registers[]{{" rax ",rax},{" rbx ",rbx},{" rcx ",rcx},{" rdx ",rdx},{" rsi ",rsi},{" rdi ",rdi},
+        {" rbp ",rbp},{" r8  ",r8},{" r9  ",r9},{" r10 ",r10},{" r11 ",r11},{" r12 ",r12},{" r13 ",r13},{" r14 ",r14},{" r15 ",r15}};
+    int column=0;
+    for(const auto& r:registers){if(column++%4==0)put("\n ");field(r.name,words[r.word],16);}
+    // The mappings that hold the code and this thread's stack.
+    OrbisKernelVirtualQueryInfo code{},stack{};
+    if(sceKernelVirtualQuery(__text_start,0,&code,sizeof code)==0&&reinterpret_cast<std::uint64_t>(code.unk02)>base)
+        codeEnd=reinterpret_cast<std::uint64_t>(code.unk02);
+    put("\n  return addresses on the stack (module offsets):");
+    if(sceKernelVirtualQuery(reinterpret_cast<const void*>(sp),0,&stack,sizeof stack)==0){
+        const auto top=reinterpret_cast<std::uint64_t>(stack.unk02);
+        const std::uint64_t end=std::min<std::uint64_t>(top,sp+0x2000);
+        int found=0;
+        for(std::uint64_t at=sp&~7ULL;at+8<=end&&found<24;at+=8){
+            const auto word=*reinterpret_cast<const volatile std::uint64_t*>(at);
+            if(word>=base&&word<codeEnd){field(" +",word-base,8);++found;}
+        }
+        if(!found)put(" none");
+    }else put(" stack unreadable");
+    put("\n  Match these with the symbols-PS4 artifact of this build.\n");
+    finish();
+}
+}
+void installConsoleCrashReport(const char* log) {
+    // Without a descriptor there is nowhere to write: leave the system's own handling.
+    logFile=sceKernelOpen(log,1 /* write only */,0);
+    if(logFile<0)return;
+    for(int signal:{illegalInstruction,arithmetic,busError,segmentFault})sceKernelInstallExceptionHandler(signal,report);
+#ifdef SERAPH_CRASH_REPORT_TEST
+    *reinterpret_cast<volatile int*>(std::uintptr_t(0x10))=1; // a build that only tests the report
+#endif
+}
+void installConsoleCrashReportOnThread(){}
 #else
-void installConsoleCrashReport(){}
+void installConsoleCrashReport(const char*){}
 void installConsoleCrashReportOnThread(){}
 #endif
 }

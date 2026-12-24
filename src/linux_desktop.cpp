@@ -1,5 +1,5 @@
 #include "artwork_overlay.h"
-#if defined(__3DS__) || defined(__SWITCH__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__)
 #include "console_crash.h"
 #endif
 #include "app_display_menu.h"
@@ -6414,8 +6414,8 @@ static int runGame(int argc,char** argv){
             if(log)std::cerr.rdbuf(log.rdbuf());
         }else if(!std::freopen(deviceLog.u8string().c_str(),"w",stderr))return 1;
         std::cerr<<"FFSeraph " SERAPH_RELEASE_VERSION "\n";
-#if defined(__3DS__) || defined(__SWITCH__)
-        installConsoleCrashReport();
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__)
+        installConsoleCrashReport(deviceLog.u8string().c_str());
 #endif
     }
     try{

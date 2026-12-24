@@ -1,7 +1,8 @@
 # FFSeraph next-session handoff
 
-Looks phase (branch `looks`, after 0.3.5; owner decisions 2026-12-24):
-three menu looks released together, layouts per look, one Font option.
+0.3.6, the looks phase (owner decisions 2026-12-24): three menu looks
+released together, layouts per look, one Font option. Developed on the
+branch `looks`, merged into `main` for this release.
 
 - **Look and font.** `ui_look.h` (`UiLook`, each look's colours),
   `Canvas::lookPanel` (frames), `GraphicsPreferences::look` / `font` with

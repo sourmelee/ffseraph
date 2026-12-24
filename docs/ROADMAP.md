@@ -17,7 +17,14 @@ Agreed after 0.3.1, in this order (fixes first):
 3. New 3DS screen flip: done on `main` as **Swap screens** (game and
    dialogue on the touch screen, status page on top). The game's text at
    320×240 needs a hardware look.
-4. A PS4 crash report like the New 3DS and Switch ones.
+4. A PS4 crash report like the New 3DS and Switch ones: done in 0.3.6
+   (`src/console_crash.cpp`); a console run has to confirm the register
+   layout.
+5. Done in 0.3.5 and 0.3.6: the UI overhaul (hand cursor, directional
+   input, name screen; then the three menu looks with every menu laid out
+   per look, Boosts and typed dialogue).
+6. Next: a hardware round on every console and handheld, then the small
+   finish items it turns up.
 
 ## Current agreed direction: corpus-driven capability batches — 2026-10-30
 
