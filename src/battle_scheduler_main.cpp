@@ -287,7 +287,7 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
                 } else ++work.nextActor;
             } else {
                 auto gauge=s32(std::int64_t(a.i32(0x408))+speed);
-                if(side==0&&game.boosts.on(StoryBoosts::fullGauge))gauge=std::max(gauge,a.i32(0x40c));
+                if(side==0&&game.boosts.on(StoryBoosts::fullGauge))gauge=std::max<std::int32_t>(gauge,a.i32(0x40c));
                 a.put32(0x408,gauge);
                 note(services,"BattleScaduleMain.gauge");
                 if(a.i32(0x40c)>gauge) ++work.nextActor;

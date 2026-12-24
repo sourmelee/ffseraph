@@ -5950,7 +5950,7 @@ int Desktop::smoke(){
             require(menuReady()&&story_->fieldMenu.saveAllowed,"Save anywhere did not open the Save command");
             std::cout<<"save_anywhere map="<<story_->mapId<<" by_boost="<<story_->fieldMenu.saveBoost<<'\n';
             const auto where=[&]{const auto& a=story_->actors->at(unsigned(story_->lookActorSlot));
-                return std::array<int,3>{story_->mapId,a[FieldActor::pixelX],a[FieldActor::pixelY]};};
+                return std::array<int,3>{int(story_->mapId),int(a[FieldActor::pixelX]),int(a[FieldActor::pixelY])};};
             const auto place=where();const auto file=slotPath(2);
             {const auto at=wordAt(oneLine(story_->battleSystemMessage(32)));click(at[0],at[1]);click(at[0],at[1]);}
             for(int i=0;i<12&&page_!=FrontPage::save;++i)tick();
