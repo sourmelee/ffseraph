@@ -7,16 +7,16 @@ The workflow builds all packages from the resolved commit, assembles one set of
 checksums, and publishes from a draft only after the builds and checks pass.
 
 The downloads cover Windows x64, x86 and ARM64, Linux x86-64 and ARM64,
-macOS Apple silicon and Intel, FreeBSD x86-64, ARM64 and x86, both Android APKs, ROCKNIX R36S, Switch,
-New Nintendo 3DS, PS4 and PS Vita. Windows, Linux, FreeBSD and ROCKNIX also get the
-files used by the built-in updater. Switch, New 3DS, PS4 and PS Vita remain
+macOS Apple silicon and Intel, FreeBSD x86-64, ARM64 and x86, both Android
+APKs, ROCKNIX R36S, Switch, New Nintendo 3DS, PS4 and PS Vita. Windows, Linux,
+FreeBSD and ROCKNIX also get the files used by the built-in updater. Switch, New 3DS, PS4 and PS Vita remain
 previews.
 
 To rehearse a tag without changing its GitHub release, run:
 
 ```sh
 gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.6 -F publish=false
+  -f tag=v0.3.7 -F publish=false
 ```
 
 Download the `verified-release` Actions artifact to inspect the assembled set.
@@ -49,7 +49,7 @@ expected version and does not need to exist yet:
 
 ```sh
 gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.6 -F build_only=true
+  -f tag=v0.3.7 -F build_only=true
 ```
 
 ## Console symbols
@@ -63,7 +63,7 @@ packages**. They are not release downloads. To read a crash report from
 version's file:
 
 ```sh
-arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.6-New-3DS.elf 0x28a0a0
+arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.7-New-3DS.elf 0x28a0a0
 ```
 
 Switch and PS4 reports give offsets from the program's base; pass those to

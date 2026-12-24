@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.7)
+## 0.3.7
 
 - No cut names: in every list the chosen row scrolls a name that is too long
   for its place, and the other rows end in three dots. Save details, shop

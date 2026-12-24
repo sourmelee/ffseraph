@@ -20,7 +20,7 @@ Starting with **0.2.21**, the SDL game checks GitHub once in the background
 each time it starts. If there is a compatible newer build, choose **Install
 update** or **Later**. Restart the desktop game when installation finishes.
 On Android, confirm in the system package installer. Linux needs `curl`
-and `sha256sum` for updates.
+and `sha256sum` for updates, FreeBSD the `curl` package.
 
 The SDL player reads the animated Android
 title and music from your game files. Press Confirm or tap to reveal the menu.

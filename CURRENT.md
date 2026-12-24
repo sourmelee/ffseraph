@@ -2,6 +2,14 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.7** polishes the menus: classic menu motion, button
+  pictures for the controller in use, touch lists that follow the finger, and
+  no cut names. The name screen, World Map, Help and battle results follow the
+  menu look, and battle windows and dialogue fit portrait phones and small
+  screens. It adds [FreeBSD downloads](docs/FREEBSD.md) for x86-64, ARM64 and
+  x86, checked on FreeBSD 14.5 and 15.2 without a screen, and Save Transfer
+  announces itself on the network's own broadcast address on FreeBSD and PS4.
+  Nothing since 0.3.2 has a confirmed run on a real console.
 - FFSeraph **0.3.6** finishes the UI overhaul with the three menu looks
   (FFD, Classic (Advance), Pixel Remaster style) and one Font option: the
   battle windows and lists, the party menu, Options and its pages, the

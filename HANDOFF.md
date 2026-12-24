@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+0.3.7, polish and FreeBSD (24 December 2026). Everything is on `main`.
+
+- **Pages.** `scene_pages.h` lays out the name screen, World Map, Help and
+  battle results per look; `menu_motion.h`, `text_fit.h` and
+  `button_pictures.h` hold the motion, long texts and button pictures.
+  [Presentation](docs/PRESENTATION.md)
+- **Small screens.** `battle_strip.h` takes its rows from the text's height;
+  `textWindow` replaces the 620x100 message window where text would not fit.
+- **FreeBSD.** `build-freebsd.sh`, `release-freebsd.yml` and
+  `tools/check_freebsd_vm.sh`. [Guide](docs/FREEBSD.md)
+- **Releases** start themselves again when GitHub has no macOS machine free
+  (`release-retry.yml`).
+- **Next:** the hardware round on every console and handheld.
+
 0.3.6, the looks phase (owner decisions 2026-12-24): three menu looks
 released together, layouts per look, one Font option. Developed on the
 branch `looks`, merged into `main` for this release.

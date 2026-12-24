@@ -23,7 +23,7 @@ Agreed after 0.3.1, in this order (fixes first):
 5. Done in 0.3.5 and 0.3.6: the UI overhaul (hand cursor, directional
    input, name screen; then the three menu looks with every menu laid out
    per look, Boosts and typed dialogue).
-6. Done on `main` for 0.3.7: menu polish, the last screens per look, battle
+6. Done in 0.3.7: menu polish, the last screens per look, battle
    and dialogue text on small screens, and FreeBSD packages.
 7. Next: a hardware round on every console and handheld, then the small
    finish items it turns up.
