@@ -61,6 +61,7 @@ struct FieldMenuPresentation {
     std::vector<std::array<int,4>> answers;  // each answer of an open question
     struct Face {int file,member;std::array<int,2> at;}; // a party picture (56x48) of a save, -1 for the pinned one
     std::vector<Face> faces;
+    std::array<int,4> view{};                // a picture or box the frontend fills: the World Map, the name being typed
     int pageRows=0;                          // how many rows of the list are in view
     int helpPages=1;                         // more than one: a description turns its pages
     // The lists a finger can move: where each one's rows are and how far it

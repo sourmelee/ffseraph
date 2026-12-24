@@ -49,6 +49,17 @@ struct BattleResultPresentation {
     std::array<std::array<int,4>,2> windows;
     std::vector<BattleResultText> text;
 };
+// What the results say, without places: gil, EXP and (when there is any) AP
+// with their names, the column titles, and a row for each party place.
+struct BattleVictoryResult {
+    struct Row {std::string name,exp,ap;bool present=false,expUp=false,apUp=false;};
+    std::vector<std::array<std::string,2>> totals;
+    std::array<std::string,3> titles;
+    std::vector<Row> rows;
+    bool right=false; // the party stands at the left after a back attack
+};
+std::optional<BattleVictoryResult> battleVictoryResult(const BattleState&,unsigned partyCount,
+    const std::function<std::string(int)>& message,const std::function<std::array<std::string,3>(unsigned)>& memberText);
 std::optional<BattleResultPresentation> battleVictoryPresentation(const BattleState&,unsigned partyCount,
     const std::function<std::string(int)>& message,const std::function<std::array<std::string,3>(unsigned)>& memberText);
 }

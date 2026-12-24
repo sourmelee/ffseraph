@@ -156,6 +156,13 @@ Two UI spaces share the settings:
   pixels (`src/party_pages.h`, `partyPageScale`): about 640×360 of them on a
   landscape screen, about 360 across on a portrait phone, never fewer than
   320×240. UI scale applies; positions are not stretched.
+* **The game's own screens** (`src/scene_pages.h`): the name screen, the
+  World Map, Help and battle results are laid out like the party menu's
+  pages. Results get the room above the battle windows (`resultFrame`).
+  `NameScreen` holds only the cursor's moves; the page says where cells are.
+  Place names on the World Map come from `fieldEventDestinations`, because
+  every retail place names the empty message 0 (HIGH, checked on seven saves). Help keeps its
+  own reading position, which is not part of the game's state.
 * **Long texts** (`src/text_fit.h`, `Canvas::place`): a text wider than its
   place ends in an ellipsis; in the row under the cursor, and outside lists,
   it scrolls instead. Widths leave out the last column of a letter, which is
