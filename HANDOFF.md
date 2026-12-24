@@ -34,9 +34,18 @@ three menu looks released together, layouts per look, one Font option.
   and `--shot-taps` checks that a pointer reaches every row of a page.
 - **Settings pages.** `settingsPage(SettingsPage, PartyPageStyle)` in
   `party_pages.h` draws Options, Display, Graphics, Gameplay, Game data,
-  Boosts and Config's FFSeraph and Boosts tabs; `Desktop::settingsPageNow`
-  fills it and `settingAt` / `pickSetting` take taps. Controls and Window
-  colors still use the 640x384 frame (`designFrame`).
+  Controls, Window colors, Boosts and Config's FFSeraph and Boosts tabs;
+  `Desktop::settingsPageNow` fills it.
+- **Own menus and shops.** `menu_pages.h` (`menu_pages_contracts`, no game
+  data needed) lays out the save lists (`filePage`), command menus
+  (`commandPage`: pause, Save Transfer, debug tools, the stop page), the
+  title's menu (`titlePage`) and shops (`shopPage`); `page_frame.h` is what
+  they share with `party_pages.cpp`. `Desktop::pageView` picks the page and
+  `settingAt` / `pickSetting` take its taps. The shop's model is unchanged:
+  `shopCommands` keeps the cursor on Buy, Sell or Exit in the frontend and
+  sends the keys the model already takes. `FieldShop::presentation` stays for
+  the Windows tool. `--shot-page NAME` with `--device-shots` pictures each
+  page (names are in `Desktop::deviceShots`).
 - **Boosts.** `story_boosts.h` (`BattlePersistentState::boosts`,
   `StoryInput::Kind::boost`, ASST version 2), `app_boost_menu.h` for the
   page, `GameplayPreferences::boosts` for the player's choice, and
@@ -47,8 +56,8 @@ three menu looks released together, layouts per look, one Font option.
   on screen and whether the player ends it, `typeText` advances it after
   each step, and `tick` gives a page being typed the first press. The final
   state hash of the self-test is the same with and without typing.
-- Still to do in this phase: title, Save-Load, Controls and Window colors, and shops, each approved from pictures with the three
-  looks side by side (`--device-shots` with `--shot-look`, `--shot-font`,
+- Every menu of the looks phase is built. Pictures of each, the three looks
+  side by side, come from the shot options (`--device-shots` with `--shot-look`, `--shot-font`,
   `--shot-keys`). The Display option "Battle layout" and the frontend's
   original Android arrangement are gone; the Windows tool keeps its flag.
 

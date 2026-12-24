@@ -187,6 +187,10 @@ the far opponent selects all opponents (when the command allows it), past
 the near one crosses to your party, and past the far ally selects the whole
 party; the opposite direction steps back. A back attack mirrors this.
 
+In a shop, **Buy**, **Sell** and **Exit** stand above the list: Up from the
+first offer or Down from the last reaches them. Choose how many with Left and
+Right, ten at a time with Up and Down.
+
 When the game asks for a name, pick letters from the grid with the
 directional buttons (**ABC**, **abc** and **123** change the page), or just
 type on a keyboard. **Back** erases, **Default** restores the original name

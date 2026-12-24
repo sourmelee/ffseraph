@@ -66,6 +66,28 @@ int main(){try{
         const auto over=commandPage(pause,style);sound(over,"pause");
         check(over.members.size()==5&&over.windows.size()==1,"The pause menu is one window"+where);
 
+        ShopPage shop;shop.title="Weapon Shop";shop.gil="99,999,999 Gil";shop.hint="ATK 83 Sometimes causes Petrify.";shop.compares=true;shop.owned="99";shop.equipped="5";
+        shop.item="Sagittarius Bow";shop.total="99,999,999 Gil";shop.quantity=99;
+        for(int i=0;i<17;++i)shop.offers.push_back({i?"Offer "+std::to_string(i):"Sagittarius Bow","99","99,999",i%4?80:-1,i%5!=0});
+        for(int i=0;i<5;++i)shop.party.push_back({i,"Graham","Can't equip","ATK +123  DEF -12  MDEF -12","+123","Takes off Sagittarius Bow",0xffffffff});
+        for(int kind=0;kind<4;++kind){ // equipment, items, magic, selling
+            shop.selling=kind==3;shop.columns=shop.selling?2:1;shop.single=kind==2;shop.compares=kind==0||kind==3;
+            const auto party=shop.party;if(kind)shop.party.clear();
+            for(shop.cursor=0;shop.cursor<17;++shop.cursor){
+                const auto p=shopPage(shop,style);sound(p,"shop");
+                check(p.selections.size()==1&&std::any_of(p.members.begin(),p.members.end(),[&](const auto& m){return m.slot==shop.cursor;}),"The chosen offer is in view"+where);
+                check(kind||p.faces.size()==5,"The party stands beside equipment"+where);
+            }
+            shop.cursor=0;
+            for(shop.command=0;shop.command<(pointer?2:3);++shop.command)check(shopPage(shop,style).selections.size()==1,"The cursor is on a shop command"+where);
+            shop.command=-1;shop.asking=true;
+            const auto p=shopPage(shop,style);sound(p,"shop question");
+            check(p.selections.empty()&&!p.overlays.empty(),"The question stands over the shop"+where);
+            for(const auto& c:p.commands)check(within(c.rect),"A shop button is off the page"+where);
+            if(pointer)for(std::uint32_t key:{0x100000U,0x400000U})check(std::any_of(p.commands.begin(),p.commands.end(),[&](const auto& c){return c.key==key;}),"The question has its buttons"+where);
+            shop.asking=false;shop.party=party;
+        }
+
         const Rect logo{size[0]/16,size[1]/8,size[0]*10/16,size[1]*3/8};
         const bool below=titleMenuBelow(style,logo);
         check(below||look==0,"Only FFD puts the menu beside the logo"+where);

@@ -61,6 +61,20 @@
 - Options, Display, Graphics, Gameplay, Game data and the FFSeraph tab of
   Config follow the menu look, measured for the screen like the party menu,
   with a description of the selected row and a Back button for touch.
+- The title, save lists, pause menu, Save Transfer, Controls and Window
+  colors follow the menu look too. FFD keeps the title's menu beside the
+  logo; the others, and narrow screens, put it under the logo. Save files
+  show the party, play time, gil and leader: a window for each in FFD and
+  Classic (Advance), a list beside the chosen file's party in Pixel Remaster
+  style. Load and Save open on the newest file, the "Load this file?"
+  question stands over the list, and the pause menu over the game.
+- Shops follow the menu look. Buy, Sell and Exit are entries above the list
+  (Up from the first offer or Down from the last reaches them), and choosing
+  how many opens a small window, with buttons for touch or a mouse.
+- Controls can be changed by touch or mouse, and a tap takes back the wait
+  for a key or button. Window colors start from the colors of the menu look.
+- The title's logo is drawn smoothly at every size.
+- The debug save slot is listed in Developer mode only.
 - Packages carry Press Start 2P (SIL Open Font License) beside PixelMplus12.
 
 ## 0.3.5

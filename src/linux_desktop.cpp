@@ -2106,7 +2106,7 @@ class Desktop {
         }
         if(action==Action::map){
             if(quickAvailable()){quick_=0;battleBack_.reset();return;}
-            if(story_->fieldShopOpen()){StoryInput input;input.keys=fieldShopTabKey;step(input);return;}
+            if(story_->fieldShopOpen()){shopCommand_=-1;StoryInput input;input.keys=fieldShopTabKey;step(input);return;}
             if(story_->scriptButtonsShown()){
                 for(const auto& b:*story_->scene.scriptButtons)if(b&&!b->select){scriptButton(b->id);return;}
             }
@@ -2660,14 +2660,121 @@ class Desktop {
         pageRows_=view.pageRows;
         return view;
     }
-    FieldShopLayout stockLayout()const{
-        return fieldShopLayout(menuPanelBounds(&layout_.panel).width,story_->fieldShop->hasEquipmentOffers(story_->battlePersistent));
+    static std::string grouped(int value){
+        auto text=std::to_string(value);
+        for(int at=int(text.size())-3;at>(value<0?1:0);at-=3)text.insert(std::size_t(at),",");
+        return text;
     }
-    // The frame of the party menu or a shop. The party menu's pages
-    // (party_pages.h) are measured for the screen, in whole UI pixels; a shop
-    // keeps the 640x384 design, at its own proportions in portrait.
+    // Buy, Sell and Exit stand over the list as entries: 0 to 2 while the
+    // cursor is on one, else -1. Theirs alone: the shop's model has no such
+    // state, so they reach it only as the keys it already takes.
+    int shopCommand_=-1;
+    std::set<Action> shopHeld_; // directions kept from the list until they are let go
+    bool shopListOpen()const{
+        return story_&&story_->fieldShopOpen()&&(story_->fieldShop->phase==FieldShop::Phase::buy||story_->fieldShop->phase==FieldShop::Phase::sell);
+    }
+    template<class Pressed> void shopCommands(StoryInput& input,const Pressed& pressed){
+        constexpr std::array<Action,4> directions{Action::up,Action::down,Action::left,Action::right};
+        for(auto at=shopHeld_.begin();at!=shopHeld_.end();)at=pressed(*at)?std::next(at):shopHeld_.erase(at);
+        const auto hold=[&]{for(auto a:directions)if(pressed(a))shopHeld_.insert(a);menuCue(1);};
+        if(!shopListOpen())shopCommand_=-1;
+        else{
+            const auto& shop=*story_->fieldShop;
+            const int stride=shop.selling()?2:1,count=int(shop.rows.size());
+            const bool first=shop.cursor<stride,last=!count||shop.cursor/stride==(count-1)/stride;
+            const bool up=pending_.count(Action::up)!=0,down=pending_.count(Action::down)!=0;
+            if(shopCommand_<0){
+                if((up&&first)||(down&&last)){shopCommand_=int(shop.selling());hold();}
+            }else if(input.confirm){
+                input.confirm=false;input.keys&=~actionMask(Action::confirm);
+                if(shopCommand_==2)input.keys|=actionMask(Action::cancel);
+                else if((shopCommand_==1)!=shop.selling())input.keys|=fieldShopTabKey;
+                else menuCue(1);
+                shopCommand_=-1;
+            }else if(pending_.count(Action::left)||pending_.count(Action::right)){
+                shopCommand_=(shopCommand_+(pending_.count(Action::left)?2:1))%3;hold();
+            }else if((up||down)&&count){
+                // Down enters the list at its top, Up at its end.
+                shopCommand_=-1;
+                if(down?first:last)hold();
+            }
+            if(shopCommand_>=0)for(auto a:directions)if(pressed(a))shopHeld_.insert(a);
+        }
+        for(auto a:shopHeld_)input.keys&=~actionMask(a);
+    }
+    ShopPage shopPageNow()const{
+        const auto& s=*story_;const auto& shop=*s.fieldShop;const auto& game=s.battlePersistent;
+        const auto& money=*s.scene.money;const auto& bag=*s.banks.inventory;
+        const auto& counts=bag.counts.at(bag.activeBag);
+        const bool spells=shop.definition.magic&&!shop.selling();
+        const auto& names=spells?shop.magicNames:shop.itemNames;
+        ShopPage page;
+        page.title=shop.title;page.gil=grouped(money.wallets.at(money.side))+" "+shop.currency;page.notice=shop.notice;
+        page.selling=shop.selling();page.command=shopCommand_;page.cursor=shop.cursor;page.columns=shop.selling()?2:1;
+        for(const int id:shop.rows){
+            ShopOffer offer;offer.name=names.at(std::size_t(id)).front();
+            if(spells){
+                const auto spell=game.magic.at(id).view();
+                const bool known=(game.sharedMagic.at(game.bagSide).at(std::size_t(id>>3))&(1U<<(id&7)))!=0;
+                offer.enabled=!known;offer.price=known?"Known":grouped(spell.i32(0x14));offer.icon=battleSpellListIcon(spell.u8(0x10),!known);
+            }else{
+                const auto item=game.items.at(id).view();
+                offer.enabled=!shop.selling()||fieldShopSellable(item);
+                offer.price=offer.enabled?grouped(shop.selling()?fieldShopSellPrice(item):item.i32(0x14)):"--";
+                offer.count=std::to_string(counts.at(std::size_t(id)));offer.icon=battleItemListIcon(item.u8(0x10),offer.enabled);
+            }
+            page.offers.push_back(std::move(offer));
+        }
+        const int id=shop.cursor>=0&&shop.cursor<int(shop.rows.size())?shop.rows[std::size_t(shop.cursor)]:-1;
+        if(id>=0){
+            if(!spells)page.owned=std::to_string(counts.at(std::size_t(id)));
+            if(names.at(std::size_t(id)).size()>1)page.hint=names[std::size_t(id)][1];
+            page.item=names.at(std::size_t(id)).front();
+        }
+        if(shopCommand_>=0)page.hint=shopCommand_==0?"Buy from the shop.":shopCommand_==1?"Sell from your bag.":"Leave the shop.";
+        page.compares=shop.hasEquipmentOffers(game);
+        if(const int compared=shop.comparisonItem(game)){
+            const auto comparison=fieldShopCompareEquipment(compared,s.scene.partyMembers->ids(),game,s.memberTables);
+            page.equipped=std::to_string(comparison.equipped);
+            const auto itemName=[&](int item){return item>0&&std::size_t(item)<shop.itemNames.size()&&!shop.itemNames[std::size_t(item)].empty()?shop.itemNames[std::size_t(item)].front():std::string("current gear");};
+            const bool weapon=game.items.at(compared).view().u8(0x10)<=14;
+            for(const auto& entry:comparison.party){
+                ShopMember m;m.member=entry.member;
+                const auto image=game.members.at(entry.member).view();
+                for(unsigned c=0;c<0x30&&image.u8(c);++c)m.name+=char(image.u8(c));
+                constexpr const char* marks[]{"Can't equip","Equal","Better","Worse","Equipped"};
+                constexpr std::uint32_t colors[]{0x8295b2ff,0xe4e8f0ff,0x9be9b1ff,0xffadacff,0xffdc8eff};
+                m.mark=marks[int(entry.mark)];m.color=colors[int(entry.mark)];
+                const auto change=[&](const char* stat,std::int64_t value){
+                    if(!value)return;
+                    if(!m.change.empty())m.change+="  ";
+                    m.change+=std::string(stat)+(value>0?" +":" ")+std::to_string(value);
+                };
+                change("ATK",entry.attack);change("DEF",entry.defense);change("MDEF",entry.magicDefense);
+                const auto primary=weapon?entry.attack:entry.defense?entry.defense:entry.magicDefense;
+                m.brief=entry.mark==FieldShopMark::unable?"--":entry.mark==FieldShopMark::equipped?"E":
+                    primary?(primary>0?"+":"")+std::to_string(primary):"=";
+                if(entry.removedOtherHand)m.detail="Takes off "+itemName(entry.removedOtherHand);
+                else if(entry.replacedItem&&entry.mark!=FieldShopMark::equipped)m.detail="For "+itemName(entry.replacedItem);
+                page.party.push_back(std::move(m));
+            }
+        }
+        using Phase=FieldShop::Phase;
+        page.asking=shop.phase==Phase::buyItem||shop.phase==Phase::buyMagic||shop.phase==Phase::sellItem;
+        page.single=spells;page.quantity=shop.quantity;page.total=grouped(shop.total)+" "+shop.currency;
+        return page;
+    }
+    std::map<int,int> shopScroll_;
+    FieldMenuPresentation shopView(){
+        const auto frame=menuFrame();
+        canvas_.ui(frame.space,UiAnchor::topLeft);
+        auto style=pageStyle(frame.space);style.scroll=&shopScroll_;
+        return shopPage(shopPageNow(),style);
+    }
+    // The frame of the party menu or a shop, measured for the screen in
+    // whole UI pixels.
     MenuFrame menuFrame()const{
-        if(!story_||story_->fieldShopOpen()||!story_->fieldMenu.active())return {layout_.panel,menuPanelBounds(&layout_.panel)};
+        if(!story_||(!story_->fieldShopOpen()&&!story_->fieldMenu.active()))return {layout_.panel,menuPanelBounds(&layout_.panel)};
         return pageFrame();
     }
     MenuFrame pageFrame()const{
@@ -2685,26 +2792,26 @@ class Desktop {
         if(!inside(physical,f.space.clip))return {};
         return f.space.toDesign(physical[0],physical[1],f.page?UiAnchor::topLeft:UiAnchor::center);
     }
-    MenuCanvas fieldPanel(std::optional<FieldShopLayout> stock={})const{
-        return {stock?PixelRect{stock->x,0,stock->width,height}:PixelRect{0,0,width,height},menuPanelBounds(&layout_.panel)};
-    }
+    MenuCanvas fieldPanel()const{return {PixelRect{0,0,width,height},menuPanelBounds(&layout_.panel)};}
     bool pointShop(Point p,bool pick){
-        const auto stock=stockLayout();
-        const auto point=fieldPanel(stock).toSource(p[0],p[1]);
         const auto& shop=*story_->fieldShop;
-        const bool list=shop.phase==FieldShop::Phase::buy||shop.phase==FieldShop::Phase::sell;
-        for(bool sell:{false,true})if(inside(point,stock.tab(sell))){
-            if(pick&&list&&sell!=shop.selling())pointerPulse(fieldShopTabKey);
+        const auto view=shopView();
+        const bool asking=!view.overlays.empty();
+        for(std::size_t i=view.commands.size();i-->0;)if(const auto& c=view.commands[i];inside(p,c.rect)){
+            // While a question is open only its own buttons and Back answer.
+            if(asking&&c.key==fieldShopTabKey)break;
+            if(pick){shopCommand_=-1;if(c.key==0x100000U)pointerTick(0,true);else pointerPulse(c.key);}
             return true;
         }
-        const int target=shop.rowAt(stock,point[0],point[1]);
-        if(target<0)return false;
-        if(!list){
-            const bool quantity=shop.phase==FieldShop::Phase::buyItem||shop.phase==FieldShop::Phase::buyMagic||
-                shop.phase==FieldShop::Phase::sellItem;
-            if(pick&&quantity&&target==shop.cursor)pointerTick(0,true);
+        if(asking)return true;
+        for(const auto& a:view.scrollArrows)if(inside(p,Rect{a.rect[0]-8,a.rect[1]-6,a.rect[2]+14,a.rect[3]+12})){
+            if(pick)pointerPulse(actionMask(a.down?Action::down:Action::up));
             return true;
         }
+        int target=-1;
+        for(const auto& m:view.members)if(inside(p,m.rect))target=m.slot;
+        if(target<0||!shopListOpen())return false;
+        shopCommand_=-1;
         const int columns=shop.selling()?2:1;
         for(int i=0;i<32&&shop.cursor!=target;++i){
             const int current=shop.cursor,delta=target/columns-current/columns;
@@ -2829,7 +2936,7 @@ class Desktop {
             return;
         }
         if(story_->fieldShopOpen()){
-            if(const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center))pointShop(*at,pick);
+            if(const auto at=partyPointer(physical))pointShop(*at,pick);
             return;
         }
         if(scene.nameInput.active){
@@ -3309,6 +3416,8 @@ class Desktop {
                 else input.keys|=actionMask(Action::cancel);
             }
             if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+            if(story_->fieldShopOpen())shopCommands(input,pressed);
+            else{shopCommand_=-1;shopHeld_.clear();}
             if(story_->fieldMenu.active())input.keys|=partyMenuInput();
             if(run_&&quickAvailable())input.keys|=battleRunHeldInput;else run_=false;
             if(battleBack_){
@@ -4033,7 +4142,13 @@ class Desktop {
         if(!menu.sprites.rgba.empty())canvas_.image(menu.sprites,{0,0,menu.sprites.width,menu.sprites.height});
         if(!menu.faces.empty()){
             ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
-            for(const auto& face:menu.faces)if(const auto* card=pageFile(face.file);card&&card->save&&card->save->party[std::size_t(face.member)])try{
+            for(const auto& face:menu.faces)if(face.file==shopFace){
+                try{
+                    if(!fileArt_)fileArt_.emplace(settings_.root);
+                    const auto& image=fileArt_->portrait(story_->battlePersistent.members.at(face.member));
+                    canvas_.image(image,{face.at[0],face.at[1],image.width,image.height});
+                }catch(const std::exception&){}
+            }else if(const auto* card=pageFile(face.file);card&&card->save&&card->save->party[std::size_t(face.member)])try{
                 const auto& image=fileArt_->portrait(card->save->party[std::size_t(face.member)]->image);
                 canvas_.image(image,{face.at[0],face.at[1],image.width,image.height});
             }catch(const std::exception&){ /* A missing picture cannot make a save unavailable. */ }
@@ -4046,46 +4161,8 @@ class Desktop {
         words(split,menu.text.size());
     }
     void fieldMenu(){
-        if(!story_->fieldShopOpen()){partyPage();return;}
-        auto& s=*story_;auto& scene=s.scene;
-        const auto frame=menuFrame();
-        ui();
-        const auto bounds=frame.bounds;
-        const auto stock=stockLayout();
-        const auto placement=fieldPanel(stock);
-        std::optional<FieldShopComparison> comparison;
-        const auto menu=[&]{
-            const auto& shop=*s.fieldShop;
-            if(const int id=shop.comparisonItem(s.battlePersistent))comparison=fieldShopCompareEquipment(id,scene.partyMembers->ids(),s.battlePersistent,s.memberTables);
-            return shop.presentation(*scene.money,*s.banks.inventory,s.battlePersistent,stock,comparison?&*comparison:nullptr);
-        }();
-        const auto box=[&](Rect r){return rect(placement.rect(r[0],r[1],r[2],r[3]));};
-        canvas_.fill(rect(frame.space.canvas(UiAnchor::center)),0x0c183aff);
-        for(const auto& r:menu.windows)canvas_.panel(box(r));
-        for(const auto& r:menu.selections)canvas_.select(box(r));
-        for(const auto& t:menu.icons)icon(t[0],int(std::lround(placement.x(t[1]))),int(std::lround(placement.y(t[2]))));
-        canvas_.image(menu.sprites,rect(bounds));
-        for(const auto& arrow:menu.scrollArrows)canvas_.text(arrow.down?"v":"^",box(arrow.rect),12,accent,18);
-        if(comparison){
-            if(!fileArt_)fileArt_.emplace(settings_.root);
-            for(int i=0;i<int(comparison->party.size());++i){
-                const auto& entry=comparison->party[i];
-                const auto p=stock.portrait(i);
-                const int x=int(std::lround(placement.x(p[0]))),y=int(std::lround(placement.y(p[1])));
-                const auto& sprite=fileArt_->portrait(s.battlePersistent.members.at(entry.member));
-                canvas_.image(sprite,{x-21,y-18,42,36});
-                const char* marker=entry.mark==FieldShopMark::better?"+":entry.mark==FieldShopMark::worse?"-":
-                    entry.mark==FieldShopMark::equal?"=":entry.mark==FieldShopMark::equipped?"E":"";
-                canvas_.text(marker,{x-21,y+11,42,14},12,entry.mark==FieldShopMark::better?0x9be9b1ff:
-                    entry.mark==FieldShopMark::worse?0xffadacff:muted,20);
-            }
-        }
-        for(const auto& t:menu.text){
-            const bool right=(t.flags&7)==4;
-            const int x=right&&!t.width?t.x-300:t.x;
-            const int w=t.width?t.width:right?300:placement.source.right()-t.x;
-            canvas_.text(prompts(t.text),box({x,t.y,w,t.height}),12,t.color,t.flags);
-        }
+        if(story_->fieldShopOpen())drawPage(shopView(),menuFrame());
+        else partyPage();
     }
     std::string prompts(std::string text)const{
         const auto pair=[&](int a,int b){return prompt(a)+" / "+prompt(b);};
@@ -5082,6 +5159,33 @@ public:
     int smoke();
     int presentationMatrix();
     int deviceShots();
+    // A shop of the game's own items for the self-test and pictures: the real
+    // offers come with the story's events.
+    void standInShop(const std::string& name){
+        FieldShopDefinition offers;offers.magic=name=="shop-magic";
+        auto& game=story_->battlePersistent;
+        const auto texts=battleLocalizedSection(*Bytes::shared(settings_.root/"system_message.msd"),0x1c,2,1);
+        const auto named=[&](int id){return std::size_t(id)<texts.size()&&!texts[std::size_t(id)][0].empty();};
+        if(offers.magic){for(const auto& [id,spell]:game.magic)if(id>0&&id<120&&spell.view().i32(0x14)>0&&offers.ids.size()<14)offers.ids.push_back(id);}
+        else for(const auto& [id,item]:game.items){
+            const auto type=item.view().u8(0x10);
+            if(id>0&&id<600&&named(id)&&item.view().i32(0x14)>0&&(name=="shop-items"?type==0:type>=1&&type<=24&&id%9==0)&&offers.ids.size()<14)offers.ids.push_back(id);
+        }
+        story_->scene.money->add(48250);
+        story_->scene.prepareShop(offers);story_->fieldShop->open();
+        story_->fieldShop->title=offers.magic?"Magic Shop":name=="shop-items"?"Item Shop":"Weapon Shop";
+        auto& bag=*story_->banks.inventory;
+        if(std::all_of(bag.slots[bag.activeBag].begin(),bag.slots[bag.activeBag].end(),[](int id){return !id;})){
+            const int id=offers.magic?1:offers.ids.at(0);
+            bag.slots[bag.activeBag][0]=id;bag.counts[bag.activeBag][std::size_t(id)]=2;
+        }
+        if(name=="shop-sell"){
+            int at=0;
+            for(const auto& [id,item]:game.items)if(id>0&&id<600&&named(id)&&at<40&&id%7==0&&item.view().u8(0x10)!=25){
+                bag.slots[bag.activeBag][std::size_t(at)]=id;bag.counts[bag.activeBag][std::size_t(id)]=1+at++*7%99;}
+            pointerPulse(fieldShopTabKey);
+        }
+    }
     void applyScreenFitOption(){
         for(auto f:{ScreenFit::automatic,ScreenFit::expanded,ScreenFit::pixelPerfect,ScreenFit::pixelCrop,ScreenFit::custom})
             if(settings_.screenFit==screenFitName(f))display_.presentation.fit=f;
@@ -5211,7 +5315,7 @@ int Desktop::deviceShots(){
         else if(name=="controls"||name=="controller"){returnPage_=FrontPage::title;open(FrontPage::options);cursor_=4;openSettings(FrontPage::controls);bindController_=name=="controller";}
         else if(name=="colors"){open(FrontPage::options);openSettings(FrontPage::windowColors);cursor_=2;}
         else if(name=="debug")openDebug();
-        else if(name=="stop"){stop(Unsupported("A stand-in reason"),StoryStopKind::display);playerView_=true;stopRecovery_=true;}
+        else if(name.rfind("shop",0)==0)standInShop(name);
 #ifdef SERAPH_LAN_SAVE_TRANSFER
         else if(name.rfind("transfer",0)==0){
             title();open(FrontPage::saveTransfer);lanPage(LanPage::menu);
@@ -5731,6 +5835,16 @@ int Desktop::smoke(){
         require(page_==FrontPage::game&&storyStateFingerprint(*story_)==inspectedField,"Story inspection changed the game");
         key(SDLK_q);tick();
         button(SDL_CONTROLLER_BUTTON_Y);tick();
+        // Where a word of the page is drawn, as a point of the 640x384 design.
+        const auto wordAt=[&](const std::string& word){
+            pointerEnabled_=false;draw();
+            const auto view=partyView();const auto space=menuFrame().space;
+            for(const auto& t:view.text)if(t.text==word){
+                const auto at=layout_.panel.toDesign(space.originX+(t.x+12)*space.scale,space.originY+(t.y+t.height/2.0)*space.scale,UiAnchor::center);
+                return std::array<int,2>{int(std::lround(at[0])),int(std::lround(at[1]))};
+            }
+            throw std::runtime_error("The page does not show "+word);
+        };
         const auto menuReady=[&]{return story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;};
         for(int i=0;i<35&&!menuReady();++i)tick();
         require(menuReady(),"Controller did not open the party menu");
@@ -5747,14 +5861,12 @@ int Desktop::smoke(){
             "Exact session did not restore the open party menu");
         key(SDLK_p);
         {
-            const auto config=fieldMenuLayout(Bytes::load(settings_.root/"layout.dat"),0x3a);
             draw();
             const auto tap=[&](int x,int y){
                 if(!pointerEnabled_)click(x,y);
                 click(x,y);
             };
-            const auto panel=fieldPanel();
-            tap(int(panel.x(config.x+config.width/2)),int(panel.y(config.y+config.height/2)));
+            {const auto at=wordAt(oneLine(story_->battleSystemMessage(30)));tap(at[0],at[1]);}
             const auto menu=story_->fieldMenu.state.view();
             for(int i=0;i<12&&menu.i32(0x10)!=8;++i)tick();
             require(menu.i32(0x10)==8,"Party Config did not open");
@@ -5829,16 +5941,6 @@ int Desktop::smoke(){
             for(int i=0;i<12&&menu.i32(0x10)!=0;++i)tick();
             require(fieldPage()&&menu.i32(0x10)==0&&!pauseAudio(),"Back did not return to party commands");
         }
-        // Where a word of the page is drawn, as a point of the 640x384 design.
-        const auto wordAt=[&](const std::string& word){
-            pointerEnabled_=false;draw();
-            const auto view=partyView();const auto space=menuFrame().space;
-            for(const auto& t:view.text)if(t.text==word){
-                const auto at=layout_.panel.toDesign(space.originX+(t.x+12)*space.scale,space.originY+(t.y+t.height/2.0)*space.scale,UiAnchor::center);
-                return std::array<int,2>{int(std::lround(at[0])),int(std::lround(at[1]))};
-            }
-            throw std::runtime_error("The page does not show "+word);
-        };
         const auto itemsWord=oneLine(story_->battleSystemMessage(25));
         for(const auto region:desktopParityRegions){
             SDL_SetWindowSize(window_,region.width,region.height);draw();
@@ -5984,6 +6086,56 @@ int Desktop::smoke(){
             require(page_==FrontPage::game&&where()==place&&story_->battlePersistent.boosts.on(StoryBoosts::saveAnywhere),
                 "A save made anywhere did not return to its place");
             gameplay_.boosts={};paused_=false;tick();
+        }
+        {
+            // A shop: Buy, Sell and Exit are entries above the list.
+            load(settings_.load);paused_=false;
+            for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
+            standInShop("shop");
+            const auto& shop=*story_->fieldShop;
+            const auto press=[&](SDL_Keycode code){key(code);tick();tick();};
+            const int count=int(shop.rows.size());
+            tick();draw();
+            require(shopCommand_<0&&shop.cursor==0&&count>3,"The shop did not open on its first offer");
+            press(SDLK_DOWN);require(shop.cursor==1&&shopCommand_<0,"Down did not move in the shop");
+            press(SDLK_UP);press(SDLK_UP);require(shop.cursor==0&&shopCommand_==0,"Up from the first offer did not reach Buy");
+            frame("shop-command");
+            press(SDLK_RIGHT);press(SDLK_RIGHT);require(shopCommand_==2,"Right did not reach Exit");
+            press(SDLK_RIGHT);press(SDLK_DOWN);require(shopCommand_<0&&shop.cursor==0,"Down from Buy did not land on the first offer");
+            press(SDLK_UP);press(SDLK_UP);require(shopCommand_<0&&shop.cursor==count-1,"Up from Buy did not land on the last offer");
+            press(SDLK_DOWN);require(shopCommand_==0,"Down from the last offer did not reach Buy");
+            press(SDLK_UP);require(shopCommand_<0&&shop.cursor==count-1,"Up did not go back to the last offer");
+            press(SDLK_DOWN);press(SDLK_DOWN);require(shopCommand_<0&&shop.cursor==0,"Down through Buy did not land on the first offer");
+            press(SDLK_UP);press(SDLK_RIGHT);press(SDLK_RETURN);
+            require(shop.selling()&&shopCommand_<0,"Sell did not open the bag");
+            frame("shop-sell");
+            press(SDLK_UP);press(SDLK_LEFT);press(SDLK_RETURN);require(!shop.selling(),"Buy did not return to the offers");
+            press(SDLK_RETURN);
+            if(shop.phase==FieldShop::Phase::buyItem){
+                press(SDLK_RIGHT);frame("shop-quantity");
+                // The question's own buttons answer a tap.
+                pointerEnabled_=true;draw();
+                const auto space=menuFrame().space;const auto view=shopView();
+                const auto tapKey=[&](std::uint32_t wanted){
+                    for(std::size_t i=view.commands.size();i-->0;)if(const auto& c=view.commands[i];c.key==wanted){
+                        const auto at=layout_.panel.toDesign(space.originX+(c.rect[0]+c.rect[2]/2.0)*space.scale,space.originY+(c.rect[1]+c.rect[3]/2.0)*space.scale,UiAnchor::center);
+                        click(int(std::lround(at[0])),int(std::lround(at[1])));return;
+                    }
+                    throw std::runtime_error("The shop's question has no button for this");
+                };
+                frame("shop-quantity-touch");
+                const int gil=story_->scene.money->wallets.at(story_->scene.money->side),total=shop.total;
+                tapKey(0x100000U);tick();tick();
+                require(story_->scene.money->wallets.at(story_->scene.money->side)==gil-total,"The Buy button did not buy");
+            }
+            press(SDLK_BACKSPACE);for(int i=0;i<4&&shop.phase!=FieldShop::Phase::buy;++i)tick();
+            pointerEnabled_=false;
+            while(story_->fieldShopOpen()&&shop.cursor>0)press(SDLK_UP);
+            if(story_->fieldShopOpen()){
+                press(SDLK_UP);press(SDLK_LEFT);require(shopCommand_==2,"Left from Buy did not wrap to Exit");
+                press(SDLK_RETURN);
+            }
+            require(!story_->fieldShopOpen(),"Exit did not leave the shop");
         }
         std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';
         return 0;
