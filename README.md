@@ -125,10 +125,11 @@ launcher. For a direct launch with already extracted data, run
 ~~~
 
 The Linux frontend supports the normal field and battle controls below.
-**F10** opens the desktop pause menu (Load Game, Options, Return to Title),
+**P** or **Start** opens the pause menu (Resume, Load Game, Options, Return
+to Title) anywhere in the game, and closes it again;
 **F11** switches fullscreen, and **F12** saves a screenshot. Saving is the
 party menu's **Save** and **Quick Save**. Audio, aspect and the expanded view
-are under **Options**. The old F3, F5, F6, F7 and F8 keys are gone since
+are under **Options**. The old F3, F5, F6, F7, F8 and F10 keys are gone since
 0.3.5, and so are the Sort, Optimize and Remove all keys: those are entries
 on the Items, Equipment and Ability pages, reached with the directional
 buttons like any other entry.
@@ -157,7 +158,7 @@ combatant while choosing a target.
 | Open the party menu | Esc | Y (top button) |
 | World Map, shop tabs, or battle Auto/Run | M | X (left button) |
 | Previous or next member, page, or tab | Q / E | LB / RB |
-| Pause gameplay | P | Start |
+| Pause menu | P | Start |
 | Toggle the minimap | Tab | View / Back |
 | Switch between Android and your Mobile assets | F1 | LT + RT |
 | Game speed 1x / 2x / 4x | G | (bind under Controls) |

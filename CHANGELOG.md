@@ -39,6 +39,11 @@
   from the last reaches them, Left and Right move along the row, Confirm
   runs the entry, and a tap presses one directly. Items keeps its Sort
   entry.
+- Start (P on a keyboard) opens the pause menu, with Resume on top, Load
+  Game, Options and Return to Title, in the field and in battle, and closes
+  it again. Until now it only froze the game, and the pause menu had no
+  controller button. The separate F10 key is gone. A restored developer
+  session still waits paused until Start or Confirm.
 - Removed from the player game's bindings: Restore default name (F2; now
   Default on the name screen), Audio options (F3), Aspect ratio (F7),
   Expanded map (F8), Save (F5), Load (F6), Sort (S), Optimize (O / L3) and

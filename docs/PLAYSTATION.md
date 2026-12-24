@@ -45,7 +45,7 @@ The game shows the matching button names. They can be changed under
 | Party menu | △ | △ |
 | Map and context actions | □ | □ |
 | Previous and next member | L1, R1 | L, R |
-| Pause | OPTIONS | START |
+| Pause menu | OPTIONS | START |
 | Minimap | Touch pad click | SELECT |
 | Optimize, remove equipment | L3, R3 | Assign a button in Controls |
 | Mobile assets on or off | L2 + R2 | Assign two buttons in Controls |

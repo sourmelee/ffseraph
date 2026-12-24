@@ -596,7 +596,7 @@ constexpr std::array<Action,controlCount> desktopActions{
     Action::previous,Action::next,Action::unavailable,Action::map,Action::unavailable,Action::unavailable,Action::unavailable,
     Action::dash,Action::pause,Action::minimap,Action::artwork,Action::unavailable,Action::debug,
     Action::unavailable,Action::unavailable,Action::unavailable,Action::unavailable,Action::unavailable,
-    Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed,Action::fastForward
+    Action::unavailable,Action::fullscreen,Action::screenshot,Action::speed,Action::fastForward
 };
 constexpr int bindingFor(Action action){
     for(int i=0;i<controlCount;++i)if(desktopActions[i]==action)return i;
@@ -1805,11 +1805,15 @@ class Desktop {
         if(story_&&story_->scene.nameInput.active){nameAction(action);return;}
         if(action==Action::debug){openDebug();return;}
         if(action==Action::pause){
-            paused_=!paused_;pending_.clear();battleBack_.reset();
-            if(audio_){audio_->pause(paused_&&!battle());if(battle()&&quickAvailable())audio_->battlePauseCue();}
+            // Start (P) opens the pause menu: Resume, Load Game, Options,
+            // Return to Title. A restored session waits paused; there the
+            // same button, or Confirm, resumes it.
+            pending_.clear();battleBack_.reset();
+            if(paused_){paused_=false;if(audio_)audio_->pause(false);return;}
+            returnPage_=FrontPage::game;open(FrontPage::pause);
             return;
         }
-        if(paused_){if(action==Action::confirm&&battle())gameplayAction(Action::pause);return;}
+        if(paused_){if(action==Action::confirm)gameplayAction(Action::pause);return;}
         if(action==Action::artwork){toggleArtwork();return;}
         if(action==Action::minimap){minimap_=!minimap_;return;}
         if(action==Action::options){
@@ -1895,6 +1899,7 @@ class Desktop {
                 notice_="Screenshot saved.";
             }else if(action==Action::debug&&page_==FrontPage::title)openDebug();
             else if(page_==FrontPage::game)gameplayAction(action);
+            else if(page_==FrontPage::pause&&action==Action::pause){menuCue(1);open(returnPage_);} // Start closes what it opened.
             else{
                 // FFSeraph's own pages make the game's menu sound whenever
                 // an action changes the page, the cursor or a row's value.
@@ -3735,7 +3740,7 @@ class Desktop {
                 if(row==cursor_)canvas_.select(configBox({8,y,624,26}));
                 if(row<count){
                     const int binding=bindingRows_[row];
-                    canvas_.text(asText(controlActions[binding].label),configBox({24,y,350,25}),12,ink,16);
+                    canvas_.text(binding==bindingFor(Action::pause)?"Pause menu":asText(controlActions[binding].label),configBox({24,y,350,25}),12,ink,16);
                     canvas_.text(bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]),configBox({378,y,236,25}),12,accent,20);
                 }else canvas_.text(row==count?(controls_.controller?"Controller enabled":"Controller disabled"):
                     row==count+1?"Restore defaults":"Back",configBox({24,y,580,25}),12,ink,16);
@@ -4930,7 +4935,10 @@ int Desktop::smoke(){
     key(SDLK_RETURN);
     require(story_&&page_==FrontPage::game,"Keyboard could not start New Game");
     const auto beforeTitle=storyStateFingerprint(*story_);
-    key(SDLK_F10);require(page_==FrontPage::pause,"Desktop pause menu did not open");
+    key(SDLK_F10);require(page_==FrontPage::game,"F10 still opens the pause menu");
+    key(SDLK_p);require(page_==FrontPage::pause,"The pause menu did not open");
+    key(SDLK_p);require(page_==FrontPage::game,"The pause key did not close the pause menu");
+    button(SDL_CONTROLLER_BUTTON_START);require(page_==FrontPage::pause&&cursor_==0,"Start did not open the pause menu on Resume");
     for(int i=0;i<4;++i)key(SDLK_DOWN);
     key(SDLK_RETURN);require(page_==FrontPage::title&&story_,"Returning to title discarded the session");
     require(!audio_||titleAudio_,"Title could not share the parked session's audio device");
@@ -5089,7 +5097,7 @@ int Desktop::smoke(){
         frame("save-list");
         key(SDLK_RETURN);require(page_==FrontPage::game&&fs::is_regular_file(slotPath(slot)),"Native Save did not write the selected slot");
         key(SDLK_F6);require(page_==FrontPage::game,"F6 still opens the Load list");
-        key(SDLK_F10);require(page_==FrontPage::pause,"The pause menu did not open");
+        key(SDLK_p);require(page_==FrontPage::pause,"The pause menu did not open");
         key(SDLK_DOWN);key(SDLK_RETURN);require(page_==FrontPage::load,"Native Load list did not open from the pause menu");
         if(slot==debugSaveSlot){key(SDLK_UP);key(SDLK_UP);}
         require(summaries_[slot].save.has_value()&&saveLocations_&&
@@ -5266,9 +5274,9 @@ int Desktop::smoke(){
     for(int i=0;i<60&&story_->battle.view().u8(0x7c4c);++i)tick();
     require(!story_->battle.view().u8(0x7c4c),"Right-click did not cancel targeting");
     key(SDLK_p);const auto paused=story_->frame;tick();
-    require(story_->frame==paused,"Pause did not hold the story clock");
+    require(page_==FrontPage::pause&&story_->frame==paused,"The pause menu did not open in battle or did not hold the story clock");
     button(SDL_CONTROLLER_BUTTON_START);tick();
-    require(story_->frame>paused,"Controller Start did not resume the story clock");
+    require(page_==FrontPage::game&&story_->frame>paused,"Controller Start did not close the pause menu and resume the story clock");
     const auto autoBefore=story_->battle.autoOn();
     key(SDLK_m);key(SDLK_RETURN);
     require(story_->battle.autoOn()!=autoBefore,"Keyboard Auto did not reach the battle scheduler");

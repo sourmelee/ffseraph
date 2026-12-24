@@ -35,8 +35,9 @@ cursor, directional fixes, target-all, name screen and bindings.
   `field_menu.cpp` put Optimize, Remove all and Sort on the Equipment page
   and Sort on the Ability list; the S, O, R, F5 and F6 bindings are
   unavailable in `desktopActions`. Saving is the party menu's Save and Quick
-  Save only; Load is on the title and the F10 pause menu, which has no
-  default controller button.
+  Save only; Load is on the title and the pause menu. `Action::pause` (P,
+  Start) opens and closes `FrontPage::pause`; `paused_` now only marks a
+  restored session waiting for Start or Confirm. F10 is unbound.
 - Known gaps: the hand overlaps the first icon in full-width lists (rows
   start at the screen edge); the name screen and other 640×384 pages have no
   compact layout for 320×240; console system keyboards are untested. Next:
