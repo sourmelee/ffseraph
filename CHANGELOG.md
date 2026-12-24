@@ -78,6 +78,9 @@
   the party menu's Save and Quick Save, and loading is on the title screen
   and the pause menu. Debug tools (F4) is listed only in Developer mode.
 - Config: a held Left or Right keeps changing a value.
+- Portrait phones: taps on the battle windows under the picture work. They
+  were ignored before; only the fighters in the picture could be tapped.
+  The Back and side buttons beside a second screen's target list react too.
 - Developer: `--shot-keys`, `--shot-name-screen` and `--shot-pointer` for
   `--device-shots`.
 
