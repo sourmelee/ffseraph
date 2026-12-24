@@ -4503,6 +4503,8 @@ class Desktop {
         constexpr std::uint64_t field=1,party=100,config=party+8;
         if(page_==FrontPage::title)return 500;
         if(configTab())return config;
+        if(page_==FrontPage::overwrite)return 400+std::uint64_t(FrontPage::load); // a question over the list
+        if(page_==FrontPage::save)return 400+std::uint64_t(FrontPage::load);
         if(page_!=FrontPage::game&&page_!=FrontPage::pause)return menuPage()?400+std::uint64_t(page_):0;
         if(!story_||battle())return 0;
         if(secondScreenUi())return field;
@@ -4513,10 +4515,12 @@ class Desktop {
         return field;
     }
     // The picture before a press that may turn the page, so that it can fade
-    // out. Not without a GPU: there the new page only fades in.
+    // out. Not without a GPU (New 3DS, PS4) and not
+    // on the Vita: there the new page only fades in.
     Owned<SDL_Texture,SDL_DestroyTexture> before_{nullptr,SDL_DestroyTexture};
     int beforeWidth_=0,beforeHeight_=0;double beforeAt_=-1;std::uint64_t beforeKey_=0;bool keeping_=false;
     void keepPicture(){
+        if constexpr(consolePlatform()==ConsolePlatform::vita)return; // its renderer is fragile about clip areas, see retired_
         if(!motionOn()||second_||keeping_||region_.empty()||(canvas_.software()&&settings_.shots.empty()))return;
         const auto key=pageKey();
         if(!key||fade_.running(menuClock()))return;

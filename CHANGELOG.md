@@ -11,8 +11,8 @@
   windows (dialogue, questions, choices, pause) open and close from their
   middle line, and the hand blinks where a choice waits for another. The
   menus take input at once while it plays. Options → Graphics → Menu
-  animations turns it off. Without a GPU (New 3DS) and with a second screen,
-  a page only fades in.
+  animations turns it off. On New 3DS, PS4 and Vita, and with a second
+  screen, a page only fades in.
 - Prompts show pictures of keys and buttons instead of their names: Xbox,
   PlayStation or Nintendo buttons for the controller in use, the console's
   own on consoles, key caps for a keyboard and the on-screen buttons for
