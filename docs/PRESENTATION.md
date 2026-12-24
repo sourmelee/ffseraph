@@ -144,8 +144,9 @@ enemy list, commands, party status, messages, and pointer coordinates.
 It can keep 2× in a 1280×720 viewport by trimming 24 logical rows in
 total. The presenter centres the view when possible and checks drawn
 combatant rectangles before accepting the trim. Battle results use a
-full-frame fit. Choose **Adaptive** under **Display → Battle layout** to
-use independent battlefield and UI scales.
+full-frame fit. The menu look (**Options → Graphics**) arranges the
+windows; the old **Battle layout** choice under Display is gone, and a saved
+`classic_battle_layout 0` is ignored by the player game.
 
 Two UI spaces share the settings:
 

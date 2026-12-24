@@ -26,8 +26,8 @@ three menu looks released together, layouts per look, one Font option.
 - Still to do in this phase: the party menu pages, title /
   Options / Save-Load, and shops, each approved from pictures with the three
   looks side by side (`--device-shots` with `--shot-look`, `--shot-font`,
-  `--shot-keys`). The Display option "Battle layout" still switches to the
-  original Android arrangement, which ignores the looks.
+  `--shot-keys`). The Display option "Battle layout" and the frontend's
+  original Android arrangement are gone; the Windows tool keeps its flag.
 
 0.3.5, the UI overhaul's input phase (owner decisions 2026-12-24; the
 v0.3.4 tag carries version 0.3.3 files and produced no release): hand

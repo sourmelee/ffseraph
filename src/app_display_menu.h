@@ -12,7 +12,7 @@ namespace seraph {
 enum class DisplayMenuRow {
     screenFit,zoom,presentation,aspect,windowSize,fullscreen,battleZoom,battleZoomLevel,keepCombatants,
     fieldZoom,fieldZoomLevel,expandedField,uiLayout,uiScale,fractionalUi,safeMargin,
-    fieldPerspective,battleLayout,back,count
+    fieldPerspective,back,count
 };
 enum class DisplayMenuEffect {none,fullscreen,windowSize,back};
 
@@ -55,8 +55,7 @@ inline std::vector<std::string> displayMenuLabels(const PresentationSettings& p,
         "Field zoom    "+fieldZoom,"Field zoom level    "+fieldLevel,"Expanded field view    "+on(expanded),
         "UI layout    "+std::string(p.uiLayout==UiLayoutMode::adaptive?"Adaptive":"Original"),
         "UI scale    "+std::to_string(p.uiScalePercent)+"%","Fractional UI    "+on(p.uiFractional),
-        "Safe margin    "+std::to_string(p.safeMargin)+" px","Experimental field perspective    "+on(p.fieldPerspective),
-        "Battle layout    "+std::string(p.classicBattleLayout?"Classic":"Adaptive"),"Back"};
+        "Safe margin    "+std::to_string(p.safeMargin)+" px","Experimental field perspective    "+on(p.fieldPerspective),"Back"};
 }
 
 // Applies one left/right (delta -1/+1) or confirm (+1) on a row.
@@ -99,7 +98,6 @@ inline DisplayMenuEffect adjustDisplayMenu(PresentationSettings& p,bool& fullscr
     case DisplayMenuRow::fractionalUi:p.uiFractional=!p.uiFractional;break;
     case DisplayMenuRow::safeMargin:p.safeMargin=std::clamp(p.safeMargin+delta*8,0,presentationMaxSafeMargin);break;
     case DisplayMenuRow::fieldPerspective:p.fieldPerspective=!p.fieldPerspective;break;
-    case DisplayMenuRow::battleLayout:p.classicBattleLayout=!p.classicBattleLayout;break;
     default:return DisplayMenuEffect::back;
     }
     p.sanitize();

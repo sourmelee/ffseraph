@@ -18,7 +18,7 @@ int main() {
         check(int(labels.size())==int(DisplayMenuRow::count),"one label per row");
         const char* prefixes[]={"Screen fit","Zoom","Presentation","Aspect ratio","Window size","Full screen","Battle zoom    ","Battle zoom level",
             "Keep combatants visible","Field zoom    ","Field zoom level","Expanded field view","UI layout","UI scale",
-            "Fractional UI","Safe margin","Experimental field perspective","Battle layout","Back"};
+            "Fractional UI","Safe margin","Experimental field perspective","Back"};
         for(int i=0;i<int(labels.size());++i)check(starts(labels[i],prefixes[i]),"row order: "+labels[i]);
 
         check(adjustDisplayMenu(p,fullscreen,expanded,int(DisplayMenuRow::fullscreen),1)==DisplayMenuEffect::fullscreen&&fullscreen,

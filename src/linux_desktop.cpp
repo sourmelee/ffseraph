@@ -62,6 +62,7 @@
 #include <future>
 #include <cstring>
 #include <cstdlib>
+#include <utility>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -1544,7 +1545,6 @@ class Desktop {
         out.close();
         if(!finishDesktopPreference(out,temporary,file))notice_="Display preferences could not be saved.";
     }
-    bool classicBattleUi()const{return display_.presentation.classicBattleLayout&&display_.presentation.mode==PresentationMode::adaptive;}
     void ui(UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center){
         if(place_){canvas_.space(place_->x,place_->y,place_->scale,place_->clip,place_->kx,place_->ky);return;}
         if(family==UiFamily::overlay&&hudOverlay_){canvas_.ui(*hudOverlay_,anchor);return;}
@@ -2207,28 +2207,19 @@ class Desktop {
     std::optional<std::pair<int,int>> battleHit(Point physical,unsigned index)const{
         if(battlePage_&&index){
             if(const auto hit=battlePageHit(physical,index))return hit;
-        }else if(index==5&&inventoryPage()){
-            for(int hand=0;hand<2;++hand)
-                if(pointerHit(physical,UiFamily::overlay,UiAnchor::top,{hand*294+2,56,294,39}))return std::pair{6,hand};
         }
         const bool targets=story_->battle.view().u8(0x7c4c)!=0;
         if(targets&&!battlePage_){
             for(const auto& b:story_->battleControls.targetButtons.at(index))
                 if(b&&pointerHit(physical,UiFamily::overlay,corner(b->rect),b->rect))return std::pair{8,b->id+8};
         }
-        // On the second screen the list sits where the band placed it.
         std::optional<Point> point;
-        if(battlePage_&&index);
-        else if(portrait_&&strip_)point=battlePoint(physical,UiAnchor::top);
-        else if(drawingSecond_&&secondListPlace_){
-            const auto& p=*secondListPlace_;
-            point=Point{(physical[0]-p.x)/(p.scale*p.kx),(physical[1]-p.y)/(p.scale*p.ky)};
-        }else point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
+        if(!battlePage_||!index)point=battlePoint(physical,battleListAnchor(index));
         const auto box=battleListBox(index);
         if(!targetListHidden()&&point&&inside(*point,Rect{box[0]+4,box[1]+4,box[2]-8,box[3]-8})){
             const auto& list=*story_->battleScene.subLists.at(index);
             const auto& rows=story_->battleControls.rows.at(index);
-            const bool compact=!index&&classicBattleUi();
+            const bool compact=!index;
             const int first=compact?firstClassicCommand(rows,commandRowsShown()):0;
             int end=std::min(int(list.buttons.size()),int(rows.values.size()));
             if(compact)end=std::min(end,first+commandRowsShown());
@@ -3130,7 +3121,6 @@ class Desktop {
     UiAnchor battleListAnchor(unsigned index)const{
         if(!index&&strip_)return strip_->commandAnchor==BattleStrip::Anchor::left?UiAnchor::bottomLeft:
             strip_->commandAnchor==BattleStrip::Anchor::right?UiAnchor::bottomRight:UiAnchor::bottom;
-        if(!index&&classicBattleUi())return UiAnchor::bottom;
         return inventoryPage()?UiAnchor::top:corner(story_->battleScene.subLists[index]->rect);
     }
     // The look's list page as last drawn (battle_page.h), and its first row.
@@ -3150,7 +3140,7 @@ class Desktop {
     Rect battleListBox(unsigned index)const{
         if(index&&battlePage_)return battlePage_->list;
         if(!index&&strip_)return strip_->command;
-        return !index&&classicBattleUi()?rect(classicCommandPanel):story_->battleScene.subLists[index]->rect;
+        return story_->battleScene.subLists[index]->rect;
     }
     Rect battleRow(unsigned index,int row)const{
         const auto& list=*story_->battleScene.subLists[index];
@@ -3164,10 +3154,6 @@ class Desktop {
             return {strip_->commandRowX,strip_->commandTop+(row-firstClassicCommand(story_->battleControls.rows[0],strip_->commandRows))*strip_->commandRow,
                 strip_->commandRowWidth,strip_->commandRow};
         }
-        if(!index&&classicBattleUi()){
-            return {classicCommandPanel.x+4,classicCommandTop+(row-firstClassicCommand(story_->battleControls.rows[0]))*classicCommandRowHeight,
-                classicCommandPanel.width-12,classicCommandRowHeight};
-        }
         auto r=list.buttons.at(row)->rect;r[1]+=int(list.scroll[1]);return r;
     }
     // What the list page needs to know about its rows, measured once per
@@ -3179,11 +3165,11 @@ class Desktop {
             return index==o.index&&mode==o.mode&&font==o.font&&scale==o.scale&&values==o.values;
         }
     } battlePageMeasure_;
-    // Lays out the look's list page for the shown list; false where the
-    // classic windows of the original arrangement are drawn instead.
+    // Lays out the look's list page for the shown list; false for a target
+    // list in landscape, whose place is the battlefield.
     bool layoutBattlePage(unsigned index){
         battlePage_.reset();
-        if(!classicBattleUi()||!strip_)return false;
+        if(!strip_)return false;
         const bool inventory=inventoryPage();
         if(!inventory&&!portrait_)return false;
         const auto& s=*story_;
@@ -3344,46 +3330,27 @@ class Desktop {
         if(!drawn)return;
         const auto index=*drawn;
         const auto v=story_->battle.view();
-        const int mode=v.i32(0x6e18);
         const auto& list=story_->battleScene.subLists.at(index);
         const auto& rows=story_->battleControls.rows.at(index);
-        const bool compact=!index&&classicBattleUi();
+        if(!strip_)return;
+        const bool compact=!index; // the command window; else a target list in landscape
         if(index&&layoutBattlePage(index)){drawBattlePage(index);return;}
         const auto box=battleListBox(index);
-        if(portrait_&&!strip_){
-            if(inventoryPage()){
-                // Item and magic pages keep the 640-wide design (1x) until their portrait layout.
-                place_=bandReflow({0,0,presentationNativeWidth,presentationNativeHeight},0,0,band_.width);
-            }else{
-                Rect area=box;
-                if(!compact){
-                    const auto& heading=story_->battleControls.headings.at(index);
-                    const Rect h=heading?heading->rect:Rect{500,8,136,40};
-                    const int l=std::min(area[0],h[0]),t=std::min(area[1],h[1]);
-                    area={l,t,std::max(area[0]+area[2],h[0]+h[2])-l,std::max(area[1]+area[3],h[1]+h[3])-t};
-                }
-                place_=bandPlace(area,8,bandBelow_);
-            }
-            if(drawingSecond_)secondListPlace_=place_;
-        }
         const bool hidden=targetListHidden();
         if(!compact&&!(hidden&&!pointerEnabled_)){
             // With touch or a mouse the heading stays, as the way back.
             const auto& heading=story_->battleControls.headings.at(index);
             const Rect r=heading?heading->rect:Rect{500,8,136,40};
-            ui(UiFamily::overlay,inventoryPage()?UiAnchor::top:UiAnchor::topRight);
+            ui(UiFamily::overlay,UiAnchor::topRight);
             canvas_.panel(r);
             canvas_.text(rows.heading+(heading&&heading->id==2?"   "+backHint():""),{r[0]+10,r[1],r[2]-20,r[3]},12,accent,16);
         }
         ui(UiFamily::overlay,battleListAnchor(index));
         if(!hidden)canvas_.panel(box);
-        if(compact&&strip_){
+        if(compact){
             const int hint=strip_->commandHint;
             canvas_.text(rows.heading,{box[0]+10,box[1]+4,box[2]-18-(hint?hint+8:0),18},12,accent,16);
             if(hint)canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+box[2]-8-hint,box[1]+4,hint,18},9,muted,20);
-        }else if(compact){
-            canvas_.text(rows.heading,{box[0]+10,box[1]+4,75,18},12,accent,16);
-            canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+83,box[1]+4,50,18},9,muted,20);
         }
         canvas_.clip({box[0]+4,box[1]+4,box[2]-8,box[3]-8});
         const int first=compact?firstClassicCommand(rows,commandRowsShown()):0;
@@ -3393,15 +3360,8 @@ class Desktop {
             if(!compact&&!button.visible)continue;
             const auto row=battleRow(index,i);
             if(rows.cursor==i)canvas_.select(row);
-            int image=-1;
-            if(!v.u8(0x7c4c)&&button.id>0){
-                if(mode==2)image=battleSpellListIcon(story_->battlePersistent.magic.at(button.id).view().u8(0x10),button.active);
-                if(mode>=3&&mode<=5)image=battleItemListIcon(story_->battlePersistent.items.at(button.id).view().u8(0x10),button.active);
-            }
-            const int inset=compact&&strip_?strip_->commandInset:compact?std::max(8,canvas_.handRoom()[0]+2):image>=0?36:16;
-            if(image>=0)icon(image,row[0]+14,row[1]+13);
-            canvas_.text(button.text,{row[0]+inset,row[1],row[2]-inset-(compact&&strip_?2:28),row[3]},12,button.active?ink:muted,16);
-            if(button.count>=0)canvas_.text(std::to_string(button.count),{row[0]+row[2]-30,row[1],24,row[3]},12,ink,20);
+            const int inset=compact?strip_->commandInset:16;
+            canvas_.text(button.text,{row[0]+inset,row[1],row[2]-inset-(compact?2:28),row[3]},12,button.active?ink:muted,16);
         }
         canvas_.restoreClip();
         if(v.u8(0x7c4c)&&index>=3&&index<6&&!(hidden&&!pointerEnabled_)){
@@ -3415,45 +3375,6 @@ class Desktop {
                 const auto label=button->image==0xa1?(all?"One":"All"):(button->id==-5||button->id==-4?"Enemies":"Allies");
                 canvas_.text(label,r,12,ink,18);
             }
-        }
-        if(inventoryPage()){
-            ui(UiFamily::overlay,UiAnchor::top);
-            const auto& space=layout_.overlay;
-            const int footerBottom=height+space.offset(UiAnchor::bottom)[1]-space.offset(UiAnchor::top)[1];
-            const int footerTop=std::max(280,footerBottom-104);
-            const auto actor=story_->battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));
-            const bool equipment=mode>=4;
-            canvas_.panel({0,8,492,40});
-            canvas_.text(mode==2?story_->battleControls.commands.at(v.i32(0x6e28))[0]:mode==3?"Items":
-                story_->battleSystemMessage(0x1b),{16,8,460,40},12,ink,16);
-            if(equipment){
-                const auto member=story_->battlePersistent.members.at(actor.i32(0x10)).view();
-                for(int hand=0;hand<2;++hand){
-                    const int x=hand*294,id=actor.i32(0x164+4*hand);
-                    const auto tone=equipmentPartSelectable(story_->battlePersistent,member,hand)?ink:muted;
-                    canvas_.panel({x+2,56,294,39});
-                    if(hand==mode-4)canvas_.select({x+5,59,288,33});
-                    const int label=equipmentTakesBothHands(story_->battlePersistent,member,hand)?0x49:0x4a+hand;
-                    canvas_.text(story_->battleSystemMessage(label),{x+10,56,65,39},12,tone,16);
-                    canvas_.text(id>0?story_->battleControls.items.at(id)[0]:"Empty",{x+78,56,201,39},12,tone,16);
-                }
-            }
-            canvas_.panel({0,footerTop,width,std::max(1,footerBottom-footerTop)});
-            const int selected=rows.cursor>=0&&rows.cursor<int(rows.values.size())?rows.values[rows.cursor]:
-                equipment?actor.i32(0x164+4*(mode-4)):-1;
-            if(selected>0){
-                const auto& names=mode==2?story_->battleControls.spells:story_->battleControls.items;
-                canvas_.text(names.at(selected)[1],{14,footerTop+10,612,40},12);
-                if(mode==2){
-                    const auto magic=story_->battlePersistent.magic.at(selected).view();
-                    const auto cost=battleMagicCost(story_->battlePersistent,actor,magic);
-                    canvas_.text("MP "+std::to_string(cost)+" / "+std::to_string(actor.i32(0x38))+" available",
-                        {14,footerBottom-38,300,28},12,accent,16);
-                }
-            }else if(mode==3){
-                canvas_.text(selected==-2?"Change equipment.":"Choose an item.",{14,footerTop+10,612,42},12);
-            }
-            canvas_.text(prompts("{confirm} Select    {cancel} Back"),{mode==2?330:14,footerBottom-38,310,28},12,muted,16);
         }
     }
     void drawBattle(){
@@ -3480,9 +3401,10 @@ class Desktop {
         for(const auto& part:drawnBattleActors_)actors.push_back(part.second);
         const auto focus=presentationUnion(actors);
         layout_=presentationFor(false,focus);
-        if(!portrait_&&classicBattleUi())applyClassicBattleLayout(layout_,display_.presentation,focus);
+        const bool adaptive=display_.presentation.mode==PresentationMode::adaptive;
+        if(!portrait_&&adaptive)applyClassicBattleLayout(layout_,display_.presentation,focus);
         hudOverlay_.reset();
-        if(!portrait_&&classicBattleUi()){
+        if(!portrait_&&adaptive){
             // Party slots are 0..4; enemies follow.
             std::vector<SceneBox> party;
             for(const auto& part:drawnBattleActors_)if(part.first<5)party.push_back(part.second);
@@ -3506,7 +3428,6 @@ class Desktop {
     // along the bottom, in a band on portrait phones and second screens.
     void layoutBattleStrip(){
         strip_.reset();battlePage_.reset();
-        if(!classicBattleUi())return;
         const auto& s=*story_;
         if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
         if(portrait_)place_=bandPlace({0,0,0,0},0,0); // the band's own units from here on
@@ -3530,7 +3451,7 @@ class Desktop {
     void battleWindows(){
         const auto& s=*story_;
         // A list page is laid out from the top of the screen.
-        if(classicBattleUi()&&battleList()&&inventoryPage())hudOverlay_.reset();
+        if(battleList()&&inventoryPage())hudOverlay_.reset();
         layoutBattleStrip();
         if(battlePartyHudVisible(s.battle)){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
@@ -3538,16 +3459,12 @@ class Desktop {
             const auto memberName=[&](int id){return s.names.members.at(id);};
             const auto enemyName=[&](int id){return s.battleControls.enemies.at(id);};
             const auto systemText=[&](int id){return s.battleSystemMessage(id);};
-            auto party=strip_?battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,*strip_):
-                battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,classicBattleUi());
-            auto enemies=strip_?battleEnemyHud(s.battle,enemyName,*strip_):
-                classicBattleUi()||!targets?battleEnemyHud(s.battle,enemyName):std::vector<BattleHudDraw>{};
+            auto party=battlePartyHud(s.battle,5,hud_->animation,targets,memberName,systemText,s.battleControls.language,*strip_);
+            auto enemies=battleEnemyHud(s.battle,enemyName,*strip_);
             // The chosen target is framed in these windows (its own list is
             // not drawn here: see targetListHidden).
             if(const auto target=battleTarget()){
-                const int shift=classicBattleUi()?308:0;
-                const Rect partyRows=strip_?strip_->partyRow(0):Rect{shift+2,277,634-shift,21};
-                const Rect enemyRows=strip_?strip_->enemyRowRect(0):Rect{2,277,164,21};
+                const Rect partyRows=strip_->partyRow(0),enemyRows=strip_->enemyRowRect(0);
                 for(unsigned slot=0;slot<5;++slot)if(battleTargets(*target,slot)&&s.battle.actor(slot).u8(0))
                     party.push_back({BattleHudKind::border,{partyRows[0],partyRows[1]+int(slot)*partyRows[3],partyRows[2],partyRows[3]},3});
                 std::set<int> rows;
@@ -3555,7 +3472,7 @@ class Desktop {
                 if(!enemies.empty())for(const int row:rows)if(row>=0)
                     enemies.push_back({BattleHudKind::border,{enemyRows[0],enemyRows[1]+enemyRows[3]*row,enemyRows[2],enemyRows[3]},3});
             }
-            if(portrait_&&strip_){
+            if(portrait_){
                 // A second screen lists the targets in the enemy window's place.
                 hud(party);
                 // With no enemy left, FFD's row under the party is free for results.
@@ -3563,11 +3480,6 @@ class Desktop {
                 if(!(targets&&drawingSecond_)&&!empty)hud(enemies);
                 bandBelow_=std::max(strip_->party[1]+strip_->party[3],strip_->enemy[1]+strip_->enemy[3])+8;
                 if(uiLook==UiLook::ffd)bandBelow_=strip_->party[1]+strip_->party[3]+4;
-            }else if(portrait_){
-                // Portrait band: party status across the full width, the
-                // commands below it on the left and the enemies on the right.
-                bandBelow_=placeHud(party,8,8,band_.width-16)+8;
-                if(!enemies.empty())placeHud(enemies,band_.width/2+4,bandBelow_,band_.width/2-12);
             }else{
                 if(!enemies.empty()){
                     ui(UiFamily::overlay,UiAnchor::bottomLeft);
@@ -3583,8 +3495,7 @@ class Desktop {
     // battlefield: one combatant, or each one of a whole side.
     // The target row under the cursor while a target is chosen: a slot, or
     // -2 all allies, -4 all opponents, -6 everyone.
-    // The look's battle windows as last drawn (battle_strip.h); empty while
-    // the classic or band layout is in use.
+    // The look's battle windows as last drawn (battle_strip.h).
     std::optional<BattleStrip> strip_;
     std::optional<int> battleTarget()const{
         const auto& s=*story_;
@@ -4710,7 +4621,7 @@ private:
                 if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
                 const bool targets=s.battle.view().u8(0x7c4c)!=0;
                 auto party=battlePartyHud(s.battle,5,hud_->animation,targets,
-                    [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,classicBattleUi());
+                    [&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);},s.battleControls.language,true);
                 const int below=placeHud(party,4,top+4,w-8);
                 if(below+40<h)placeHud(battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);}),4,below+4,w-8);
             }else if(lines.size()>2){
@@ -5719,6 +5630,8 @@ int Desktop::smoke(){
     require(quick_==0,"First click activated Auto / Run");
     click(battleQuickBox[0]+15,battleQuickBox[1]+15,UiFamily::panel,UiAnchor::topLeft,SDL_BUTTON_RIGHT);
     require(quick_==-1,"Right-click did not close Auto / Run");
+    // The mouse checks use the game window, so the battle windows stay on it.
+    const bool secondWindows=std::exchange(graphics_.statusScreen,false);
     for(const auto region:desktopParityRegions){
         SDL_SetWindowSize(window_,region.width,region.height);draw();
         const auto item=battleRow(0,1),attack=battleRow(0,0);
@@ -5760,6 +5673,11 @@ int Desktop::smoke(){
     require(foundEnemy,"No visible enemy was available for the mouse test");
     for(int i=0;i<60&&story_->battle.view().u8(0x7c4c);++i)tick();
     require(!story_->battle.view().u8(0x7c4c),"Right-click did not cancel targeting");
+    graphics_.statusScreen=secondWindows;
+    if(second_&&secondWindows){
+        draw();drawSecondScreen();
+        require(strip_&&secondListPlace_,"The battle windows were not drawn on the second screen");
+    }
     key(SDLK_p);const auto paused=story_->frame;tick();
     require(page_==FrontPage::pause&&story_->frame==paused,"The pause menu did not open in battle or did not hold the story clock");
     button(SDL_CONTROLLER_BUTTON_START);tick();

@@ -27,6 +27,8 @@
   second screen beside large Back and side buttons.
 - Fixed: on a portrait phone, taps on the battle windows under the picture
   did nothing.
+- Removed: Display → Battle layout. The menu look arranges the battle
+  windows now, also with Presentation set to Original.
 - Packages carry Press Start 2P (SIL Open Font License) beside PixelMplus12.
 
 ## 0.3.5

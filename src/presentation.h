@@ -72,7 +72,7 @@ struct PresentationSettings {
     int battleScale=3;                   // manual integer multiplier
     int battleFraction=250;              // fractional multiplier x100
     bool battleVisibilitySafe=false;     // presentation-only pan inside the crop range
-    bool classicBattleLayout=true;
+    bool classicBattleLayout=true; // the Windows tool only; the player game uses its menu looks
     FieldZoomMode fieldZoom=FieldZoomMode::automatic;
     int fieldScale=2;
     int fieldFraction=200;
