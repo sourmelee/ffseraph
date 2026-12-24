@@ -199,6 +199,9 @@ comparison in `reports/adaptive-presentation-milestone.md`).
 
 ## Controls
 
+These keys belong to the Windows developer tool. The player game dropped
+F7 and F8 in 0.3.5; **Options → Display** holds the same settings.
+
 | Key | Action |
 | --- | --- |
 | F7 | Aspect: Auto → 16:9 → 4:3 → 5:3 |

@@ -2,6 +2,15 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.5** starts the UI overhaul with input: the game's pointing
+  hand as the menu cursor with buttons (the bar with touch or a mouse),
+  wrapping lists, held-direction repeat and move sounds in every menu,
+  battle targets chosen across the battlefield with all-of-a-side past the
+  outer edge, a letter-grid name screen, and the party menu and map on the
+  top and left face buttons of every controller. It also carries the compact
+  party-menu main page for 320×240 and portrait screens. Next: the three
+  looks (FFD polished, 16-bit classic, Pixel Remaster style) and menu layout
+  redesigns, each approved from before/after pictures.
 - FFSeraph **0.3.3** adds the second screen: on the New 3DS touch screen and
   on Android dual-screen handhelds and add-ons it shows a status page, the
   party menu and shops, and the battle windows with taps, plus Swap screens

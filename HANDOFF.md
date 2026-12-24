@@ -1,5 +1,37 @@
 # FFSeraph next-session handoff
 
+0.3.5, the UI overhaul's input phase (owner decisions 2026-12-24; the
+v0.3.4 tag carries version 0.3.3 files and produced no release): hand
+cursor, directional fixes, target-all, name screen and bindings.
+
+- **Cursor.** `Canvas::select(rect)` draws the bar with touch or mouse and
+  queues the game's hand (cropped from `sysimg0_0`, 23×22 with its shadow)
+  with buttons; `Canvas::hands()` draws them last, over everything
+  (`presentScreen`, `capture`). `Desktop::targetHands()` points at battle
+  targets from `drawnBattleActors_`. Tabs keep `panel(r,true)`.
+- **Directions.** `MenuKeyRepeat` (field_runtime.h) repeats held directions
+  for the party menu, shops and battle lists; `repeatFrontDirection()` does
+  it for FFSeraph's own pages. Wrap: `fieldMenuGridCursor`, battle lists
+  and grids, and, around the oracle-checked models, by walking the model's
+  own steps to the other end (the party menu's one-column lists in
+  `field_story.cpp`, the shop lists likewise). The same wrappers add the
+  move sound when a cursor moved silently. `menuCue` plays it on front pages.
+- **Targets.** `stepBattleTargetSelection` Left/Right: columns of opponents
+  by x, all-of-a-side past the outer edge, crossing past the inner one;
+  `0x7de8 & 4` mirrors. Contract cases in `battle_controls_tests.cpp` (runs
+  with the Android assets path).
+- **Name screen.** `app_name_screen.h`, `nameAction`, `drawNameScreen`;
+  the frontend withholds directions from the story while it is open.
+- **Bindings.** Menu and map defaults per controller family
+  (`padMenuDefault`), `FFSERAPH_CONTROLS_7` moves the untouched old pair,
+  Nintendo pads on a computer exchange X/Y on input and in prompts.
+  `desktopActions` marks the removed keys unavailable.
+- Known gaps: the hand overlaps the first icon in full-width lists (rows
+  start at the screen edge); the name screen and other 640×384 pages have no
+  compact layout for 320×240; console system keyboards are untested. Next:
+  the three looks and layout redesigns, each approved from before/after
+  pictures (`--device-shots` with `--shot-keys`).
+
 FFOracle moved on 2026-12-22 to `sourmelee/FFOracle` (same commit ids), local
 folder `../FFOracle`. CMake, the launcher builds, the workflows and the tools
 they run find it through `FFORACLE_ROOT`, then `../FFOracle`, then `../Python`;

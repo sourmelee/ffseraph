@@ -130,6 +130,20 @@ std::int32_t fieldEventActiveState(const FieldBanks&,int eventId,int controlEven
 // Keyboard-only SetTriggerKeyPush. Input/output is GameClass's held-state word;
 // original script aliases are ORed back into that same word while polling.
 std::uint32_t fieldKeyPush(std::uint32_t& held);
+// Menus: a held direction moves again after a short wait, then steadily
+// (9 ticks, then every 3 at 30 ticks a second). Returns `pressed` plus the
+// direction bits that repeat this tick. A desktop convenience over the
+// original's touch lists; it never changes which key means what.
+inline constexpr std::uint32_t menuDirectionKeys=0xf0000U;
+struct MenuKeyRepeat {
+    std::uint32_t source=0;int wait=0;
+    std::uint32_t step(std::uint32_t held,std::uint32_t pressed){
+        const auto directions=held&menuDirectionKeys;
+        if(pressed&menuDirectionKeys||!directions||directions!=source){source=directions;wait=9;return pressed;}
+        if(--wait>0)return pressed;
+        wait=3;return pressed|directions;
+    }
+};
 struct FieldScriptKeys {
     std::uint32_t held=0,trigger=0,repeat=0;
     void advance(std::uint32_t next,std::uint32_t pressed);

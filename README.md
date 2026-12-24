@@ -125,11 +125,11 @@ launcher. For a direct launch with already extracted data, run
 ~~~
 
 The Linux frontend supports the normal field and battle controls below.
-**F3** opens options, **F5/F6** open the normal save and load lists, **F10**
+**F5/F6** open the normal save and load lists, **F10**
 opens the desktop pause menu, **F11** switches fullscreen, and **F12** saves
- a screenshot. **F7** cycles aspect presets and **F8** toggles expanded field
- view. Linux uses the shared adaptive viewport and classic battle crop rules.
-**F4** opens Debug Tools with Stop History, field recovery, and read-only
+ a screenshot. Audio, aspect and the expanded view are under **Options**
+(their old F3, F7 and F8 keys are gone since 0.3.5).
+In Developer mode **F4** opens Debug Tools with Stop History, field recovery, and read-only
 story and battle inspectors. After loading
 an ordinary save, **Save Session** records a bounded continuation from that
 save. **Resume Session** restores it, including an open menu. Stop History
@@ -151,8 +151,8 @@ combatant while choosing a target.
 | Confirm, interact, or operate a vehicle | Enter or Space | A |
 | Cancel or dismiss | Shift or Backspace | B |
 | Dash in the field | Hold Shift while moving | Hold B while moving |
-| Open the party menu | Esc | X |
-| World Map, shop tabs, or battle Auto/Run | M | Y |
+| Open the party menu | Esc | Y (top button) |
+| World Map, shop tabs, or battle Auto/Run | M | X (left button) |
 | Previous or next member, page, or tab | Q / E | LB / RB |
 | Pause gameplay | P | Start |
 | Toggle the minimap | Tab | View / Back |
@@ -170,8 +170,25 @@ Game and FFSeraph with Q/E, LB/RB, or the tabs. Music keeps playing while
 you browse. Back returns to the party menu from either tab and to the
 parent setting from a submenu. Configure remappable
 buttons and two-button controller shortcuts under **Controls**. Menu prompts
-follow the active device and bindings. On the first run after upgrading to
-0.2.16, saved bindings exchange X and Y, including in two-button shortcuts.
+follow the active device and bindings. The party menu is the top face
+button and the map the left one on every controller: Y and X on Xbox
+layouts, △ and □ on PlayStation, X and Y on Nintendo. 0.3.5 moves saved
+bindings that still had the old pair; changed bindings stay as set.
+
+In menus the selection is the game's pointing hand while you use buttons or
+keys, and a highlight bar while you use touch or a mouse. Lists wrap at
+their ends, a held direction repeats, and every move makes the cursor sound.
+When choosing a target, Left and Right move across the battlefield: past
+the far opponent selects all opponents (when the command allows it), past
+the near one crosses to your party, and past the far ally selects the whole
+party; the opposite direction steps back. A back attack mirrors this.
+
+When the game asks for a name, pick letters from the grid with the
+directional buttons (**ABC**, **abc** and **123** change the page), or just
+type on a keyboard. **Back** erases, **Default** restores the original name
+and **Done** accepts. On a controller, Cancel erases, LB/RB change the page
+and Start (Tab on a keyboard) jumps to Done. Phones and consoles with a system keyboard add a
+**Keyboard** entry.
 **Window Colors** applies presets or
 an RGB color for each corner across the frontend, with a live preview.
 **F4** opens Debug Tools with story inspection and recovery.

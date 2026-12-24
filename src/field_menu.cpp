@@ -22,21 +22,24 @@ FieldMenuLayout fieldMenuLayout(const Bytes& b,unsigned id) {
 }
 int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,int* preferredColumn) {
     if(current<0||current>=count||columns<1)return current;
-    const int column=current%columns;
-    if(preferredColumn){
-        const int row=current/columns,lastRow=(count-1)/columns;
-        if(repeat&0xa0104U){
-            const int nextRow=std::clamp(row+((repeat&0x20004U)?-1:1),0,lastRow);
-            if(nextRow==row)return current;
+    // Every edge wraps: Up from the first row reaches the last, Left from the
+    // first column the row's last cell, and the reverse.
+    const int column=current%columns,row=current/columns,lastRow=(count-1)/columns;
+    if(repeat&0xa0104U){
+        int nextRow=row+((repeat&0x20004U)?-1:1);
+        if(nextRow<0)nextRow=lastRow;else if(nextRow>lastRow)nextRow=0;
+        if(nextRow==row)return current;
+        int want=column;
+        if(preferredColumn){
             if(*preferredColumn<0)*preferredColumn=column;
-            return std::min(nextRow*columns+std::clamp(*preferredColumn,0,columns-1),count-1);
+            want=std::clamp(*preferredColumn,0,columns-1);
         }
-        if(repeat&0x50050U)*preferredColumn=-1;
+        return std::min(nextRow*columns+want,count-1);
     }
-    if(repeat&0x20004U)return current>=columns?current-columns:current;
-    if(repeat&0x80100U)return current/columns<(count-1)/columns?std::min(current+columns,count-1):current;
-    if(repeat&0x10010U)return column?current-1:current;
-    if(repeat&0x40040U)return column+1<columns&&current+1<count?current+1:current;
+    if(preferredColumn&&(repeat&0x50050U))*preferredColumn=-1;
+    const int cells=row==lastRow?count-row*columns:columns;
+    if(repeat&0x10010U)return row*columns+(column?column-1:cells-1);
+    if(repeat&0x40040U)return row*columns+(column+1<cells?column+1:0);
     return current;
 }
 namespace {
@@ -322,8 +325,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         }else if(v.i32(0x10)==8&&systemEnabled&&system){
             if(key&0x400000){se(1);v.put32(0x14,0);}
             else if(repeat&0xa0000){configRow=(configRow+((repeat&0x20000)?6:1))%7;se(1);}
-            else if(key&0x150070){
-                auto& g=system->game;const int delta=(key&0x10010)?-1:1;
+            else if((key|(repeat&0x50000U))&0x150070){
+                // A held Left or Right keeps changing the value.
+                auto& g=system->game;const int delta=((key|repeat)&0x10010)?-1:1;
                 const auto next=[&](int value,int count){return (value+delta+count)%count;};
                 if(configRow==0)fieldConfigVolumes(g,std::clamp<int>(g.configBgmVolume+10*delta,0,100),g.configSeVolume);
                 else if(configRow==1)fieldConfigVolumes(g,g.configBgmVolume,std::clamp<int>(g.configSeVolume+10*delta,0,100));

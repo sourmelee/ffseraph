@@ -39,7 +39,11 @@ std::optional<int> keyboardRow(BattleControls& c,BattleSceneWork& scene,unsigned
     if(r.values.empty()) return {};
     const bool pointer=input.pointerOn(int(index),int(r.values.size()));
     if(pointer) r.cursor=input.row;
-    else if(input.up!=input.down) r.cursor=std::clamp(r.cursor+(input.down?1:-1),0,int(r.values.size())-1);
+    else if(input.up!=input.down){
+        // Wraps at both ends.
+        const int count=int(r.values.size());
+        r.cursor=((std::clamp(r.cursor,0,count-1)+(input.down?1:-1))%count+count)%count;
+    }
     for(unsigned i=0;i<l.buttons.size();++i) l.buttons[i]->selected=int(i)==r.cursor;
     // Keep the selected row visible; this is the keyboard equivalent of the
     // original SetViewEnableItemID, not a change to the game's selection rule.
@@ -178,8 +182,10 @@ std::optional<int> selectBattleItemRow(BattleControls& c,BattleSceneWork& scene,
     const bool pointer=input.pointerOn(int(index),n);
     if(pointer)r.cursor=input.row;
     else{
-        const int nextRow=std::clamp(row+int(input.down)-int(input.up),0,(n-1)/cols);
-        const int nextCol=std::clamp(col+int(input.right)-int(input.left),0,cols-1);
+        // Every edge wraps.
+        const int rows=(n-1)/cols+1;
+        const int nextRow=((row+int(input.down)-int(input.up))%rows+rows)%rows;
+        const int nextCol=((col+int(input.right)-int(input.left))%cols+cols)%cols;
         r.cursor=std::min(n-1,nextRow*cols+nextCol);
     }
     if(b.view().i32(0x6e18)!=2 && (b.view().u32(0x6e14)&2U) && r.cursor<cols)r.cursor=0;
@@ -229,7 +235,10 @@ BattleEquipmentSelection selectBattleEquipmentRow(BattleControls& c,BattleSceneW
     }
     if(input.up && r.cursor<2){r.cursor=-1;return out;}
     const int row=r.cursor/2,col=r.cursor%2;
-    r.cursor=std::min(int(r.values.size())-1,std::clamp(row+int(input.down)-int(input.up),0,int((r.values.size()-1)/2))*2+std::clamp(col+int(input.right)-int(input.left),0,1));
+    // Down from the last row wraps to the first; Left and Right wrap in the row.
+    const int lastRow=int((r.values.size()-1)/2);
+    const int nextRow=row+int(input.down)-int(input.up)>lastRow?0:std::max(0,row+int(input.down)-int(input.up));
+    r.cursor=std::min(int(r.values.size())-1,nextRow*2+((col+int(input.right)-int(input.left))%2+2)%2);
     const int top=r.cursor/2*r.itemHeight,bottom=top+r.itemHeight;
     if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
     if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
@@ -328,10 +337,76 @@ bool stepBattleTargetSelection(BattleControls& c,BattleSceneWork& scene,BattleSt
         return false;
     }
     if(input.left!=input.right) {
+        // Left and Right move across the battlefield. Opponents stand on the
+        // left and allies on the right (a back attack mirrors them). Away
+        // from the other side, past the last target, selects the whole side
+        // when the command allows it; the opposite direction returns to the
+        // one target. Toward the other side, past the last target, crosses
+        // to it. (The original's touch buttons did both; see targetCursor.)
         const int mode=v.i32(0x7c54);const auto flags=v.u32(0x7c50);
-        if((mode<2 && (flags&12U)) || ((mode==4 || mode==5) && (flags&3U))) {
-            targetCursor(c,scene,b,mode<2?4:0,partySlots,models,label,cancel);v.put32(0x7c68,1);return false;
+        const bool allies=mode<2,opponents=mode==4||mode==5;
+        if((!allies&&!opponents)||r.values.empty())return false;
+        const bool mirror=v.u32(0x7de8)&4U;
+        const bool outward=opponents?(input.left!=mirror):(input.right!=mirror);
+        const int at=std::clamp(r.cursor,0,int(r.values.size())-1),current=r.values[std::size_t(at)];
+        const auto move=[&](int row){highlight(row);if(sound)sound(1);};
+        const auto cross=[&](int y){
+            if(!((allies&&(flags&12U))||(opponents&&(flags&3U))))return;
+            targetCursor(c,scene,b,allies?4:0,partySlots,models,label,cancel);v.put32(0x7c68,1);
+            // Land in the column that faces the side just left, on the
+            // target nearest in height to the one just left.
+            int edge=0;bool any=false;
+            if(allies)for(const int id:r.values)if(id>=0){
+                const int x=b.actor(unsigned(id)).i32(0x63c);
+                if(!any||(mirror?x<edge:x>edge)){edge=x;any=true;}
+            }
+            int best=-1,distance=0;
+            for(int i=0;i<int(r.values.size());++i)if(r.values[std::size_t(i)]>=0){
+                const auto other=b.actor(unsigned(r.values[std::size_t(i)]));
+                if(any&&std::abs(other.i32(0x63c)-edge)>8)continue;
+                const int d=std::abs(other.i32(0x640)-y);
+                if(best<0||d<distance){best=i;distance=d;}
+            }
+            highlight(best<0?0:best);if(sound)sound(1);
+        };
+        if(current<0) {
+            if(outward)return false;
+            int back=r.remembered;
+            if(back<0||back>=int(r.values.size())||r.values[std::size_t(back)]<0) {
+                back=-1;
+                for(int i=0;i<int(r.values.size());++i)if(r.values[std::size_t(i)]>=0){back=i;break;}
+            }
+            if(back>=0)move(back);
+            else cross(192);
+            return false;
         }
+        const auto here=b.actor(unsigned(current));
+        if(opponents) {
+            // The nearest column of opponents in that direction, then the nearest row in it.
+            const int x=here.i32(0x63c),y=here.i32(0x640);
+            int column=0;bool found=false;
+            for(const int id:r.values)if(id>=0&&id!=current){
+                const int dx=b.actor(unsigned(id)).i32(0x63c)-x;
+                if((input.right?dx:-dx)>8&&(!found||std::abs(dx)<std::abs(column))){column=dx;found=true;}
+            }
+            if(found) {
+                int best=-1,distance=0;
+                for(int i=0;i<int(r.values.size());++i)if(const int id=r.values[std::size_t(i)];id>=0&&id!=current){
+                    const auto other=b.actor(unsigned(id));
+                    if(std::abs(other.i32(0x63c)-x-column)>8)continue;
+                    const int d=std::abs(other.i32(0x640)-y);
+                    if(best<0||d<distance){best=i;distance=d;}
+                }
+                if(best>=0){move(best);return false;}
+            }
+        }
+        if(outward) {
+            const auto all=std::find_if(r.values.begin(),r.values.end(),[](int id){return id<0;});
+            if(all!=r.values.end()){r.remembered=at;move(int(all-r.values.begin()));}
+            return false;
+        }
+        cross(here.i32(0x640));
+        return false;
     }
     if(const auto row=keyboardRow(c,scene,unsigned(index),input)) {
         setTarget(b,c.rows[index].values.at(std::size_t(*row)));resetResult(*scene.subWidgets[index]);return true;

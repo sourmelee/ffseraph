@@ -42,8 +42,8 @@ The game shows the matching button names. They can be changed under
 | --- | --- | --- |
 | Confirm | × | × |
 | Cancel, and hold to dash | ○ | ○ |
-| Party menu | □ | □ |
-| Map and context actions | △ | △ |
+| Party menu | △ | △ |
+| Map and context actions | □ | □ |
 | Previous and next member | L1, R1 | L, R |
 | Pause | OPTIONS | START |
 | Minimap | Touch pad click | SELECT |

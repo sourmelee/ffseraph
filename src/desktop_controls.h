@@ -79,13 +79,20 @@ struct ControlAction {
     unsigned key,alternate,pad;
 };
 inline constexpr unsigned leftTrigger=0x0400U,rightTrigger=0x0800U;
+// The party menu is the top face button and the map the left one on every
+// controller: X and Y on Nintendo layouts, Y/Triangle and X/Square elsewhere.
+#if defined(__SWITCH__) || defined(__3DS__)
+inline constexpr unsigned padMenuDefault=desktop::padX,padMapDefault=desktop::padY;
+#else
+inline constexpr unsigned padMenuDefault=desktop::padY,padMapDefault=desktop::padX;
+#endif
 inline constexpr std::array controlActions{
     ControlAction{L"Up",desktop::keyUp,0,desktop::padDpadUp},ControlAction{L"Down",desktop::keyDown,0,desktop::padDpadDown},
     ControlAction{L"Left",desktop::keyLeft,0,desktop::padDpadLeft},ControlAction{L"Right",desktop::keyRight,0,desktop::padDpadRight},
     ControlAction{L"Confirm / interact",desktop::keyReturn,desktop::keySpace,desktop::padA},
-    ControlAction{L"Cancel",desktop::keyBack,desktop::keyBack,desktop::padB},ControlAction{L"Party menu / back",desktop::keyEscape,0,desktop::padX},
+    ControlAction{L"Cancel",desktop::keyBack,desktop::keyBack,desktop::padB},ControlAction{L"Party menu / back",desktop::keyEscape,0,padMenuDefault},
     ControlAction{L"Previous member",'Q',0,desktop::padLeftShoulder},ControlAction{L"Next member",'E',0,desktop::padRightShoulder},
-    ControlAction{L"Sort",'S',0,0},ControlAction{L"Map / context",'M',0,desktop::padY},
+    ControlAction{L"Sort",'S',0,0},ControlAction{L"Map / context",'M',0,padMapDefault},
     ControlAction{L"Optimize equipment",'O',0,desktop::padLeftThumb},
     ControlAction{L"Remove equipment",'R',0,desktop::padRightThumb},
     ControlAction{L"Restore default name",desktop::keyF2,0,0},
@@ -203,7 +210,9 @@ struct DesktopControls {
             reset();controller=enabled!=0;migrated=true;return true;
         }
         const bool swapFaces=tag=="FFSERAPH_CONTROLS_5";
-        if(!swapFaces&&tag!="FFSERAPH_CONTROLS_6")return false;
+        // Files before 7 had the party menu on X and the map on Y everywhere.
+        const bool oldMenuButton=swapFaces||tag=="FFSERAPH_CONTROLS_6";
+        if(!oldMenuButton&&tag!="FFSERAPH_CONTROLS_7")return false;
         std::array<bool,controlCount> seen{};
         for(std::string id;in>>id;){
             const auto index=std::find(controlIds.begin(),controlIds.end(),id)-controlIds.begin();
@@ -223,12 +232,19 @@ struct DesktopControls {
             using namespace desktop;
             mask=(mask&~(padX|padY))|((mask&padX)<<1)|((mask&padY)>>1);
         }
-        keys=nextKeys;pad=nextPad;controller=enabled!=0;migrated=swapFaces;return true;
+        // A player who kept the old default pair moves to the new one;
+        // changed bindings stay as chosen.
+        bool moved=false;
+        if(oldMenuButton&&padMenuDefault!=desktop::padX&&
+           nextPad[partyMenuControl]==desktop::padX&&nextPad[shopModeControl]==desktop::padY){
+            nextPad[partyMenuControl]=padMenuDefault;nextPad[shopModeControl]=padMapDefault;moved=true;
+        }
+        keys=nextKeys;pad=nextPad;controller=enabled!=0;migrated=swapFaces||moved;return true;
     }
     bool save()const {
         if(file.empty())return true;
         const auto temp=desktopPreferenceTemporary(file);
-        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_6 "<<controller<<'\n';
+        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_7 "<<controller<<'\n';
         for(int i=0;i<controlCount;++i)out<<controlIds[i]<<' '<<keys[i]<<' '<<pad[i]<<'\n';
         out.close();
         return finishDesktopPreference(out,temp,file);

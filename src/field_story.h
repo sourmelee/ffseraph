@@ -295,6 +295,7 @@ private:
     std::uint32_t previousMessageKeys_=0;
     FieldScriptKeys scriptKeys_;
     std::uint32_t previousBattleKeys_=0;
+    MenuKeyRepeat menuRepeat_; // held directions in the party menu, shops and battle lists
     std::optional<BattlePointer> battlePointer_;
     std::optional<PendingScriptButton> pendingScriptButton_;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;

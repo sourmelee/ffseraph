@@ -19,7 +19,7 @@ void desktopNavigation(){
         check(v.i32(0x20)==next,"Party menu should follow the two-column layout");
     };
     root(down,4);root(right,5);root(up,3);root(left,2);
-    root(up,0);root(up,0);root(left,0);
+    root(up,0);root(up,8);root(left,9);root(right,8);root(down,0); // every edge wraps
     menu.step(down,down,party,{},{});check(v.i32(0x20)==1,"Archived menu keeps native sequential input");
 
     BattlePersistentState game;
@@ -34,7 +34,7 @@ void desktopNavigation(){
         check(v.i32(0x28)==next,"Job grid should reach its final partial row");
     };
     job(down,7);job(down,11);job(down,15);job(down,18);
-    job(down,18);job(right,18);job(left,17);job(up,13);
+    job(down,2);job(up,18);job(right,16);job(left,18);job(left,17);job(up,13); // wraps, short last row included
     int column=-1;
     check(fieldMenuGridCursor(15,19,4,down,&column)==18,"Short row selects its last available job");
     check(fieldMenuGridCursor(18,19,4,up,&column)==15,"Up restores the intended column after a short row");

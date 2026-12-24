@@ -48,6 +48,13 @@
 #include <utility>
 
 namespace seraph {
+namespace {
+// Runs `check` when the menu step that follows is over (every return path).
+struct MenuMoveSound {
+    bool armed;std::function<void()> check;
+    ~MenuMoveSound(){if(armed)try{check();}catch(...){}}
+};
+}
 bool* FieldStoryRuntime::retainStaticCursePalette() {
     return legacyBoundaryValidation_.rfind(battleStaticEnemyStatusLegacyPrefix,0)==0?
         &legacyStaticCursePaletteEncountered_:nullptr;
@@ -1675,9 +1682,40 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
         previousMessageKeys_=keys;
         scene.heldKeys=keys;
-        if(fieldShop->step(pressed,pressed,*scene.money,*banks.inventory,battlePersistent,[this](int id){
+        auto shopKeys=menuRepeat_.step(keys,pressed);
+        {
+            // The original lists stop at their ends. At an end, a direction
+            // that points outward walks to the other end instead, by the
+            // model's own steps, so its scrolling and sounds stay its own.
+            auto& shop=*fieldShop;
+            const bool list=shop.phase==FieldShop::Phase::buy||shop.phase==FieldShop::Phase::sell;
+            const int count=int(shop.rows.size());
+            if(list&&count>1&&!(pressed&0x100000U)&&(shopKeys&menuDirectionKeys)){
+                constexpr std::uint32_t up=0x20000U,down=0x80000U,left=0x10000U,right=0x40000U;
+                const bool grid=shop.phase==FieldShop::Phase::sell;
+                const int stride=grid?2:1,at=shop.cursor;
+                std::uint32_t back=0;int steps=0;
+                if((shopKeys&up)&&at<stride){back=down;steps=(count-1-at)/stride;}
+                else if((shopKeys&down)&&at+stride>count-1){back=up;steps=at/stride;}
+                else if(grid&&(shopKeys&left)&&at==0){back=right;steps=count-1;}
+                else if(grid&&(shopKeys&right)&&at==count-1){back=left;steps=count-1;}
+                if(back){
+                    const auto quiet=[](int){};
+                    for(int i=0;i<steps&&fieldShop->active;++i)shop.step(0,back,*scene.money,*banks.inventory,battlePersistent,quiet);
+                    shopKeys&=~menuDirectionKeys;
+                    if(steps&&shop.cursor!=at)scene.soundEffectReservation=FieldSoundEffectReservation{1,2,true,false};
+                }
+            }
+        }
+        const auto shopAt=std::make_tuple(fieldShop->phase,fieldShop->cursor,fieldShop->quantity);
+        const bool shopQuiet=!(scene.soundEffectReservation&&scene.soundEffectReservation->pending);
+        const bool shopEnded=fieldShop->step(pressed,shopKeys,*scene.money,*banks.inventory,battlePersistent,[this](int id){
             scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};
-        })) {
+        });
+        if(!shopEnded&&(shopKeys&menuDirectionKeys)&&shopQuiet&&!(scene.soundEffectReservation&&scene.soundEffectReservation->pending)&&
+           std::get<0>(shopAt)==fieldShop->phase&&shopAt!=std::make_tuple(fieldShop->phase,fieldShop->cursor,fieldShop->quantity))
+            scene.soundEffectReservation=FieldSoundEffectReservation{1,2,true,false};
+        if(shopEnded) {
             fieldShop.reset();
             record("FieldShop.end");
         } else if(fieldShop->phase==FieldShop::Phase::boughtMagic)shopMagicPurchased=true;
@@ -1713,7 +1751,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             auto pressed=keys&~fieldMenu.previousKeys;fieldMenu.previousKeys=keys;if(confirm)pressed|=0x100000;
             // Native Status uses shoulder-button masks to cycle members. PC arrows
             // map to those masks here; the scalar model retains native masks.
-            auto repeat=pressed;if(fieldMenu.state.view().i32(0x10)==6){if(pressed&0x20000)repeat|=0x82;if(pressed&0x80000)repeat|=0x208;}
+            auto repeat=menuRepeat_.step(keys,pressed);if(fieldMenu.state.view().i32(0x10)==6){if(pressed&0x20000)repeat|=0x82;if(pressed&0x80000)repeat|=0x208;}
             FieldItemServices itemServices{battlePersistent,*banks.inventory,scene.partyMembers->ids(),
                 [this](int id){
                     const int mode=fieldMenu.state.view().i32(0x10);
@@ -1755,10 +1793,47 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 else if(name=="JobModel")formationModel=a;
                 else if(name=="SetAnimeID"&&formationModel>=0)fieldMenu.models.at(unsigned(formationModel)).clock.sequence=a;
             }});}
-            fieldMenu.step(pressed,repeat,scene.partyMembers->ids(),[this](int slot){
-                refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(scene.partyMembers->ids().at(slot)),memberTables);
-            },[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};},
-            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid,consoleGrid,itemsSort,reserves);
+            const auto stepMenu=[&](std::uint32_t trigger,std::uint32_t held){
+                fieldMenu.step(trigger,held,scene.partyMembers->ids(),[this](int slot){
+                    refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(scene.partyMembers->ids().at(slot)),memberTables);
+                },[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};},
+                [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid,consoleGrid,itemsSort,reserves);
+            };
+            // Desktop list handling around the original menu model:
+            //  - a cursor that moves always makes the move sound, also where
+            //    the original's touch lists had none;
+            //  - Up or Down at a list's end walks to the other end by the
+            //    model's own steps (the original lists stop there).
+            const auto fresh=[this]{return scene.soundEffectReservation&&scene.soundEffectReservation->pending;};
+            const auto vertical=repeat&0xa0000U;
+            const bool directional=(repeat&menuDirectionKeys)&&!(pressed&0x700000U)&&!fresh();
+            struct Shown {int page=0,phase=0;std::vector<std::array<int,4>> selections;std::size_t text=0;
+                bool operator==(const Shown& o)const{return page==o.page&&phase==o.phase&&selections==o.selections&&text==o.text;}};
+            const auto shown=[this]{
+                const auto v=fieldMenu.state.view();
+                const auto p=fieldMenu.presentation(scene.partyMembers->ids(),battlePersistent,memberTables,
+                    scene.money->wallets.at(scene.money->side),[this](int id){return battleSystemMessage(id);},banks.inventory.get(),{0,0});
+                Shown out{v.i32(0x10),v.i32(0x40),p.selections,0};
+                for(const auto& t:p.text)out.text=out.text*1099511628211ULL^std::hash<std::string>{}(t.text)^std::size_t(t.x*131+t.y);
+                return out;
+            };
+            const auto before=directional?shown():Shown{};
+            stepMenu(pressed,repeat);
+            if(directional&&fieldMenu.active()&&!fieldMenu.ended()){
+                auto after=shown();
+                if(after==before&&!before.selections.empty()&&(vertical==0x20000U||vertical==0x80000U)&&!(repeat&0x50000U)){
+                    const auto opposite=vertical==0x20000U?0x80000U:0x20000U;
+                    for(int i=0;i<512&&fieldMenu.active()&&!fieldMenu.ended();++i){
+                        stepMenu(0,opposite);
+                        auto next=shown();
+                        if(next==after||next.page!=before.page||next.phase!=before.phase)break;
+                        after=std::move(next);
+                        if(after==before)break; // the list cycles by itself
+                    }
+                }
+                if(!fresh()&&after.page==before.page&&after.phase==before.phase&&!(after.selections==before.selections))
+                    scene.soundEffectReservation=FieldSoundEffectReservation{1,2,true,false};
+            }
             ++frame;return {FieldOutcome::waiting,{}};
         }
         fieldMenu.close();previousMessageKeys_=keys;record("FieldMenu.end");
@@ -1787,8 +1862,22 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;
                 input.toggleAuto=toggleBattleAuto;
                 input.runHeld=holdBattleRun;
-                BattleMenuInput menuInput{bool(pressed&0x20000U),bool(pressed&0x80000U),
-                    bool(pressed&0x10000U),bool(pressed&0x40000U),input.confirm,bool(pressed&0x400000U)};
+                const auto moved=menuRepeat_.step(keys,pressed);
+                const auto battleCursors=[this]{
+                    std::array<int,8> at{};
+                    for(std::size_t i=0;i<at.size()&&i<battleControls.rows.size();++i)at[i]=battleControls.rows[i].cursor;
+                    return std::make_tuple(battle.view().i32(0x6e18),int(battle.view().u8(0x7c4c)),battle.view().i32(0x7c54),at);
+                };
+                const bool battleDirectional=(moved&menuDirectionKeys)&&!(scene.soundEffectReservation&&scene.soundEffectReservation->pending);
+                const auto cursorsBefore=battleCursors();
+                const MenuMoveSound moveSound{battleDirectional,[&]{
+                    if(scene.soundEffectReservation&&scene.soundEffectReservation->pending)return;
+                    const auto after=battleCursors();
+                    if(std::get<0>(after)==std::get<0>(cursorsBefore)&&std::get<1>(after)==std::get<1>(cursorsBefore)&&after!=cursorsBefore)
+                        scene.soundEffectReservation=FieldSoundEffectReservation{1,2,true,false};
+                }};
+                BattleMenuInput menuInput{bool(moved&0x20000U),bool(moved&0x80000U),
+                    bool(moved&0x10000U),bool(moved&0x40000U),input.confirm,bool(pressed&0x400000U)};
                 if(battlePointer_){menuInput.list=battlePointer_->list;menuInput.row=battlePointer_->row;menuInput.pick=battlePointer_->pick;battlePointer_.reset();}
                 const bool held=stepBattleMainGate(battle,battleScene,battleGame,input,gates);
                 ++battleMain.gateCalls;
@@ -2345,7 +2434,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 menu.commandSelection=[&]{return selectBattleCommandRow(battleControls,battleScene,battle,menuInput);};
                 battleControls.retainActorSwitchBoundary=legacyBoundaryValidation_.find("BattleMenuMain requires queued actor switching")!=std::string::npos;
                 // Left/Right is free only on the command list itself (not in grids or target selection).
-                if(!battleControls.retainActorSwitchBoundary) menu.actorSwitch=[&]{const auto v=battle.view();return (menuInput.left || menuInput.right) && v.i32(0x6e18)==1 && !v.u8(0x7c4c);};
+                if(!battleControls.retainActorSwitchBoundary) menu.actorSwitch=[&]{const auto v=battle.view();return (pressed&0x50000U) && v.i32(0x6e18)==1 && !v.u8(0x7c4c);};
                 const BattleTargetName targetName=[this](int id) {
                     if(id==-6) return battleMessages_.at(0x70);
                     if(id==-4 || id==-2) return battleMessages_.at(0x1c6);

@@ -67,6 +67,18 @@ widget-owned headings, party records, field roots and actor/image owners survive
 ## Desktop adapter and presentation limits
 
 Arrows select a row; Enter/Space confirm; Backspace cancels target selection.
+
+Since 0.3.5 the adapter's directions depart from the original list on purpose
+(owner decision; the original is touch-first and has no such keys). Lists and
+grids wrap, a held direction repeats (`MenuKeyRepeat`: nine frames, then every
+three), and while a target is chosen Left and Right move over the battlefield
+by the actors' drawn positions (`0x63c`, `0x640`): to the nearest column, past
+the outer edge to the all-of-a-side row when flags `0x7c50` allow it (bit 8
+opponents, bit 2 allies), back with the opposite direction, and past the inner
+edge to the other side through the original `targetCursor` switch. `0x7de8 & 4`
+(back attack) mirrors left and right. The rows, sentinels (-2, -4, -6) and the
+submitted result tuple are the original's; only which row a key reaches
+changed (HIGH; `battle_controls_contracts`).
 The adapter submits the result tuple that the original list widget produces.
 It does not pretend to reproduce Android touch gestures. The top system widget
 continues its neutral touch update while confirmation also reaches IsBtlWait.

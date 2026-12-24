@@ -54,6 +54,47 @@ void controlsAndTargets(const Bytes& data) {
     key.pick=true;require(stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{}),"Selected target did not confirm");
     require(b.view().u64(0x7c60)==battleActorHandle(7) && b.view().i32(0x7c5c)==7 && b.view().i32(0x7c54)==4,"SetSelectTarget stores");
     key={};key.cancel=true;int sounds=0;require(!stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[&](int n){require(n==1,"Cancel sound");++sounds;}) && sounds==1 && !b.view().u8(0x7c4c),"Target cancel must not submit");
+    {   // Left and Right move across the battlefield (desktop adapter): past the far opponent
+        // selects all opponents, the opposite direction returns, and past the near one crosses
+        // to the allies, whose far side selects all allies. A back attack mirrors the directions.
+        const auto press=[&](bool right){key={};(right?key.right:key.left)=true;
+            require(!stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[](int){}),"A direction must not confirm");};
+        const auto at=[&]{const auto& r=c.rows[3];return r.values.at(std::size_t(r.cursor));};
+        const auto hover=[&](int id){const auto& v=c.rows[3].values;key={};key.list=3;key.row=int(std::find(v.begin(),v.end(),id)-v.begin());
+            stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[](int){});};
+        const int x5=b.actor(5).i32(0x63c),x7=b.actor(7).i32(0x63c),y5=b.actor(5).i32(0x640),y7=b.actor(7).i32(0x640);
+        b.actor(5).put32(0x63c,100);b.actor(7).put32(0x63c,220);b.actor(5).put32(0x640,90);b.actor(7).put32(0x640,90);
+        startBattleTargetSelection(c,s,b,0x8f,5,models,label,"Cancel");
+        require(b.view().i32(0x7c54)==4&&c.rows[3].values.size()==3&&c.rows[3].values.back()==-4,"Group command lists the opponents and All");
+        hover(7);press(false);require(at()==5,"Left moves to the next opponent on the left");
+        press(false);require(at()==-4,"Left past the far-left opponent selects all opponents");
+        press(false);require(at()==-4,"Left on all opponents stays");
+        press(true);require(at()==5,"Right returns from all opponents to the one left");
+        press(true);require(at()==7,"Right moves to the next opponent on the right");
+        press(true);require(b.view().i32(0x7c54)==0&&at()==0,"Right past the near opponent crosses to the allies");
+        press(true);require(at()==-2,"Right past the far-right ally selects all allies");
+        press(true);require(at()==-2,"Right on all allies stays");
+        press(false);require(at()==0,"Left returns from all allies to the one left");
+        press(false);require(b.view().i32(0x7c54)==4&&at()==7,"Left past the near ally crosses to the nearest opponent");
+        // Back attack: allies on the left, opponents on the right.
+        const auto mirror=b.view().u32(0x7de8);b.view().put32(0x7de8,mirror|4U);
+        startBattleTargetSelection(c,s,b,0x8f,5,models,label,"Cancel");
+        hover(5);press(true);require(at()==7,"Mirrored: Right moves to the opponent on the right");
+        press(true);require(at()==-4,"Mirrored: Right past the far-right opponent selects all opponents");
+        press(false);require(at()==7,"Mirrored: Left returns to the one opponent");
+        press(false);press(false);require(b.view().i32(0x7c54)==0&&at()==0,"Mirrored: Left past the near opponent crosses to the allies");
+        press(false);require(at()==-2,"Mirrored: Left past the far-left ally selects all allies");
+        press(true);press(true);require(b.view().i32(0x7c54)==4&&at()==5,"Mirrored: Right crosses back to the nearest opponent");
+        b.view().put32(0x7de8,mirror);b.view().put8(0x7c4c,0);
+        b.actor(5).put32(0x63c,x5);b.actor(7).put32(0x63c,x7);b.actor(5).put32(0x640,y5);b.actor(7).put32(0x640,y7);
+        // Up and Down wrap through the list.
+        startBattleTargetSelection(c,s,b,0x85,5,models,label,"Cancel");
+        key={};key.up=true;stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[](int){});
+        require(c.rows[3].cursor==int(c.rows[3].values.size())-1,"Up on the first target wraps to the last");
+        key={};key.down=true;stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[](int){});
+        require(c.rows[3].cursor==0,"Down on the last target wraps to the first");
+        b.view().put8(0x7c4c,0);
+    }
     {   // Sprites and target buttons (battle_menu.md §3.3/§3.5).
         const auto run=[&](int list,int row,bool pick){key={};key.list=list;key.row=row;key.pick=pick;return stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[](int){});};
         startBattleTargetSelection(c,s,b,0x85,5,models,label,"Cancel");

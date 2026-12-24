@@ -22,7 +22,7 @@ struct TitleMenu {
         case FrontPage::options:return 10; // Soundtrack, Volume, Sound, Display, Controls, Window Colors, Gameplay, Graphics, Game data, Back
         case FrontPage::partyConfig:return 4;
         case FrontPage::windowColors:return 6; // Preset, Corner, R, G, B, Back
-        case FrontPage::display:return 17;
+        case FrontPage::display:return 19; // Screen fit and Zoom, then the advanced rows and Back
         case FrontPage::gameplay:return 7; // Speed, Resume, Encounters, Text speed, Seen-scene skip, Developer mode, Back
         case FrontPage::debug:return 14+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;

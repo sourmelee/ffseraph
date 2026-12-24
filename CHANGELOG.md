@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 0.3.5
+
+- Menus use the game's pointing hand as the selection cursor while buttons
+  or keys are in use, and the highlight bar while touch or a mouse is. In
+  battle the hand points at the chosen target on the battlefield, or at
+  every member of a whole side.
+- Directional input in every menu: lists and grids wrap at their ends
+  (party menu, shops, battle lists, Load/Save pages), a held direction
+  repeats after a short wait in the game's menus and in FFSeraph's own
+  pages (keys and controllers alike), and a cursor that moves always makes
+  the move sound. FFSeraph's own pages now make the game's menu sound too.
+- Battle targets: Left and Right move across the battlefield. Past the far
+  opponent selects all opponents and past the far ally all allies, when the
+  command allows a group; the opposite direction returns to the one target,
+  and past the near target crosses to the other side. Back attacks mirror
+  the directions. Up and Down still walk the target list, which now wraps.
+- A new name screen: a letter grid moved with the directional buttons, with
+  pages for capitals, small letters and digits and symbols, and Back,
+  Default and Done on the grid. A keyboard types straight into the name;
+  phones and consoles with a system keyboard get a Keyboard entry (or tap
+  the name). Cancel erases, the shoulder buttons change the page and Start
+  jumps to Done. Directions no longer accept the name by accident.
+- Controllers: the party menu is now the top face button and the map the
+  left one everywhere (Y and X on Xbox layouts, △ and □ on PlayStation; X
+  and Y on Nintendo as before, also for Nintendo controllers on a computer).
+  Saved bindings that still had the old pair move once.
+- Removed from the player game's bindings: Restore default name (F2; now
+  Default on the name screen), Audio options (F3), Aspect ratio (F7) and
+  Expanded map (F8); Options covers them. Debug tools (F4) is listed only
+  in Developer mode.
+- Config: a held Left or Right keeps changing a value.
+- Developer: `--shot-keys`, `--shot-name-screen` for `--device-shots`.
+
 - The party menu's main page has a compact layout at one UI pixel per
   pixel on screens smaller than 640×384 (the New 3DS screens: command grid
   on top, one line per member with level, HP, MP and status, gil beside the

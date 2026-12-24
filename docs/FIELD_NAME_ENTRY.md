@@ -25,7 +25,18 @@ boundary. The logical MenuFunc155583 keeps original five-frame opening/closing
 delays, including the opening counter's double increment, and signed32 clocks.
 Field simulation is paused while the game-level menu is active.
 
-PC inspection presentation supplies the caption/name field and widget/editor
+The player game (0.3.5) shows a letter grid over the same model
+(`src/app_name_screen.h`, `Desktop::nameAction`): letters and Back call
+`FieldNameInput::edit`, Default sends the restore action and Done sends the
+accept, so sounds, the six-character limit and the empty-name refusal stay
+the model's. The original accepts on any key (its only key was OK), so the
+frontend withholds the directional keys while the screen is open. A keyboard
+types directly; `SDL_StartTextInput` opens a system keyboard from the
+Keyboard entry where `SDL_HasScreenKeyboardSupport` reports one (HIGH for the
+grid, covered by `name_screen_contracts`; the console keyboards are untested
+on hardware).
+
+The Windows inspection tool keeps its own caption/name field and widget/editor
 input: type/backspace, Enter/Space confirm, F2 restores default. It uses Windows
 font/layout and an inspection backdrop. Android widget allocation and portrait/
 image/model drawing remain a presentation seam. ReadPlayerJobModel150538 reads

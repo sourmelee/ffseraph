@@ -3,6 +3,7 @@
 #include "console_crash.h"
 #endif
 #include "app_display_menu.h"
+#include "app_name_screen.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
 #include "player_title.h"
@@ -127,6 +128,10 @@ class Canvas {
     struct Label {Texture texture;int width,height;};
     SDL_Renderer* renderer_;
     fs::path fontPath_;
+    struct HandAt {float x,y,scale;};
+    std::vector<HandAt> hands_;
+    const ImagePixels* hand_=nullptr;
+    bool handMode_=false;
     Font font_{nullptr,TTF_CloseFont};
     std::map<std::pair<std::string,std::uint32_t>,Label> labels_;
     Texture scene_{nullptr,SDL_DestroyTexture};
@@ -329,6 +334,45 @@ public:
         for(const auto& side:sides)if(side.w>0&&side.h>0)check(SDL_RenderFillRect(renderer_,&side));
     }
     static SDL_FRect inset(SDL_FRect r,float by){return {r.x+by,r.y+by,std::max(0.f,r.w-2*by),std::max(0.f,r.h-2*by)};}
+    // The selection cursor. With buttons or keys it is the game's pointing
+    // hand at the row's left edge, drawn over everything when the frame
+    // ends (hands()); with touch or a mouse it is the highlight bar.
+    void cursor(const ImagePixels* hand,bool buttons){hand_=hand;handMode_=buttons&&hand&&!hand->rgba.empty();}
+    void select(Rect r){
+        if(!handMode_){panel(r,true);return;}
+        const auto p=physical(r);
+        hands_.push_back({p.x,p.y+p.h/2,float(std::max(1.0,std::round(scale_)))});
+    }
+    // The selection of a cell with a centred label: the hand points at the
+    // label, not at the cell's edge, and so stays clear of the cell before.
+    void selectCentred(Rect r,const std::string& label,int size){
+        if(!handMode_){panel(r,true);return;}
+        const auto p=physical(Rect{r[0]+std::max(0,(r[2]-textWidth(label,size))/2)-3,r[1],1,r[3]});
+        pointAt(p.x,p.y+p.h/2,float(std::max(1.0,std::round(scale_))));
+    }
+    // A hand whose fingertip touches the physical point (x, y).
+    void pointAt(float x,float y,float scale){
+        if(handMode_)hands_.push_back({x-handTip*scale,y,scale});
+    }
+    void hands(){
+        if(hands_.empty())return;
+        if(hand_&&!hand_->rgba.empty()){
+            check(SDL_RenderSetClipRect(renderer_,nullptr));
+            Texture texture(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,hand_->width,hand_->height)),SDL_DestroyTexture);
+            check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_BLEND));
+            check(SDL_UpdateTexture(texture.get(),nullptr,hand_->rgba.data(),hand_->width*4));
+            for(const auto& h:hands_){
+                // The fingertip (right edge, six pixels down) points a
+                // little inside the row; the wrist stays on the screen.
+                SDL_FRect r{h.x+(handTip-hand_->width)*h.scale,h.y-6*h.scale,hand_->width*h.scale,hand_->height*h.scale};
+                r.x=std::max(0.0f,r.x);
+                check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
+            }
+            retire(std::move(texture));
+        }
+        hands_.clear();
+    }
+    static constexpr int handTip=9;
     void panel(Rect r,bool selected=false){
         if(stretched()&&!selected){
             // Stretched windows keep whole-pixel borders of one UI pixel.
@@ -523,6 +567,7 @@ public:
         if(!scene)retire(std::move(local));
     }
     void capture(const fs::path& path){
+        hands();
         int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
         Owned<SDL_Surface,SDL_FreeSurface> surface(checked(SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
         check(SDL_RenderReadPixels(renderer_,nullptr,SDL_PIXELFORMAT_RGBA32,surface->pixels,surface->pitch));
@@ -542,11 +587,14 @@ enum class Action {
     up,down,left,right,confirm,cancel,menu,map,previous,next,pause,minimap,artwork,load,
     save,options,fullscreen,optimize,remove,sort,restore,dash,pauseMenu,screenshot,debug,aspect,expanded,speed,fastForward,unavailable
 };
+// Not bound in the player game: Restore default name (the name screen has
+// Default), Audio options, Aspect ratio and Expanded map (Options covers
+// them) and Debug panels. Debug tools is listed only in Developer mode.
 constexpr std::array<Action,controlCount> desktopActions{
     Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
-    Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::restore,
-    Action::dash,Action::pause,Action::minimap,Action::artwork,Action::options,Action::debug,
-    Action::save,Action::load,Action::aspect,Action::expanded,Action::unavailable,
+    Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::unavailable,
+    Action::dash,Action::pause,Action::minimap,Action::artwork,Action::unavailable,Action::debug,
+    Action::save,Action::load,Action::unavailable,Action::unavailable,Action::unavailable,
     Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed,Action::fastForward
 };
 constexpr int bindingFor(Action action){
@@ -602,8 +650,30 @@ std::string keyName(unsigned key){
     default:return key?std::string(1,char(key)):"Unassigned";
     }
 }
+// A Nintendo-layout controller on a computer or phone: its X is the top
+// button and its Y the left one, the reverse of the Xbox layout the bindings
+// are named for. Its X and Y are exchanged on input and in prompts, so the
+// party menu stays on the top button and prompts show the printed letter.
+bool nintendoPadPrompts=false;
+bool nintendoLayout(SDL_JoystickID id){
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__)
+    (void)id;return false;
+#else
+    auto* pad=SDL_GameControllerFromInstanceID(id);
+    if(!pad)return false;
+    switch(SDL_GameControllerGetType(pad)){
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:return true;
+    default:return false;
+    }
+#endif
+}
+constexpr unsigned exchangeXY(unsigned buttons){
+    using namespace desktop;
+    return (buttons&~(padX|padY))|((buttons&padX)?padY:0)|((buttons&padY)?padX:0);
+}
 std::string padName(unsigned buttons){
-    return buttons?desktop::padButtonName(buttons):"Unassigned";
+    return buttons?desktop::padButtonName(nintendoPadPrompts?exchangeXY(buttons):buttons):"Unassigned";
 }
 constexpr std::uint32_t actionMask(Action action){
     switch(action){
@@ -624,6 +694,9 @@ struct Options {
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
     bool shotMenu=false; // --shot-party-menu: open the party menu first
     int shotMenuConfirm=0; // --shot-menu-confirm N: then confirm N times
+    bool shotName=false;   // --shot-name-screen: open the name screen for the leader first
+    bool shotPointer=false; // --shot-pointer: draw as with touch or a mouse
+    std::string shotKeys;  // --shot-keys up,down,left,right,confirm,cancel,menu,map,previous,next: then press these
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
 // GAME_DATA is optional: without it (no arguments, or options only) the game
@@ -653,6 +726,9 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-load-page")options.shotLoad=true;
         else if(arg=="--shot-party-menu")options.shotMenu=true;
         else if(arg=="--shot-menu-confirm")options.shotMenuConfirm=std::stoi(take());
+        else if(arg=="--shot-keys")options.shotKeys=take();
+        else if(arg=="--shot-name-screen")options.shotName=true;
+        else if(arg=="--shot-pointer")options.shotPointer=true; // The touch and mouse look: bars, no hand.
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
         else throw std::runtime_error("Unknown option "+arg);
@@ -676,7 +752,29 @@ class Desktop {
         std::function<void()> post;
     };
     // Shows what renderer_ drew: the window, or an Android second display.
+    // The pointing hand (with its shadow) from the game's system sheet.
+    ImagePixels handPixels_;const std::uint8_t* handFrom_=nullptr;
+    void armCursor(){
+        try{
+            if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
+            const auto& sheet=artworkPixels(hud_->images[0]);
+            constexpr int x=166,y=118,w=23,h=22;
+            if(handFrom_!=sheet.rgba.data()&&sheet.width>=x+w&&sheet.height>=y+h){
+                handPixels_={w,h,std::vector<std::uint8_t>(std::size_t(w)*h*4)};
+                for(int row=0;row<h;++row)
+                    std::copy_n(sheet.rgba.data()+(std::size_t(y+row)*sheet.width+x)*4,std::size_t(w)*4,handPixels_.rgba.data()+std::size_t(row)*w*4);
+                handFrom_=sheet.rgba.data();
+            }
+        }catch(const std::exception&){handPixels_={};}
+        canvas_.cursor(&handPixels_,!pointerEnabled_);
+    }
+    void menuCue(int id){
+        auto* audio=audio_?audio_.get():titleAudio_.get();
+        if(!audio)return;
+        try{audio->menuCue(id);}catch(const std::exception& e){std::cerr<<"Menu sound: "<<e.what()<<'\n';}
+    }
     void presentScreen(){
+        canvas_.hands();
         SDL_RenderPresent(renderer_);
         if(second_&&swapped_&&second_->post)second_->post();
     }
@@ -781,6 +879,13 @@ class Desktop {
     std::map<SDL_JoystickID,ControllerState> pad_;
     DesktopControls controls_;
     std::vector<int> bindingRows_;
+    // The rows of Options > Controls: every bound action; Debug tools only
+    // in Developer mode.
+    void listBindings(){
+        bindingRows_.clear();
+        for(int i=0;i<controlCount;++i)
+            if(desktopActions[i]!=Action::unavailable&&(desktopActions[i]!=Action::debug||developer()))bindingRows_.push_back(i);
+    }
     bool bindController_=false,capturingBinding_=false,waitForPadRelease_=false;
     unsigned capturedChord_=0,windowCorner_=0;
     std::optional<SDL_JoystickID> capturePad_;
@@ -907,6 +1012,7 @@ class Desktop {
             lan_.reset();lanIncoming_.reset();lanSlots_.clear();lanCards_.clear();lanIncomingCard_.reset();lanSendingCard_.reset();
         }
 #endif
+        if(page==FrontPage::controls)listBindings();
         page_=page;cursor_=0;pending_.clear();battleBack_.reset();
         settingsTop_=0;
         if(page==FrontPage::game||stopped_){titleAudio_.reset();intro_.reset();more_=false;}
@@ -1211,6 +1317,7 @@ class Desktop {
         if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
         if(action==Action::previous||action==Action::next||action==Action::left||action==Action::right)
             cursor_=std::clamp(cursor_+(action==Action::previous||action==Action::left?-1:1)*(lanCardPage()?lanCardsPerPage():7),0,rows-1);
+        // (Page jumps stop at the ends; Up and Down wrap.)
         settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
         if(action!=Action::confirm)return;
         try{
@@ -1513,9 +1620,12 @@ class Desktop {
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
             if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?totalSaveSlots:1))%(totalSaveSlots+1);
-            if(action==Action::previous||action==Action::left)cursor_=std::max(0,(cursor_/filesPerPage()-1)*filesPerPage());
-            if(action==Action::next||action==Action::right)cursor_=std::min(
-                (totalSaveSlots/filesPerPage())*filesPerPage(),(cursor_/filesPerPage()+1)*filesPerPage());
+            // Pages wrap like the rows do.
+            if(action==Action::previous||action==Action::left||action==Action::next||action==Action::right){
+                const int pages=totalSaveSlots/filesPerPage()+1,page=cursor_/filesPerPage();
+                const int step=action==Action::previous||action==Action::left?pages-1:1;
+                cursor_=((page+step)%pages)*filesPerPage();
+            }
             if(action==Action::confirm){
                 if(cursor_==totalSaveSlots){open(fileParent_);clearSaveResult(false);return;}
                 if(page_==FrontPage::load){
@@ -1552,8 +1662,8 @@ class Desktop {
             return;
         }
         if(page_==FrontPage::stopHistory){
-            if(action==Action::up)cursor_=std::max(0,cursor_-1);
-            if(action==Action::down)cursor_=std::min(cursor_+1,std::max(0,int(stops_.size())-1));
+            if(const int count=std::max(1,int(stops_.size()));action==Action::up||action==Action::down)
+                cursor_=(std::clamp(cursor_,0,count-1)+(action==Action::up?count-1:1))%count;
             if(action==Action::confirm&&cursor_<int(stops_.size())){
                 const auto& stop=stops_[cursor_];
                 require(stop.prefix==DebugStopBundle::Prefix::native,"This stop has no native session to resume.");
@@ -1691,6 +1801,7 @@ class Desktop {
             gameplay_.gameSpeed=stepGameSpeed(gameplay_.gameSpeed,1);saveGameplay();return;
         }
         if(action==Action::pauseMenu){returnPage_=FrontPage::game;open(FrontPage::pause);return;}
+        if(story_&&story_->scene.nameInput.active){nameAction(action);return;}
         if(action==Action::debug){openDebug();return;}
         if(action==Action::pause){
             paused_=!paused_;pending_.clear();battleBack_.reset();
@@ -1740,9 +1851,6 @@ class Desktop {
             return;
         }
         if(action==Action::load){files(FrontPage::load);return;}
-        if(action==Action::restore&&story_->scene.nameInput.active){
-            StoryInput restore;restore.kind=StoryInput::Kind::restore;recordInput(restore);return;
-        }
         if(action==Action::menu&&story_->canOpenFieldMenu()){
             StoryInput input;input.kind=StoryInput::Kind::fieldMenuRest;input.amount=int(soundtrack_);
             recordInput(input);return;
@@ -1792,7 +1900,15 @@ class Desktop {
                 notice_="Screenshot saved.";
             }else if(action==Action::debug&&page_==FrontPage::title)openDebug();
             else if(page_==FrontPage::game)gameplayAction(action);
-            else frontAction(action);
+            else{
+                // FFSeraph's own pages make the game's menu sound whenever
+                // an action changes the page, the cursor or a row's value.
+                const bool listed=!(page_==FrontPage::title&&intro_&&!intro_->ready());
+                const auto page=page_;const int cursor=cursor_;
+                const auto rows=listed?frontRows():std::vector<std::string>{};
+                frontAction(action);
+                if(listed&&int(action)<=int(Action::next)&&(page!=page_||cursor!=cursor_||(page_!=FrontPage::game&&rows!=frontRows())))menuCue(1);
+            }
         }
         catch(const std::exception& e){
             if(story_&&page_==FrontPage::game&&(story_->pendingService||story_->retainedBoundary))stop(e);
@@ -2214,6 +2330,18 @@ class Desktop {
             }
             return;
         }
+        if(scene.nameInput.active){
+            // A tap or click picks a letter or command; the name itself
+            // opens the system keyboard where there is one.
+            if(const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center)){
+                const int cell=nameScreen_.cellAt((*at)[0],(*at)[1]);
+                if(cell>=0){nameScreen_.cursor=cell;if(pick)nameChoose();}
+                else if(pick&&nameScreen_.keyboard&&inside(*at,NameScreen::nameBox())){
+                    nameScreen_.cursor=nameGridCells+int(NameCommand::keyboard);nameChoose();
+                }
+            }
+            return;
+        }
         if(scene.yesNo.active){
             const auto& choice=scene.yesNo;
             if(const auto at=pointerIn(physical,UiFamily::overlay,corner(choice.rect))){
@@ -2400,20 +2528,24 @@ class Desktop {
             }
             const auto action=keyboard(physical);
             if(!action)return;
-            if(nameEditing_&&*action!=Action::confirm&&*action!=Action::restore&&physical!=desktop::keyEscape&&
+            if(nameEditing_&&*action!=Action::confirm&&physical!=desktop::keyEscape&&
                 ((physical>='A'&&physical<='Z')||(physical>='0'&&physical<='9')||physical==desktop::keySpace))return;
+            // Held directions repeat from tick(), the same for keys and pads.
             if(!e.key.repeat){keys_[code]=*action;input(*action);}
-            else if(page_!=FrontPage::game&&*action<=Action::right)input(*action);
         }
         if(e.type==SDL_TEXTINPUT&&nameEditing_&&story_){
             auto value=story_->scene.nameInput.text;
             for(const unsigned char c:std::string(e.text.text))if(c>=32&&c<127&&value.size()<6)value+=char(c);
             editName(value);
+            nameScreen_.toDone(); // typing leaves Enter on Done
         }
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
-            const auto bit=portableButton(e.cbutton.button);
+            const bool nintendo=nintendoLayout(e.cbutton.which);
+            const auto bit=nintendo?exchangeXY(portableButton(e.cbutton.button)):portableButton(e.cbutton.button);
             if(!bit)return;
-            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;}
+            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){
+                padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;nintendoPadPrompts=nintendo;
+            }
             auto& state=pad_[e.cbutton.which];
             if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
             else state.buttons&=~bit;
@@ -2440,6 +2572,92 @@ class Desktop {
                 samplePad(e.caxis.which,state);
             }
         }
+    }
+    // ---- Name screen (app_name_screen.h)
+    NameScreen nameScreen_;
+    static bool systemKeyboard(){
+#if defined(__ANDROID__) || defined(__SWITCH__) || defined(__3DS__) || defined(__vita__) || defined(__PS4__)
+        return SDL_HasScreenKeyboardSupport()==SDL_TRUE;
+#else
+        return false; // a computer types directly
+#endif
+    }
+    void nameChoose(){
+        auto& name=story_->scene.nameInput;
+        if(name.stage!=1)return;
+        if(!nameScreen_.onCommand()){
+            if(int(name.text.size())>=nameLength){menuCueInGame(3);return;}
+            editName(name.text+nameScreen_.letter());menuCueInGame(1);
+            if(int(story_->scene.nameInput.text.size())>=nameLength)nameScreen_.toDone();
+            return;
+        }
+        switch(nameScreen_.command()){
+        case NameCommand::upper:nameScreen_.page=0;menuCueInGame(1);break;
+        case NameCommand::lower:nameScreen_.page=1;menuCueInGame(1);break;
+        case NameCommand::symbols:nameScreen_.page=2;menuCueInGame(1);break;
+        case NameCommand::erase:nameErase();break;
+        case NameCommand::restore:{StoryInput restore;restore.kind=StoryInput::Kind::restore;recordInput(restore);break;}
+        case NameCommand::done:pending_.insert(Action::confirm);break; // the original's accept, with its own sounds
+        case NameCommand::keyboard:
+            // The system keyboard returns a whole name, so it starts empty.
+            editName("");SDL_StopTextInput();SDL_StartTextInput();break;
+        }
+    }
+    void nameErase(){
+        const auto& text=story_->scene.nameInput.text;
+        if(text.empty()){menuCueInGame(3);return;}
+        editName(text.substr(0,text.size()-1));menuCueInGame(1);
+    }
+    void nameAction(Action action){
+        if(story_->scene.nameInput.stage!=1)return;
+        const int before=nameScreen_.cursor,page=nameScreen_.page;
+        switch(action){
+        case Action::up:nameScreen_.move(0,-1);break;
+        case Action::down:nameScreen_.move(0,1);break;
+        case Action::left:nameScreen_.move(-1,0);break;
+        case Action::right:nameScreen_.move(1,0);break;
+        case Action::previous:nameScreen_.turnPage(-1);break;
+        case Action::next:nameScreen_.turnPage(1);break;
+        case Action::confirm:nameChoose();return;
+        case Action::cancel:case Action::menu:nameErase();return;
+        case Action::pause:case Action::minimap:nameScreen_.toDone();break; // Start, or Tab on a keyboard
+        default:return;
+        }
+        if(before!=nameScreen_.cursor||page!=nameScreen_.page)menuCueInGame(1);
+    }
+    // A menu sound while the game runs: through the game's own reservation.
+    void menuCueInGame(int id){
+        if(story_)story_->scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};
+    }
+    void drawNameScreen(){
+        const auto& name=story_->scene.nameInput;
+        const auto& n=nameScreen_;
+        canvas_.panel({16,8,608,58});
+        canvas_.paragraph(name.caption,{32,16,576,44});
+        const auto box=NameScreen::nameBox();
+        canvas_.panel(box);
+        for(int i=0;i<nameLength;++i){
+            const Rect slot{box[0]+12+i*32,box[1]+4,28,28};
+            if(i<int(name.text.size()))canvas_.text(std::string(1,name.text[std::size_t(i)]),slot,18,ink,18);
+            canvas_.fill({slot[0]+3,slot[1]+29,22,2},i==int(name.text.size())?accent:muted);
+        }
+        canvas_.panel({16,118,608,124});
+        canvas_.panel({16,246,608,44});
+        for(int i=0;i<n.cells();++i){
+            const auto r=n.rect(i);
+            const auto command=NameCommand(i-nameGridCells);
+            const char c=i<nameGridCells?namePages[std::size_t(n.page)][std::size_t(i)]:'\0';
+            const std::string label=i>=nameGridCells?NameScreen::commandLabel(command):c==' '?"SP":std::string(1,c);
+            const int size=i>=nameGridCells||c==' '?13:18;
+            if(i==n.cursor)canvas_.selectCentred(r,label,size);
+            const bool current=i>=nameGridCells&&int(command)==n.page;
+            canvas_.text(label,r,size,i==n.cursor||current?accent:ink,18);
+        }
+        const auto hint=padPrompt_||consolePlatform()!=ConsolePlatform::none?
+            prompts("{cancel} Erase    {members} Page    {pause} Done"):
+            std::string("Type a name or pick letters.   Tab: Done");
+        canvas_.panel({16,294,608,30});
+        canvas_.text(hint,{28,294,584,30},12,muted,18);
     }
     void editName(const std::string& value){
         StoryInput input;input.kind=StoryInput::Kind::name;input.text=value;recordInput(input);
@@ -2502,8 +2720,29 @@ class Desktop {
         }
         open(FrontPage::title);
     }
+    // On FFSeraph's own pages a held direction moves again after 350 ms,
+    // then every 90 ms, for keys, pads and touch buttons alike.
+    std::optional<Action> frontHeld_;
+    std::chrono::steady_clock::time_point frontHeldNext_{};
+    // `test` (the self-test): one call notes the held direction, the next
+    // repeats it at once. The self-test otherwise runs without the clock.
+    void repeatFrontDirection(bool test=false){
+        if(!settings_.smoke.empty()&&!test)return;
+        std::optional<Action> held;int count=0;
+        if(page_!=FrontPage::game&&!capturingBinding_)for(auto a:{Action::up,Action::down,Action::left,Action::right}){
+            const auto match=[&](const auto& key){return key.second==a;};
+            if(std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a))||touchHeld_.count(a)!=0){held=a;++count;}
+        }
+        if(count!=1)held.reset();
+        const auto now=std::chrono::steady_clock::now();
+        if(held!=frontHeld_){frontHeld_=held;frontHeldNext_=test?now:now+std::chrono::milliseconds(350);return;}
+        if(!held||now<frontHeldNext_)return;
+        frontHeldNext_=now+std::chrono::milliseconds(90);
+        input(*held);
+    }
     void tick(){
         for(auto& [id,state]:pad_)samplePad(id,state);
+        repeatFrontDirection();
 #ifdef SERAPH_LAN_SAVE_TRANSFER
         if(page_==FrontPage::saveTransfer)lanPoll();
 #endif
@@ -2518,7 +2757,10 @@ class Desktop {
             return std::any_of(keys_.begin(),keys_.end(),match)||padHeld(bindingFor(a))||touchHeld_.count(a)!=0;
         };
         if(quick_<0){
-            for(auto a:{Action::up,Action::down,Action::left,Action::right})
+            // The original accepted a name on any key (its only key was OK).
+            // The name screen keeps the directions for its grid; Done alone
+            // sends the confirm that accepts.
+            if(!story_->scene.nameInput.active)for(auto a:{Action::up,Action::down,Action::left,Action::right})
                 if(pressed(a))input.keys|=actionMask(a);
             input.confirm=pending_.count(Action::confirm)!=0;
             if(input.confirm)input.keys|=actionMask(Action::confirm);
@@ -2761,7 +3003,7 @@ class Desktop {
             const auto& button=*list->buttons[i];
             if(!compact&&!button.visible)continue;
             const auto row=battleRow(index,i);
-            if(rows.cursor==i)canvas_.panel(row,true);
+            if(rows.cursor==i)canvas_.select(row);
             int image=-1;
             if(!v.u8(0x7c4c)&&button.id>0){
                 if(mode==2)image=battleSpellListIcon(story_->battlePersistent.magic.at(button.id).view().u8(0x10),button.active);
@@ -2799,7 +3041,7 @@ class Desktop {
                     const int x=hand*294,id=actor.i32(0x164+4*hand);
                     const auto tone=equipmentPartSelectable(story_->battlePersistent,member,hand)?ink:muted;
                     canvas_.panel({x+2,56,294,39});
-                    if(hand==mode-4)canvas_.panel({x+5,59,288,33},true);
+                    if(hand==mode-4)canvas_.select({x+5,59,288,33});
                     const int label=equipmentTakesBothHands(story_->battlePersistent,member,hand)?0x49:0x4a+hand;
                     canvas_.text(story_->battleSystemMessage(label),{x+10,56,65,39},12,tone,16);
                     canvas_.text(id>0?story_->battleControls.items.at(id)[0]:"Empty",{x+78,56,201,39},12,tone,16);
@@ -2893,9 +3135,31 @@ class Desktop {
         }
         battleMenu();
     }
+    // While a target is chosen with buttons, the hand points at it on the
+    // battlefield: one combatant, or each one of a whole side.
+    void targetHands(){
+        const auto& s=*story_;const auto v=s.battle.view();
+        if(!v.u8(0x7c4c)||sceneOnly_)return;
+        const auto index=battleList();
+        if(!index)return;
+        const auto& rows=s.battleControls.rows.at(*index);
+        if(rows.cursor<0||rows.cursor>=int(rows.values.size()))return;
+        const int target=rows.values[std::size_t(rows.cursor)];
+        std::map<unsigned,SceneBox> boxes;
+        for(const auto& [slot,box]:drawnBattleActors_){
+            if(!(target==int(slot)||target==-6||(target==-4&&slot>=5)||(target==-2&&slot<5)))continue;
+            auto [at,fresh]=boxes.try_emplace(slot,box);
+            if(!fresh){auto& b=at->second;b.left=std::min(b.left,box.left);b.top=std::min(b.top,box.top);b.right=std::max(b.right,box.right);b.bottom=std::max(b.bottom,box.bottom);}
+        }
+        const auto& t=layout_.battle;
+        const float scale=float(std::max(1.0,std::floor(t.scale)));
+        for(const auto& [slot,box]:boxes)
+            canvas_.pointAt(float(t.physicalX(box.left)),float(t.physicalY((box.top+box.bottom)/2)),scale);
+    }
     // Results, captions and battle messages: always with the battle scene.
     void battleMessages(){
         const auto& s=*story_;
+        targetHands();
         if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
             [&](unsigned i){return s.battleResultMemberText(i);})){
             if(portrait_){
@@ -2952,7 +3216,7 @@ class Desktop {
         if(shown<0)shown=int(rows.size());
         for(int i=first;i<std::min(int(rows.size()),first+shown);++i){
             const Rect r{box[0]+5,box[1]+5+(i-first)*line,box[2]-10,line};
-            if(i==selection)canvas_.panel(r,true);
+            if(i==selection)canvas_.select(r);
             canvas_.text(rows[i],{r[0]+11,r[1],r[2]-22,r[3]},14,i==selection?accent:ink,16);
         }
     }
@@ -2986,7 +3250,7 @@ class Desktop {
             configBox({440,5,174,20}),12,muted,4);
         for(int i=0;i<shown;++i){
             const int index=first+i,y=settingRect(i)[1]+3;
-            if(index==cursor_)canvas_.panel(configBox(settingRect(i)),true);
+            if(index==cursor_)canvas_.select(configBox(settingRect(i)));
             canvas_.text(rows[index],configBox({24,y,root?330:580,20}),12);
             if(root){
                 std::string value;
@@ -3021,7 +3285,7 @@ class Desktop {
         const auto box=[&](Rect r){return rect(placement.rect(r[0],r[1],r[2],r[3]));};
         canvas_.fill(rect(frame.space.canvas(frame.compact[0]?UiAnchor::topLeft:UiAnchor::center)),0x0c183aff);
         for(const auto& r:menu.windows)canvas_.panel(box(r));
-        for(const auto& r:menu.selections)canvas_.panel(box(r),true);
+        for(const auto& r:menu.selections)canvas_.select(box(r));
         for(const auto& t:menu.icons)icon(t[0],int(std::lround(placement.x(t[1]))),int(std::lround(placement.y(t[2]))));
         canvas_.image(menu.sprites,rect(bounds));
         for(const auto& arrow:menu.scrollArrows)canvas_.text(arrow.down?"v":"^",box(arrow.rect),12,accent,18);
@@ -3057,7 +3321,7 @@ class Desktop {
             {"{up}",prompt(upControl)},{"{down}",prompt(downControl)},{"{pause}",prompt(pauseControl)},
             {"{members}",pair(previousMemberControl,nextMemberControl)},{"{context}",prompt(shopModeControl)},
             {"{move}",pair(upControl,downControl)+" / "+pair(leftControl,rightControl)},
-            {"{restore}",prompt(restoreNameControl)},{"{optimize}",prompt(optimizeControl)},
+            {"{optimize}",prompt(optimizeControl)},
             {"{remove}",prompt(removeEquipmentControl)},{"{sort}",prompt(sortControl)}
         };
         for(const auto& entry:replacements)for(auto at=text.find(entry.first);at!=std::string::npos;at=text.find(entry.first,at+entry.second.size()))
@@ -3104,13 +3368,7 @@ class Desktop {
             listPanel(choice.rect,rows,choice.cursor-choice.first,48);
         }
         ui();
-        if(scene.nameInput.active){
-            canvas_.panel({100,90,440,200});
-            canvas_.paragraph(scene.nameInput.caption,{120,109,400,91});
-            canvas_.panel({115,210,410,36});
-            canvas_.text(scene.nameInput.text,{125,210,390,36},16,ink,16);
-            canvas_.text("Type up to six characters. "+confirmHint()+" to accept.",{120,255,400,26},12);
-        }
+        if(scene.nameInput.active)drawNameScreen();
         if(scene.helpInput.active){
             const auto& help=scene.helpInput;
             canvas_.panel({0,0,width,height});
@@ -3219,7 +3477,7 @@ class Desktop {
         const auto first=std::max(0,map.selection-11);
         for(int i=first;i<std::min(first+12,int(map.list.size()));++i){
             const int y=40+(i-first)*25;
-            if(i==map.selection)canvas_.panel({391,y,243,25},true);
+            if(i==map.selection)canvas_.select({391,y,243,25});
             canvas_.text(story_->worldMapText(map.places.at(map.list[i]).message),{399,y,230,25},12,ink,16);
         }
         canvas_.panel({512,344,120,34});
@@ -3302,7 +3560,7 @@ class Desktop {
     void drawFileCard(const std::string& label,const FileCard* shown,int y,bool selected,const CardLayout& c){
         const Rect box{8,y,c.width,c.height};
         canvas_.panel(box);
-        if(selected)canvas_.panel({16,y+6,107,21},true);
+        if(selected)canvas_.select({16,y+6,107,21});
         canvas_.text(label,{23,y+6,105,21},14,selected?accent:ink,16);
         if(!shown)return;
         const auto& card=*shown;
@@ -3430,7 +3688,7 @@ class Desktop {
             for(int i=first;i<std::min(first+6,int(stops_.size()));++i){
                 const auto& stop=stops_[i];
                 const Rect row{12,49+49*(i-first),616,46};
-                if(i==cursor_)canvas_.panel(row,true);
+                if(i==cursor_)canvas_.select(row);
                 canvas_.text("#"+std::to_string(stop.sequence)+"   Map "+std::to_string(stop.map)+
                     "   Frame "+std::to_string(stop.frame),{24,row[1]+4,592,19},12,accent);
                 canvas_.text(stop.reason,{24,row[1]+24,592,17},12);
@@ -3446,7 +3704,7 @@ class Desktop {
             const int count=int(bindingRows_.size()),first=std::clamp(cursor_-visible+1,0,count+3-visible);
             for(int row=first;row<std::min(first+visible,count+3);++row){
                 const int y=37+27*(row-first);
-                if(row==cursor_)canvas_.panel(configBox({8,y,624,26}),true);
+                if(row==cursor_)canvas_.select(configBox({8,y,624,26}));
                 if(row<count){
                     const int binding=bindingRows_[row];
                     const auto label=binding==bindingFor(Action::save)?"Save Game":binding==bindingFor(Action::load)?
@@ -3470,13 +3728,13 @@ class Desktop {
             canvas_.text("Colors apply immediately.",configBox({28,147,256,35}),12,ink,18);
             for(int i=0;i<4;++i){
                 const Rect swatch{43+61*i,211,43,30};
-                if(unsigned(i)==windowCorner_)canvas_.panel(configBox({swatch[0]-3,208,49,36}),true);
+                if(unsigned(i)==windowCorner_)canvas_.select(configBox({swatch[0]-3,208,49,36}));
                 canvas_.fill(configBox(swatch),(windowColors.corners()[i]<<8)|255);
             }
             const auto rows=frontRows();
             for(int i=0;i<int(rows.size());++i){
                 const int y=64+36*i;
-                if(i==cursor_)canvas_.panel(configBox({308,y,324,32}),true);
+                if(i==cursor_)canvas_.select(configBox({308,y,324,32}));
                 canvas_.text(rows[i],configBox({324,y,290,32}),12,ink,16);
             }
             canvas_.text(prompts("{horizontal} Adjust    {members} Fine tune    {cancel} Back"),configBox({14,326,612,20}),12);
@@ -3559,6 +3817,7 @@ class Desktop {
 #endif
     void draw(){
         canvas_.clear();
+        armCursor();
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
         if(region_.empty())return;
         drawnBattleActors_.clear();
@@ -3797,6 +4056,7 @@ private:
                 drawingSecond_=true;
                 canvas_.space(0,0,1,{0,0,region_.width,region_.height});
                 canvas_.clear();
+                armCursor();
                 canvas_.fill({0,0,region_.width,region_.height},0x0c183aff);
                 if(page==SecondPage::fieldMenu)fieldMenu();
                 else{
@@ -4065,7 +4325,7 @@ public:
             controls_.file=settings_.smoke/"controls.cfg";
             windowColors.file=settings_.smoke/"window-colors.cfg";
         }
-        for(int i=0;i<controlCount;++i)if(desktopActions[i]!=Action::unavailable)bindingRows_.push_back(i);
+        listBindings();
         for(int i=0;i<SDL_NumJoysticks();++i)connect(i);
 #ifdef SERAPH_ROCKNIX_R36S
         padPrompt_=controls_.controller&&!controllers_.empty();
@@ -4162,7 +4422,14 @@ public:
                 if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
             }
             const bool editing=story_&&page_==FrontPage::game&&story_->scene.nameInput.active;
-            if(editing!=nameEditing_){nameEditing_=editing;if(editing)SDL_StartTextInput();else SDL_StopTextInput();}
+            if(editing!=nameEditing_){
+                nameEditing_=editing;
+                const bool system=systemKeyboard();
+                if(editing)nameScreen_.reset(system);
+                // A computer types straight into the name; phones and
+                // consoles open their keyboard from the Keyboard entry.
+                if(editing&&!system)SDL_StartTextInput();else SDL_StopTextInput();
+            }
             const bool measure=profile||graphics_.overlay;
             const auto beforeDraw=measure?Clock::now():start;
             try{
@@ -4269,13 +4536,47 @@ int Desktop::deviceShots(){
     applyScreenFitOption();
     if(settings_.shotLoad)files(FrontPage::load);
     if(settings_.shotMenu&&story_){
-        SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=SDL_CONTROLLER_BUTTON_X;event(e);
+        SDL_Event e{};e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=SDL_CONTROLLER_BUTTON_Y;event(e);
         for(int i=0;i<3;++i)tick();
         e.type=SDL_CONTROLLERBUTTONUP;event(e);
         for(int i=0;i<60&&!(story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1);++i)tick();
         if(!story_->fieldMenu.active())std::cerr<<"The party menu did not open\n";
         for(int n=0;n<settings_.shotMenuConfirm;++n){pointerTick(0,true);for(int i=0;i<30;++i)tick();}
     }
+    if(settings_.shotName&&story_&&!battle()){
+        // A stand-in for the event that names a character.
+        auto& name=story_->scene.nameInput;
+        name.caption="Please enter a name.";name.member=0;
+        name.text=name.backup=story_->names.members.at(0);
+        name.prepared=true;name.open();
+        for(int i=0;i<8;++i)tick();
+        nameEditing_=true;nameScreen_.reset(systemKeyboard());
+    }
+    for(std::size_t at=0;at<settings_.shotKeys.size();){
+        // Each name is one key press with the default keys, then ten ticks.
+        const auto end=std::min(settings_.shotKeys.find(',',at),settings_.shotKeys.size());
+        const auto name=settings_.shotKeys.substr(at,end-at);at=end+1;
+        constexpr std::pair<const char*,SDL_Keycode> names[]{{"up",SDLK_UP},{"down",SDLK_DOWN},{"left",SDLK_LEFT},{"right",SDLK_RIGHT},
+            {"confirm",SDLK_RETURN},{"cancel",SDLK_BACKSPACE},{"menu",SDLK_ESCAPE},{"map",SDLK_m},{"previous",SDLK_q},{"next",SDLK_e},
+            {"pause",SDLK_p}};
+        SDL_Event e{};e.type=SDL_KEYDOWN;
+        for(const auto& [label,code]:names)if(name==label)e.key.keysym.sym=code;
+        if(!e.key.keysym.sym){std::cerr<<"Unknown shot key "<<name<<'\n';continue;}
+        e.key.keysym.scancode=SDL_GetScancodeFromKey(e.key.keysym.sym);
+        event(e);for(int i=0;i<3;++i)tick();
+        e.type=SDL_KEYUP;event(e);for(int i=0;i<7;++i)tick();
+        if(story_&&battle()&&story_->battle.view().u8(0x7c4c)){
+            const auto v=story_->battle.view();
+            if(const auto index=battleList()){
+                const auto& rows=story_->battleControls.rows.at(*index);
+                std::cout<<"key "<<name<<": target mode "<<v.i32(0x7c54)<<" flags "<<v.u32(0x7c50)<<" row "<<rows.cursor<<" value "
+                    <<(rows.cursor>=0&&rows.cursor<int(rows.values.size())?rows.values[std::size_t(rows.cursor)]:99)<<" of "<<rows.values.size()<<'\n';
+            }
+        }else if(story_&&battle())std::cout<<"key "<<name<<": battle screen "<<story_->battle.view().i32(0x6e18)<<'\n';
+        else if(story_&&settings_.shotName)std::cout<<"key "<<name<<": name \""<<story_->scene.nameInput.text<<"\" cell "<<nameScreen_.cursor
+            <<" page "<<nameScreen_.page<<(story_->scene.nameInput.active?"":" closed, leader \""+story_->names.members.at(0)+"\"")<<'\n';
+    }
+    pointerEnabled_=settings_.shotPointer;
     constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480},
         {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440},{0,0,400,240},{0,0,320,240}};
     SDL_SetWindowMinimumSize(window_,1,1);
@@ -4445,6 +4746,24 @@ int Desktop::smoke(){
 #endif
     key(SDLK_RETURN);
     require(page_==FrontPage::options,"Title options did not open");
+    {
+        // A held direction repeats on FFSeraph's own pages, and lists wrap.
+        const int rows=int(frontRows().size()),start=cursor_;
+        SDL_Event hold{};hold.type=SDL_KEYDOWN;hold.key.keysym.sym=SDLK_DOWN;hold.key.keysym.scancode=SDL_GetScancodeFromKey(SDLK_DOWN);
+        event(hold);
+        require(cursor_==(start+1)%rows,"Down did not move the Options cursor");
+        repeatFrontDirection(true);repeatFrontDirection(true);
+        require(cursor_==(start+2)%rows,"A held Down did not repeat on Options");
+        hold.type=SDL_KEYUP;event(hold);
+        repeatFrontDirection(true);repeatFrontDirection(true);
+        require(cursor_==(start+2)%rows,"A released Down kept repeating");
+        key(SDLK_UP);key(SDLK_UP);
+        require(cursor_==start,"Options cursor did not return");
+        key(SDLK_UP);
+        require(cursor_==(start+rows-1)%rows,"Up on the first Options row did not wrap to the last");
+        key(SDLK_DOWN);
+        require(cursor_==start,"Down on the last Options row did not wrap to the first");
+    }
     if(titleAudio_){
         const auto original=soundtrack_;
         for(auto direction:{SDLK_RIGHT,SDLK_LEFT}){
@@ -4573,7 +4892,7 @@ int Desktop::smoke(){
     axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone);
     require(cursor_==0,"Left stick drift moved title focus");
     axis(SDL_CONTROLLER_AXIS_LEFTY,controllerStickDeadZone+1);
-    require(cursor_==1&&padPrompt_&&prompt(partyMenuControl)=="X"&&prompt(shopModeControl)=="Y",
+    require(cursor_==1&&padPrompt_&&prompt(partyMenuControl)=="Y"&&prompt(shopModeControl)=="X",
         "Left stick or default controller prompts disagree with Windows");
     axis(SDL_CONTROLLER_AXIS_LEFTY,0);button(SDL_CONTROLLER_BUTTON_DPAD_UP);
     windowColors.preset=WindowPreset::seraph;
@@ -4826,7 +5145,18 @@ int Desktop::smoke(){
         const std::set<unsigned> confirm{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
         bool drewBattleEntry=false;
         for(unsigned i=0;i<4498;++i){
-            if(confirm.count(i))key(SDLK_RETURN);
+            if(confirm.count(i)){
+                // The name screen: Start jumps to Done, Confirm accepts the default.
+                if(story_->scene.nameInput.active){
+                    require(nameScreen_.cursor==0,"The name screen did not open on its first letter");
+                    button(SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+                    require(story_->scene.nameInput.active&&nameScreen_.cursor==nameGridColumns-1,
+                        "Left on the name grid's first letter did not wrap, or closed the screen");
+                    button(SDL_CONTROLLER_BUTTON_START);
+                    require(nameScreen_.cursor==nameScreen_.cells()-1,"Start did not jump to Done on the name screen");
+                }
+                key(SDLK_RETURN);
+            }
             tick();
             if(battle()&&!drewBattleEntry){
                 require(story_->battle.view().i32(0x6de8)==0&&!story_->resources.battleBackground(),
@@ -4855,7 +5185,7 @@ int Desktop::smoke(){
         key(SDLK_F1);require(graphics_.mobile==initial,"Artwork switch did not restore the initial profile");
     }
     require(quickAvailable(),"Battle commands unavailable for the quick menu");
-    button(SDL_CONTROLLER_BUTTON_Y);require(quick_==0,"Y did not open Auto / Run");
+    button(SDL_CONTROLLER_BUTTON_X);require(quick_==0,"The map button did not open Auto / Run");
     frame("battle-quick");
     click(battleQuickBox[0]+15,battleQuickBox[1]+15,UiFamily::panel,UiAnchor::topLeft,SDL_BUTTON_RIGHT);
     require(quick_==0,"First click activated Auto / Run");

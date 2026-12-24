@@ -40,6 +40,8 @@ public:
     // TitleScene case 0 reserves bank 0, track 1 independently of any saved field.
     void startTitle(){requestMusic(0,1,false);}
     void titleConfirmCue(){request(1,2,1,true);}
+    // A menu sound outside the game's own menus (1 move or confirm, 3 refuse).
+    void menuCue(int id){request(1,2,id,true);}
     std::uint64_t musicFramesPlayed()const{return output_->framesPlayed(0);}
     bool pump(FieldSceneServices* playbackOwner=nullptr); // PCM/status handoff only; never tick gameplay/fade clocks.
     void setSoundtrack(Soundtrack);

@@ -40,11 +40,12 @@ void testConsoleDefaults() {
     check(controls.sharedCancelKey(keyShift)&&controls.logicalKey(keyBack)==keyBack&&
           controls.logicalKey(keySpace)==keyReturn,"Shared keyboard control or fallback missing");
     check(controls.pad[cancelControl]==padB&&controls.pad[dashControl]==padB&&
-          controls.pad[partyMenuControl]==padX&&controls.pad[shopModeControl]==padY&&
+          controls.pad[partyMenuControl]==padMenuDefault&&controls.pad[shopModeControl]==padMapDefault&&
+          padMenuDefault==padY&&padMapDefault==padX&&
           controls.pad[pauseControl]==padStart&&controls.pad[minimapControl]==padBack,
           "Incorrect console buttons");
-    check(padButtonName(controls.pad[partyMenuControl])=="X"&&
-          padButtonName(controls.pad[shopModeControl])=="Y","Prompts do not show the physical button");
+    check(padButtonName(controls.pad[partyMenuControl])=="Y"&&
+          padButtonName(controls.pad[shopModeControl])=="X","Prompts do not show the physical button");
     check(controls.bind(dashControl,'D',false)&&controls.logicalKey(keyShift)==keyBack&&
           controls.bind(dashControl,keyShift,false)&&controls.sharedCancelKey(keyShift),
           "Cancel and Dash cannot be split and combined");
@@ -114,6 +115,23 @@ void testFiles(const std::filesystem::path& directory) {
         for(int i=0;i<firstAddedControl;++i)taken<<controlIds[i]<<' '<<keys[i]<<' '<<defaults.pad[i]<<'\n';
         taken.close();
         check(loaded.load()&&loaded.keys[sortControl]=='G'&&loaded.keys[gameSpeedControl]=='A',"Game speed took a key the player already bound");
+        // A version 6 file with the old default pair (menu X, map Y) moves
+        // to menu Y, map X once; a changed pair stays as the player set it.
+        {
+            auto pad=defaults.pad;pad[partyMenuControl]=padX;pad[shopModeControl]=padY;
+            std::ofstream six(controls.file);six<<"FFSERAPH_CONTROLS_6 1\n";
+            for(int i=0;i<controlCount;++i)six<<controlIds[i]<<' '<<defaults.keys[i]<<' '<<pad[i]<<'\n';
+            six.close();
+            check(loaded.load()&&loaded.migrated&&loaded.pad[partyMenuControl]==padY&&loaded.pad[shopModeControl]==padX,
+                  "Old default menu and map buttons did not swap");
+            check(loaded.save()&&loaded.load()&&!loaded.migrated&&loaded.pad[partyMenuControl]==padY,"The menu button swap repeated");
+            pad[partyMenuControl]=padX;pad[shopModeControl]=padLeftThumb;pad[optimizeControl]=padY;
+            std::ofstream custom(controls.file);custom<<"FFSERAPH_CONTROLS_6 1\n";
+            for(int i=0;i<controlCount;++i)custom<<controlIds[i]<<' '<<defaults.keys[i]<<' '<<pad[i]<<'\n';
+            custom.close();
+            check(loaded.load()&&!loaded.migrated&&loaded.pad[partyMenuControl]==padX&&loaded.pad[shopModeControl]==padLeftThumb,
+                  "A changed menu button was moved");
+        }
         std::ofstream missing(controls.file);missing<<"FFSERAPH_CONTROLS_6 1\n";
         for(int i=1;i<controlCount;++i)missing<<controlIds[i]<<' '<<defaults.keys[i]<<' '<<defaults.pad[i]<<'\n';
         missing.close();
