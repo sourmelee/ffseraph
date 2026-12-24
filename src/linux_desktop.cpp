@@ -825,7 +825,7 @@ class Desktop {
     struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
     std::optional<Placement> place_;
     int bandBelow_=8; // portrait battle: band row under the party window
-    std::optional<Placement> secondListPlace_; // the battle list as drawn on the second screen
+    std::optional<Placement> secondListPlace_; // the battle list as drawn in a band: portrait phone or second screen
     std::optional<UiSpace> hudOverlay_; // classic battle windows, squeezed clear of the lowest fighter
     GameplayPreferences gameplay_;
     SceneFastForward fastForward_;
@@ -2056,22 +2056,29 @@ class Desktop {
         input.amount=(list<<16)|(row<<1)|int(pick);
         recordInput(input);
     }
+    // In a band (portrait phone, second screen) the list and its buttons sit
+    // where battleMenu() placed them.
+    std::optional<Point> battlePoint(Point physical,UiAnchor anchor)const{
+        if(!portrait_||!secondListPlace_)return pointerIn(physical,UiFamily::overlay,anchor);
+        const auto& p=*secondListPlace_;
+        if(!inside(physical,p.clip))return {};
+        return Point{(physical[0]-p.x)/(p.scale*p.kx),(physical[1]-p.y)/(p.scale*p.ky)};
+    }
+    bool battlePointHit(Point physical,UiAnchor anchor,Rect box)const{
+        const auto at=battlePoint(physical,anchor);
+        return at&&inside(*at,box);
+    }
     std::optional<std::pair<int,int>> battleHit(Point physical,unsigned index)const{
         if(index==5&&inventoryPage()){
             for(int hand=0;hand<2;++hand)
-                if(pointerHit(physical,UiFamily::overlay,UiAnchor::top,{hand*294+2,56,294,39}))return std::pair{6,hand};
+                if(battlePointHit(physical,UiAnchor::top,{hand*294+2,56,294,39}))return std::pair{6,hand};
         }
         const bool targets=story_->battle.view().u8(0x7c4c)!=0;
         if(targets){
             for(const auto& b:story_->battleControls.targetButtons.at(index))
-                if(b&&pointerHit(physical,UiFamily::overlay,corner(b->rect),b->rect))return std::pair{8,b->id+8};
+                if(b&&battlePointHit(physical,corner(b->rect),b->rect))return std::pair{8,b->id+8};
         }
-        // On the second screen the list sits where the band placed it.
-        std::optional<Point> point;
-        if(drawingSecond_&&secondListPlace_){
-            const auto& p=*secondListPlace_;
-            point=Point{(physical[0]-p.x)/(p.scale*p.kx),(physical[1]-p.y)/(p.scale*p.ky)};
-        }else point=pointerIn(physical,UiFamily::overlay,battleListAnchor(index));
+        const auto point=battlePoint(physical,battleListAnchor(index));
         const auto box=battleListBox(index);
         if(!targetListHidden()&&point&&inside(*point,Rect{box[0]+4,box[1]+4,box[2]-8,box[3]-8})){
             const auto& list=*story_->battleScene.subLists.at(index);
@@ -2104,7 +2111,7 @@ class Desktop {
         const auto index=battleList();
         if(!index)return false;
         const auto& heading=story_->battleControls.headings.at(*index);
-        if(*index&&heading&&heading->id==2&&pointerHit(physical,UiFamily::overlay,
+        if(*index&&heading&&heading->id==2&&battlePointHit(physical,
             inventoryPage()?UiAnchor::top:UiAnchor::topRight,heading->rect)){
             battleHover_.reset();
             if(pick)input(Action::cancel);
@@ -2297,7 +2304,8 @@ class Desktop {
             (scene.message.active()||scene.sentences.awaitingInput()||(story_->loop&&story_->loop->awaitingKey()));
     }
     void gamePointer(Point physical,bool pick){
-        if(!story_||stopped_||!inside(physical,layout_.viewport))return;
+        // On a portrait phone the menus and dialogue reach under the picture.
+        if(!story_||stopped_||!inside(physical,portrait_?region_:layout_.viewport))return;
         if(paused_){if(pick&&battle())input(Action::confirm);return;}
         if(quick_>=0||vehicleRow_>=0){
             const bool quick=quick_>=0;
@@ -2984,7 +2992,7 @@ class Desktop {
                 }
                 place_=bandPlace(area,8,bandBelow_);
             }
-            if(drawingSecond_)secondListPlace_=place_;
+            secondListPlace_=place_;
         }
         const bool hidden=targetListHidden();
         if(!compact&&!(hidden&&!pointerEnabled_)){
