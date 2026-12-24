@@ -5,7 +5,7 @@ inline constexpr int normalSaveSlots=30,debugSaveSlot=normalSaveSlots,totalSaveS
 inline constexpr int saveRowsPerPage=5,gameFileRowsPerPage=3;
 constexpr bool saveSlotAcceptsProfile(int slot,bool debug){return slot>=0&&slot<totalSaveSlots&&((slot==debugSaveSlot)==debug);}
 
-enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory,battleInspector,retryBookmarks,checkpointCompare,windowColors,partyConfig,gameplay,saveTransfer,graphics,gameData};
+enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory,battleInspector,retryBookmarks,checkpointCompare,windowColors,partyConfig,gameplay,saveTransfer,graphics,gameData,boosts};
 // The same controller drives keyboard, mouse and the presentation tests.
 struct TitleMenu {
     FrontPage page=FrontPage::title,back=FrontPage::title;
@@ -23,7 +23,7 @@ struct TitleMenu {
         case FrontPage::partyConfig:return 4;
         case FrontPage::windowColors:return 6; // Preset, Corner, R, G, B, Back
         case FrontPage::display:return 18; // Screen fit and Zoom, then the advanced rows and Back
-        case FrontPage::gameplay:return 7; // Speed, Resume, Encounters, Text speed, Seen-scene skip, Developer mode, Back
+        case FrontPage::gameplay:return 5; // Speed, Resume, Seen-scene skip, Developer mode, Back
         case FrontPage::debug:return 14+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;
         case FrontPage::storyInspector:return 2;

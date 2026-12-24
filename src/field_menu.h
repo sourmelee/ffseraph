@@ -23,6 +23,7 @@ inline constexpr std::array<int,4> fieldItemsSortRect{195,3,242,25};
 inline constexpr std::uint32_t fieldMenuTabKey=0x80000000U;
 // A tap on a page's member: the next one, as the frontend's member key does.
 inline constexpr std::uint32_t fieldMenuMemberKey=0x40000000U;
+inline constexpr std::uint32_t fieldMenuBoostTabKey=0x20000000U; // Config's Boosts tab
 int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat,int* preferredColumn=nullptr);
 int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
 std::vector<std::array<int,3>> fieldMenuEquipmentIcons(std::uint32_t,int x,int y);
@@ -54,6 +55,10 @@ struct FieldMenuPresentation {
     std::vector<std::array<int,4>> pictures; // the room each member's picture was given
     std::vector<int> overlays;
     int overlayText=-1;
+    struct Fill {std::array<int,4> rect;std::uint32_t color;};
+    std::vector<Fill> fills;                 // drawn over the overlays, under their text
+    std::array<int,4> slider{},sliderValue{};
+    std::vector<std::array<int,4>> answers;  // each answer of an open question
     bool column=false,tabs=false;
     // The design space of every coordinate above: 640x384, or the size a
     // look's own page was laid out for.
@@ -71,6 +76,7 @@ struct FieldMenu {
     bool equipmentEnabled=false;
     bool equipmentAutoEnabled=false;
     bool systemEnabled=false,saveAllowed=false;
+    bool saveBoost=false; // Save is available only by the player's boost: Tent and Cottage still need a save point.
     bool formationEnabled=false;
     bool abilityEnabled=false;
     bool jobEnabled=false,jobFollow=false;

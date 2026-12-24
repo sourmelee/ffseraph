@@ -322,7 +322,9 @@ std::vector<int> battleSpellCommandList(const BattlePersistentState& g,const Bat
     return out;
 }
 int battleMagicCost(const BattlePersistentState& g,ConstBattleImageView a,ConstBattleImageView m){
-    const auto type=m.u8(0x18);if(type!=1&&type!=2)return 0;const int base=m.u8(0x19);int v=base;
+    const auto type=m.u8(0x18);if(type!=1&&type!=2)return 0;
+    if(g.boosts.on(StoryBoosts::freeMagic)&&a.u8(0)&&a.i32(0x14)==0)return 0;
+    const int base=m.u8(0x19);int v=base;
     if(a.u8(0)&&a.i32(0x14)==0){const auto p=member(g,a);v=std::max(0,mul(std::clamp(word(std::int64_t(p.i32(0x190))+100),0,200),v)/100);v=std::max(0,mul(std::clamp(word(100LL-p.i32(0x154)),0,100),v)/100);}
     if(base)v=std::max(1,v);
     if((m.u8(0x10)==1||m.u8(0x10)==2)&&a.u8(0)&&a.i32(0x14)==0)v=std::max(0,mul(std::clamp(word(std::int64_t(member(g,a).i32(0x194))+100),0,200),v)/100);

@@ -83,7 +83,7 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::assists),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::boost),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|battleAutoToggleInput|battleRunHeldInput|fieldMenuGridInput|fieldMenuConsoleInput|fieldDashInput|fieldSafeDashMotorInput|fieldItemsSortInput|fieldReserveInput|fieldScriptButtonOnlyInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
@@ -97,6 +97,7 @@ void validate(const StoryInput& a) {
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind==StoryInput::Kind::clearSaveResult)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid clear-save result");
     else if(a.kind==StoryInput::Kind::assists)require(a.text.empty()&&(a.amount&~0x33)==0&&(a.amount&15)<=2&&(a.amount>>4)<=2,"Invalid assist setting");
+    else if(a.kind==StoryInput::Kind::boost)require(a.text.empty()&&a.amount>=0&&StoryBoosts::valid(a.amount>>16,a.amount&0xffff),"Invalid boost setting");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
     if((a.kind==StoryInput::Kind::restore || a.kind==StoryInput::Kind::fieldMenu || a.kind==StoryInput::Kind::fieldMenuItems || a.kind==StoryInput::Kind::fieldMenuMagic || a.kind==StoryInput::Kind::fieldMenuEquipment || a.kind==StoryInput::Kind::debugProfileSolNacht || a.kind==StoryInput::Kind::fieldMenuEquipmentAuto))require(a.text.empty(),"Invalid checkpoint restore");
@@ -120,6 +121,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::menuHostAcknowledgement:s.acknowledgeMenuHostAction(FieldMenuHostAction(a.amount));break;
     case StoryInput::Kind::clearSaveResult:s.clearSaveResult(a.amount!=0);break;
     case StoryInput::Kind::assists:s.setAssists(a.amount&15,a.amount>>4);break;
+    case StoryInput::Kind::boost:s.setBoost(a.amount>>16,a.amount&0xffff);break;
     case StoryInput::Kind::menuSoundtrack:s.systemMenusAdopted=true;fieldConfigChoice(s.battlePersistent,0x1cf+a.amount);break;
     case StoryInput::Kind::actorFrequencyWaitProfile:s.useLegacyActorFrequencyWaits(a.amount!=0);break;
     case StoryInput::Kind::actorRelativeWaitProfile:s.useLegacyActorRelativeWaits(a.amount!=0);break;
@@ -166,7 +168,8 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         if(s.fieldMenu.active()){h.number(s.fieldMenu.formationEnabled);const auto& w=s.fieldMenu.formationWidget;
             h.number(w.active);h.number(w.selected);h.number(w.dragRow);h.number(w.dragItem);h.words(w.marks);}
     }
-    if(s.assists.used){h.text("Assists");h.number(s.assists.encounters);h.number(s.assists.text);} // Absent in original play.
+    if(s.assists.used){h.text("Assists");h.number(s.assists.encounters);h.number(s.assists.text);
+        if(!s.battlePersistent.boosts.original()){h.text("Boosts");h.words(s.battlePersistent.boosts.values);}} // Absent in original play.
     if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
     if(const auto p=s.pendingBattlePointer()){h.text("BattlePointer248");h.number(p->list);h.number(p->row);h.number(p->pick);} // Transient; absent before 0.1.248.
     if(s.scene.scriptButtons&&std::any_of(s.scene.scriptButtons->begin(),s.scene.scriptButtons->end(),[](const auto& b){return bool(b);})){
@@ -611,7 +614,7 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
 }
 void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoint& c) {
     // Replay States are exact regression evidence of original play.
-    require(std::none_of(c.journal.inputs.begin(),c.journal.inputs.end(),[](const StoryInput& a){return a.kind==StoryInput::Kind::assists;}),
+    require(std::none_of(c.journal.inputs.begin(),c.journal.inputs.end(),[](const StoryInput& a){return a.kind==StoryInput::Kind::assists||a.kind==StoryInput::Kind::boost;}),
         "Replay States record only original play; this session uses gameplay assists.");
     std::ostringstream data;data<<"FFSERAPH_CHECKPOINT "<<(c.replayData?2:1)<<' '<<std::quoted(c.runtime)<<'\n'<<c.assets<<' '<<c.layout<<' '<<c.state<<' '<<c.savedAt<<' '<<c.seed<<' '<<c.frame<<' '<<c.map<<' '<<c.generation<<' '<<std::quoted(c.boundary)<<' '<<c.journal.inputs.size();
     if(c.replayData)data<<' '<<*c.replayData;

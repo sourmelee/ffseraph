@@ -30,8 +30,8 @@ not a debugging workbench.
 6. **Control hints follow the input in use** and switch automatically:
    keyboard key names, controller symbols (Xbox, PlayStation or Nintendo) or
    touch names.
-7. **Every assist is off by default:** game speed, encounter control, text
-   speed, and Seen-scene fast-forward (an Options toggle). When Seen-scene is
+7. **Every assist is off by default:** game speed, encounter control, the
+   boosts, and Seen-scene fast-forward (an Options toggle). When Seen-scene is
    on and available, its badge is a button that can be tapped or clicked.
 
 ## Per screen

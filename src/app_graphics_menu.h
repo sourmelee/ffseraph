@@ -88,7 +88,7 @@ inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,
 }
 inline const char* graphicsMenuHint(int row,bool available) {
     if(GraphicsMenuRow(row)==GraphicsMenuRow::look)return "Window frames, colours and menu layouts. Window colors still apply.";
-    if(GraphicsMenuRow(row)==GraphicsMenuRow::font)return "The menu and dialogue font, in every look. Put font.ttf beside your saves to add your own.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::font)return "The menu and dialogue font. Add your own as font.ttf beside your saves.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::overlay)return "Shows frames per second and the time each frame takes.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::statusScreen)return "Status page, party menu, shops and battle commands on the touch screen.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::swapScreens)return "Plays on the touch screen; the status page moves to the other screen.";

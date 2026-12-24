@@ -96,6 +96,28 @@ int main(int argc,char** argv){try{
     page(6,7);layouts("rows",true);press(ok);layouts("row picked",true);press(ok);leave();
     page(7,8);layouts("config",true);leave();
     page(8,9);layouts("quick save",true);leave();
+    // A settings page: every row can be reached and stays on the page, and so
+    // do the question and the bar.
+    for(int look=0;look<3;++look)for(const auto& size:std::array<std::array<int,2>,4>{{{640,360},{400,240},{320,240},{360,780}}})for(int wide:{6,8})for(bool pointer:{false,true}){
+        std::map<int,int> scroll;PartyPageStyle style;
+        style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;style.scroll=&scroll;
+        style.measure=[wide](const std::string& t){return int(t.size())*wide;};
+        const auto within=[&](const std::array<int,4>& r){return r[2]>0&&r[3]>0&&r[0]>=0&&r[1]>=0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
+        SettingsPage settings;settings.id=1;settings.title="Config";settings.tabs={"Game","FFSeraph","Boosts"};settings.tab=2;settings.hint="About this row.";
+        for(int i=0;i<17;++i)settings.rows.push_back({"Row number "+std::to_string(i),i==3?"Automatic (Pixel-perfect crop)":i<12?"Off":"",i<12});
+        for(settings.cursor=0;settings.cursor<17;++settings.cursor){
+            const auto p=settingsPage(settings,style);
+            check(p.selections.size()==1&&within(p.selections[0]),"Settings cursor");
+            check(std::any_of(p.members.begin(),p.members.end(),[&](const auto& m){return m.slot==settings.cursor&&within({std::max(0,m.rect[0]),m.rect[1],m.rect[2]-std::max(0,-m.rect[0]),m.rect[3]});}),"Settings row");
+            for(const auto& t:p.text)check(t.x>=0&&t.y>=0&&t.x+(t.flags?t.width:std::min(t.width,int(t.text.size())*wide))<=size[0]&&t.y+t.height<=size[1]+2,"Settings text "+t.text);
+        }
+        settings.cursor=0;settings.question="99 of each usable item? The save will be marked Assisted.";
+        const auto asked=settingsPage(settings,style);
+        check(asked.answers.size()==2&&within(asked.answers[0])&&within(asked.answers[1])&&asked.selections.size()==1,"Settings question");
+        settings.question.clear();settings.slider.shown=true;settings.slider.title="EXP";settings.slider.value=100;
+        const auto bar=settingsPage(settings,style);
+        check(within(bar.slider)&&within(bar.sliderValue)&&bar.selections.empty()&&bar.fills.size()==2,"Settings bar");
+    }
     check(!wrong,std::to_string(wrong)+" layout errors");
     std::cout<<drawn<<" pages laid out\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

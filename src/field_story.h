@@ -191,6 +191,10 @@ public:
     // used is permanent once set: the session is no longer original-exact.
     struct Assists {int encounters=0,text=0;bool used=false;} assists;
     void setAssists(int encounters,int text);
+    // One recorded StoryInput::Kind::boost: a setting of battlePersistent.boosts
+    // or a one-time gift, which needs the field or its open menu.
+    void setBoost(int id,int value);
+    bool canGiveBoostGift()const;
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     // Original init_load (ModeInit 0x10001) for a saved game: InitInit, clear the
@@ -280,6 +284,10 @@ private:
     Bytes constants_,types_,characterData_,resourceData_,mapBytes_;
     Bytes formationBytes_;
     StartingData starting_;
+    bool fieldSavePoint();
+    void allowFieldSave();
+    void restoreParty();
+    void shareBoostRewards();
     InitialParty party_;
     int loadedStoryBank_=0,commonStoryBank_=-1;
     std::vector<MapPackEntry> index_;

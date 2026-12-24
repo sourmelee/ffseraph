@@ -1118,6 +1118,67 @@ void FieldStoryRuntime::setAssists(int encounters,int text) {
     assists.encounters=encounters;assists.text=text;
     if(encounters||text)assists.used=true;
 }
+bool FieldStoryRuntime::fieldSavePoint() {
+    return loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;
+}
+void FieldStoryRuntime::allowFieldSave() {
+    const bool here=fieldSavePoint();
+    fieldMenu.saveBoost=!here&&battlePersistent.boosts.on(StoryBoosts::saveAnywhere);
+    fieldMenu.saveAllowed=here||fieldMenu.saveBoost;
+}
+bool FieldStoryRuntime::canGiveBoostGift()const {
+    return battleGame.current==3&&scene.partyMembers&&banks.inventory&&scene.money&&(canOpenFieldMenu()||fieldMenu.active());
+}
+void FieldStoryRuntime::setBoost(int id,int value) {
+    if(!StoryBoosts::valid(id,value))throw Unsupported("Invalid boost setting");
+    auto& game=battlePersistent;
+    if(id<StoryBoosts::settingCount) {
+        game.boosts.values[std::size_t(id)]=value;
+        if(!game.boosts.original())assists.used=true;
+        if(id==StoryBoosts::saveAnywhere&&fieldMenu.active())allowFieldSave();
+        return;
+    }
+    if(!canGiveBoostGift())throw Unsupported("A gift needs the field or its menu.");
+    assists.used=true;
+    if(id==StoryBoosts::giftRestore)restoreParty();
+    else if(id==StoryBoosts::giftItems) {
+        // What the party uses up: medicine, tents and throwing weapons.
+        for(const auto& [item,record]:game.items) {
+            const auto v=record.view();const auto use=v.u16(0x20);const auto type=v.u8(0x10);
+            if(item>=635)continue; // the game's own debug items
+            if(type==15||(type==0&&((use&0x14U)==0x14U||use==0x838U)))
+                addEquipmentInventoryItem(*banks.inventory,game,item,99);
+        }
+    }else if(id==StoryBoosts::giftGil)scene.money->add(99999999);
+    else if(id==StoryBoosts::giftJobs)game.learnedJobs|=0x7fffeU; // Jobless to Magus; a side's own jobs still show only for it.
+    else if(id==StoryBoosts::giftJobPoints) {
+        for(const int member:scene.partyMembers->ids())if(member>=0) {
+            auto m=game.members.at(member).view();if(m.u8(0xbc)&1U)m.put32(0xc0,std::uint32_t(std::max(99,m.i32(0xc0))));
+        }
+    }
+}
+void FieldStoryRuntime::restoreParty() {
+    for(const int member:scene.partyMembers->ids())if(member>=0) {
+        auto m=battlePersistent.members.at(member).view();
+        m.put32(0x118,m.u32(0x1f0));m.put32(0x11c,m.u32(0x1f4));m.put32(0x120,0);
+    }
+    if(fieldMenu.active())fieldMenu.reloadModels(root_,scene.partyMembers->ids(),battlePersistent,memberTables);
+}
+void FieldStoryRuntime::shareBoostRewards() {
+    // Reserve members get what one active member gets.
+    const auto v=battle.view();const int exp=v.i32(0x7e04),ap=v.i32(0x7e0c);
+    for(int slot=int(battlePartySlotCount);slot<8;++slot) {
+        const int id=party_.groups.at(party_.active).at(std::size_t(slot));
+        if(id<0||!battlePersistent.members.count(id)||(battlePersistent.members.at(id).view().u32(0x120)&0xc0U))continue;
+        if(exp>0) {
+            addBattleMemberExp(battlePersistent,party_,memberTables,slot,exp);
+            levelUpBattleMember(battlePersistent,party_,memberTables,slot,[this](auto& m){refreshBattleMember(battlePersistent,m,memberTables);});
+        }
+        if(ap>0&&canBattleMemberReceiveAp(battlePersistent.members.at(id).view(),memberTables))
+            addBattleMemberAp(battlePersistent,party_,memberTables,slot,ap);
+    }
+    battlePersistent.learnedEntryCount=0;battlePersistent.learnedEntries.clear();
+}
 void FieldStoryRuntime::startDebugEncounter(int formationId,int backgroundId) {
     if(!debugProfile||!canOpenFieldMenu())
         throw Unsupported("An encounter needs an idle debug field.");
@@ -1784,7 +1845,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             if(fieldMenu.restItemsEnabled&&fm.i32(0x10)==3&&!itemServices.callItemEvent)
                 itemServices.callItemEvent=[this](int event){loop->callItemEvent(event,constants_,banks,scene);};
             FieldSystemMenuServices system{battlePersistent,
-                [this]{return loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;},
+                [this]{
+                    const bool here=fieldSavePoint();fieldMenu.saveBoost=!here&&battlePersistent.boosts.on(StoryBoosts::saveAnywhere);
+                    return here||fieldMenu.saveBoost;},
                 [this](FieldMenuHostAction action){if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Menu already has a host request");menuHostAction=action;}};
             std::optional<FieldFormationServices> formation;int formationModel=-1;
             if(fieldMenu.formationEnabled){if(!scene.partyTable)throw Unsupported("Formation requires actual party table ownership");formation.emplace(FieldFormationServices{*scene.partyTable,[this,&formationModel](const std::string& name,int a,int b){
@@ -2141,6 +2204,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         damage.configure=[this](int id,std::optional<float> elapsed) {
                             auto& c=scene.effects->controllers.at(id);c.notCheckPlaying=true;if(elapsed) c.elapsed=*elapsed;
                         };
+                        applyBattleDamageBoosts(battle,battlePersistent.boosts);
                         return execBattleDamageAction(battle,damage);
                     };
                     services.reflectionDamage=[this,&services] {
@@ -2273,6 +2337,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                     return battleMessageText(0x13e +category)+" "+battleControls.spells.at(id)[0]+separator+battleMessageText(0x106);
                                 };
                             }
+                            if(phase==2&&battlePersistent.boosts.on(StoryBoosts::reserveShare))shareBoostRewards();
                             stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;
                         }
                         BattleVictoryServices victory;victory.activePartyCount=battlePartySlotCount;
@@ -2309,6 +2374,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         main.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
                         if(legacyBoundaryValidation_.find("before CheckChrStatusInterval ailment work")==std::string::npos)
                             main.controlStatus.gradualStone=[this](unsigned k,int step){return advanceGradualStone(k,step);};
+                        main.controlStatus.partyUnharmed=battlePersistent.boosts.on(StoryBoosts::noDamage);
                         main.controlStatus.attackFactor=legacyBoundaryValidation_.find("before CheckChrStatusInterval factor status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.utilityStatuses=legacyBoundaryValidation_.find("before CheckChrStatusInterval timed magic status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};
@@ -2525,6 +2591,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 // GameClass::run calls ChangeMainFunc after PaletteSync in the
                 // SAME frame. Finish EndScene(4) and field construction before
                 // another tick; released images must not be drawn as live owners.
+                if(battlePersistent.boosts.on(StoryBoosts::healAfter)&&scene.partyMembers)restoreParty();
                 leaveBattleScene();++frame;return {FieldOutcome::transition,{}};
             }
             prepareBattleEnemyGroups(battle,[this](unsigned slot) {
@@ -2696,7 +2763,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             scene.heldKeys=scene.messageInput.keys;return 0;
         }
         if(name=="MenuClass::MenuInit") {
-            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.restItemsEnabled=fieldRestRequested_;fieldRestRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
+            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.restItemsEnabled=fieldRestRequested_;fieldRestRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)allowFieldSave();fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==7) {
                 // Op 0x16: MenuInit(7) opens the menu on the Formation screen (+0xc/+0x10/+0x14 = 7,
                 // InitMenuMode(7, first, reset)). Leaving it shows the main menu (FormationFunc's
@@ -2707,7 +2774,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 fieldMenu.itemsEnabled=fieldMenu.magicEnabled=fieldMenu.equipmentEnabled=fieldMenu.equipmentAutoEnabled=true;
                 fieldMenu.systemEnabled=fieldMenu.formationEnabled=fieldMenu.abilityEnabled=fieldMenu.jobEnabled=fieldMenu.restItemsEnabled=true;
                 fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;
-                fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;
+                allowFieldSave();
                 auto v=fieldMenu.state.view();v.put32(0xc,7);v.put32(0x10,7);v.put32(0x14,7);
                 int model=-1;
                 FieldFormationServices formation{*scene.partyTable,[this,&model](const std::string& hook,int a,int b){

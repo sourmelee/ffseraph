@@ -45,6 +45,22 @@
   did nothing.
 - Removed: Display → Battle layout. The menu look arranges the battle
   windows now, also with Presentation set to Original.
+- **Message speed** (party menu → Config → Game) now works on dialogue: a
+  page is typed out at speeds 2 to 6, and 1 shows whole pages at once as the
+  original always does. Confirm, Cancel or a tap completes a page first and
+  turns it next; a Yes/No choice waits for its question. It only changes how
+  text is shown. New games start at 3. The old Options → Gameplay → Text
+  speed, which had no effect on the game's dialogue, is gone.
+- **Boosts**, a new tab of Config and a page of Options: EXP, AP and gil
+  rates (0x, 0.5x, 1x, 2x, 4x, and a bar up to 100x past 4x), random battles
+  (moved here from Gameplay), no damage, no MP cost, full ATB, one-hit
+  kills, full heal after battle, saving anywhere, EXP and AP for reserves,
+  and one-time gifts: restore the party, 99 of each usable item, maximum
+  gil, every job, 99 JP. All off by default; a save that used any of it is
+  marked Assisted, and one with boosts set needs this version or newer.
+- Options, Display, Graphics, Gameplay, Game data and the FFSeraph tab of
+  Config follow the menu look, measured for the screen like the party menu,
+  with a description of the selected row and a Back button for touch.
 - Packages carry Press Start 2P (SIL Open Font License) beside PixelMplus12.
 
 ## 0.3.5

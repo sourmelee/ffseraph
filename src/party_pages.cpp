@@ -13,11 +13,13 @@ constexpr std::uint32_t ink=0xffffffff,detail=0xb6ccebff,accent=0xffe8a9ff,
     better=0x8de8bbff,worse=0xf6a49bff,danger=0xff6868ff,weak=0xf2a35eff,ailing=0xf2a3ffff;
 constexpr int activeRows=int(fieldFormationPartySize);
 
-struct Pages {
-    const FieldMenu& menu;const std::array<int,8>& ids;const BattlePersistentState& game;const BattleMemberTables& tables;
-    int money;const std::function<std::string(int)>& message;const FieldItemInventory* bag;const PartyPageStyle& s;
+// What every page of a look shares: the bar, the description, lists and
+// questions, measured for the font.
+struct PageFrame {
+    const PartyPageStyle& s;
     FieldMenuPresentation p{};
-    ConstBattleImageView v=menu.state.view();
+    bool barFocus=false; // the cursor is on an entry of the bar, above the list
+    explicit PageFrame(const PartyPageStyle& style):s(style){p.space={W,H};}
     int W=s.width,H=s.height;
     bool tall=H>W,small=!tall&&(H<300||W<430);
     int row=tall?std::max(28,s.line+14):small?s.line+4:H>=430?s.line+10:s.line+7;
@@ -26,6 +28,7 @@ struct Pages {
     // A narrow portrait page has no room for Remaster's left column.
     int plan=s.look==2&&tall&&W<480?0:s.look;
     std::string slash=small?"/":" / ";
+    int step()const{return s.step;}
     int hand=s.handBody+s.handTip+2; // what a pointed-at label needs in front of it
 
     int wide(const std::string& t)const{return t.empty()?0:s.measure(t);}
@@ -45,41 +48,6 @@ struct Pages {
         return lines;
     }
     std::string keys(std::string t)const{return s.prompts?s.prompts(std::move(t)):t;}
-    std::string member(int slot,int kind)const{return fieldMenuMemberText(game.members.at(std::size_t(ids.at(std::size_t(slot)))).view(),tables,kind,menu.jobs,message);}
-    ConstBattleImageView data(int slot)const{return game.members.at(std::size_t(ids.at(std::size_t(slot)))).view();}
-    static std::string named(const std::vector<std::vector<std::string>>& all,int id,std::size_t field=0){
-        if(id<0||std::size_t(id)>=all.size()||all[std::size_t(id)].size()<=field)return {};
-        return all[std::size_t(id)][field];
-    }
-
-    // --- Pictures ---------------------------------------------------------
-    void drawModel(const BattlePlayerModel& model,const FieldImage& image,int x,int y){
-        if(!s.sprites||!model.data)return;
-        if(p.sprites.rgba.empty())p.sprites={W,H,std::vector<std::uint8_t>(std::size_t(W)*H*4)};
-        const auto& pixels=artworkPixels(image);
-        for(const auto& cmd:battleModelDraw(model,{float(x),float(y)},0))drawBattleRectangle(p.sprites,pixels,cmd);
-    }
-    // The battle pictures' own extents around their anchor, over every job:
-    // 22 above and 24 below, 16 left and 17 right standing, 23 and 25 down.
-    // A picture is drawn only where all of that fits.
-    static constexpr int pictureH=46,pictureW=48,standingW=34;
-    // The anchor of a picture centred in r; r is reserved for it.
-    std::array<int,2> anchor(Rect r){
-        p.pictures.push_back(r);
-        return {r[0]+r[2]/2-(r[2]<pictureW?0:1),r[1]+(r[3]-pictureH)/2+22};
-    }
-    // Job preview: the member already wears the new job's outfit.
-    bool preview=false;
-    void sprite(int slot,Rect r){
-        const auto [x,y]=anchor(r);
-        if(preview){if(menu.jobPreviewModel.data)drawModel(menu.jobPreviewModel,menu.jobPreviewImage,x,y);return;}
-        if(!s.sprites)return;
-        const auto physical=menu.formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);
-        auto model=menu.models.at(physical);const auto m=data(slot);
-        model.clock.sequence=(m.i32(0x118)==0||m.i8(0x120)<0)?9:m.i32(0x118)<=m.i32(0x1f0)/8?3:0;
-        drawModel(model,menu.images.at(physical),x,y);
-    }
-
     // --- Page frame -------------------------------------------------------
     struct Entry {std::string label,brief;std::uint32_t key;bool enabled=true,focus=false,current=false;};
     Rect body{},help{};
@@ -143,7 +111,7 @@ struct Pages {
     // from the text's own left edge. The hand's body fits before each cell.
     void list(int id,Rect r,int columns,int count,int cursor,bool active,const std::function<void(int,Rect)>& cell,int rowH=0){
         window(r);
-        if(active||menu.commandFocus>=0||menu.itemSortFocus)p.lists.push_back(r);
+        if(active||barFocus)p.lists.push_back(r);
         if(!rowH)rowH=row;
         const int visible=std::max(1,(r[3]-8)/rowH),rows=(count+columns-1)/columns;
         const int first=scrolled(id,cursor/columns,rows,visible);
@@ -166,6 +134,68 @@ struct Pages {
         if(inset)icon(frame,r[0],r[1]+(r[3]-16)/2);
         put(name,{r[0]+inset,r[1],room-inset,r[3]},0,color);
         if(!value.empty())put(value,{r[0]+r[2]-valueW,r[1],valueW,r[3]},4,color);
+    }
+
+    void confirm(const std::string& question,const std::vector<std::string>& answers,int selected,bool across){
+        const int w=std::min(W-20,std::max(wide("MMMMMMMMMMMMMMMMMMMMMMMMMMMM"),W*50/100)+2*pad);
+        const auto lines=wrap(question,w-2*pad-8);const int rowH=std::max(row,tall?44:0);
+        const int h=int(lines.size())*s.step+(across?1:int(answers.size()))*rowH+3*pad+4;
+        const Rect r{(W-w)/2,(H-h)/2,w,h};window(r);
+        p.overlays.push_back(int(p.windows.size())-1);p.overlayText=int(p.text.size());
+        int y=r[1]+pad+2;for(const auto& t:lines){put(t,{r[0]+pad+4,y,w-2*pad,s.step});y+=s.step;}
+        y+=pad;const int each=(w-2*pad)/int(answers.size());
+        for(int i=0;i<int(answers.size());++i){
+            const Rect at=across?Rect{r[0]+pad+i*each+s.handBody,y,each-s.handBody-4,rowH}:Rect{r[0]+pad+s.handBody,y+i*rowH,w-2*pad-s.handBody,rowH};
+            if(i==selected)p.selections.push_back(at);
+            p.answers.push_back(at);
+            put(answers[std::size_t(i)],{at[0]+s.handTip+2,at[1],at[2]-s.handTip,rowH});
+        }
+    }
+    Rect split(Rect& r,int w){const Rect left{r[0],r[1],w,r[3]};r[0]+=w;r[2]-=w;return left;}
+    Rect cut(Rect& r,int h){const Rect top{r[0],r[1],r[2],h};r[1]+=h;r[3]-=h;return top;}
+};
+struct Pages:PageFrame {
+    const FieldMenu& menu;const std::array<int,8>& ids;const BattlePersistentState& game;const BattleMemberTables& tables;
+    int money;const std::function<std::string(int)>& message;const FieldItemInventory* bag;
+    ConstBattleImageView v;
+    Pages(const FieldMenu& m,const std::array<int,8>& party,const BattlePersistentState& g,const BattleMemberTables& t,int gil,
+        const std::function<std::string(int)>& text,const FieldItemInventory* items,const PartyPageStyle& style):
+        PageFrame(style),menu(m),ids(party),game(g),tables(t),money(gil),message(text),bag(items),v(menu.state.view()){
+        barFocus=menu.commandFocus>=0||menu.itemSortFocus;
+    }
+    std::string member(int slot,int kind)const{return fieldMenuMemberText(game.members.at(std::size_t(ids.at(std::size_t(slot)))).view(),tables,kind,menu.jobs,message);}
+    ConstBattleImageView data(int slot)const{return game.members.at(std::size_t(ids.at(std::size_t(slot)))).view();}
+    static std::string named(const std::vector<std::vector<std::string>>& all,int id,std::size_t field=0){
+        if(id<0||std::size_t(id)>=all.size()||all[std::size_t(id)].size()<=field)return {};
+        return all[std::size_t(id)][field];
+    }
+
+    // --- Pictures ---------------------------------------------------------
+    void drawModel(const BattlePlayerModel& model,const FieldImage& image,int x,int y){
+        if(!s.sprites||!model.data)return;
+        if(p.sprites.rgba.empty())p.sprites={W,H,std::vector<std::uint8_t>(std::size_t(W)*H*4)};
+        const auto& pixels=artworkPixels(image);
+        for(const auto& cmd:battleModelDraw(model,{float(x),float(y)},0))drawBattleRectangle(p.sprites,pixels,cmd);
+    }
+    // The battle pictures' own extents around their anchor, over every job:
+    // 22 above and 24 below, 16 left and 17 right standing, 23 and 25 down.
+    // A picture is drawn only where all of that fits.
+    static constexpr int pictureH=46,pictureW=48,standingW=34;
+    // The anchor of a picture centred in r; r is reserved for it.
+    std::array<int,2> anchor(Rect r){
+        p.pictures.push_back(r);
+        return {r[0]+r[2]/2-(r[2]<pictureW?0:1),r[1]+(r[3]-pictureH)/2+22};
+    }
+    // Job preview: the member already wears the new job's outfit.
+    bool preview=false;
+    void sprite(int slot,Rect r){
+        const auto [x,y]=anchor(r);
+        if(preview){if(menu.jobPreviewModel.data)drawModel(menu.jobPreviewModel,menu.jobPreviewImage,x,y);return;}
+        if(!s.sprites)return;
+        const auto physical=menu.formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);
+        auto model=menu.models.at(physical);const auto m=data(slot);
+        model.clock.sequence=(m.i32(0x118)==0||m.i8(0x120)<0)?9:m.i32(0x118)<=m.i32(0x1f0)/8?3:0;
+        drawModel(model,menu.images.at(physical),x,y);
     }
 
     // --- Members ----------------------------------------------------------
@@ -267,8 +297,6 @@ struct Pages {
         const int need=40+wide("MMMMMMMMMM")+2*pad+14;
         return std::clamp(W*32/100,std::min(need,W*42/100),tall?W*42/100:260);
     }
-    Rect split(Rect& r,int w){const Rect left{r[0],r[1],w,r[3]};r[0]+=w;r[2]-=w;return left;}
-    Rect cut(Rect& r,int h){const Rect top{r[0],r[1],r[2],h};r[1]+=h;r[3]-=h;return top;}
 
     // --- Main page --------------------------------------------------------
     bool commandEnabled(unsigned i)const{
@@ -400,7 +428,7 @@ struct Pages {
             list(3,r,2,total,cursor,active&&!menu.itemSortFocus,[&](int k,Rect c){
                 const int item=slots.at(std::size_t(k));if(!item)return;
                 const bool rest=menu.restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;
-                const bool on=rest?menu.saveAllowed:fieldItemUnavailable(game,item).empty();
+                const bool on=rest?menu.saveAllowed&&!menu.saveBoost:fieldItemUnavailable(game,item).empty();
                 const int cap=std::max(200,wide("MMMMMMMMMMMMMMMM")+20+wide("999")+8);c[2]=std::min(c[2],cap);
                 labelled(c,itemIcon(item,on),named(menu.items,item),std::to_string(counts.at(std::size_t(item))),on?ink:dim);
             });
@@ -447,7 +475,7 @@ struct Pages {
             const int spell=magic.spells.at(std::size_t(magic.cursor));const auto definition=game.magic.at(spell).view();const bool all=v.i32(0x2b4)!=0;
             describe(!menu.notice.empty()?menu.notice:definition.u8(0x44)&2?std::string(all?"The whole party.":"One member.")+" {horizontal}: one or all.":named(menu.spells,spell,1));
             const auto shown=[&](Rect r){window(r);icons=true;labelled({r[0]+pad,r[1]+3,r[2]-2*pad,r[3]-6},magic.icons.at(std::size_t(magic.cursor))?magic.icons.at(std::size_t(magic.cursor)):-1,
-                named(menu.spells,spell),"MP "+std::to_string(definition.u8(0x19)),ink);};
+                named(menu.spells,spell),"MP "+std::to_string(fieldMagicCost(game,definition)),ink);};
             if(small||tall){shown(cut(at,small?s.line+9:bar));targets(at,v.i32(0x30),all);}
             else if(plan==0){memberWindow(caster,cut(at,stripHeight()));shown(cut(at,bar));targets(at,v.i32(0x30),all);}
             else if(plan==1){auto party=split(at,W*60/100);targets(party,v.i32(0x30),all);shown(cut(at,bar));memberWindow(caster,cut(at,stripHeight()+s.step));window(at);}
@@ -471,7 +499,7 @@ struct Pages {
                 const int id=magic.spells[std::size_t(i)];if(!id)return;
                 const bool on=magic.selectable[std::size_t(i)]&&fieldMagicUnavailable(game,id,true).empty();
                 const int frame=magic.icons.at(std::size_t(i));c[2]=std::min(c[2],std::max(180,name+28+cost));
-                labelled(c,frame?frame+(on?0:1):-1,named(menu.spells,id),std::to_string(game.magic.at(id).view().u8(0x19)),on?ink:dim);
+                labelled(c,frame?frame+(on?0:1):-1,named(menu.spells,id),std::to_string(fieldMagicCost(game,game.magic.at(id).view())),on?ink:dim);
             });
             if(magic.spells.empty())put("No spells.",{r[0]+pad,r[1]+4,r[2]-2*pad,row},0,dim);
         };
@@ -635,20 +663,6 @@ struct Pages {
     }
 
     // --- Jobs -------------------------------------------------------------
-    void confirm(const std::string& question,const std::vector<std::string>& answers,int selected,bool across){
-        const int w=std::min(W-20,std::max(wide("MMMMMMMMMMMMMMMMMMMMMMMMMMMM"),W*50/100)+2*pad);
-        const auto lines=wrap(question,w-2*pad-8);const int rowH=std::max(row,tall?44:0);
-        const int h=int(lines.size())*s.step+(across?1:int(answers.size()))*rowH+3*pad+4;
-        const Rect r{(W-w)/2,(H-h)/2,w,h};window(r);
-        p.overlays.push_back(int(p.windows.size())-1);p.overlayText=int(p.text.size());
-        int y=r[1]+pad+2;for(const auto& t:lines){put(t,{r[0]+pad+4,y,w-2*pad,s.step});y+=s.step;}
-        y+=pad;const int each=(w-2*pad)/int(answers.size());
-        for(int i=0;i<int(answers.size());++i){
-            const Rect at=across?Rect{r[0]+pad+i*each+s.handBody,y,each-s.handBody-4,rowH}:Rect{r[0]+pad+s.handBody,y+i*rowH,w-2*pad-s.handBody,rowH};
-            if(i==selected)p.selections.push_back(at);
-            put(answers[std::size_t(i)],{at[0]+s.handTip+2,at[1],at[2]-s.handTip,rowH});
-        }
-    }
     void jobPage(){
         const int slot=v.i32(0x38),phase=v.i32(0x40),job=fieldJobChoice(v);const auto m=data(slot);
         const auto jobName=[&](int id){auto n=named(menu.jobs,id);return n.empty()?"Job #"+std::to_string(id):n;};
@@ -863,7 +877,7 @@ struct Pages {
             "{confirm}: pick a member   {horizontal}: front or back row");
     }
     void configPage(){
-        header(message(30),{{"Game","",0,true,false,true},{"FFSeraph","",fieldMenuTabKey}},s.pointer||small?"":keys("{members}: switch"));
+        header(message(30),{{"Game","",0,true,false,true},{"FFSeraph","",fieldMenuTabKey},{"Boosts","",fieldMenuBoostTabKey}},s.pointer||small?"":keys("{members}: switch"));
         p.tabs=true;
         Rect at=body;
         static constexpr int labels[]{0x1a7,0x1a8,0x1ab,0x1ac,0x1ad,0x1ae,0x1b0};
@@ -871,11 +885,11 @@ struct Pages {
             message(169+game.configActive),message(173+game.configCommandMemory),std::to_string(game.configBattleSpeed+1),std::to_string(game.configMessageSpeed+1),
             (game.configSoundtrack<0?menu.configSoundtrackDisplay:game.configSoundtrack)?"Chiptune":"Original"};
         static constexpr const char* about[]{"Volume of the music.","Volume of the sound effects.","Wait stops time while you choose magic, items or a target.",
-            "Whether the battle cursor returns to the first command or remembers the last one.","1 is the fastest.","How long battle messages stay.","Which version of the soundtrack plays."};
+            "Whether the battle cursor returns to the first command or remembers the last one.","1 is the fastest.","How fast dialogue is typed, and how long battle notices stay. 1 shows whole pages at once.","Which version of the soundtrack plays."};
         int widest=0;for(int id:labels)widest=std::max(widest,wide(message(fieldMenuLayout(menu.layout,unsigned(id)).value)));
         list(81,at,1,7,menu.configRow,true,[&](int i,Rect c){
             c[2]=std::min(c[2],std::max(widest+160,small?0:380));
-            put(message(fieldMenuLayout(menu.layout,unsigned(labels[i])).value),c);
+            put(i==5?"Message speed":message(fieldMenuLayout(menu.layout,unsigned(labels[i])).value),c);
             const int w=std::max(wide("Remember"),wide("Chiptune"))+2*wide("<")+20;const Rect r{c[0]+c[2]-w,c[1],w,c[3]};
             if(i==menu.configRow){put("<",r,0,accent);put(">",r,4,accent);}
             put(values[std::size_t(i)],r,2);
@@ -887,7 +901,6 @@ struct Pages {
         confirm("Create a Quick Save and return to the title? Your numbered save slots will be kept.",{"Yes","No"},menu.confirmSelection,false);
     }
     bool draw(){
-        p.space={W,H};
         switch(v.i32(0x10)){
         case 0:mainPage();return true;
         case 1:if(!menu.jobEnabled)return false;jobPage();return true;
@@ -904,10 +917,63 @@ struct Pages {
     }
 };
 }
+FieldMenuPresentation settingsPage(const SettingsPage& page,const PartyPageStyle& style){
+    PageFrame f(style);
+    std::vector<PageFrame::Entry> tabs;
+    for(std::size_t i=0;i<page.tabs.size();++i)tabs.push_back({page.tabs[i],"",int(i)==page.tab?0U:settingsTabKey+std::uint32_t(i),true,false,int(i)==page.tab});
+    const bool small=f.small;
+    std::string note;
+    if(!page.note.empty()&&!style.pointer)note=page.note;
+    f.header(page.title,tabs,note);
+    const int count=int(page.rows.size());
+    int label=0,value=f.wide("Remember");
+    for(const auto& row:page.rows){label=std::max(label,f.wide(row.label));if(row.adjust)value=std::max(value,f.wide(row.value));}
+    const int valueW=value+2*f.wide("<")+16,rowH=f.tall?40:small?f.row+3:f.row+3;
+    // Values stand near their labels on a wide page.
+    const auto question=!page.question.empty()||page.slider.shown;
+    f.list(90+page.id,f.body,1,count,page.cursor,!question,[&](int i,Rect c){
+        const auto& row=page.rows[std::size_t(i)];
+        f.p.members.push_back({i,{c[0]-style.handTip-2,c[1],c[2]+style.handTip+8,c[3]}});
+        c[2]=std::min(c[2],std::max(label+valueW+40,small?0:420));
+        const auto tone=row.enabled?ink:f.dim;
+        // One column of values, or on a narrow page each value at the edge.
+        const int valueRoom=label+valueW<=c[2]?valueW:f.wide(row.value)+2*f.wide("<")+8;
+        const int room=c[2]-(row.value.empty()?0:std::min(valueRoom,c[2]));
+        f.put(row.label,{c[0],c[1],room,c[3]},0,tone);
+        if(row.value.empty())return;
+        const Rect at{c[0]+room,c[1],c[2]-room,c[3]};
+        if(row.adjust&&i==page.cursor){f.put("<",at,0,accent);f.put(">",at,4,accent);
+            f.p.commands.push_back({{at[0]-6,at[1],at[2]/2,at[3]},settingsLessKey});}
+        f.put(row.value,at,2,row.changed?accent:tone);
+    },rowH);
+    f.describe(page.notice.empty()?page.hint:page.notice,page.notice.empty()?ink:accent);
+    if(!page.question.empty())f.confirm(page.question,{"Yes","No"},page.answer,true);
+    if(page.slider.shown){
+        const auto& s=page.slider;
+        const int w=std::min(f.W-16,std::max(300,f.W*56/100)),grooveH=std::max(10,f.row/2);
+        const auto help=f.wrap(f.keys(style.pointer?"Drag or tap the bar, then tap the value to accept.":"{horizontal}: 1x, {vertical}: 10x, {confirm}: accept"),w-2*f.pad-8);
+        const int h=f.row+grooveH+int(1+help.size())*f.step()+4*f.pad+8;
+        const Rect r{(f.W-w)/2,(f.H-h)/2,w,h};f.window(r);
+        f.p.overlays.push_back(int(f.p.windows.size())-1);f.p.overlayText=int(f.p.text.size());
+        const Rect in{r[0]+f.pad+4,r[1]+f.pad,w-2*f.pad-8,h-2*f.pad};
+        f.put(s.title,{in[0],in[1],in[2],f.row},0);f.put(std::to_string(s.value)+"x",{in[0],in[1],in[2],f.row},4,accent);
+        // The groove and the part of it that is filled; a tap lands on both.
+        const Rect groove{in[0],in[1]+f.row+f.pad,in[2],grooveH};
+        f.p.slider=groove;
+        const int span=std::max(1,s.most-s.least),fill=std::clamp((groove[2]-4)*(s.value-s.least)/span,2,groove[2]-4);
+        f.p.fills.push_back({groove,0x0b1434ff});f.p.fills.push_back({{groove[0]+2,groove[1]+2,fill,groove[3]-4},0xffd970ff});
+        f.put(std::to_string(s.least)+"x",{groove[0],groove[1]+groove[3]+2,groove[2],f.step()},0,detail);
+        f.put(std::to_string(s.most)+"x",{groove[0],groove[1]+groove[3]+2,groove[2],f.step()},4,detail);
+        int y=groove[1]+groove[3]+f.step()+f.pad;
+        for(const auto& t:help){f.put(t,{in[0],y,in[2],f.step()},0,detail);y+=f.step();}
+        f.p.sliderValue={in[0],in[1],in[2],f.row+f.pad};
+    }
+    return std::move(f.p);
+}
 FieldMenuPresentation partyPages(const FieldMenu& menu,const std::array<int,8>& ids,const BattlePersistentState& game,
     const BattleMemberTables& tables,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag,
     const PartyPageStyle& style){
-    Pages pages{menu,ids,game,tables,money,message,bag,style};
+    Pages pages(menu,ids,game,tables,money,message,bag,style);
     pages.draw();
     return std::move(pages.p);
 }

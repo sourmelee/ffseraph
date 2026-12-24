@@ -57,7 +57,7 @@ int checkBattleControlInterval(BattleState& b,unsigned slot,unsigned type,const 
         if(count>0){a.put32(0x1ec,period(b,5,5));return 0;}a.put32(0xb8,a.u32(0xb8)&~1U);s.deadCharacter(slot,true);return 2;}
     if(!(a.u32(0xb8)&0x40U))return 0;const int old=a.i32(0x1d0),next=word(std::int64_t(old)-16);
     if(next!=0&&old>15){a.put32(0x1d0,next);return 0;}
-    const int hp=word(std::int64_t(a.i32(0x30))-std::max(1,a.i32(0x2c)/128));
+    const int hp=word(std::int64_t(a.i32(0x30))-(s.partyUnharmed&&a.i32(0x14)==0?0:std::max(1,a.i32(0x2c)/128)));
     if(hp<1&&!a.u8(0x62f)&&(a.i32(0x14)==0||a.i32(0x14)==1))require(bool(s.deadCharacter),"Sap expiry requires DeadBtlCharacter ownership");
     const auto state=a.u32(0xb8);const int finalHP=std::max(0,hp);
     if(!(hp<1&&!a.u8(0x62f))&&bool(state&0x20000000U)!=(finalHP<=a.i32(0x2c)/8))

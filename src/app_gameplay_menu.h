@@ -12,12 +12,14 @@
 // Quick Save or the automatic map-entry/idle checkpoint (the field recovery
 // that both desktop frontends already write). Debug saves are never resumed.
 //
-// Encounters (Normal / Half / Off) and Text speed (Normal / Fast / Instant)
-// DO change the game, so they are assists: the frontend applies them through
-// a recorded StoryInput::Kind::assists (exact in journals and suspends), the
-// runtime marks the session as assisted for good, saves carry the required
-// ASST chunk, and legacy Replay States refuse such sessions.
+// Encounters (Normal / Half / Off) and the boosts DO change the game: the
+// frontend applies them through recorded inputs (StoryInput::Kind::assists
+// and boost, exact in journals and suspends), the runtime marks the session
+// as assisted for good, saves carry the required ASST chunk, and legacy
+// Replay States refuse such sessions. They have their own page,
+// app_boost_menu.h; this file only stores them.
 #include "file_replace.h"
+#include "story_boosts.h"
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -31,15 +33,15 @@ struct GameplayPreferences {
     int gameSpeed=1; // simulation steps per displayed frame: 1, 2 or 4
     bool resumeOnLaunch=false;
     int encounters=0; // assist: 0 normal, 1 half, 2 off
-    int textSpeed=0;  // assist: 0 normal, 1 fast, 2 instant
+    StoryBoosts boosts;
     bool sceneSkip=false; // "Seen scene >>" fast-forward offered (owner: never on by default)
     bool developer=false; // Developer mode: debug tools, Replay States, technical stop pages
 };
 // StoryInput::Kind::assists amount for these preferences.
-inline int gameplayAssistAmount(const GameplayPreferences& p){return p.encounters|(p.textSpeed<<4);}
+inline int gameplayAssistAmount(const GameplayPreferences& p){return p.encounters;}
 inline constexpr std::array<int,3> gameplaySpeeds{1,2,4};
 
-enum class GameplayMenuRow {gameSpeed,resumeOnLaunch,encounters,textSpeed,sceneSkip,developer,back,count};
+enum class GameplayMenuRow {gameSpeed,resumeOnLaunch,sceneSkip,developer,back,count};
 
 inline int stepGameSpeed(int speed,int delta) {
     int index=0;
@@ -55,8 +57,6 @@ inline bool validGameSpeed(int speed) {
 inline std::vector<std::string> gameplayMenuLabels(const GameplayPreferences& p) {
     return {"Game speed    "+std::to_string(p.gameSpeed)+"x",
         "Resume on launch    "+std::string(p.resumeOnLaunch?"On":"Off"),
-        "Encounters    "+std::string(p.encounters==0?"Normal":p.encounters==1?"Half":"Off"),
-        "Text speed    "+std::string(p.textSpeed==0?"Normal":p.textSpeed==1?"Fast":"Instant"),
         "Seen-scene skip    "+std::string(p.sceneSkip?"On":"Off"),
         "Developer mode    "+std::string(p.developer?"On":"Off"),"Back"};
 }
@@ -65,7 +65,6 @@ inline const char* gameplayMenuHint(int row) {
     switch(GameplayMenuRow(row)) {
     case GameplayMenuRow::gameSpeed:return "Changes only how fast the game is shown.";
     case GameplayMenuRow::resumeOnLaunch:return "Opens your newest save or checkpoint at startup.";
-    case GameplayMenuRow::encounters:case GameplayMenuRow::textSpeed:return "Assist: changes the game; saves are marked Assisted.";
     case GameplayMenuRow::sceneSkip:return "Offers fast-forward through scenes you have already seen.";
     case GameplayMenuRow::developer:return "Shows debug tools and technical details.";
     default:return "Everything here is off by default.";
@@ -76,8 +75,6 @@ inline bool adjustGameplayMenu(GameplayPreferences& p,int row,int delta) {
     switch(GameplayMenuRow(row)) {
     case GameplayMenuRow::gameSpeed:p.gameSpeed=stepGameSpeed(p.gameSpeed,delta);return true;
     case GameplayMenuRow::resumeOnLaunch:p.resumeOnLaunch=!p.resumeOnLaunch;return true;
-    case GameplayMenuRow::encounters:p.encounters=((p.encounters+delta)%3+3)%3;return true;
-    case GameplayMenuRow::textSpeed:p.textSpeed=((p.textSpeed+delta)%3+3)%3;return true;
     case GameplayMenuRow::sceneSkip:p.sceneSkip=!p.sceneSkip;return true;
     case GameplayMenuRow::developer:p.developer=!p.developer;return true;
     default:return false;
@@ -86,7 +83,8 @@ inline bool adjustGameplayMenu(GameplayPreferences& p,int row,int delta) {
 
 inline std::string serializeGameplayPreferences(const GameplayPreferences& p) {
     return "FFSeraph gameplay 1\nspeed="+std::to_string(p.gameSpeed)+"\nresume="+(p.resumeOnLaunch?"1":"0")+
-        "\nencounters="+std::to_string(p.encounters)+"\ntext="+std::to_string(p.textSpeed)+
+        "\nencounters="+std::to_string(p.encounters)+"\nexp="+std::to_string(p.boosts.values[0])+
+        "\nap="+std::to_string(p.boosts.values[1])+"\ngil="+std::to_string(p.boosts.values[2])+"\nboosts="+std::to_string(p.boosts.flags())+
         "\nskip="+(p.sceneSkip?"1":"0")+"\ndeveloper="+(p.developer?"1":"0")+"\n";
 }
 // Unknown keys and bad values fall back to the defaults.
@@ -101,7 +99,12 @@ inline GameplayPreferences parseGameplayPreferences(const std::string& text) {
         if(key=="speed"&&value.size()==1&&value[0]>='0'&&value[0]<='9'&&validGameSpeed(value[0]-'0'))p.gameSpeed=value[0]-'0';
         else if(key=="resume"&&(value=="0"||value=="1"))p.resumeOnLaunch=value=="1";
         else if(key=="encounters"&&(value=="0"||value=="1"||value=="2"))p.encounters=value[0]-'0';
-        else if(key=="text"&&(value=="0"||value=="1"||value=="2"))p.textSpeed=value[0]-'0';
+        else if(key=="exp"||key=="ap"||key=="gil"||key=="boosts"){
+            if(value.empty()||value.size()>5||value.find_first_not_of("0123456789")!=std::string::npos)continue;
+            const int n=std::stoi(value);
+            if(key=="boosts"){if((unsigned(n)&~StoryBoosts::knownFlags)==0)p.boosts.setFlags(unsigned(n));}
+            else if(n<=StoryBoosts::maxRate)p.boosts.values[key=="exp"?0U:key=="ap"?1U:2U]=n;
+        }
         else if(key=="skip"&&(value=="0"||value=="1"))p.sceneSkip=value=="1";
         else if(key=="developer"&&(value=="0"||value=="1"))p.developer=value=="1";
     }

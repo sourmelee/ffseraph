@@ -138,7 +138,12 @@ other versions. Older builds keep it as an unknown optional chunk.
 
 `ASST` (2026-12, required when present) marks a session that used gameplay
 assists: u32 version (1), u8 encounters (0 normal, 1 half, 2 off), u8 text
-speed (0 normal, 1 fast, 2 instant), u16 zero. It is written once a session
+speed (0 normal, 1 fast, 2 instant; always 0 since the looks release), u16
+zero. Version 2, written only while a boost is set, uses the u16 for the
+boost switches (bit 0 no damage, 1 free magic, 2 full ATB, 3 one-hit kills,
+4 heal after battle, 5 save anywhere, 6 reserves share) and adds three i32
+rates in percent (EXP, AP, gil; 0..10000). Unknown switches are refused.
+The chunk is written once a session
 used any assist, even if the current settings are back to Normal, and it
 joins the persistent fingerprint only when present. Being required, older
 builds refuse the save rather than load it as original play. Save summaries

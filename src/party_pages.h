@@ -28,6 +28,27 @@ struct PartyPageStyle {
     std::string location,time;
     std::map<int,int>* scroll=nullptr;       // the first row shown of each list, kept between frames
 };
+// A page of settings (Options and its pages, the FFSeraph and Boosts tabs of
+// Config) in the same looks.
+struct SettingsRow {
+    std::string label,value;
+    bool adjust=false;   // Left and Right change it
+    bool enabled=true,changed=false;
+};
+struct SettingsPage {
+    int id=0;            // keeps each page's own scroll position
+    std::string title,note,hint,notice;
+    std::vector<std::string> tabs;int tab=-1;
+    std::vector<SettingsRow> rows;int cursor=0;
+    std::string question;int answer=1;                    // a Yes / No over the page
+    struct {bool shown=false;std::string title;int value=1,least=1,most=100;} slider; // a value on a bar over the page
+};
+// Bar entries of a settings page: tab n is settingsTabKey+n.
+inline constexpr std::uint32_t settingsTabKey=0x10000U;
+inline constexpr std::uint32_t settingsLessKey=0x20000U; // the left half of the selected value
+// Fills `members` with the shown rows (slot = row index) for a tap, and
+// `slider` / `sliderValue` with the open bar and the area that accepts it.
+FieldMenuPresentation settingsPage(const SettingsPage&,const PartyPageStyle&);
 FieldMenuPresentation partyPages(const FieldMenu&,const std::array<int,8>& ids,const BattlePersistentState&,
     const BattleMemberTables&,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag,
     const PartyPageStyle&);

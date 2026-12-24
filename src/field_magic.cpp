@@ -39,9 +39,9 @@ void fieldMagicCommands(FieldMagicList& out,const BattlePersistentState& g,const
         if(high<=low+1||(low+1)-i==steps)continue;if(ai-1!=low&&low<=ai-1)stack.push_back({low,ai-1});if(high>ai)stack.push_back({ai,high});
     }
 }
-bool fieldMagicSelectable(ConstBattleImageView member,ConstBattleImageView spell,int id,bool field,bool teleport){
+bool fieldMagicSelectable(ConstBattleImageView member,ConstBattleImageView spell,int id,bool field,bool teleport,bool freeMp){
     if(id<0||id>=512)throw Unsupported("Field spell exceeds its original castable owner");
-    if(!(member.u8(0x2b4+id/8)&(1U<<(id&7)))||!(spell.u8(0x20)&1)||spell.u8(0x19)>member.i32(0x11c)||(member.u32(0x120)&0xc8))return false;
+    if(!(member.u8(0x2b4+id/8)&(1U<<(id&7)))||!(spell.u8(0x20)&1)||(!freeMp&&spell.u8(0x19)>member.i32(0x11c))||(member.u32(0x120)&0xc8))return false;
     if((member.u32(0x120)&0x20)&&!(spell.u8(0x3e)==1&&(spell.u16(0x40)&0x20)))return false;
     return spell.i16(0x34)!=7||(field&&teleport);
 }
@@ -52,7 +52,7 @@ void fieldMagicSpells(FieldMagicList& out,const BattlePersistentState& g,const B
     const auto c=g.commands.at(command).view();const auto cats=c.u32(0x20);int icon=0;
     if(cats&2)icon=0x6a;else if(cats&4)icon=0x6c;else if(cats&8)icon=0x6e;else if(cats&1)return;
     out.columns=c.u16(0x1e)&4?3:2;const auto m=g.members.at(member).view();
-    for(unsigned i=0;i<out.spells.size();++i){const int id=out.spells[i];out.icons[i]=icon;out.selectable[i]=fieldMagicSelectable(m,g.magic.at(id).view(),id,field,teleport);}
+    for(unsigned i=0;i<out.spells.size();++i){const int id=out.spells[i];out.icons[i]=icon;out.selectable[i]=fieldMagicSelectable(m,g.magic.at(id).view(),id,field,teleport,g.boosts.on(StoryBoosts::freeMagic));}
     // MakeListToCommand already pads normal spell categories to the column count.
     while(out.spells.size()%out.columns){out.spells.push_back(0);out.icons.push_back(0);out.selectable.push_back(0);}
 }

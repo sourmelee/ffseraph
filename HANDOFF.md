@@ -32,8 +32,22 @@ three menu looks released together, layouts per look, one Font option.
   (`partyMenuInput`), which is the model's own one-column stepping.
   `--shot-items` and `--shot-job N` also fill the party menu in pictures,
   and `--shot-taps` checks that a pointer reaches every row of a page.
-  The FFSeraph tab of Config still has the old frame until Options is done.
-- Still to do in this phase: title / Options / Save-Load, and shops, each approved from pictures with the three
+- **Settings pages.** `settingsPage(SettingsPage, PartyPageStyle)` in
+  `party_pages.h` draws Options, Display, Graphics, Gameplay, Game data,
+  Boosts and Config's FFSeraph and Boosts tabs; `Desktop::settingsPageNow`
+  fills it and `settingAt` / `pickSetting` take taps. Controls and Window
+  colors still use the 640x384 frame (`designFrame`).
+- **Boosts.** `story_boosts.h` (`BattlePersistentState::boosts`,
+  `StoryInput::Kind::boost`, ASST version 2), `app_boost_menu.h` for the
+  page, `GameplayPreferences::boosts` for the player's choice, and
+  `Desktop::syncAssists` to record what differs. `player_boost_contracts`
+  and `player_boost_retail` cover it; `--smoke DIR --load-save FILE` covers
+  saving anywhere (it needs a save on a map without a save point).
+- **Message speed.** `typed_text.h`; `Desktop::textPage` says which page is
+  on screen and whether the player ends it, `typeText` advances it after
+  each step, and `tick` gives a page being typed the first press. The final
+  state hash of the self-test is the same with and without typing.
+- Still to do in this phase: title, Save-Load, Controls and Window colors, and shops, each approved from pictures with the three
   looks side by side (`--device-shots` with `--shot-look`, `--shot-font`,
   `--shot-keys`). The Display option "Battle layout" and the frontend's
   original Android arrangement are gone; the Windows tool keeps its flag.

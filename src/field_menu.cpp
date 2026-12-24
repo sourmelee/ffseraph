@@ -294,7 +294,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     se(1);notice.clear();itemSortFocus=true;
                 }else if((key&0x100020)&&restItem){
                     se(1);
-                    if(!fieldItemSelectable(itemServices->game.items.at(id).view(),false,(v.u32(0x1c)>>10)&1U,saveAllowed)){notice="This item requires a save point.";se(3);}
+                    if(!fieldItemSelectable(itemServices->game.items.at(id).view(),false,(v.u32(0x1c)>>10)&1U,saveAllowed&&!saveBoost)){notice="This item requires a save point.";se(3);}
                     else if(fieldUseEventItem(*itemServices,id)){notice.clear();v.put64(4,2);}
                 }
                 else if(key&0x100020){notice=fieldItemUnavailable(itemServices->game,id);
@@ -329,13 +329,13 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     if(magic.spells.empty()){notice="No spells.";se(3);}
                     else{const int spell=magic.spells.at(magic.cursor);const auto definition=s.game.magic.at(spell).view();
                         auto casterData=s.game.members.at(id).view();const int event=definition.u8(0x3c);
-                        const bool eventAllowed=event&&fieldMagicSelectable(casterData,definition,spell,true,s.teleportEnabled);
+                        const bool eventAllowed=event&&fieldMagicSelectable(casterData,definition,spell,true,s.teleportEnabled,s.game.boosts.on(StoryBoosts::freeMagic));
                         notice=fieldMagicUnavailable(s.game,spell,bool(s.callItemEvent));
                         if(event&&s.callItemEvent)magic.selectable.at(magic.cursor)=eventAllowed;
                         if(!magic.selectable.at(magic.cursor)||!notice.empty()){if(notice.empty())notice="This spell cannot be cast now.";se(3);}
                         else if(event){
                             se(1);se(1);notice.clear();s.callItemEvent(event-1);
-                            casterData.put32(0x11c,std::uint32_t(std::clamp(casterData.i32(0x11c)-definition.u8(0x19),0,casterData.i32(0x1f4))));
+                            casterData.put32(0x11c,std::uint32_t(std::clamp(casterData.i32(0x11c)-fieldMagicCost(s.game,definition),0,casterData.i32(0x1f4))));
                             if(definition.u8(0x20)&0x10U)v.put64(4,2);
                         }
                         else{se(1);se(1);notice.clear();v.put32(0x40,2);v.put32(0x30,fieldMenuNextMember(ids,0,1));if(s.models)s.models();}
@@ -344,7 +344,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     const int next=consoleGrid?fieldMenuGridCursor(magic.cursor,int(magic.spells.size()),magic.columns,repeat,&preferredColumn):magic.cursor+delta;
                     if(next!=magic.cursor&&next>=0&&next<int(magic.spells.size())){se(1);notice.clear();magic.cursor=next;}
                 }
-            }else if(phase==3){const int spell=magic.spells.at(magic.cursor);if(s.game.members.at(id).view().i32(0x11c)<s.game.magic.at(spell).view().u8(0x19)){v.put32(0x40,1);v.put32(0x2b4,0);}else v.put32(0x40,2);
+            }else if(phase==3){const int spell=magic.spells.at(magic.cursor);if(s.game.members.at(id).view().i32(0x11c)<fieldMagicCost(s.game,s.game.magic.at(spell).view())){v.put32(0x40,1);v.put32(0x2b4,0);}else v.put32(0x40,2);
             }else if(phase==2){
                 const int spell=magic.spells.at(magic.cursor);const auto definition=s.game.magic.at(spell).view();
                 if(key&0x100020){
@@ -662,7 +662,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }else{
             const int top=(cursor/2/10)*20,end=std::min(top+20,v.i32(0x2c8));bool any=false;
             for(int k=top;k<end;++k){const int x=(k%2)*320,y=42+((k-top)/2)*26,item=slots[k];if(k==cursor&&!itemSortFocus)p.selections.push_back({x+4,y-1,312,25});if(!item)continue;any=true;
-                const bool rest=restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;const bool available=rest?saveAllowed:fieldItemUnavailable(game,item).empty();itemIcon(item,x+19,y+3,available);text(items.at(item)[0],x+39,y,229,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
+                const bool rest=restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;const bool available=rest?saveAllowed&&!saveBoost:fieldItemUnavailable(game,item).empty();itemIcon(item,x+19,y+3,available);text(items.at(item)[0],x+39,y,229,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
             }
             if(!any)text("No items.",24,90);text(std::to_string(cursor/2+1)+" / "+std::to_string(v.i32(0xbe8)),626,285,0,4);
             text(!notice.empty()?notice:itemSortFocus?"Sort the inventory.":id?items.at(id).at(1):"{move}: select    {confirm}: use",14,320,612,0,0xffffffff,56);

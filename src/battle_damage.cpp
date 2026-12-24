@@ -8,6 +8,20 @@ template<class F,class... A> auto call(const F& f,const char* name,A... args) {
 }
 void flag(BattleImageView a,unsigned p,unsigned bits) {a.put32(p,a.u32(p)|bits);}
 }
+void applyBattleDamageBoosts(BattleState& b,const StoryBoosts& boosts) {
+    const bool safe=boosts.on(StoryBoosts::noDamage),strong=boosts.on(StoryBoosts::oneHit);
+    if((!safe&&!strong)||!b.view().u8(0x7db0))return;
+    for(unsigned k=0;k<13;++k) {
+        auto a=b.actor(k);if(!a.u8(0)||!(a.u32(0xbc)&3)||a.i32(0xc8)>=0)continue;
+        if(safe&&a.i32(0x14)==0)a.put32(0xc8,0);
+        // HP already committed this action (+0xcc) counts, so a second hit of
+        // the same action shows its own number.
+        else if(strong&&a.i32(0x14)==1){
+            const auto left=std::int64_t(a.i32(0x30))+a.i32(0xcc);
+            if(left>0&&a.i32(0xc8)>-left)a.put32(0xc8,std::uint32_t(-left));
+        }
+    }
+}
 bool execBattleDamageAction(BattleState& b,const BattleDamageServices& s) {
     auto v=b.view();if(!v.u8(0x7db0)) return false;
     bool hold=false;

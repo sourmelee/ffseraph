@@ -91,10 +91,22 @@ platform behaviour.
     (default off) opens the newest of the game files, Quick Save and latest
     checkpoint at startup; debug saves and saves for other game data are
     skipped;
-  - field text speed (Normal / Fast / Instant) — **done**. Fast types each
-    dialogue line at twice its original rate, Instant shows the whole line at
-    once; page waits and Confirm handling are original. Battle messages keep
-    the original Config → Message Speed;
+  - field text speed (Normal / Fast / Instant) — **removed** (owner,
+    2026-12-24). HIGH: `field_constant` byte `0x6e` is 0, so the original
+    shows every retail dialogue page whole and never types; the option
+    changed nothing a player could see. **Message speed** in the game's own
+    Config now types dialogue out instead (`src/typed_text.h`; 1 is the
+    original's whole pages, 2 to 6 are 120, 60, 40, 25 and 15 letters a
+    second). It is presentation only: the frontend draws part of the page
+    the game already shows, and keeps the first Confirm for itself. Pages
+    that close or turn by themselves are never typed. The original use of
+    the setting, scaling timed battle captions, is unchanged;
+  - boosts (owner, 2026-12-24) — **done** (`src/story_boosts.h`,
+    `src/app_boost_menu.h`): EXP / AP / gil rates, battle helpers, save
+    anywhere, reserve EXP and one-time gifts, as assists by the rules below.
+    Each is a recorded `StoryInput::Kind::boost`. No damage covers HP loss
+    from attacks and Sap, not instant death or status. A save made away from
+    a save point carries the exact place, like a Quick Save;
   - fast-forward of scenes already seen — **done** (`src/scene_fast_forward.h`).
     "Seen" is tracked per piece of dialogue, not per event: a fingerprint of
     the speaker and laid-out lines of every field message and sentence the
@@ -118,10 +130,10 @@ platform behaviour.
     marker. Game speed is one: it runs extra 30 Hz steps per displayed frame
     and records every step's input, so journals, suspends and replays are
     unchanged. Autosave and resume on launch are others;
-  - an option that changes what happens in the game (encounters, text speed)
+  - an option that changes what happens in the game (encounters, boosts)
     is an **assist**, decided 2026-12-14:
     - the frontend applies it only through a recorded input
-      (`StoryInput::Kind::assists`), so native suspends replay it exactly;
+      (`StoryInput::Kind::assists` or `boost`), so native suspends replay it exactly;
     - the runtime marks the session as assisted for good, even after
       switching back to Normal; the mark joins the story fingerprint, so
       original-play fingerprints are unchanged;

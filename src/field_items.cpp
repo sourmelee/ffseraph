@@ -152,7 +152,7 @@ bool fieldMagicEffect(BattleImageView menu,FieldItemServices& s,int spell,bool f
         else if(special==1&&!hp){change(p,0x118,0x1f0,9999);sound(mask&0x80?0x3c:2);did=true;}
     }
     if(changed&&s.models)s.models();
-    if(did&&fromMenu&&hasCaster)change(caster,0x11c,0x1f4,-int(g.u8(0x19)));
+    if(did&&fromMenu&&hasCaster)change(caster,0x11c,0x1f4,s.game.boosts.on(StoryBoosts::freeMagic)?0:-int(g.u8(0x19)));
     return did;
 }
 bool fieldItemEffect(BattleImageView menu,FieldItemServices& s,int id,int target){

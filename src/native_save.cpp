@@ -201,8 +201,17 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
     } else if(id=="RAND") {
         s.randomIndex=in.u32();require(s.randomIndex<=PortableMt19937::stateSize,"Save random state is invalid");in.words(s.random);s.randomDraws=in.u32();s.battleRandomUsed=in.u64();
     } else if(id==assistChunk) {
-        require(in.u32()==1,"This save needs a newer FFSeraph (assist settings)");
-        const auto encounters=in.u8(),text=in.u8();in.u16();
+        const auto version=in.u32();
+        require(version==1||version==2,"This save needs a newer FFSeraph (assist settings)");
+        const auto encounters=in.u8(),text=in.u8();const auto flags=in.u16();
+        if(version==2) {
+            require((flags&~StoryBoosts::knownFlags)==0,"This save needs a newer FFSeraph (boosts)");
+            s.boosts.setFlags(flags);
+            for(int id=StoryBoosts::experience;id<=StoryBoosts::gil;++id) {
+                const int rate=in.i32();require(StoryBoosts::valid(id,rate),"Save boost rates are invalid");
+                s.boosts.values[std::size_t(id)]=rate;
+            }
+        }
         require(encounters<=2&&text<=2,"Save assist settings are invalid");
         s.assists=std::array<std::int32_t,2>{std::int32_t(encounters),std::int32_t(text)};
     } else if(id==gameDataChunk) {
@@ -308,7 +317,7 @@ std::vector<std::uint8_t> readFile(const std::filesystem::path& path) {
 // Unchecked capture: the persistent owners as they are. captureNativeSave adds the safe-point gate.
 NativeSaveState capture(const FieldStoryRuntime& r) {
     NativeSaveState s;
-    if(r.assists.used)s.assists=std::array<std::int32_t,2>{r.assists.encounters,r.assists.text};
+    if(r.assists.used){s.assists=std::array<std::int32_t,2>{r.assists.encounters,r.assists.text};s.boosts=r.battlePersistent.boosts;}
     s.frames=r.frame;s.map=r.mapId;s.debugProfile=r.debugProfile;
     const auto& player=r.actors->at(0);
     s.layer=player[A::layer];s.x=player[A::x];s.y=player[A::y];s.direction=player[A::moveDirection];s.facing=player[A::facing];
@@ -429,7 +438,10 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
     if(s.gameDataContent){Out identity;identity.u32(2);identity.u64(*s.gameDataContent);chunk(body,gameDataChunk,identity,0);++count;}
     if(s.assists){require((*s.assists)[0]>=0&&(*s.assists)[0]<=2&&(*s.assists)[1]>=0&&(*s.assists)[1]<=2,"Assist settings are invalid");
-        Out a;a.u32(1);a.u8(unsigned((*s.assists)[0]));a.u8(unsigned((*s.assists)[1]));a.u16(0);chunk(body,assistChunk,a);++count;}
+        const bool boosted=!s.boosts.original(); // Version 1 without boosts, so older builds still open it.
+        Out a;a.u32(boosted?2:1);a.u8(unsigned((*s.assists)[0]));a.u8(unsigned((*s.assists)[1]));a.u16(boosted?s.boosts.flags():0);
+        if(boosted)for(int id=StoryBoosts::experience;id<=StoryBoosts::gil;++id)a.i32(s.boosts.rate(StoryBoosts::Id(id)));
+        chunk(body,assistChunk,a);++count;}
     if(s.mapEntry){
         const auto& entry=*s.mapEntry;Out move;
         move.words(entry.request);move.u32(entry.generation);move.words(entry.flags0);move.words(entry.vars0);
@@ -575,6 +587,7 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     }
     if(s.assists){ // Absent in original play, so original fingerprints are unchanged.
         Out o;o.i32((*s.assists)[0]);o.i32((*s.assists)[1]);
+        if(!s.boosts.original())for(const int value:s.boosts.values)o.i32(value);
         f.bytes(reinterpret_cast<const std::uint8_t*>(assistChunk),4);f.bytes(o.b.data(),o.b.size());
     }
     return f.value;
@@ -655,7 +668,7 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
     r->scene.dungeon=s.dungeon;std::copy(s.miniMapOptions.begin(),s.miniMapOptions.end(),r->work.miniMap.begin()+2);
     r->useLegacyActorFrequencyWaits(s.legacyFrequencyWaits);r->useLegacyActorRelativeWaits(s.legacyRelativeWaits);r->useLegacyFieldTeleport(s.legacyTeleport);
     r->debugProfile=s.debugProfile;r->frame=s.frames;
-    if(s.assists){r->assists.encounters=(*s.assists)[0];r->assists.text=(*s.assists)[1];r->assists.used=true;}
+    if(s.assists){r->assists.encounters=(*s.assists)[0];r->assists.text=(*s.assists)[1];r->assists.used=true;g.boosts=s.boosts;}
     NativeSaveAccess::random(*r).restore(s.random,s.randomIndex);r->randomDraws=s.randomDraws;
     NativeSaveAccess::battleRandomUsed(g.random,s.battleRandomUsed);
     // Everything applied must read back identically before the map is entered.

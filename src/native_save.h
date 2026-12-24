@@ -85,6 +85,7 @@ struct NativeSaveState {
     // that were active; present once a session used any, so the save is never
     // shown or replayed as original-exact. Older builds refuse it.
     std::optional<std::array<std::int32_t,2>> assists;
+    StoryBoosts boosts; // In ASST version 2; written only when any is on.
     std::optional<NativeMapEntry> mapEntry;   // Recovery before a fresh field transition.
     std::optional<NativeFieldResume> fieldResume; // Idle suspend, with logical actor ownership.
     // Required SUSP chunk: a versioned bounded session continuation owned by

@@ -59,7 +59,12 @@ void addBattleEnemyDropData(BattleState& b,BattlePersistentState& g,unsigned cou
         const auto member=g.members.at(int(h-1)).view();for(unsigned k=0;k<5;++k)bonus[k]+=member.u32(fields[k]);}
     auto v=b.view();for(unsigned k=0;k<5;++k)v.put32(0x7e18+4*k,bonus[k]);
     const auto total=[&](unsigned off,int rate,int value,int cap){const auto next=wrap(std::int64_t(wrap(std::int64_t(rate)*value)/100)+v.i32(off));v.put32(off,std::min<int>(next,cap));};
-    total(0x7e04,g.experienceRate,m.i32(0x10),9999999);total(0x7e08,g.gilRate,m.i32(0x14),9999999);total(0x7e0c,g.apRate,m.u8(0x18),999);
+    // A boosted rate multiplies in 64 bits; the original scale is untouched.
+    const auto boosted=[&](StoryBoosts::Id id,int value){const int rate=g.boosts.rate(id);
+        return rate==100?value:int(std::min<std::int64_t>(std::int64_t(value)*rate/100,9999999));};
+    total(0x7e04,g.experienceRate,boosted(StoryBoosts::experience,m.i32(0x10)),9999999);
+    total(0x7e08,g.gilRate,boosted(StoryBoosts::gil,m.i32(0x14)),9999999);
+    total(0x7e0c,g.apRate,boosted(StoryBoosts::ability,m.u8(0x18)),999);
     const int rate=m.u8(0x3c);if(!rate)return;const int base=rate*256;
     if(g.random.rand(0xff00)>wrap(std::int64_t(wrap(std::int64_t(wrap(bonus[3]))*base)/100)+base))return;
     const int common=m.u8(0x3d),rare=m.u8(0x3e),rareBonus=wrap(bonus[4]);int weight=common+rare;

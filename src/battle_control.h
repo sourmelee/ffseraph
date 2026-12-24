@@ -7,6 +7,7 @@ struct BattleControlServices {
     std::function<bool(unsigned,int)> gradualStone;
     bool utilityStatuses=false;
     bool attackFactor=false;
+    bool partyUnharmed=false; // Player boost: Sap takes no HP from the party.
     std::function<void(unsigned)> initATBWait;
 };
 void resetBattleCommandAndWait(BattleState&,unsigned slot,const BattleControlServices&);

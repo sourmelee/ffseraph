@@ -165,13 +165,13 @@ combatant while choosing a target.
 | Fast-forward a scene whose dialogue you have seen | F | (bind under Controls) |
 
 **Party menu → Config → FFSeraph** opens audio settings, Display,
-Controls, Window Colors, Gameplay, including assists, Graphics and Game
-data. Graphics also shows a frame-rate overlay (FPS, or FPS with the game,
+Controls, Window Colors, Gameplay, Graphics and Game data; **Boosts**, the
+tab beside it, holds everything that makes the game easier. Graphics also shows a frame-rate overlay (FPS, or FPS with the game,
 draw and present times). Game data shows the export's check, its size and
 content identity, the Mobile assets found, and **Recheck now**, which reads
 every gameplay file again. Switch between
-Game and FFSeraph with Q/E, LB/RB, or the tabs. Music keeps playing while
-you browse. Back returns to the party menu from either tab and to the
+Game, FFSeraph and Boosts with Q/E, LB/RB, or the tabs. Music keeps playing while
+you browse. Back returns to the party menu from any tab and to the
 parent setting from a submenu. Configure remappable
 buttons and two-button controller shortcuts under **Controls**. Menu prompts
 follow the active device and bindings. The party menu is the top face
@@ -217,10 +217,20 @@ picks one for a single run. **Options → Gameplay** sets
 game speed (1x, 2x or 4x); it only changes how fast the game is shown, so saves
 and replays are unaffected. **Resume on launch** opens your newest game file,
 Quick Save or automatic checkpoint when the game starts. Automatic checkpoints
-are written on every map entry and after 30 seconds of safe idle. The assists
-**Encounters** (Normal, Half, Off) and **Text speed** (Normal, Fast, Instant)
-do change the game: once used, saves are marked "Assisted" and older FFSeraph
-builds will not load them.
+are written on every map entry and after 30 seconds of safe idle. 
+**Message speed** in the game's own Config also sets how fast dialogue is
+typed: 1 shows whole pages at once, 6 is the slowest. Confirm completes a
+page, then turns it.
+
+**Boosts** (Config or Options) are off by default. They change the game:
+once used, saves are marked "Assisted" and older FFSeraph builds will not
+load them. EXP, AP and gil go from 0x to 4x with Left and Right, and past 4x
+a bar opens for up to 100x. Random battles can be halved or turned off. The
+party can take no damage, pay no MP, always have a full ATB gauge or defeat
+enemies in one hit; heal fully after each battle; save on any map; and give
+reserve members EXP and AP. The gifts at the end of the list happen once,
+after a question: restore the party, 99 of each usable item, maximum gil,
+every job, 99 JP for each member.
 
 [Presentation options](docs/PRESENTATION.md) · [Issue capture and recovery](docs/AUTOMATIC_CAPTURE.md)
 

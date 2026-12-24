@@ -7,7 +7,8 @@
 #include "ui_look.h"
 #include "battle_page.h"
 #include "party_pages.h"
-#include "app_gameplay_menu.h"
+#include "app_boost_menu.h"
+#include "typed_text.h"
 #include "app_title_menu.h"
 #include "player_title.h"
 #include "player_update.h"
@@ -862,6 +863,8 @@ Options parse(int argc,char** argv){
 }
 
 void require(bool condition,const char* why){if(!condition)throw std::runtime_error(why);}
+using Point=std::array<double,2>;
+struct MenuFrame {UiSpace space;PixelRect bounds;bool page=false;};
 class Desktop {
     Options settings_;
     SDL_Window* window_;
@@ -1032,7 +1035,12 @@ class Desktop {
     int cursor_=0,slot_=0,quick_=-1,vehicleRow_=-1,volume_=50;
     bool live_=true,paused_=false,run_=false,minimap_=true,muted_=false,padPrompt_=false,nameEditing_=false;
     bool stopped_=false,stopRecovery_=false;
-    int configCursor_=0,settingsTop_=0;
+    int configCursor_=0,boostCursor_=0,settingsTop_=0;
+    std::optional<int> boostAsk_;int boostAnswer_=1; // a gift waiting for Yes or No
+    struct RateBar {int row,times,before;bool drag=false;};
+    std::optional<RateBar> rateBar_;                 // a rate on the bar, and what it was
+    std::map<int,int> settingsScroll_;
+    TypedText typed_;
     bool playerView_=false; // Smoke only: check the player-facing pages inside a test run.
     bool revealEnemies_=false;
     bool pointerEnabled_=false,ignoreClick_=false;
@@ -1123,13 +1131,26 @@ class Desktop {
     std::string backHint()const{return prompt(cancelControl);}
     bool settingsList()const{
         return page_==FrontPage::options||page_==FrontPage::partyConfig||
-            page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData;
+            page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData||
+            page_==FrontPage::boosts;
     }
     bool inPartySettings()const{
         return page_==FrontPage::partyConfig||(settingsParent_==FrontPage::partyConfig&&
             (page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData||
-             page_==FrontPage::controls||page_==FrontPage::windowColors));
+             page_==FrontPage::boosts||page_==FrontPage::controls||page_==FrontPage::windowColors));
     }
+    // Boosts is the third tab of the party menu's Config, or a page of Options.
+    bool boostTab()const{return page_==FrontPage::boosts&&settingsParent_==FrontPage::partyConfig;}
+    bool configTab()const{return page_==FrontPage::partyConfig||boostTab();}
+    enum OptionRow {soundtrackRow,volumeRow,soundRow,displayRow,controlsRow,colorsRow,gameplayRow,boostsRow,graphicsRow,gameDataRow,optionsBackRow};
+    // The rows of Options; Config leaves out Boosts (its own tab) and Back.
+    std::vector<int> optionRows()const{
+        std::vector<int> rows;
+        for(int i=soundtrackRow;i<=optionsBackRow;++i)
+            if(page_!=FrontPage::partyConfig||(i!=boostsRow&&i!=optionsBackRow))rows.push_back(i);
+        return rows;
+    }
+    int optionRow()const{const auto rows=optionRows();return rows[std::size_t(std::clamp(cursor_,0,int(rows.size())-1))];}
     bool pauseAudio()const{return stopped_||paused_||(page_!=FrontPage::game&&!inPartySettings());}
     void open(FrontPage page){
 #ifdef SERAPH_LAN_SAVE_TRANSFER
@@ -1138,7 +1159,7 @@ class Desktop {
         }
 #endif
         if(page==FrontPage::controls)listBindings();
-        page_=page;cursor_=0;pending_.clear();battleBack_.reset();
+        page_=page;cursor_=0;pending_.clear();battleBack_.reset();boostAsk_.reset();rateBar_.reset();
         settingsTop_=0;
         if(page==FrontPage::game||stopped_){titleAudio_.reset();intro_.reset();more_=false;}
         if(page==FrontPage::title){
@@ -1251,7 +1272,9 @@ class Desktop {
         require(story_&&!stopped_,"Saving needs a running game");
         const auto started=std::chrono::steady_clock::now();
         const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        const auto state=kind==NativeSaveKind::quick?captureNativeFieldResume(*story_,kind,identity(),assets(),now):
+        // Off a save point a save must return to the very spot, like a Quick Save.
+        const bool resume=kind==NativeSaveKind::quick||(kind==NativeSaveKind::normal&&story_->fieldMenu.active()&&story_->fieldMenu.saveBoost);
+        const auto state=resume?captureNativeFieldResume(*story_,kind,identity(),assets(),now):
             captureNativeSave(*story_,kind,identity(),assets(),now);
         fs::create_directories(settings_.saveDir);
         writeNativeSave(path,state);
@@ -1483,13 +1506,16 @@ class Desktop {
         if(page_==FrontPage::saveTransfer)return lanRows();
 #endif
         if(page_==FrontPage::options||page_==FrontPage::partyConfig){
-            std::vector<std::string> rows{"Soundtrack","Master Volume","Sound","Display","Controls","Window Colors","Gameplay","Graphics","Game data"};
-            if(page_==FrontPage::options)rows.push_back("Back");
+            static constexpr const char* names[]{"Soundtrack","Master volume","Sound","Display","Controls","Window colors","Gameplay","Boosts",
+                "Graphics","Game data","Back"};
+            std::vector<std::string> rows;
+            for(const int row:optionRows())rows.push_back(names[row]);
             return rows;
         }
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded,automaticFit(),
             layout_.field.integer?layout_.field.integerScale:0);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
+        if(page_==FrontPage::boosts)return boostMenuLabels(gameplay_,!boostTab());
         if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable(),bool(second_),canvas_.faceNames());
         if(page_==FrontPage::gameData)return gameDataRows();
         if(page_==FrontPage::pause){
@@ -1656,6 +1682,53 @@ class Desktop {
     void openSettings(FrontPage page){
         settingsParent_=page_;settingsParentRow_=cursor_;notice_.clear();open(page);
     }
+    // Config's tabs after the game's own page: FFSeraph, then Boosts.
+    void openConfigTab(bool boosts){
+        notice_.clear();
+        if(boosts){settingsParent_=FrontPage::partyConfig;settingsParentRow_=configCursor_;}
+        open(boosts?FrontPage::boosts:FrontPage::partyConfig);
+        cursor_=boosts?boostCursor_:configCursor_;
+    }
+    // The bar and the question over the Boosts page take the input first.
+    bool boostPopup(Action action){
+        if(rateBar_){
+            auto& bar=*rateBar_;
+            const int step=action==Action::left?-1:action==Action::right?1:action==Action::up?10:action==Action::down?-10:0;
+            if(step)bar.times=std::clamp(bar.times+step,1,boostSliderMost);
+            else if(action==Action::confirm){
+                gameplay_.boosts.values[std::size_t(bar.row)]=bar.times*100;rateBar_.reset();saveGameplay();syncAssists();
+            }else if(action==Action::cancel||action==Action::menu)rateBar_.reset();
+            return true;
+        }
+        if(boostAsk_){
+            if(action==Action::left||action==Action::right||action==Action::up||action==Action::down)boostAnswer_=1-boostAnswer_;
+            else if(action==Action::confirm){
+                const int row=*boostAsk_;boostAsk_.reset();
+                if(boostAnswer_==0){
+                    StoryInput gift;gift.kind=StoryInput::Kind::boost;gift.amount=StoryBoosts::input(boostOfRow(row),1);
+                    recordInput(gift);
+                    notice_=row==int(BoostMenuRow::giftRestore)?"The party is restored.":"Done.";
+                }
+            }else if(action==Action::cancel||action==Action::menu)boostAsk_.reset();
+            return true;
+        }
+        return false;
+    }
+    void boostAction(int delta){
+        switch(adjustBoostMenu(gameplay_,cursor_,delta)){
+        case BoostMenuEffect::changed:saveGameplay();syncAssists();break;
+        case BoostMenuEffect::slider:{
+            const int before=gameplay_.boosts.values[std::size_t(cursor_)];
+            rateBar_=RateBar{cursor_,std::clamp(before/100,1,boostSliderMost),before};break;}
+        case BoostMenuEffect::gift:
+            if(!story_||stopped_)notice_="Load a game first.";
+            else if(!story_->canGiveBoostGift())notice_="Use this while walking around or from the party menu.";
+            else{boostAsk_=cursor_;boostAnswer_=1;}
+            break;
+        case BoostMenuEffect::back:closeSettings();break;
+        default:break;
+        }
+    }
     void closeSettings(){
         open(settingsParent_);cursor_=settingsParentRow_;notice_.clear();
         settingsTop_=std::max(0,cursor_-6);
@@ -1738,8 +1811,13 @@ class Desktop {
         }
         if(page_==FrontPage::controls){controlsAction(action);return;}
         if(page_==FrontPage::windowColors){colorAction(action);return;}
-        if(page_==FrontPage::partyConfig&&(action==Action::previous||action==Action::next)){
-            configCursor_=cursor_;open(FrontPage::game);return;
+        if(page_==FrontPage::boosts&&boostPopup(action))return;
+        if(configTab()&&(action==Action::previous||action==Action::next)){
+            const bool boosts=boostTab();
+            (boosts?boostCursor_:configCursor_)=cursor_;
+            if(boosts!=(action==Action::next))openConfigTab(!boosts);
+            else open(FrontPage::game);
+            return;
         }
         if(page_==FrontPage::load||page_==FrontPage::save){
             if(action==Action::cancel||action==Action::menu){open(fileParent_);clearSaveResult(false);return;}
@@ -1767,12 +1845,13 @@ class Desktop {
         if(action==Action::cancel||action==Action::menu){
             if(page_==FrontPage::title&&more_)closeMore();
             else if(page_==FrontPage::overwrite)cancelFilePrompt();
-            else if(page_==FrontPage::partyConfig){
-                configCursor_=0;open(FrontPage::game);
+            else if(configTab()){
+                configCursor_=boostCursor_=0;open(FrontPage::game);
                 pointerPulse(actionMask(Action::cancel));
             }
             else if(page_==FrontPage::options||page_==FrontPage::pause)open(returnPage_);
-            else if(page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData)closeSettings();
+            else if(page_==FrontPage::display||page_==FrontPage::gameplay||page_==FrontPage::graphics||page_==FrontPage::gameData||
+                (page_==FrontPage::boosts&&!boostTab()))closeSettings();
             else if(page_==FrontPage::debug)open(debugParent_);
             else if(page_==FrontPage::stopHistory)open(FrontPage::debug);
             else if(page_==FrontPage::storyInspector||page_==FrontPage::battleInspector){
@@ -1796,8 +1875,7 @@ class Desktop {
             return;
         }
         const int rows=int(frontRows().size());
-        if(action==Action::up||action==Action::down)cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;
-        if(settingsList())settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
+        if(action==Action::up||action==Action::down){cursor_=(cursor_+(action==Action::up?rows-1:1))%rows;if(settingsList())notice_.clear();}
         if(page_==FrontPage::display){
             const int back=int(DisplayMenuRow::back);
             if(cursor_<back&&(action==Action::left||action==Action::right||action==Action::confirm))
@@ -1808,6 +1886,9 @@ class Desktop {
                 if(adjustGameplayMenu(gameplay_,cursor_,action==Action::left?-1:1))saveGameplay();
                 else if(action==Action::confirm)closeSettings();
             }
+        }else if(page_==FrontPage::boosts){
+            if(action==Action::left||action==Action::right||action==Action::confirm)
+                boostAction(action==Action::left?-1:action==Action::right?1:0);
         }else if(page_==FrontPage::gameData){
             if(action==Action::confirm){
                 const int rows=int(frontRows().size());
@@ -1859,14 +1940,18 @@ class Desktop {
                 else open(FrontPage::title);
             }
         }else if(page_==FrontPage::options||page_==FrontPage::partyConfig){
+            const int row=optionRow();
             if(action==Action::left||action==Action::right)option(action==Action::left?-1:1);
-            if(action==Action::confirm){
-                if(cursor_<3)option(1);
-                else if(cursor_==9)open(returnPage_);
-                else if(cursor_==8)openSettings(FrontPage::gameData);
-                else if(cursor_==7)openSettings(FrontPage::graphics);
-                else if(cursor_==6)openSettings(FrontPage::gameplay);
-                else openSettings(std::array{FrontPage::display,FrontPage::controls,FrontPage::windowColors}.at(cursor_-3));
+            if(action==Action::confirm)switch(row){
+            case optionsBackRow:open(returnPage_);break;
+            case displayRow:openSettings(FrontPage::display);break;
+            case controlsRow:openSettings(FrontPage::controls);break;
+            case colorsRow:openSettings(FrontPage::windowColors);break;
+            case gameplayRow:openSettings(FrontPage::gameplay);break;
+            case boostsRow:openSettings(FrontPage::boosts);break;
+            case graphicsRow:openSettings(FrontPage::graphics);break;
+            case gameDataRow:openSettings(FrontPage::gameData);break;
+            default:option(1);
             }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
             if(cursor_==1)cancelFilePrompt();
@@ -1982,7 +2067,7 @@ class Desktop {
         }
         const auto menu=story_->fieldMenu.state.view();
         if((action==Action::previous||action==Action::next)&&fieldPage()&&menu.i32(0x10)==8){
-            open(FrontPage::partyConfig);cursor_=configCursor_;return;
+            openConfigTab(action==Action::previous);return;
         }
         if(action==Action::map){
             if(quickAvailable()){quick_=0;battleBack_.reset();return;}
@@ -2115,14 +2200,43 @@ class Desktop {
             if(page_!=page||capturingBinding_)break;
         }
     }
-    static constexpr Rect gameTab{352,4,140,24},seraphTab{492,4,140,24};
-    static constexpr int switchTab=-1;
-    static constexpr Rect settingRect(int row){return {8,40+row*36,624,32};}
+    // What a tap on a settings page means, beside its rows (0 and up).
+    static constexpr int settingsBack=-2,settingsUp=-3,settingsDown=-4,settingsLess=-5,settingsYes=-6,settingsNo=-7,settingsAccept=-8,settingsTab=-16;
+    std::optional<int> settingAt(Point p)const{
+        const auto view=settingsView();
+        if(rateBar_)return inside(p,view.sliderValue)?std::optional<int>(settingsAccept):std::nullopt;
+        if(boostAsk_){
+            for(std::size_t i=0;i<view.answers.size();++i)if(inside(p,view.answers[i]))return settingsYes-int(i);
+            return {};
+        }
+        for(const auto& c:view.commands)if(inside(p,c.rect))
+            return c.key==0x400000U?settingsBack:c.key==settingsLessKey?settingsLess:settingsTab-int(c.key-settingsTabKey);
+        for(const auto& a:view.scrollArrows)if(inside(p,Rect{a.rect[0]-8,a.rect[1]-6,a.rect[2]+14,a.rect[3]+12}))return a.down?settingsDown:settingsUp;
+        for(const auto& m:view.members)if(inside(p,m.rect))return m.slot;
+        return {};
+    }
+    void pickSetting(int target){
+        if(target==settingsBack)input(Action::cancel);
+        else if(target==settingsUp||target==settingsDown)input(target==settingsUp?Action::up:Action::down);
+        else if(target==settingsLess)input(Action::left);
+        else if(target==settingsYes||target==settingsNo){boostAnswer_=settingsYes-target;input(Action::confirm);}
+        else if(target==settingsAccept)input(Action::confirm);
+        else if(target<=settingsTab){
+            const int tab=settingsTab-target,now=boostTab()?2:1;
+            if(tab!=now)input((now+1)%3==tab?Action::next:Action::previous);
+        }else{cursor_=target;input(Action::confirm);}
+    }
+    // The bar follows a finger or a held mouse button.
+    void dragRate(Point p){
+        const auto bar=settingsView().slider;
+        if(!rateBar_||bar[2]<8)return;
+        rateBar_->times=std::clamp(1+int(std::lround((p[0]-bar[0]-2)*(boostSliderMost-1)/(bar[2]-4))),1,boostSliderMost);
+    }
     int frontShown()const{
         const int rows=int(frontRows().size());
-        return settingsList()||page_==FrontPage::saveTransfer?std::min(rows,7):rows;
+        return page_==FrontPage::saveTransfer?std::min(rows,7):rows;
     }
-    int frontFirst()const{return settingsList()||page_==FrontPage::saveTransfer?settingsTop_:0;}
+    int frontFirst()const{return page_==FrontPage::saveTransfer?settingsTop_:0;}
     Rect frontList()const{
         const int h=frontShown()*33+12;
         if(page_==FrontPage::title&&intro_)return {454,172-h/2,180,h};
@@ -2131,13 +2245,7 @@ class Desktop {
     }
     std::optional<int> rowAt(int x,int y)const{
         if(page_==FrontPage::title&&intro_&&!intro_->ready())return 0;
-        if(settingsList()){
-            const auto point=fieldPanel().toSource(x,y);
-            if(page_==FrontPage::partyConfig&&inside(point,gameTab))return switchTab;
-            const int first=frontFirst(),shown=frontShown();
-            for(int i=0;i<shown;++i)if(inside(point,settingRect(i)))return first+i;
-            return {};
-        }
+        if(settingsList())return settingAt({double(x),double(y)});
         if(page_==FrontPage::game||page_==FrontPage::controls||page_==FrontPage::windowColors||
             page_==FrontPage::stopHistory||page_==FrontPage::storyInspector||page_==FrontPage::battleInspector)return {};
         if(page_==FrontPage::load||page_==FrontPage::save){
@@ -2164,7 +2272,6 @@ class Desktop {
         if(x<list[0]||x>=list[0]+list[2]||y<list[1]+5||y>=list[1]+list[3]-7)return {};
         return (y-list[1]-5)/33+(page_==FrontPage::overwrite?0:frontFirst());
     }
-    using Point=std::array<double,2>;
     static bool inside(Point p,Rect r){return p[0]>=r[0]&&p[0]<r[0]+r[2]&&p[1]>=r[1]&&p[1]<r[1]+r[3];}
     static bool inside(Point p,PixelRect r){return inside(p,rect(r));}
     std::optional<Point> pointerIn(Point physical,UiFamily family,UiAnchor anchor)const{
@@ -2314,11 +2421,21 @@ class Desktop {
         const auto state=s.fieldMenu.state.view();
         const int page=state.i32(0x10)*8+state.i32(0x38);
         if(page!=partyScrollPage_){partyScroll_.clear();partyScrollPage_=page;}
+        auto style=pageStyle(frame.space);
+        style.sprites=sprites;
+        if(!state.i32(0x10)){style.location=placeName();style.time=playTime();}
+        style.scroll=&partyScroll_;
+        return partyPages(s.fieldMenu,scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
+            scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},
+            s.banks.inventory.get(),style);
+    }
+    // A page's measures for the space it is drawn in, which must be current.
+    PartyPageStyle pageStyle(const UiSpace& space){
         PartyPageStyle style;
-        style.look=int(uiLook);style.width=frame.space.width;style.height=frame.space.height;
+        style.look=int(uiLook);style.width=space.width;style.height=space.height;
         style.line=canvas_.lineHeight(12);style.step=canvas_.linePitch(12);
         const auto hand=canvas_.handRoom();style.handTip=hand[0];style.handBody=hand[1];
-        style.pointer=pointerEnabled_;style.sprites=sprites;
+        style.pointer=pointerEnabled_;
         // Widths are kept while the font and scale stay: a full bag is long.
         if(partyFont_!=std::make_pair(graphics_.font,canvas_.unit())||partyWidths_.size()>4096){partyFont_={graphics_.font,canvas_.unit()};partyWidths_.clear();}
         style.measure=[this](const std::string& t){
@@ -2327,11 +2444,62 @@ class Desktop {
             return at->second;
         };
         style.prompts=[this](std::string t){return prompts(std::move(t));};
-        if(!state.i32(0x10)){style.location=placeName();style.time=playTime();}
-        style.scroll=&partyScroll_;
-        return partyPages(s.fieldMenu,scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
-            scene.money->wallets.at(scene.money->side),[&](int id){return s.battleSystemMessage(id);},
-            s.banks.inventory.get(),style);
+        return style;
+    }
+    // Options and its pages, as the party menu's pages are laid out.
+    MenuFrame settingsFrame()const{return pageFrame();}
+    std::optional<Point> settingsPointer(Point physical,bool within=true)const{
+        const auto f=settingsFrame();
+        if(within&&!inside(physical,f.space.clip))return {};
+        return f.space.toDesign(physical[0],physical[1],UiAnchor::topLeft);
+    }
+    SettingsPage settingsPageNow()const{
+        SettingsPage page;
+        page.id=int(page_);page.cursor=cursor_;page.notice=notice_;
+        const bool root=page_==FrontPage::options||page_==FrontPage::partyConfig;
+        page.title=configTab()?"Config":root?"Options":page_==FrontPage::display?"Display":page_==FrontPage::graphics?"Graphics":
+            page_==FrontPage::gameData?"Game data":page_==FrontPage::boosts?"Boosts":"Gameplay";
+        if(configTab()){page.tabs={"Game","FFSeraph","Boosts"};page.tab=boostTab()?2:1;page.note=prompts("{members}: switch");}
+        const auto labels=frontRows();
+        for(int i=0;i<int(labels.size());++i){
+            SettingsRow row;const auto& text=labels[std::size_t(i)];
+            const auto gap=text.find("    ");
+            row.label=text.substr(0,gap);
+            if(gap!=std::string::npos)row.value=text.substr(gap+4);
+            row.adjust=!row.value.empty()&&page_!=FrontPage::gameData;
+            if(root){
+                const int option=optionRows()[std::size_t(i)];
+                if(option==soundtrackRow)row.value=activeSoundtrack()==Soundtrack::original?"Original":"Chiptune";
+                if(option==volumeRow)row.value=std::to_string(volume_)+"%";
+                if(option==soundRow)row.value=muted_?"Off":"On";
+                row.adjust=!row.value.empty();
+            }
+            if(page_==FrontPage::boosts){
+                row.changed=boostRowChanged(gameplay_,i);
+                const int id=boostOfRow(i);
+                row.enabled=id<StoryBoosts::giftRestore||(story_&&!stopped_&&story_->canGiveBoostGift());
+            }
+            page.rows.push_back(std::move(row));
+        }
+        static constexpr const char* about[]{"The game's own music, or the chiptune version.","Volume of everything.","All sound on or off.",
+            "Screen fit, zoom, window and full screen.","Keys and buttons.","The colors of every window.","Game speed, resuming and skipping seen scenes.",
+            "EXP, AP and gil rates, helpers for battles, and gifts.","Menu look, font, Mobile assets and the second screen.","Checks the exported game files.",""};
+        page.hint=root?about[optionRow()]:page_==FrontPage::gameplay?gameplayMenuHint(cursor_):page_==FrontPage::boosts?boostMenuHint(cursor_):
+            page_==FrontPage::graphics?graphicsMenuHint(cursor_,mobileAvailable()):page_==FrontPage::display?displayMenuHint(cursor_,display_.presentation):
+            page_==FrontPage::gameData?"Recheck reads every gameplay file again, like a first start.":"";
+        if(rateBar_){page.slider.shown=true;page.slider.title=boostMenuLabel(rateBar_->row);page.slider.value=rateBar_->times;page.slider.most=boostSliderMost;}
+        if(boostAsk_){
+            const int row=*boostAsk_;
+            page.question=std::string(boostMenuLabel(row))+"? The save will be marked Assisted.";page.answer=boostAnswer_;
+        }
+        return page;
+    }
+    FieldMenuPresentation settingsView()const{
+        auto& self=const_cast<Desktop&>(*this); // only the text measuring and the kept scroll positions change
+        const auto frame=settingsFrame();
+        self.canvas_.ui(frame.space,UiAnchor::topLeft);
+        auto style=self.pageStyle(frame.space);style.scroll=&self.settingsScroll_;
+        return settingsPage(settingsPageNow(),style);
     }
     FieldShopLayout stockLayout()const{
         return fieldShopLayout(menuPanelBounds(&layout_.panel).width,story_->fieldShop->hasEquipmentOffers(story_->battlePersistent));
@@ -2339,12 +2507,14 @@ class Desktop {
     // The frame of the party menu or a shop. The party menu's pages
     // (party_pages.h) are measured for the screen, in whole UI pixels; a shop
     // keeps the 640x384 design, at its own proportions in portrait.
-    struct MenuFrame {UiSpace space;PixelRect bounds;bool page=false;};
     MenuFrame menuFrame()const{
+        if(!story_||story_->fieldShopOpen()||!story_->fieldMenu.active())return {layout_.panel,menuPanelBounds(&layout_.panel)};
+        return pageFrame();
+    }
+    MenuFrame pageFrame()const{
         const auto& panel=layout_.panel;
         PixelRect area=panel.clip;
-        MenuFrame f{panel,menuPanelBounds(&panel)};
-        if(!story_||story_->fieldShopOpen()||!story_->fieldMenu.active())return f;
+        MenuFrame f{panel,{}};
         const int mx=int(panel.marginX*panel.scale),my=int(panel.marginY*panel.scale);
         if(area.width-2*mx>=320&&area.height-2*my>=240){area.x+=mx;area.y+=my;area.width-=2*mx;area.height-=2*my;}
         f.space=fixedUiSpace(area,partyPageScale(area.width,area.height,display_.presentation.uiScalePercent));
@@ -2398,6 +2568,7 @@ class Desktop {
             const bool over=!view.overlays.empty()&&mode!=0; // a question is open over the page
             for(const auto& command:view.commands)if(hit(command.rect)&&(!over||command.key==0x400000U)){
                 if(pick){if(command.key==fieldMenuTabKey)input(Action::next);
+                    else if(command.key==fieldMenuBoostTabKey)input(Action::previous);
                     else pointerPulse(command.key==fieldMenuMemberKey?actionMask(Action::next):command.key);}
                 return true;
             }
@@ -2473,6 +2644,7 @@ class Desktop {
         // On a portrait phone the menus are under the picture.
         if(!story_||stopped_||!inside(physical,portrait_?region_:layout_.viewport))return;
         if(paused_){if(pick&&battle())input(Action::confirm);return;}
+        if(typed_.typing()){if(pick)typed_.finish();return;}
         if(quick_>=0||vehicleRow_>=0){
             const bool quick=quick_>=0;
             const auto box=quick?battleQuickBox:fieldChoiceBox;
@@ -2551,8 +2723,9 @@ class Desktop {
     }
     void pointerWheel(const SDL_MouseWheelEvent& wheel){
         if(pointerEnabled_&&settingsList()){
-            cursor_=std::clamp(cursor_-std::clamp<int>(wheel.y,-7,7),0,int(frontRows().size())-1);
-            settingsTop_=std::clamp(settingsTop_,std::max(0,cursor_-6),cursor_);
+            const int by=std::clamp<int>(wheel.y,-7,7);
+            if(rateBar_)rateBar_->times=std::clamp(rateBar_->times+by,1,boostSliderMost);
+            else if(!boostAsk_)cursor_=std::clamp(cursor_-by,0,int(frontRows().size())-1);
             return;
         }
         if(!pointerEnabled_||page_!=FrontPage::game||!story_||paused_||stopped_||map_||quick_>=0||vehicleRow_>=0)return;
@@ -2578,9 +2751,10 @@ class Desktop {
         if(e.type==SDL_MOUSEWHEEL){pointerWheel(e.wheel);return;}
         const bool motion=e.type==SDL_MOUSEMOTION;
         const auto physical=pointerPixels(motion?e.motion.x:e.button.x,motion?e.motion.y:e.button.y);
-        const auto point=pointerIn(physical,UiFamily::panel,UiAnchor::center);
+        const auto point=settingsList()?settingsPointer(physical):pointerIn(physical,UiFamily::panel,UiAnchor::center);
         if(motion){
             if(!pointerEnabled_)return;
+            if(rateBar_){if(rateBar_->drag)dragRate(settingsPointer(physical,false).value_or(Point{0,0}));return;}
             if(page_==FrontPage::game)gamePointer(physical,false);
             else if(point)if(const auto row=rowAt(int((*point)[0]),int((*point)[1]));row&&*row>=0)cursor_=*row;
             return;
@@ -2590,6 +2764,10 @@ class Desktop {
         if(e.type==SDL_MOUSEBUTTONDOWN){
             if(!pointerEnabled_){pointerEnabled_=true;ignoreClick_=true;return;}
             if(ignoreClick_)return;
+            if(rateBar_&&point&&left){
+                const auto bar=settingsView().slider;
+                if(inside(*point,Rect{bar[0]-10,bar[1]-10,bar[2]+20,bar[3]+20})){rateBar_->drag=true;dragRate(*point);return;}
+            }
             pressedGame_=page_==FrontPage::game;
             pressedRow_=!pressedGame_&&point?rowAt(int((*point)[0]),int((*point)[1])):std::nullopt;
             if(pressedRow_&&left&&*pressedRow_>=0)cursor_=*pressedRow_;
@@ -2597,6 +2775,7 @@ class Desktop {
         }
         if(ignoreClick_){ignoreClick_=false;return;}
         if(!pointerEnabled_)return;
+        if(rateBar_&&rateBar_->drag){rateBar_->drag=false;return;}
         const auto origin=pressedRow_;pressedRow_.reset();
         const bool inGame=pressedGame_&&page_==FrontPage::game;
         pressedGame_=false;
@@ -2610,7 +2789,7 @@ class Desktop {
         if(right){input(Action::cancel);return;}
         const auto target=rowAt(int((*point)[0]),int((*point)[1]));
         if(origin&&origin==target){
-            if(*origin==switchTab)input(Action::previous);
+            if(settingsList())pickSetting(*origin);
             else{cursor_=*origin;input(Action::confirm);}
         }
     }
@@ -2855,9 +3034,16 @@ class Desktop {
     // Gameplay assists reach the game only as a recorded input (exact replays).
     void syncAssists(){
         if(!story_||stopped_||story_->retainedBoundary)return;
-        if(story_->assists.encounters==gameplay_.encounters&&story_->assists.text==gameplay_.textSpeed)return;
-        StoryInput a;a.kind=StoryInput::Kind::assists;a.amount=gameplayAssistAmount(gameplay_);
-        try{recordInput(a);}catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+        try{
+            if(story_->assists.encounters!=gameplay_.encounters||story_->assists.text!=0){
+                StoryInput a;a.kind=StoryInput::Kind::assists;a.amount=gameplayAssistAmount(gameplay_);recordInput(a);
+            }
+            for(int id=0;id<StoryBoosts::settingCount;++id){
+                const int value=gameplay_.boosts.values[std::size_t(id)];
+                if(story_->battlePersistent.boosts.values[std::size_t(id)]==value)continue;
+                StoryInput a;a.kind=StoryInput::Kind::boost;a.amount=StoryBoosts::input(id,value);recordInput(a);
+            }
+        }catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
     }
     void step(const StoryInput& input){
         recordInput(input);
@@ -2980,10 +3166,50 @@ class Desktop {
                 if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
             }
         }
+        // A page still being typed takes the first press for itself.
+        if(fastForward_.active())typed_.finish();
+        else if(typed_.typing()&&(input.confirm||(input.keys&(actionMask(Action::confirm)|actionMask(Action::cancel))))){
+            typed_.finish();input.confirm=false;input.keys=0;
+        }else if(typed_.typing()&&story_->scene.yesNo.active)input.keys=0;
         pending_.clear();
         try{step(input);}
         catch(const std::exception& e){if(!settings_.smoke.empty())throw;stop(e);}
+        typeText();
         if(story_&&fastForward_.dirty()&&!SceneFastForward::sceneRunning(*story_))flushSeen();
+    }
+    // The dialogue page on screen: its lines, and whether the player ends it.
+    struct TextPage {std::vector<std::string> lines;std::uint64_t id=0;bool waits=false;};
+    TextPage textPage()const{
+        TextPage page;
+        if(!story_)return page;
+        const auto& s=*story_;const auto& scene=s.scene;const auto& message=scene.message;
+        std::uint64_t place=0;
+        if(battle()){
+            const auto v=s.battle.view();
+            if(!v.u8(0x7d78))return page;
+            const auto first=v.u32(0x7d8c);const auto& lines=s.battleScene.bottomMessageLines;
+            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.lines.push_back(lines[first+i]);
+            place=2+std::uint64_t(first)*4;page.waits=true;
+        }else if(message.active()&&scene.messageConstants){
+            const int size=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*size;
+            for(int i=0;i<std::min<int>(size,message.words[FieldMessage::shown]);++i)
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.lines.push_back(message.lines[first+i]);
+            place=1+std::uint64_t(first)*4;
+            // Pages that close or turn by themselves, or stay while the scene
+            // goes on, are shown whole.
+            const int flags=message.words[FieldMessage::flags];
+            page.waits=scene.yesNo.active||(message.words[FieldMessage::mode]==3&&(flags&4)&&!(flags&9)&&!message.words[FieldMessage::automatic]);
+        }else return page;
+        std::uint64_t hash=1469598103934665603ULL^place;
+        for(const auto& line:page.lines)for(unsigned char c:line+'\n')hash=(hash^c)*1099511628211ULL;
+        page.id=hash|1;
+        return page;
+    }
+    void typeText(){
+        if(!story_){typed_.step(0,0,0,false);return;}
+        const auto page=textPage();
+        int letters=0;for(const auto& line:page.lines)letters+=TypedText::letters(line);
+        typed_.step(page.id,letters,story_->battlePersistent.configMessageSpeed,settings_.matrix.empty()&&settings_.shots.empty()&&page.waits&&!fastForward_.active());
     }
     std::set<fs::path> excludedArtworkSet()const{
         return settings_.artworkOptions.empty()?std::set<fs::path>{}:excludedArtwork(settings_.artworkOptions);
@@ -3576,13 +3802,14 @@ class Desktop {
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
             for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
-            bandWindow({},page,bandBelow_);
+            bandWindow({},page,bandBelow_,typed_.limit());
         }else if(v.u8(0x7d78)){
             ui(UiFamily::overlay,UiAnchor::bottom);
             canvas_.panel({10,276,620,100});
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
-            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(lines[first+i],{20,280+22*int(i),600,22},12);
+            int letters=typed_.limit();
+            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(TypedText::take(lines[first+i],letters),{20,280+22*int(i),600,22},12);
         }
         if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         ui();
@@ -3619,54 +3846,25 @@ class Desktop {
     Rect configBox(Rect r)const{
         return rect(fieldPanel().rect(r[0],r[1],r[2],r[3]));
     }
-    void configTabs(bool game){
-        canvas_.panel(configBox(gameTab),game);
-        canvas_.panel(configBox(seraphTab),!game);
-        canvas_.text("Game",configBox(gameTab),12,ink,18);
-        canvas_.text("FFSeraph",configBox(seraphTab),12,ink,18);
-        canvas_.text(prompts("{members}  Switch page"),configBox({14,352,600,20}),12,muted);
-    }
-    void settingsFrame(const std::string& heading){
+    // Controls and Window colors keep the 640x384 design.
+    void designFrame(const std::string& heading){
         canvas_.fill(rect(layout_.panel.canvas(UiAnchor::center)),0x0c183aff);
         canvas_.panel(configBox({0,0,640,32}));
         canvas_.panel(configBox({0,32,640,280}));
         canvas_.panel(configBox({0,312,640,72}));
         canvas_.text(heading,configBox({14,5,320,20}),12);
     }
+    // Options, its pages and Config's FFSeraph and Boosts tabs.
     void drawSettings(){
-        const bool tabs=page_==FrontPage::partyConfig;
-        const bool root=tabs||page_==FrontPage::options;
-        settingsFrame(tabs?"Config":root?"Options":page_==FrontPage::display?"Display":
-            page_==FrontPage::graphics?"Graphics":page_==FrontPage::gameData?"Game data":"Gameplay");
-        if(tabs)configTabs(false);
-        const auto rows=frontRows();
-        const int first=frontFirst(),shown=frontShown();
-        if(shown<int(rows.size()))canvas_.text(std::to_string(cursor_+1)+" / "+std::to_string(rows.size()),
-            configBox({440,5,174,20}),12,muted,4);
-        for(int i=0;i<shown;++i){
-            const int index=first+i,y=settingRect(i)[1]+3;
-            if(index==cursor_)canvas_.select(configBox(settingRect(i)));
-            canvas_.text(rows[index],configBox({24,y,root?330:580,20}),12);
-            if(root){
-                std::string value;
-                if(index==0)value=activeSoundtrack()==Soundtrack::original?"Original":"Chiptune";
-                if(index==1)value=std::to_string(volume_)+"%";
-                if(index==2)value=muted_?"Off":"On";
-                canvas_.text(index<3?"<  "+value+"  >":index==9?"":" >",configBox({360,y,254,20}),12,ink,4);
-            }
-        }
-        canvas_.text(prompts("{vertical} Select    {horizontal} Change    {confirm} Choose    {cancel} Back"),
-            configBox({14,326,612,20}),12);
-        if(!tabs)canvas_.text(!notice_.empty()?notice_:page_==FrontPage::gameplay?std::string(gameplayMenuHint(cursor_)):
-            page_==FrontPage::graphics?std::string(graphicsMenuHint(cursor_,mobileAvailable())):
-            page_==FrontPage::display?std::string(displayMenuHint(cursor_,display_.presentation)):
-            page_==FrontPage::gameData?std::string("Recheck reads every gameplay file again, like a first start."):std::string(),
-            configBox({14,352,612,20}),12,notice_.empty()?muted:accent);
+        const auto view=settingsView();
+        drawPage(view,settingsFrame());
     }
     // A page of the party menu in the chosen look (party_pages.h).
     void partyPage(){
         const auto menu=partyView(true);
-        const auto frame=menuFrame();
+        drawPage(menu,menuFrame());
+    }
+    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame){
         canvas_.ui(frame.space,UiAnchor::topLeft);
         canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
         const auto over=[&](int i){return std::find(menu.overlays.begin(),menu.overlays.end(),i)!=menu.overlays.end();};
@@ -3690,6 +3888,7 @@ class Desktop {
         words(0,split);
         for(int i:menu.overlays)canvas_.panel(menu.windows[std::size_t(i)]);
         select(true);
+        for(const auto& f:menu.fills)canvas_.fill(f.rect,f.color);
         words(split,menu.text.size());
     }
     void fieldMenu(){
@@ -3759,7 +3958,7 @@ class Desktop {
             std::vector<std::string> page;
             for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
-            bandWindow(speaker?message.speaker:std::string{},page);
+            bandWindow(speaker?message.speaker:std::string{},page,8,typed_.limit());
         }else if(message.active()&&scene.messageConstants&&dialogueGap()){
             // Between the pads: narrower, re-wrapped, on the screen's bottom edge.
             const auto gap=*dialogueGap();
@@ -3770,7 +3969,7 @@ class Desktop {
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
             const auto& u=layout_.overlay;
             canvas_.space(u.originX,u.originY,u.scale,u.clip);
-            textWindow(gap[0],u.height-8,gap[1],speaker?message.speaker:std::string{},page,true);
+            textWindow(gap[0],u.height-8,gap[1],speaker?message.speaker:std::string{},page,true,typed_.limit());
         }else if(message.active()&&scene.messageConstants){
             const int y=s.work.dialogueControlsScripted&&fieldMessageWindowY(message)!=292?0:276;
             ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);
@@ -3778,11 +3977,13 @@ class Desktop {
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
             if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
+            int letters=typed_.limit();
             for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
-                if(first+i>=0&&std::size_t(first+i)<message.lines.size())canvas_.text(message.lines[first+i],{20,y+22+i*22,600,22},12);
+                if(first+i>=0&&std::size_t(first+i)<message.lines.size())
+                    canvas_.text(TypedText::take(message.lines[first+i],letters),{20,y+22+i*22,600,22},12);
         }
         const auto& choice=scene.yesNo;
-        if(choice.active){
+        if(choice.active&&!typed_.typing()){
             ui(UiFamily::overlay,corner(choice.rect));
             std::vector<std::string> rows;
             for(int i=0;i<choice.visibleRows();++i)rows.push_back(choice.labels.at(choice.first+i));
@@ -3847,14 +4048,14 @@ class Desktop {
     // A text window across the top of the portrait band: an optional title
     // line, then `lines` re-wrapped to the band's width (original line breaks
     // are kept). Returns the window's bottom in band UI pixels.
-    int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8){
+    int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8,int letters=INT_MAX){
         bandUi();
-        return textWindow(8,top,band_.width-16,title,lines,false);
+        return textWindow(8,top,band_.width-16,title,lines,false,letters);
     }
     // A dialogue-style window at UI (x, y) in the current space, `width`
     // wide, its lines re-wrapped; `up` grows it upward from y. Returns the
     // edge away from y.
-    int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up){
+    int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up,int letters=INT_MAX){
         std::vector<std::string> wrapped;
         for(const auto& line:lines){
             auto parts=canvas_.wrap(line,width-24,12);
@@ -3865,7 +4066,7 @@ class Desktop {
         const int top=up?y-height:y;
         canvas_.panel({x,top,width,height});
         if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,18},12);
-        for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(wrapped[i],{x+12,top+head+int(i)*22,width-24,22},12);
+        for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(TypedText::take(wrapped[i],letters),{x+12,top+head+int(i)*22,width-24,22},12);
         return up?top:top+height;
     }
     // Landscape with the pad over the game: the free width between the D-pad
@@ -4119,7 +4320,7 @@ class Desktop {
             return;
         }
         if(page_==FrontPage::controls){
-            settingsFrame("Controls");
+            designFrame("Controls");
             canvas_.text(bindController_?"Controller":"Keyboard",configBox({450,5,164,20}),12,accent,20);
             constexpr int visible=10;
             const int count=int(bindingRows_.size()),first=std::clamp(cursor_-visible+1,0,count+3-visible);
@@ -4141,7 +4342,7 @@ class Desktop {
             return;
         }
         if(page_==FrontPage::windowColors){
-            settingsFrame("Window Colors");
+            designFrame("Window Colors");
             canvas_.panel(configBox({18,64,276,216}));
             canvas_.text("Preview",configBox({28,88,256,31}),16,ink,18);
             canvas_.text("Colors apply immediately.",configBox({28,147,256,35}),12,ink,18);
@@ -5362,16 +5563,48 @@ int Desktop::smoke(){
         key(SDLK_DOWN);key(SDLK_RIGHT);
         require(gameplay_.resumeOnLaunch&&loadGameplayPreferences(gameplayFile()).resumeOnLaunch,"Resume on launch did not persist");
         key(SDLK_LEFT);require(!gameplay_.resumeOnLaunch,"Resume on launch did not turn off");
-        key(SDLK_DOWN);key(SDLK_LEFT);
-        require(gameplay_.encounters==2&&loadGameplayPreferences(gameplayFile()).encounters==2,"Encounters Off did not persist");
-        frame("gameplay-assists");
-        key(SDLK_RIGHT);key(SDLK_DOWN);key(SDLK_RIGHT);key(SDLK_LEFT);
-        require(gameplay_.encounters==0&&gameplay_.textSpeed==0,"Assists did not return to Normal");
         key(SDLK_DOWN);require(!gameplay_.sceneSkip,"Seen-scene skip must be off by default");
         key(SDLK_RIGHT);require(gameplay_.sceneSkip&&loadGameplayPreferences(gameplayFile()).sceneSkip,"Seen-scene skip did not persist");
         key(SDLK_LEFT);require(!gameplay_.sceneSkip,"Seen-scene skip did not turn off");
         key(SDLK_DOWN);require(!gameplay_.developer,"Developer mode must be off by default");
         key(SDLK_DOWN);key(SDLK_j);require(page_==FrontPage::options&&cursor_==6,"Gameplay Back did not restore Options");
+    }
+    {
+        // Boosts: rates with a bar past 4x, switches, and gifts that need a game.
+        const auto keep=gameplay_;
+        const auto saved=[&]{return loadGameplayPreferences(gameplayFile());};
+        key(SDLK_DOWN);key(SDLK_j);
+        require(page_==FrontPage::boosts&&int(frontRows().size())==int(BoostMenuRow::count)&&gameplay_.boosts.original(),"Boosts did not open at the original values");
+        for(int i=0;i<2;++i)key(SDLK_RIGHT);
+        require(gameplay_.boosts.values[0]==400&&!rateBar_&&saved().boosts.values[0]==400,"The EXP rate did not step to 4x");
+        key(SDLK_RIGHT);require(rateBar_&&rateBar_->times==4,"Pushing past 4x did not open the bar");
+        for(int i=0;i<3;++i)key(SDLK_UP);
+        key(SDLK_RIGHT);require(rateBar_->times==35,"The bar did not follow the directions");
+        frame("boosts-bar");
+        key(SDLK_ESCAPE);require(!rateBar_&&page_==FrontPage::boosts&&gameplay_.boosts.values[0]==400,"Cancel did not keep the old rate");
+        key(SDLK_RIGHT);
+        {
+            draw();const auto bar=settingsView().slider;const auto space=settingsFrame().space;
+            const auto at=[&](double part){return std::array<int,2>{int(std::lround(space.originX+(bar[0]+2+(bar[2]-4)*part)*space.scale)),
+                int(std::lround(space.originY+(bar[1]+bar[3]/2.0)*space.scale))};};
+            const auto mouse=[&](Uint32 type,std::array<int,2> p){SDL_Event e{};e.type=type;
+                if(type==SDL_MOUSEMOTION){e.motion.x=p[0];e.motion.y=p[1];}else{e.button.button=SDL_BUTTON_LEFT;e.button.x=p[0];e.button.y=p[1];}event(e);};
+            pointerEnabled_=true;
+            mouse(SDL_MOUSEBUTTONDOWN,at(0.25));require(rateBar_->drag&&rateBar_->times>20&&rateBar_->times<32,"The bar did not take a press");
+            mouse(SDL_MOUSEMOTION,at(1));mouse(SDL_MOUSEBUTTONUP,at(1));
+            require(rateBar_&&!rateBar_->drag&&rateBar_->times==100,"The bar did not follow a drag");
+        }
+        key(SDLK_j);require(!rateBar_&&gameplay_.boosts.values[0]==10000&&saved().boosts.values[0]==10000,"The bar's rate did not persist");
+        key(SDLK_LEFT);require(gameplay_.boosts.values[0]==400,"Left did not return from the bar's rate");
+        for(int i=0;i<int(BoostMenuRow::encounters);++i)key(SDLK_DOWN);
+        key(SDLK_LEFT);require(gameplay_.encounters==2&&saved().encounters==2,"Encounters Off did not persist");
+        key(SDLK_DOWN);key(SDLK_j);require(gameplay_.boosts.on(StoryBoosts::noDamage),"No damage did not turn on");
+        frame("boosts");
+        for(int i=int(BoostMenuRow::noDamage);i<int(BoostMenuRow::giftGil);++i)key(SDLK_DOWN);
+        key(SDLK_j);require(!boostAsk_&&!notice_.empty(),"A gift was offered without a game");
+        for(int i=int(BoostMenuRow::giftGil);i<int(BoostMenuRow::back);++i)key(SDLK_DOWN);
+        key(SDLK_j);require(page_==FrontPage::options&&cursor_==7,"Boosts Back did not restore Options");
+        gameplay_=keep;saveGameplay();
     }
     {
         // Graphics: Mobile categories, off by default and saved outside the game save.
@@ -5402,14 +5635,14 @@ int Desktop::smoke(){
         frame("graphics");
         graphics_=keep;saveGraphics();applyLook();
         for(int i=cursor_;i<int(GraphicsMenuRow::back);++i)key(SDLK_DOWN);
-        key(SDLK_j);require(page_==FrontPage::options&&cursor_==7,"Graphics Back did not restore Options");
+        key(SDLK_j);require(page_==FrontPage::options&&cursor_==8,"Graphics Back did not restore Options");
     }
     {
         key(SDLK_DOWN);key(SDLK_j);
         require(page_==FrontPage::gameData&&frontRows().back()=="Back","Game data did not open");
         frame("game-data");
         cursor_=int(frontRows().size())-1;key(SDLK_j);
-        require(page_==FrontPage::options&&cursor_==8,"Game data Back did not restore Options");
+        require(page_==FrontPage::options&&cursor_==9,"Game data Back did not restore Options");
     }
     key(SDLK_ESCAPE);
     require(page_==FrontPage::title&&more_,"Back did not restore the title options parent");
@@ -5475,7 +5708,7 @@ int Desktop::smoke(){
         key(SDLK_ESCAPE);key(SDLK_ESCAPE);
         require(page_==FrontPage::game&&storyStateFingerprint(*story_)==inspectedField,"Story inspection changed the game");
         key(SDLK_q);tick();
-        button(SDL_CONTROLLER_BUTTON_X);tick();
+        button(SDL_CONTROLLER_BUTTON_Y);tick();
         const auto menuReady=[&]{return story_->fieldMenu.active()&&story_->fieldMenu.state.view().i32(4)==1;};
         for(int i=0;i<35&&!menuReady();++i)tick();
         require(menuReady(),"Controller did not open the party menu");
@@ -5533,26 +5766,61 @@ int Desktop::smoke(){
                 "Switching Config tabs changed gameplay or restarted music");
             for(const auto region:desktopParityRegions){
                 SDL_SetWindowSize(window_,region.width,region.height);draw();
-                const auto p=fieldPanel();
-                tap(int(p.x(420)),int(p.y(16)));
+                const auto tab=[&](const char* name){
+                    // Where the bar shows the tab now: the settings pages and the game's own Config page differ.
+                    pointerEnabled_=true;draw();
+                    const auto view=fieldPage()?partyView():settingsView();const auto space=pageFrame().space;
+                    const auto key=std::string(name)=="Game"?settingsTabKey:std::string(name)=="Boosts"?(fieldPage()?fieldMenuBoostTabKey:settingsTabKey+2):
+                        fieldPage()?fieldMenuTabKey:settingsTabKey+1;
+                    for(const auto& c:view.commands)if(c.key==key){
+                        const auto at=layout_.panel.toDesign(space.originX+(c.rect[0]+c.rect[2]/2.0)*space.scale,
+                            space.originY+(c.rect[1]+c.rect[3]/2.0)*space.scale,UiAnchor::center);
+                        tap(int(std::lround(at[0])),int(std::lround(at[1])));
+                        return;
+                    }
+                    throw std::runtime_error(std::string("No tab ")+name+" at "+std::to_string(region.width)+"x"+std::to_string(region.height));
+                };
+                tab("Boosts");if(!boostTab())throw std::runtime_error("Boosts tab hit test at "+std::to_string(region.width)+"x"+std::to_string(region.height)+" page "+std::to_string(int(page_)));
+                tab("Game");
                 if(!fieldPage()||menu.i32(0x10)!=8)throw std::runtime_error("Game tab hit test at "+std::to_string(region.width)+"x"+std::to_string(region.height)+" page "+std::to_string(int(page_)));
-                tap(int(p.x(562)),int(p.y(16)));
+                tab("FFSeraph");
                 require(page_==FrontPage::partyConfig,"FFSeraph tab hit test");
             }
             const auto music=activeSoundtrack();
             key(SDLK_RIGHT);require(activeSoundtrack()!=music,"Soundtrack setting disagrees with the save");
             key(SDLK_LEFT);require(activeSoundtrack()==music,"Soundtrack restoration failed");
+            {
+                // Boosts, the third tab, with a game running: a gift asks first, then happens once.
+                key(SDLK_e);require(boostTab()&&!pauseAudio()&&int(frontRows().size())==int(BoostMenuRow::back),"The Boosts tab did not follow FFSeraph");
+                frame("config-boosts");
+                const auto untouched=storyStateFingerprint(*story_);
+                for(int i=0;i<int(BoostMenuRow::giftGil);++i)key(SDLK_DOWN);
+                key(SDLK_RETURN);require(boostAsk_&&boostAnswer_==1,"A gift did not ask first");
+                frame("config-gift");
+                key(SDLK_RETURN);require(!boostAsk_&&storyStateFingerprint(*story_)==untouched,"No still gave the gift");
+                key(SDLK_e);require(fieldPage()&&menu.i32(0x10)==8,"The Boosts tab did not lead back to Game");
+                key(SDLK_q);require(boostTab()&&cursor_==int(BoostMenuRow::giftGil),"Left of Game is not Boosts, or its row was lost");
+                key(SDLK_q);require(page_==FrontPage::partyConfig,"Left of Boosts is not FFSeraph");
+            }
             key(SDLK_q);key(SDLK_e);
             button(SDL_CONTROLLER_BUTTON_B);
             for(int i=0;i<12&&menu.i32(0x10)!=0;++i)tick();
             require(fieldPage()&&menu.i32(0x10)==0&&!pauseAudio(),"Back did not return to party commands");
         }
-        const auto listRect=fieldMenuLayout(Bytes::load(settings_.root/"layout.dat"),0x35);
+        // Where a word of the page is drawn, as a point of the 640x384 design.
+        const auto wordAt=[&](const std::string& word){
+            pointerEnabled_=false;draw();
+            const auto view=partyView();const auto space=menuFrame().space;
+            for(const auto& t:view.text)if(t.text==word){
+                const auto at=layout_.panel.toDesign(space.originX+(t.x+12)*space.scale,space.originY+(t.y+t.height/2.0)*space.scale,UiAnchor::center);
+                return std::array<int,2>{int(std::lround(at[0])),int(std::lround(at[1]))};
+            }
+            throw std::runtime_error("The page does not show "+word);
+        };
+        const auto itemsWord=oneLine(story_->battleSystemMessage(25));
         for(const auto region:desktopParityRegions){
             SDL_SetWindowSize(window_,region.width,region.height);draw();
-            const auto placement=fieldPanel();
-            const int x=int(std::lround(placement.x(listRect.x+listRect.width/2)));
-            const int y=int(std::lround(placement.y(listRect.y+listRect.height/2)));
+            const auto [x,y]=wordAt(itemsWord);
             const auto menu=story_->fieldMenu.state.view();
             const int initial=menu.i32(0x20);
             click(x,y);
@@ -5564,9 +5832,7 @@ int Desktop::smoke(){
             point(SDL_MOUSEMOTION,x,y);
             require(menu.i32(0x20)!=2,"Mouse drift moved the party menu after keyboard input");
         }
-        const auto placement=fieldPanel();
-        const int itemX=int(std::lround(placement.x(listRect.x+listRect.width/2)));
-        const int itemY=int(std::lround(placement.y(listRect.y+listRect.height/2)));
+        const auto [itemX,itemY]=wordAt(itemsWord);
         click(itemX,itemY);click(itemX,itemY);
         for(int i=0;i<12&&story_->fieldMenu.state.view().i32(0x10)!=3;++i)tick();
         require(story_->fieldMenu.state.view().i32(0x10)==3,"Clicking Items did not open the inventory");
@@ -5673,11 +5939,35 @@ int Desktop::smoke(){
             "Stop History did not restore the exact native prefix");
         key(SDLK_F4);for(int i=0;i<3;++i)key(SDLK_DOWN);key(SDLK_RETURN);
         require(page_==FrontPage::game&&!stopped_&&story_->mapId==recoveryMap,"Debug recovery did not restore the saved field");
+        {
+            // Save anywhere: off a save point the save returns to the very spot.
+            load(settings_.load);paused_=false;
+            for(int i=0;i<240&&!nativeSaveBlocker(*story_).empty();++i)tick();
+            gameplay_.boosts.values[StoryBoosts::saveAnywhere]=1;tick();
+            require(story_->assists.used&&story_->battlePersistent.boosts.on(StoryBoosts::saveAnywhere),"A boost did not reach the game");
+            button(SDL_CONTROLLER_BUTTON_Y);tick();
+            for(int i=0;i<35&&!menuReady();++i)tick();
+            require(menuReady()&&story_->fieldMenu.saveAllowed,"Save anywhere did not open the Save command");
+            std::cout<<"save_anywhere map="<<story_->mapId<<" by_boost="<<story_->fieldMenu.saveBoost<<'\n';
+            const auto where=[&]{const auto& a=story_->actors->at(unsigned(story_->lookActorSlot));
+                return std::array<int,3>{story_->mapId,a[FieldActor::pixelX],a[FieldActor::pixelY]};};
+            const auto place=where();const auto file=slotPath(2);
+            {const auto at=wordAt(oneLine(story_->battleSystemMessage(32)));click(at[0],at[1]);click(at[0],at[1]);}
+            for(int i=0;i<12&&page_!=FrontPage::save;++i)tick();
+            require(page_==FrontPage::save,"The party menu's Save did not open the save list");
+            cursor_=2;key(SDLK_RETURN);
+            if(!fs::is_regular_file(file))throw std::runtime_error("Save anywhere did not write its slot. "+notice_);
+            if(story_->fieldMenu.saveBoost)require(readNativeSave(file).fieldResume.has_value(),"A save off a save point kept no exact place");
+            load(file);
+            require(page_==FrontPage::game&&where()==place&&story_->battlePersistent.boosts.on(StoryBoosts::saveAnywhere),
+                "A save made anywhere did not return to its place");
+            gameplay_.boosts={};paused_=false;tick();
+        }
         std::cout<<"field_start="<<before<<" native_reload="<<saved<<'\n';
         return 0;
     }else{
         const std::set<unsigned> confirm{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
-        bool drewBattleEntry=false;
+        bool drewBattleEntry=false;int typedPages=0;
         for(unsigned i=0;i<4498;++i){
             if(confirm.count(i)){
                 // The name screen: Start jumps to Done, Confirm accepts the default.
@@ -5692,6 +5982,14 @@ int Desktop::smoke(){
                 key(SDLK_RETURN);
             }
             tick();
+            if(!typedPages&&typed_.typing()&&typed_.limit()>4){
+                // The first press completes a page being typed; the game does not see it.
+                const auto page=textPage();
+                frame("dialogue-typing");
+                key(SDLK_RETURN);tick();++i;
+                require(!typed_.typing()&&textPage().id==page.id,"Confirm skipped a page that was still being typed");
+                frame("dialogue-typed");++typedPages;
+            }
             if(battle()&&!drewBattleEntry){
                 require(story_->battle.view().i32(0x6de8)==0&&!story_->resources.battleBackground(),
                     "Opening specimen missed the frame before InitBtl installs its background");
@@ -5699,6 +5997,7 @@ int Desktop::smoke(){
                 drewBattleEntry=true;
             }
         }
+        require(typedPages>0,"The opening's dialogue was not typed out");
         require(drewBattleEntry,"Opening specimen never drew the battle entry frame");
     }
     for(int i=0;i<600&&(!battle()||!story_->battleMenuPointable());++i)tick();

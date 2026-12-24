@@ -20,7 +20,8 @@ struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
     enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile,chapterGateProfile,battlePointer,scriptButton,weaponFlagsProfile,actorLongWaitProfile,mapFlagsProfile,clearSaveResult,
-        assists}; // assists: amount = encounters | text << 4 (FieldStoryRuntime::Assists).
+        assists, // assists: amount = encounters | text << 4 (FieldStoryRuntime::Assists).
+        boost};  // boost: amount = StoryBoosts::input(id, value).
     Kind kind=Kind::tick;
     std::uint32_t keys=0;
     bool confirm=false;
