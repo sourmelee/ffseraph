@@ -37,6 +37,11 @@
   on a New 3DS and at 320x240 rows, bars and message windows grow with the
   text, so nothing cuts it, and a line too wide for the window wraps. Enemy
   names no longer disappear behind their count with Press Start 2P.
+- Save Transfer also announces a sender on the network's own broadcast
+  address on PS4 and FreeBSD. Older FreeBSD systems send the usual address to
+  the router, so a save sent from there might not have appeared on the other
+  device. (Confirmed on FreeBSD 14; a precaution on PS4, whose system
+  descends from FreeBSD.)
 - FreeBSD downloads for x86-64, ARM64 and x86 (FreeBSD 14), with built-in
   updates. They use the SDL2 packages of your system and the game data
   exported by the launcher. Not yet played on a FreeBSD desktop.

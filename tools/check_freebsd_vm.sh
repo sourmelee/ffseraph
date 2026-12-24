@@ -77,10 +77,6 @@ tests/seraph_release_update_tests
 tests/seraph_menu_pages_tests | tail -2
 tests/seraph_lan_save_tests fixtures/native_save_golden_v1.ffsave || {
     ifconfig; netstat -rn4; netstat -s -p udp
-    ifconfig vtnet0 -txcsum -rxcsum; sleep 3
-    echo "Again without checksum offload:"
-    tests/seraph_lan_save_tests fixtures/native_save_golden_v1.ffsave || true
-    netstat -s -p udp
     exit 1
 }
 # The updater replaces the running program and keeps the old one.
