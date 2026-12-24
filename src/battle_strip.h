@@ -37,10 +37,12 @@ struct BattleStripText {
 struct BattleStrip {
     std::array<int,4> enemy{},party{},command{};
     int top=280,row=21;                // first text line and row pitch (shared by both windows)
+    int lead=3;                        // room above the text in a row
     // Party columns.
     int nameX=0,nameWidth=0,hpRight=0,slashX=0,maxRight=0,numberWidth=0,mpRight=0,mpWidth=0,gaugeX=0,gaugeWidth=0,statusX=0,statusWidth=0;
     // Enemy columns.
     int enemyNameX=0,enemyNameWidth=0,enemyCountRight=0;
+    bool enemyCounts=true;             // room for how many there are of each
     int enemyTop=280,enemyRow=21;      // the enemy window's first line and pitch
     // Command window.
     int commandTop=0,commandRow=20,commandRows=4,commandLabelWidth=0,commandHint=0;
@@ -51,16 +53,20 @@ struct BattleStrip {
     // The bar or frame around a party or enemy row.
     std::array<int,4> partyRow(int i)const{
         const int first=party[1]+(party[3]-5*row)/2; // evenly inside the window
-        return row<=21?std::array<int,4>{party[0]+2,top-3+i*row,party[2]-6,row}:std::array<int,4>{party[0]+2,first+i*row,party[2]-6,row};
+        return row<=21?std::array<int,4>{party[0]+2,top-lead+i*row,party[2]-6,row}:std::array<int,4>{party[0]+2,first+i*row,party[2]-6,row};
     }
-    std::array<int,4> enemyRowRect(int i)const{return {enemy[0]+2,enemyTop-3+i*enemyRow,enemy[2]-4,enemyRow};}
+    std::array<int,4> enemyRowRect(int i)const{return {enemy[0]+2,enemyTop-lead+i*enemyRow,enemy[2]-4,enemyRow};}
 };
 inline BattleStrip battleStrip(int look,const BattleStripText& t,std::array<int,2> space={640,384}){
     const auto w=[&](const std::string& s){return t.width?t.width(s):int(s.size())*6;};
     const auto widest=[&](const std::vector<std::string>& all,int least){int m=least;for(const auto& s:all)m=std::max(m,w(s));return m;};
     BattleStrip s;
-    const int height=109,y=space[1]-height,full=space[0];
-    s.top=s.enemyTop=y+5;s.thinGauge=look==2;
+    // On a small screen a line of text takes more of the design's rows: they
+    // grow with it, so that a row's bar never cuts its text.
+    s.row=s.enemyRow=std::max(21,t.line+1);s.commandRow=std::max(20,t.line+1);
+    s.lead=std::clamp((s.row-t.line)/2,0,3);
+    const int height=5*s.row+4,y=space[1]-height,full=space[0];
+    s.top=s.enemyTop=y+2+s.lead;s.thinGauge=look==2;
     // Party window, right to left: status icons, gauge, MP, HP, name.
     const int number=w("9999"),slash=w("/"),mp=w("999"),name=widest(t.names,w("AAAA"));
     constexpr int pad=8,statusIcons=7*14;
@@ -128,13 +134,18 @@ inline BattleStrip battleStrip(int look,const BattleStripText& t,std::array<int,
     if(!t.commandShown){s.enemy={0,y,left,height};overlap=false;}
     s.enemyNameX=6;s.enemyCountRight=s.enemy[2]-6;
     if(overlap){
-        const int covered=s.command[2];
-        if(s.enemy[2]-covered>=enemyLeast){
+        const int covered=s.command[2],rest=s.enemy[2]-covered;
+        if(rest>=enemyLeast){
             if(leftEdge)s.enemyNameX=covered+6;
-            else s.enemyCountRight=s.enemy[2]-covered-6;
+            else s.enemyCountRight=rest-6;
+        }else{
+            // Too narrow for both: the names alone, or as much of them as
+            // shows beside the pop-up, which goes away while a target is chosen.
+            s.enemyCounts=false;
+            if(rest-6>=w("AAA")){if(leftEdge)s.enemyNameX=covered+4;s.enemyCountRight=s.enemyNameX+rest-6;}
         }
     }
-    s.enemyNameWidth=std::max(0,s.enemyCountRight-w("8")-8-s.enemyNameX);
+    s.enemyNameWidth=s.enemyCounts?std::max(0,s.enemyCountRight-w("8")-8-s.enemyNameX):s.enemyCountRight-s.enemyNameX;
     return s;
 }
 // The same windows in a band of W x H units with nothing beside it: the
@@ -150,7 +161,7 @@ inline BattleStrip battleBandStrip(int look,const BattleStripText& t,int W,int H
     const auto w=[&](const std::string& s){return t.width?t.width(s):int(s.size())*6;};
     const auto widest=[&](const std::vector<std::string>& all,int least){int m=least;for(const auto& s:all)m=std::max(m,w(s));return m;};
     BattleStrip s;s.thinGauge=look==2;s.commandAnchor=BattleStrip::Anchor::left;
-    const bool tall=H>=400;
+    const bool tall=H>=400,middle=!tall&&H>=280;
     const int m=look==1?0:4,gap=look==1?0:4;
     const int number=w("9999"),slash=w("/"),mp=w("999"),name=widest(t.names,w("AAAA"));
     const int numbers=name+number+3+slash+2+number+mp;
@@ -164,8 +175,8 @@ inline BattleStrip battleBandStrip(int look,const BattleStripText& t,int W,int H
     // A target list may take what the party window can spare.
     if(t.targetName)leftColumn=std::max(leftColumn,std::min(t.targetName+t.handBody+t.handTip+20,W-2*m-gap-(12+numbers+2*6+8)));
     if(look==2&&W-2*m-gap-leftColumn<12+numbers+2*6+8)look=0;
-    s.commandRows=tall?std::clamp(int(t.commands.size()),4,6):4;
-    int commandRow=tall?38:20,partyRow=tall?32:20;
+    s.commandRows=tall||middle?std::clamp(int(t.commands.size()),4,6):4;
+    int commandRow=tall?38:middle?30:20,partyRow=tall?32:middle?28:20;
     const int enemyHeight=5*21+10;
     const auto commandHeight=[&]{return 24+s.commandRows*commandRow+6;};
     const auto rowHeight=[&]{return std::max(commandHeight(),enemyHeight);};
@@ -180,7 +191,7 @@ inline BattleStrip battleBandStrip(int look,const BattleStripText& t,int W,int H
         s.enemyRow=std::min(21,(lower-10)/5);
     }else{
         while((partyRow>16||commandRow>16)&&2*m+gap+5*partyRow+10+rowHeight()>H){if(partyRow>=commandRow&&partyRow>16)--partyRow;else if(commandRow>16)--commandRow;else --partyRow;}
-        while(!tall&&partyRow<24&&2*m+gap+5*(partyRow+1)+10+rowHeight()<=H)++partyRow;
+        while(!tall&&!middle&&partyRow<24&&2*m+gap+5*(partyRow+1)+10+rowHeight()<=H)++partyRow;
         const int party=5*partyRow+10,row=rowHeight(),inner=W-2*m;
         const int half=std::clamp((inner-gap)/2,std::min(body,inner-gap),std::max(body,inner-gap-enemyLeast));
         const int partyY=look==1?m+row+gap:m,rowY=look==1?m:m+party+gap;
