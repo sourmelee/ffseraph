@@ -4,6 +4,7 @@
 #endif
 #include "app_display_menu.h"
 #include "app_name_screen.h"
+#include "ui_look.h"
 #include "app_gameplay_menu.h"
 #include "app_title_menu.h"
 #include "player_title.h"
@@ -374,7 +375,36 @@ public:
         hands_.clear();
     }
     static constexpr int handTip=9;
+    // The four sides of a frame line `px` thick whose corner pixels stay
+    // unpainted: the next line inside fills them, which rounds the corner.
+    void notched(SDL_FRect o,float px,std::uint32_t rgb){
+        fillPhysical({o.x+px,o.y,o.w-2*px,px},rgb);fillPhysical({o.x+px,o.y+o.h-px,o.w-2*px,px},rgb);
+        fillPhysical({o.x,o.y+px,px,o.h-2*px},rgb);fillPhysical({o.x+o.w-px,o.y+px,px,o.h-2*px},rgb);
+    }
+    // A look's own window: frame, then the interior. Whole UI pixels.
+    void lookPanel(SDL_FRect outer){
+        const float px=float(std::max(1.0,std::round(scale_)));
+        outer={std::floor(outer.x),std::floor(outer.y),std::floor(outer.w),std::floor(outer.h)};
+        if(uiLook==UiLook::advance){
+            // A dark outline with rounded corners, a white line and a soft
+            // blue-grey one inside it.
+            notched(outer,px,0x10183cff);
+            edge(inset(outer,px),inset(outer,2*px),0xf4f6fcff);
+            edge(inset(outer,2*px),inset(outer,3*px),0x93a5d6ff);
+            panelInterior(inset(outer,3*px));
+        }else{
+            // One thin pale line with rounded corners on a dark field.
+            notched(outer,px,0xdfe4f2ff);
+            fillPhysical({outer.x+px,outer.y+px,px,px},0xdfe4f2ff);fillPhysical({outer.x+outer.w-2*px,outer.y+px,px,px},0xdfe4f2ff);
+            fillPhysical({outer.x+px,outer.y+outer.h-2*px,px,px},0xdfe4f2ff);fillPhysical({outer.x+outer.w-2*px,outer.y+outer.h-2*px,px,px},0xdfe4f2ff);
+            panelInterior(inset(outer,px));
+            // The interior's own corner pixels, back to the frame colour.
+            for(const auto& c:{SDL_FRect{outer.x+px,outer.y+px,px,px},SDL_FRect{outer.x+outer.w-2*px,outer.y+px,px,px},
+                SDL_FRect{outer.x+px,outer.y+outer.h-2*px,px,px},SDL_FRect{outer.x+outer.w-2*px,outer.y+outer.h-2*px,px,px}})fillPhysical(c,0xdfe4f2ff);
+        }
+    }
     void panel(Rect r,bool selected=false){
+        if(uiLook!=UiLook::ffd&&!selected&&r[2]>6&&r[3]>6){lookPanel(physical(r));return;}
         if(stretched()&&!selected){
             // Stretched windows keep whole-pixel borders of one UI pixel.
             const auto outer=physical(r);const float px=float(std::max(1.0,std::round(scale_)));
@@ -397,7 +427,7 @@ public:
         selectionBars(r);
     }
     void panelInterior(SDL_FRect interior){
-        const auto& colors=windowColors.corners();
+        const auto& colors=uiLookCorners();
         if(!gradient_||gradientColors_!=colors){
             constexpr int size=gradientSize;
             panelInteriors_.clear();
@@ -729,6 +759,10 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-menu-confirm")options.shotMenuConfirm=std::stoi(take());
         else if(arg=="--shot-keys")options.shotKeys=take();
         else if(arg=="--shot-name-screen")options.shotName=true;
+        else if(arg=="--shot-look"){ // ffd, advance or remaster
+            const auto name=take();
+            for(std::size_t i=0;i<uiLookKeys.size();++i)if(name==uiLookKeys[i])uiLook=UiLook(i);
+        }
         else if(arg=="--shot-pointer")options.shotPointer=true; // The touch and mouse look: bars, no hand.
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
