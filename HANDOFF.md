@@ -26,6 +26,17 @@ cursor, directional fixes, target-all, name screen and bindings.
   (`padMenuDefault`), `FFSERAPH_CONTROLS_7` moves the untouched old pair,
   Nintendo pads on a computer exchange X/Y on input and in prompts.
   `desktopActions` marks the removed keys unavailable.
+- **Battle target list.** Not drawn on the main screen while a target is
+  chosen (`targetListHidden`); `battleTarget()` feeds the field hands and the
+  gold frames (`BattleHudKind::border` value 3) added to the party and enemy
+  windows, with `battleEnemyHudRow` mapping a slot to its name row. A second
+  screen keeps the list.
+- **Menu commands.** `FieldMenu::commandFocus` and `commandRow` in
+  `field_menu.cpp` put Optimize, Remove all and Sort on the Equipment page
+  and Sort on the Ability list; the S, O, R, F5 and F6 bindings are
+  unavailable in `desktopActions`. Saving is the party menu's Save and Quick
+  Save only; Load is on the title and the F10 pause menu, which has no
+  default controller button.
 - Known gaps: the hand overlaps the first icon in full-width lists (rows
   start at the screen edge); the name screen and other 640×384 pages have no
   compact layout for 320×240; console system keyboards are untested. Next:

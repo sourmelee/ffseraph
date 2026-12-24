@@ -6,9 +6,13 @@ Open the party menu with **Esc**, choose **Ability**, and select a member.
   abilities can be inspected in the left column.
 - **Enter** on an editable cell opens the learned list. Select **Remove** or a
   learned ability. Grey entries are already active or covered by a higher rank.
-- **S** cycles teaching order, the original menu sort keys, and cell cost.
-  The list resets to **Remove**. The next key leaves the Android sort wait and
-  is handled in the same frame.
+- **Sort** cycles teaching order (Job), the original menu sort keys (Type),
+  and cell cost (Cost). The list resets to **Remove**. The next key leaves the
+  Android sort wait and is handled in the same frame. In the player game
+  (0.3.5) Sort is an entry above the list: Up from **Remove** or Down from the
+  last ability reaches it and Confirm runs it (`FieldMenu::commandFocus`,
+  FFSeraph's own; the model still takes the original sort bit `0x200000`,
+  which the entry and a tap send). The Windows inspection tool keeps **S**.
 - **Q / E** switch members from the cell view, skipping empty positions in the
   five-position party. **Esc** backs out one level.
 

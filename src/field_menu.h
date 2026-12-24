@@ -35,6 +35,10 @@ struct FieldMenuPresentation {
     struct ScrollArrow {std::array<int,4> rect; bool down;};
     std::vector<ScrollArrow> scrollArrows;
     std::vector<FieldMenuText> text;
+    // Command entries a tap can press directly: the rectangle and the key
+    // the page's model takes for it (Sort 0x200000, Optimize 0x400, Remove 0x800).
+    struct Command {std::array<int,4> rect; std::uint32_t key;};
+    std::vector<Command> commands;
     ImagePixels sprites;
     // The design space of every coordinate above: 640x384, or the compact
     // main page's own size (FieldMenu::presentation's `compact`).
@@ -64,6 +68,10 @@ struct FieldMenu {
     int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;
     int preferredColumn=-1;
     bool itemSortFocus=false;
+    // The cursor is on the command row above the Equipment or Ability list
+    // (Optimize, Remove all, Sort): its entry, or -1 while it is in the list.
+    // FFSeraph's own, like itemSortFocus; the original has touch buttons.
+    int commandFocus=-1;
     bool reserveNavigation=false;
     FieldMagicList magic;
     FieldEquipmentList equipment;

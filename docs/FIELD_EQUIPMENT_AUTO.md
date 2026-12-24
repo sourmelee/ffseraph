@@ -6,6 +6,19 @@ not while comparing candidates. Existing manual equip, sorting, member selection
 and cancel paths remain intact. New openings record journal kind9; historical
 kind7 retains the manual-only121 capability and exact checkpoint behavior.
 
+Since 0.3.5 the player game has no O, R or S keys. Equipment draws a command
+row above the slots, **Optimize**, **Remove all** and **Sort: <order>**
+(`FieldMenu::commandFocus`, FFSeraph's own state, hashed into the story
+fingerprint while set; the original has touch buttons). Up from the first slot
+or Down from the last reaches the row, Left and Right move along it, Confirm
+runs the entry through the same code as the old keys, and Up or Down leaves
+for the last or first slot. Over a slot's candidate list only Sort is live.
+A tap presses an entry directly (`FieldMenuPresentation::commands`), sending
+the model's own key bit (`0x400`, `0x800`, `0x200000`). The row needs the
+frontend's `fieldItemsSortInput` flag; without it the slots keep the model's
+own wrap. HIGH; `field_menu_commands_live_story`. The Windows inspection tool
+keeps its keys.
+
 Optimize uses the original strongest-first lists, dominant-hand order, equipment
 locks, dual-wield comparison and real shared-bag exchanges. Capacity preflight
 checks every equipped stack, including locked slots. A full stack refuses the

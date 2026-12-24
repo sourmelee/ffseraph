@@ -125,10 +125,13 @@ launcher. For a direct launch with already extracted data, run
 ~~~
 
 The Linux frontend supports the normal field and battle controls below.
-**F5/F6** open the normal save and load lists, **F10**
-opens the desktop pause menu, **F11** switches fullscreen, and **F12** saves
- a screenshot. Audio, aspect and the expanded view are under **Options**
-(their old F3, F7 and F8 keys are gone since 0.3.5).
+**F10** opens the desktop pause menu (Load Game, Options, Return to Title),
+**F11** switches fullscreen, and **F12** saves a screenshot. Saving is the
+party menu's **Save** and **Quick Save**. Audio, aspect and the expanded view
+are under **Options**. The old F3, F5, F6, F7 and F8 keys are gone since
+0.3.5, and so are the Sort, Optimize and Remove all keys: those are entries
+on the Items, Equipment and Ability pages, reached with the directional
+buttons like any other entry.
 In Developer mode **F4** opens Debug Tools with Stop History, field recovery, and read-only
 story and battle inspectors. After loading
 an ordinary save, **Save Session** records a bounded continuation from that

@@ -48,7 +48,8 @@ FC byte0xdc36, special variable5:6, to1 on every load. The runtime now consumes
 that default from Oracle's ARM-verified map-header authority. VM writes still
 override it until the next map load. The new adopted-state checksum covers it.
 
-When allowed, Save opens the same in-game slot screen used by F5. The title and
+When allowed, Save opens the in-game slot screen (the F5 key that also
+opened it was removed from the player game in 0.3.5). The title and
 pause menu use it for Load. There are 30 numbered slots and a separate Debug
 save. Use Up/Down to select a row and Left/Right, Page Up/Page Down or the mouse
 wheel to change pages. Enter confirms, and Esc returns to the previous screen.
@@ -57,7 +58,7 @@ the selected slot in view.
 
 The original Debug file still uses `saves/slot-4.ffs`. Normal Save 4 has its
 own `saves/slot-4-normal.ffs`, and every other numbered slot uses its visible
-number in the filename. F5 checkpoint saving retains its existing availability.
+number in the filename.
 
 ## Quick Save
 

@@ -4,7 +4,9 @@ Press Esc while the field is idle to open the party menu. Up/Down traverses the
 original command order. Select Status, choose a party member, then confirm.
 Within Status, Up/Down cycles actual occupied party slots and Left/Right changes
 between Stats and Abilities. Esc or Backspace returns; leaving the main menu
-resumes the field. F10 opens desktop pause anywhere; F5 opens local save slots.
+resumes the field. F10 opens desktop pause anywhere. (Until 0.3.5, F5 opened
+the save slots from anywhere in the field; the player game now saves through
+the menu's Save and Quick Save only.)
 
 The main menu shows original localized command names, actual names/jobs/levels,
 HP/MP, party sprites, Poison/KO labels and the actual wallet. Stats reads the real
@@ -16,7 +18,8 @@ and equipped ability slots, including multi-slot continuation ownership.
 Items, Magic/Skills, Equipment, Job, Ability, Row, Config, Quick Save and the
 original Save screen remain unavailable. Their labels are dimmed; selecting one
 produces the original error sound and a clear notice without stopping gameplay.
-Desktop save/load and audio options remain available through F5/F10/F3. This
+Desktop load and options remain available through F10 (F5 and F3 were
+removed from the player game in 0.3.5). This
 milestone does not change equipment, jobs, abilities or formation.
 
 MenuClass owns separate sprite and system-image resources. Opening does not

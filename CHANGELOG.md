@@ -28,12 +28,26 @@
   left one everywhere (Y and X on Xbox layouts, △ and □ on PlayStation; X
   and Y on Nintendo as before, also for Nintendo controllers on a computer).
   Saved bindings that still had the old pair move once.
+- Battle targets no longer open a list beside the battlefield. The hand
+  marks the target there (with touch and a mouse too) and its name is
+  framed in gold in the bottom windows: the enemy kind on the left, the
+  party member on the right. With touch or a mouse the Back heading and the
+  side and One/All switches stay; a second screen keeps the list to tap.
+- Sort, Optimize and Remove all are entries on the menu pages instead of
+  keys. Equipment has a command row above the slots (Optimize, Remove all,
+  Sort) and the Ability list a Sort entry: Up from the first row or Down
+  from the last reaches them, Left and Right move along the row, Confirm
+  runs the entry, and a tap presses one directly. Items keeps its Sort
+  entry.
 - Removed from the player game's bindings: Restore default name (F2; now
-  Default on the name screen), Audio options (F3), Aspect ratio (F7) and
-  Expanded map (F8); Options covers them. Debug tools (F4) is listed only
-  in Developer mode.
+  Default on the name screen), Audio options (F3), Aspect ratio (F7),
+  Expanded map (F8), Save (F5), Load (F6), Sort (S), Optimize (O / L3) and
+  Remove all (R / R3). Options covers the display and audio ones; saving is
+  the party menu's Save and Quick Save, and loading is on the title screen
+  and the pause menu. Debug tools (F4) is listed only in Developer mode.
 - Config: a held Left or Right keeps changing a value.
-- Developer: `--shot-keys`, `--shot-name-screen` for `--device-shots`.
+- Developer: `--shot-keys`, `--shot-name-screen` and `--shot-pointer` for
+  `--device-shots`.
 
 - The party menu's main page has a compact layout at one UI pixel per
   pixel on screens smaller than 640×384 (the New 3DS screens: command grid

@@ -317,6 +317,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     if(s.fieldMenu.active()){h.text("FieldMenu109");h.words(s.fieldMenu.state.words);h.number(s.fieldMenu.previousKeys);h.text(s.fieldMenu.notice);}
     if(s.fieldMenu.active()&&s.fieldMenu.reserveNavigation)h.text("FieldMenuReserveNavigation");
     if(s.fieldMenu.active()&&s.fieldMenu.preferredColumn>=0){h.text("FieldMenuPreferredColumn");h.number(s.fieldMenu.preferredColumn);}
+    if(s.fieldMenu.active()&&s.fieldMenu.commandFocus>=0){h.text("FieldMenuCommandFocus");h.number(s.fieldMenu.commandFocus);}
     if(s.fieldShop) {
         const auto& shop=*s.fieldShop;
         h.text("FieldShop170");h.number(shop.active);h.number(shop.definition.magic);h.number(shop.definition.title);

@@ -593,9 +593,9 @@ enum class Action {
 // them) and Debug panels. Debug tools is listed only in Developer mode.
 constexpr std::array<Action,controlCount> desktopActions{
     Action::up,Action::down,Action::left,Action::right,Action::confirm,Action::cancel,Action::menu,
-    Action::previous,Action::next,Action::sort,Action::map,Action::optimize,Action::remove,Action::unavailable,
+    Action::previous,Action::next,Action::unavailable,Action::map,Action::unavailable,Action::unavailable,Action::unavailable,
     Action::dash,Action::pause,Action::minimap,Action::artwork,Action::unavailable,Action::debug,
-    Action::save,Action::load,Action::unavailable,Action::unavailable,Action::unavailable,
+    Action::unavailable,Action::unavailable,Action::unavailable,Action::unavailable,Action::unavailable,
     Action::pauseMenu,Action::fullscreen,Action::screenshot,Action::speed,Action::fastForward
 };
 constexpr int bindingFor(Action action){
@@ -1846,12 +1846,6 @@ class Desktop {
             battleBack_=BattleBackRequest{menu.u64(0x6e20),menu.i32(0x6e18),bool(menu.u8(0x7c4c))};
             return;
         }
-        if(action==Action::save&&!battle()){
-            const auto why=nativeSaveBlocker(*story_);
-            if(why.empty())files(FrontPage::save);else notice_=why;
-            return;
-        }
-        if(action==Action::load){files(FrontPage::load);return;}
         if(action==Action::menu&&story_->canOpenFieldMenu()){
             StoryInput input;input.kind=StoryInput::Kind::fieldMenuRest;input.amount=int(soundtrack_);
             recordInput(input);return;
@@ -1986,7 +1980,6 @@ class Desktop {
             const bool pressed=i<gameplayControlCount?(sample.pressed&mask)!=0:sample.shortcuts[i];
             if(!pressed)continue;
             if(i==cancelControl&&mask==shared&&state.dashHold)continue;
-            if(i==sortControl&&mask==controls_.pad[shopModeControl]&&story_&&story_->fieldShopOpen())continue;
             input(action);
             if(page_!=page||capturingBinding_)break;
         }
@@ -2257,9 +2250,10 @@ class Desktop {
                 if(pick)pointerPulse(actionMask(arrow.down?Action::down:Action::up));
                 return true;
             }
-            if(pick)for(const auto& entry:view.text)if(entry.text.find("{sort}: sort (")!=std::string::npos){
-                const int w=entry.width?entry.width:300,left=(entry.flags&7)==4?entry.x-w:entry.x;
-                if(hit({left,entry.y,w,entry.height})){pointerPulse(0x200000U);return true;}
+            // The command entries (Optimize, Remove all, Sort) take a tap directly.
+            for(const auto& command:view.commands)if(hit(command.rect)){
+                if(pick)pointerPulse(command.key);
+                return true;
             }
             if(view.selections.empty())return false;
             if(std::any_of(view.selections.begin(),view.selections.end(),hit)){
@@ -2768,13 +2762,8 @@ class Desktop {
             const auto menu=story_->fieldMenu.state.view();
             const int screen=menu.i32(0x10),phase=menu.i32(0x40);
             if(story_->fieldMenu.active()){
+                // Sort, Optimize and Remove all are entries on the pages themselves.
                 const bool equip=screen==5&&(phase==1||phase==10),ability=screen==2&&(phase==0||phase==0x14);
-                if(equip){
-                    if(pressed(Action::optimize))input.keys|=0x400U;
-                    if(pressed(Action::remove))input.keys|=0x800U;
-                }
-                if(pressed(Action::sort)&&((screen==5&&(equip||phase==2||phase==11))||
-                    (screen==2&&(ability||phase==1||phase==0x15))))input.keys|=0x200000U;
                 if(screen==0&&phase==1){
                     if(pressed(Action::previous))input.keys|=actionMask(Action::up);
                     if(pressed(Action::next))input.keys|=actionMask(Action::down);
@@ -3361,7 +3350,7 @@ class Desktop {
             {"{members}",pair(previousMemberControl,nextMemberControl)},{"{context}",prompt(shopModeControl)},
             {"{move}",pair(upControl,downControl)+" / "+pair(leftControl,rightControl)},
             {"{optimize}",prompt(optimizeControl)},
-            {"{remove}",prompt(removeEquipmentControl)},{"{sort}",prompt(sortControl)}
+            {"{remove}",prompt(removeEquipmentControl)},{"{sort}",prompt(sortControl)} // The Windows tool's pages only.
         };
         for(const auto& entry:replacements)for(auto at=text.find(entry.first);at!=std::string::npos;at=text.find(entry.first,at+entry.second.size()))
             text.replace(at,std::strlen(entry.first),entry.second);
@@ -3746,9 +3735,7 @@ class Desktop {
                 if(row==cursor_)canvas_.select(configBox({8,y,624,26}));
                 if(row<count){
                     const int binding=bindingRows_[row];
-                    const auto label=binding==bindingFor(Action::save)?"Save Game":binding==bindingFor(Action::load)?
-                        "Load Game":asText(controlActions[binding].label);
-                    canvas_.text(label,configBox({24,y,350,25}),12,ink,16);
+                    canvas_.text(asText(controlActions[binding].label),configBox({24,y,350,25}),12,ink,16);
                     canvas_.text(bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]),configBox({378,y,236,25}),12,accent,20);
                 }else canvas_.text(row==count?(controls_.controller?"Controller enabled":"Controller disabled"):
                     row==count+1?"Restore defaults":"Back",configBox({24,y,580,25}),12,ink,16);
@@ -4612,7 +4599,11 @@ int Desktop::deviceShots(){
                     <<(rows.cursor>=0&&rows.cursor<int(rows.values.size())?rows.values[std::size_t(rows.cursor)]:99)<<" of "<<rows.values.size()<<'\n';
             }
         }else if(story_&&battle())std::cout<<"key "<<name<<": battle screen "<<story_->battle.view().i32(0x6e18)<<'\n';
-        else if(story_&&settings_.shotName)std::cout<<"key "<<name<<": name \""<<story_->scene.nameInput.text<<"\" cell "<<nameScreen_.cursor
+        else if(story_&&story_->fieldMenu.active()){
+            const auto m=story_->fieldMenu.state.view();
+            std::cout<<"key "<<name<<": menu screen "<<m.i32(0x10)<<" phase "<<m.i32(0x40)<<" row "<<m.i32(0x28)<<" part "<<m.i32(0x2c)
+                <<" list "<<m.i32(0x30)<<" member "<<m.i32(0x38)<<" main "<<m.i32(0x20)<<" command "<<story_->fieldMenu.commandFocus<<" order "<<m.i32(0x2d4)<<'/'<<m.i32(0x2d0)<<'\n';
+        }else if(story_&&settings_.shotName)std::cout<<"key "<<name<<": name \""<<story_->scene.nameInput.text<<"\" cell "<<nameScreen_.cursor
             <<" page "<<nameScreen_.page<<(story_->scene.nameInput.active?"":" closed, leader \""+story_->names.members.at(0)+"\"")<<'\n';
     }
     pointerEnabled_=settings_.shotPointer;
@@ -5091,12 +5082,15 @@ int Desktop::smoke(){
         const auto saved=nativeRuntimeFingerprint(*story_);
         settings_.saveDir=settings_.smoke/("saves-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         const int slot=story_->debugProfile?debugSaveSlot:0;
-        key(SDLK_F5);
+        // The Save list as the party menu's Save opens it (the F5 key is gone).
+        files(FrontPage::save);
         if(page_!=FrontPage::save)throw std::runtime_error("Native Save list did not open. "+notice_);
         if(slot==debugSaveSlot){key(SDLK_UP);key(SDLK_UP);}
         frame("save-list");
         key(SDLK_RETURN);require(page_==FrontPage::game&&fs::is_regular_file(slotPath(slot)),"Native Save did not write the selected slot");
-        key(SDLK_F6);require(page_==FrontPage::load,"Native Load list did not open");
+        key(SDLK_F6);require(page_==FrontPage::game,"F6 still opens the Load list");
+        key(SDLK_F10);require(page_==FrontPage::pause,"The pause menu did not open");
+        key(SDLK_DOWN);key(SDLK_RETURN);require(page_==FrontPage::load,"Native Load list did not open from the pause menu");
         if(slot==debugSaveSlot){key(SDLK_UP);key(SDLK_UP);}
         require(summaries_[slot].save.has_value()&&saveLocations_&&
             saveLocations_->name(1005)=="Crystal Temple 5F","Native save file did not use the shared map catalog");

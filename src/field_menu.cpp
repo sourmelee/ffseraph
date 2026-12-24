@@ -1,4 +1,5 @@
 #include "field_menu.h"
+#include <functional>
 #include "artwork_overlay.h"
 #include "battle_hud.h"
 #include "battle_render.h"
@@ -144,7 +145,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
     const auto positions=reserves?rosterPositions(ids):visiblePartyRows;
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
-        preferredColumn=-1;itemSortFocus=false;
+        preferredColumn=-1;itemSortFocus=false;commandFocus=-1;
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
         if(v.i32(0x10)==6){refresh(v.i32(0x38));v.put32(0x3ec,0);}
         else if(v.i32(0x10)==3&&itemServices){v.put64(0x24,0);v.put64(0x2c,0);v.put32(0x2bc,0);v.put8(0x2c4,0);fieldItemListCount(v,itemServices->bag);}
@@ -181,6 +182,40 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         else throw Unsupported("Menu mode requires its native functional screen");
     }
     const auto se=[&](int id){if(sound)sound(id);};
+    // A row of commands above a list, reached with Up from the list's first
+    // row or Down from its last (FFSeraph's own; the original has touch
+    // buttons). `model` is the page's own step; `atTop`/`atBottom` tell
+    // whether its cursor is on the first/last row.
+    const auto commandRow=[&](int count,const std::function<bool(int)>& enabled,const std::function<void(int)>& run,
+        const std::function<void(unsigned,unsigned)>& model,const std::function<bool()>& atTop,const std::function<bool()>& atBottom){
+        constexpr unsigned up=0x20004U,down=0x80100U,left=0x10010U,right=0x40040U,ok=0x100020U,back=0x400000U;
+        const auto first=[&]{for(int i=0;i<count;++i)if(enabled(i))return i;return -1;};
+        if(commandFocus>=count||(commandFocus>=0&&!enabled(commandFocus)))commandFocus=itemsSort?first():-1;
+        if(!itemsSort)commandFocus=-1;
+        if(commandFocus<0){
+            const bool vertical=!(key&(ok|back))&&(repeat&(up|down));
+            if(itemsSort&&vertical&&first()>=0&&((repeat&up)?atTop():atBottom())){commandFocus=first();se(1);notice.clear();return;}
+            model(key,repeat);return;
+        }
+        if(key&back){commandFocus=-1;model(key,repeat);return;}
+        if(key&ok){run(commandFocus);return;}
+        if(repeat&(left|right)){
+            const int step=repeat&left?-1:1;int next=commandFocus;
+            do next=(next+step+count)%count;while(!enabled(next));
+            if(next!=commandFocus){commandFocus=next;se(1);notice.clear();}
+            return;
+        }
+        if(repeat&(up|down)){
+            // Up leaves for the list's last row, Down for its first.
+            const bool last=repeat&up;const unsigned walk=last?0x80000U:0x20000U;
+            commandFocus=-1;se(1);notice.clear();
+            for(int i=0;i<512&&!(last?atBottom():atTop());++i)model(walk,walk);
+            return;
+        }
+        // Member switching passes through.
+        const unsigned mine=up|down|left|right|ok;
+        if((key|repeat)&~mine)model(key&~mine,repeat&~mine);
+    };
     if(v.i32(4)==2){if(v.i32(8)>4)v.put8(2,1);}
     else if(v.i32(4)==0){if(v.i32(8)>4){v.put32(4,1);v.put32(8,v.u32(8)+1);}}
     else if(v.i32(4)==1){
@@ -221,7 +256,11 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             if(priorMember!=v.i32(0x38)||v.i32(0x40)==0)preferredColumn=-1;
             if(prior!=2&&v.i32(0x40)==2&&itemServices->jobModel)itemServices->jobModel(v.i32(0x38),fieldJobChoice(v));
         }else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices){
-            stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice,jobFollow);
+            const auto picking=[&]{return v.i32(0x40)==1||v.i32(0x40)==0x15;};
+            commandRow(1,[&](int){return picking();},
+                [&](int){stepFieldAbility(v,ability,*itemServices,*magicTables,0x200000U,0,notice,jobFollow);},
+                [&](unsigned k,unsigned r){stepFieldAbility(v,ability,*itemServices,*magicTables,k,r,notice,jobFollow);},
+                [&]{return v.i32(0x2c)<=0;},[&]{return v.i32(0x2c)>=itemServices->game.selectAbilityCount;});
         }else if(v.i32(0x10)==7&&formationEnabled&&formation){
             formationWidget.active=(key&0x100020U)?1:0;formationWidget.selected=v.i32(0x24);
             stepFieldFormation(v,*formation,key,repeat,&formationWidget,positions);formationWidget.active=0;
@@ -317,11 +356,18 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 else if(!v.i32(0x2b4)){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;if(delta){se(1);notice.clear();v.put32(0x30,fieldMenuNextMember(ids,v.i32(0x30)+delta,delta));}}
             }else throw Unsupported("Magic screen requires its original phase owner");
         }else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
-            if(equipmentAutoEnabled&&(key&0xc00)&&(v.i32(0x40)==1||v.i32(0x40)==10)){
-                const bool optimal=key&0x400;const int id=ids.at(v.i32(0x38));const bool ok=optimal?optimizeFieldEquipment(*itemServices,*magicTables,id):removeAllFieldEquipment(*itemServices,v.i32(0x38));
+            const auto slots=[&]{return v.i32(0x40)==1||v.i32(0x40)==10;};
+            const auto automatic=[&](bool optimal){
+                const int id=ids.at(v.i32(0x38));const bool ok=optimal?optimizeFieldEquipment(*itemServices,*magicTables,id):removeAllFieldEquipment(*itemServices,v.i32(0x38));
                 if(optimal||ok)se(ok?1:3);notice=ok?(optimal?"Equipment optimized.":"Equipment removed."):"There is no room for the returned equipment.";
                 setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));v.put32(0x40,0);stepFieldEquipment(v,equipment,*itemServices,*magicTables,0,0,notice);
-            }else stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,jobFollow?repeat&~0x28aU:repeat,notice);
+            };
+            const auto model=[&](unsigned k,unsigned r){stepFieldEquipment(v,equipment,*itemServices,*magicTables,k,jobFollow?r&~0x28aU:r,notice);};
+            if(equipmentAutoEnabled&&(key&0xc00)&&slots())automatic(key&0x400);
+            else commandRow(3,[&](int i){return i==2||(equipmentAutoEnabled&&slots());},
+                [&](int i){if(i==2)model(0x200000U,0);else automatic(i==0);},model,
+                [&]{return slots()?v.i32(0x2c)<=0:equipment.cursor<=0;},
+                [&]{return slots()?v.i32(0x2c)>=4:equipment.cursor>=int(equipment.ids.size())-1;});
         }else if(v.i32(0x10)==8&&systemEnabled&&system){
             if(key&0x400000){se(1);v.put32(0x14,0);}
             else if(repeat&0xa0000){configRow=(configRow+((repeat&0x20000)?6:1))%7;se(1);}
@@ -591,6 +637,14 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         text(memberText(position,0),58,5);
         text(memberText(position,1),58,25);
         text(message(24),315,12);
+        const bool onCommand=commandFocus>=0&&picking;
+        if(picking){
+            const char* orders[]{"Job","Type","Cost"};
+            const std::array<int,4> sortRect{468,10,164,26};
+            if(onCommand)p.selections.push_back(sortRect);
+            text(std::string("Sort: ")+orders[std::clamp(v.i32(0x2d0),0,2)],480,12,148);
+            p.commands.push_back({sortRect,0x200000U});
+        }
         for(int row=0;row<innate+int(slots.capacity);++row){
             const int id=row<innate?m.i16(0x2f6+2*row):slots.cells.at(row-innate);
             const int y=57+row*22;
@@ -604,7 +658,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             const int top=v.i32(0xbe4)/24;
             for(int row=top;row<=game.selectAbilityCount&&row<top+11;++row){
                 const int y=58+24*(row-top),id=row?game.selectAbilities.at(row-1):0;
-                if(v.i32(0x2c)==row)p.selections.push_back({306,y-2,326,24});
+                if(v.i32(0x2c)==row&&!onCommand)p.selections.push_back({306,y-2,326,24});
                 text(id?label(id):"Remove",316,y,235,0,ability.covered(id)?0x8295b2ff:0xffffffff);
                 if(id){
                     const int cost=tables.initial.passives.at(id).body[0];
@@ -618,10 +672,11 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         const std::string abilityText=described>0&&std::size_t(described)<abilities.size()&&abilities[std::size_t(described)].size()>1?abilities[std::size_t(described)][1]:"";
         if(!notice.empty())
             text(notice==jobChangedNotice?"Job changed. Set abilities, then press {cancel} to equip.":notice,14,321,612);
+        else if(onCommand)text("Change the order of the list.",14,312,612);
         else if(!abilityText.empty())text(abilityText,14,321,612);
-        text(picking?"{confirm}: set or remove    {sort}: sort    {cancel}: back":
-            jobFollow?"{confirm}: edit    {sort}: sort    {cancel}: optimize equipment":
-            "{confirm}: edit    {members}: member    {sort}: sort    {cancel}: back",14,355,612);
+        text(onCommand?"{confirm}: sort    {cancel}: back":picking?"{confirm}: set or remove    {cancel}: back":
+            jobFollow?"{confirm}: edit    {cancel}: optimize equipment":
+            "{confirm}: edit    {members}: member    {cancel}: back",14,355,612);
     }else if(v.i32(0x10)==7&&formationEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(29),14,5);
         const int count=reserveNavigation?rosterPositions(ids):visiblePartyRows;
@@ -717,22 +772,37 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }
     }else if(v.i32(0x10)==5&&bag){
         const int slot=v.i32(0x38),part=v.i32(0x2c),phase=v.i32(0x40),sort=v.i32(0x2d4);const bool choosing=phase==2||phase==11;const auto m=game.members.at(ids.at(slot)).view();
-        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);if(equipmentAutoEnabled&&!choosing)text("{optimize}: optimize    {remove}: remove all",190,5,340);text("{cancel}: back",626,5,0,4);
+        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);if(!choosing&&!jobFollow)text("{members}: member",190,5,300,0,0xa9bcd4ff);text("{cancel}: back",626,5,0,4);
         sprite(slot,35,63);text(memberText(slot,0),65,42);text(memberText(slot,1),220,42);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),620,42,0,4);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),620,65,0,4);
         const std::string sortName=sort==2?"Type":part<2?(sort==0?"Attack":"Shields first"):(sort==0?"Defense":"Magic defense");
-        text((choosing||jobFollow?"{sort}: sort (":"{members}: member    {sort}: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
-        if(choosing){const int first=(equipment.cursor/8)*8;for(int i=first;i<std::min(first+8,int(equipment.ids.size()));++i){const int id=equipment.ids[i],y=100+25*(i-first);if(i==equipment.cursor)p.selections.push_back({4,y-1,352,24});
+        // The command row: Optimize and Remove all act on the slots, Sort on the list.
+        const bool onCommand=commandFocus>=0;
+        {
+            struct Entry {std::string label;int x,width;std::uint32_t key;bool shown,enabled;};
+            const Entry entries[]{{"Optimize",88,100,0x400U,equipmentAutoEnabled,!choosing},{"Remove all",200,116,0x800U,equipmentAutoEnabled,!choosing},
+                {"Sort: "+sortName,328,196,0x200000U,true,true}};
+            for(int i=0;i<3;++i){
+                const auto& e=entries[i];
+                if(!e.shown)continue;
+                const std::array<int,4> r{e.x,62,e.width,26};
+                if(commandFocus==i&&e.enabled)p.selections.push_back(r);
+                text(e.label,e.x+8,65,e.width-12,0,e.enabled?0xffffffff:0x8295b2ff);
+                if(e.enabled)p.commands.push_back({r,e.key});
+            }
+        }
+        if(choosing){const int first=(equipment.cursor/8)*8;for(int i=first;i<std::min(first+8,int(equipment.ids.size()));++i){const int id=equipment.ids[i],y=100+25*(i-first);if(i==equipment.cursor&&!onCommand)p.selections.push_back({4,y-1,352,24});
                 const bool enabled=id?bag->counts.at(bag->activeBag).at(id)>0:m.i16(0x4e +2*part)!=0;const auto color=enabled?0xffffffff:0x8295b2ff;
                 itemIcon(id,20,y+3,enabled);text(id?items.at(id)[0]:"Remove",id?39:20,y,id?269:288,0,color);if(id)text(std::to_string(bag->counts.at(bag->activeBag).at(id)),340,y,0,4,color);
             }
-        }else for(int i=0;i<5;++i){const int y=100+40*i,id=m.u16(0x4e +2*i);if(i==part)p.selections.push_back({4,y-1,352,36});const bool enabled=equipmentPartSelectable(game,m,i);const auto color=enabled?0xffffffff:0x8295b2ff;text(message(0x4a+i),20,y,96,0,color);itemIcon(id,120,y+3,enabled);text(id?items.at(id)[0]:message(12),id?139:120,y,id?207:226,0,color);}
+        }else for(int i=0;i<5;++i){const int y=100+40*i,id=m.u16(0x4e +2*i);if(i==part&&!onCommand)p.selections.push_back({4,y-1,352,36});const bool enabled=equipmentPartSelectable(game,m,i);const auto color=enabled?0xffffffff:0x8295b2ff;text(message(0x4a+i),20,y,96,0,color);itemIcon(id,120,y+3,enabled);text(id?items.at(id)[0]:message(12),id?139:120,y,id?207:226,0,color);}
         const char* labels[]{"Max HP","Max MP","Strength","Agility","Stamina","Intellect","Spirit","Attack","Accuracy","Defense","Evasion","Magic DEF","Magic EVA"};
         text("Now",531,94,0,4,0xffe8a9ff,16);p.text.back().fontSize=12;text("After",626,94,0,4,0xffe8a9ff,16);p.text.back().fontSize=12;
         const auto current=fieldEquipmentStats(m);for(unsigned i=0;i<13;++i){const int y=111+15*i,after=v.i32(0x33c+4*i);text(labels[i],372,y,120,0,0xffffffff,16);p.text.back().fontSize=12;text(std::to_string(current[i]),531,y,0,4,0xffffffff,16);p.text.back().fontSize=12;
             text(choosing?std::to_string(after):"--",626,y,0,4,!choosing||after==current[i]?0xffffffff:after>current[i]?0x73ed93ff:0xff8f8fff,16);p.text.back().fontSize=12;
         }
         const int selected=choosing?equipment.ids.at(equipment.cursor):m.u16(0x4e +2*part);
-        text(!notice.empty()?notice:selected?items.at(selected)[1]:choosing?"Remove the selected slot's equipment.":"Nothing equipped.",14,320,612,0,0xffffffff,56);
+        const char* commandHelp[]{"Equip the strongest equipment in the bag.","Remove all equipment.","Change the order of the list."};
+        text(!notice.empty()?notice:onCommand?commandHelp[std::clamp(commandFocus,0,2)]:selected?items.at(selected)[1]:choosing?"Remove the selected slot's equipment.":"Nothing equipped.",14,320,612,0,0xffffffff,56);
     }else if(v.i32(0x10)==6){
         const int slot=v.i32(0x38);const auto m=game.members.at(ids.at(slot)).view();
         p.windows={{{0,24,640,312}},{{0,336,640,48}}};text(message(0x97+v.i32(0x3ec)),12,0,640,0x10,0xffffffff,24);
