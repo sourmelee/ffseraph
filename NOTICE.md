@@ -20,6 +20,13 @@ This is an independent fan preservation project, unaffiliated with and unendorse
 
 The engine requires your own game data. Back up saves before testing a preview, especially before changing platforms or reinstalling the Android app.
 
+## Press Start 2P
+
+The second menu font is [Press Start 2P](https://github.com/codeman38/PressStart2P),
+copyright 2012 The Press Start 2P Project Authors, bundled unmodified under
+the SIL Open Font License 1.1. The source distribution includes the
+[complete licence](third_party/pressstart2p/OFL.txt).
+
 ## Monocypher
 
 Local save transfer uses [Monocypher 4.0.3](https://monocypher.org/), released

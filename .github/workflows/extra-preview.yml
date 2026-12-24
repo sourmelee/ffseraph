@@ -45,8 +45,9 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           $dir = 'build/native/ffseraph/Release'
           Copy-Item "$dir/ffseraph_desktop.exe" dist/FFSeraphGame.exe
-          Copy-Item "$dir/SDL2.dll","$dir/SDL2_ttf.dll","$dir/PixelMplus12-Regular.ttf",LICENSE,NOTICE.md -Destination dist
+          Copy-Item "$dir/SDL2.dll","$dir/SDL2_ttf.dll","$dir/PixelMplus12-Regular.ttf","$dir/PressStart2P-Regular.ttf",LICENSE,NOTICE.md -Destination dist
           Copy-Item third_party/pixelmplus/LICENSE_E dist/Licenses/PixelMplus.txt
+          Copy-Item third_party/pressstart2p/OFL.txt dist/Licenses/PressStart2P.txt
           Copy-Item deps/SDL2_ttf-2.24.0/external/freetype/docs/FTL.TXT dist/Licenses/FreeType.txt
           foreach ($file in 'stb_image.h','stb_vorbis.c') {
             $text = Get-Content -Raw "third_party/stb/$file"

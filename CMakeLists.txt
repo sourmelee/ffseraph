@@ -344,6 +344,10 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pixelmplus/PixelMplus12-Regular.ttf"
       "$<TARGET_FILE_DIR:ffseraph_desktop>/PixelMplus12-Regular.ttf")
+  add_custom_command(TARGET ffseraph_desktop POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pressstart2p/PressStart2P-Regular.ttf"
+      "$<TARGET_FILE_DIR:ffseraph_desktop>/PressStart2P-Regular.ttf")
   if(CMAKE_SYSTEM_NAME MATCHES "^(Nintendo3DS|NintendoSwitch)$")
     target_sources(ffseraph_desktop PRIVATE src/console_threads.cpp src/console_crash.cpp)
     target_link_options(ffseraph_desktop PRIVATE "LINKER:--wrap=__syscall_thread_create")

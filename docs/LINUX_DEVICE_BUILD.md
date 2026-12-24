@@ -25,7 +25,7 @@ The result is `build/linux-device-arm64/FFSeraph-linux-arm64/`:
 | `lib/libSDL2-2.0.so.0`, `lib/libSDL2_ttf-2.0.so.0` | Bundled SDL, found through the `$ORIGIN/lib` run path |
 | `FFSeraph.sh` | Starts the game with `FFSeraph-data/game` beside it and keeps saves in `saves/` |
 | `README-DEVICE.txt` | Player instructions |
-| `PixelMplus12-Regular.ttf`, `Licenses/`, `CHANGELOG.md` | Font and notices |
+| `PixelMplus12-Regular.ttf`, `PressStart2P-Regular.ttf`, `Licenses/`, `CHANGELOG.md` | Fonts and notices |
 
 The folder contains no game data.
 

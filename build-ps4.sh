@@ -49,7 +49,7 @@ device="$stage/zip/FFSeraph-PS4"
 mkdir -p "$app/sce_sys/about" "$app/sce_module" "$device/notices"
 "$OO_PS4_TOOLCHAIN/bin/linux/create-fself" -in "$work/player/ffseraph_desktop" -out "$stage/FFSeraph.oelf" \
     --eboot "$app/eboot.bin" --paid 0x3800000000000011
-cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$app/"
+cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$app/"
 cp "$port/../../packaging/ps4/icon0.png" "$app/sce_sys/"
 # OpenOrbis's own open-source stubs. The system loads modules by these names.
 cp "$OO_PS4_TOOLCHAIN/src/modules/"{libc,libSceFios2}.prx "$app/sce_module/"
@@ -75,7 +75,7 @@ entry VERSION Utf8 8 "$system_version"
 (
     cd "$app"
     "$OO_PS4_TOOLCHAIN/bin/linux/create-gp4" -out project.gp4 --content-id="$content" --files \
-        "eboot.bin PixelMplus12-Regular.ttf sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx"
+        "eboot.bin PixelMplus12-Regular.ttf PressStart2P-Regular.ttf sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx"
     package_tool pkg_build project.gp4 "$stage"
 )
 mv "$stage/$content.pkg" "$device/FFSeraph.pkg"
@@ -88,6 +88,7 @@ fi
 cp "$repo/LICENSE" "$repo/NOTICE.md" "$device/"
 cp "$repo/docs/PLAYSTATION.md" "$device/README.md"
 cp "$repo/third_party/pixelmplus/LICENSE_E" "$device/notices/PixelMplus.txt"
+cp "$repo/third_party/pressstart2p/OFL.txt" "$device/notices/PressStart2P.txt"
 cp "$sdl/LICENSE.txt" "$device/notices/SDL2.txt"
 cp "$PS4_TTF_SOURCE/LICENSE.txt" "$device/notices/SDL2_ttf.txt"
 cp "$PS4_TTF_SOURCE/external/freetype/docs/FTL.TXT" "$device/notices/FreeType.txt"

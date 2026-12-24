@@ -59,8 +59,21 @@ int main() {
         check(adjustGraphicsMenu(p,int(GraphicsMenuRow::all),1)&&p.categories==allMobileCategories,"all on");
         check(adjustGraphicsMenu(p,int(GraphicsMenuRow::all),1)&&!p.categories&&!p.mobile,"all off");
         check(!adjustGraphicsMenu(p,int(GraphicsMenuRow::back),1),"Back closes the page");
+        // The menu look and font: both step either way and wrap; the font
+        // row only offers the fonts an install has.
+        check(p.look==0&&p.font==0&&adjustGraphicsMenu(p,int(GraphicsMenuRow::look),1)&&p.look==1&&
+              adjustGraphicsMenu(p,int(GraphicsMenuRow::look),-1)&&adjustGraphicsMenu(p,int(GraphicsMenuRow::look),-1)&&p.look==menuLookCount-1,"the look cycles both ways");
+        check(adjustGraphicsMenu(p,int(GraphicsMenuRow::font),1,1)&&p.font==0&&adjustGraphicsMenu(p,int(GraphicsMenuRow::font),1,3)&&p.font==1&&
+              adjustGraphicsMenu(p,int(GraphicsMenuRow::font),1,3)&&adjustGraphicsMenu(p,int(GraphicsMenuRow::font),1,3)&&p.font==0,"the font cycles through the installed fonts");
+        p.look=2;p.font=1;
+        check(parseGraphicsPreferences(serializeGraphicsPreferences(p))==p,"look and font round trip");
+        check(graphicsMenuLabels(p,true,false,{"PixelMplus12","Press Start 2P"})[std::size_t(GraphicsMenuRow::font)].find("Press Start 2P")!=std::string::npos&&
+              graphicsMenuLabels(p,true)[std::size_t(GraphicsMenuRow::font)].find("PixelMplus12")!=std::string::npos&&
+              graphicsMenuLabels(p,true)[std::size_t(GraphicsMenuRow::look)].find("Pixel Remaster style")!=std::string::npos,"look and font labels");
+        check(parseGraphicsPreferences("FFSeraph graphics 1\nlook=7\nfont=x\n")==GraphicsPreferences{},"bad look and font values fall back");
+        p.look=0;p.font=0;
         check(graphicsMenuLabels(p,true).size()==std::size_t(GraphicsMenuRow::count)&&
-              graphicsMenuLabels(p,false).front().find("Not found")!=std::string::npos,"labels");
+              graphicsMenuLabels(p,false)[std::size_t(GraphicsMenuRow::mobile)].find("Not found")!=std::string::npos,"labels");
         check(adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),1)&&p.overlay==1&&adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&
               adjustGraphicsMenu(p,int(GraphicsMenuRow::overlay),-1)&&p.overlay==2,"the frame-rate overlay cycles both ways");
         check(p.statusScreen&&!p.swapScreens&&adjustGraphicsMenu(p,int(GraphicsMenuRow::swapScreens),1)&&p.swapScreens&&

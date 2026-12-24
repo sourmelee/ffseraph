@@ -79,7 +79,7 @@ macos="$app/Contents/MacOS"
 install -m 755 "$binary" "$macos/FFSeraphGame"
 install -m 755 "$work/dist/FFOracleConverter" "$macos/FFOracleConverter"
 # SDL_GetBasePath() is Contents/Resources inside a bundle: the font goes there.
-install -m 644 "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$app/Contents/Resources/"
+install -m 644 "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$app/Contents/Resources/"
 mkdir -p "$app/Contents/Frameworks"
 # SDL2, SDL2_ttf and what they pull in (FreeType, HarfBuzz, ...) move into
 # the bundle and the game is pointed at them.
@@ -119,6 +119,7 @@ for lib in sdl2 sdl2_ttf freetype harfbuzz; do
 done
 fi
 install -m 644 "$repo/third_party/pixelmplus/LICENSE_E" "$app/Contents/Resources/Licenses/PixelMplus.txt"
+install -m 644 "$repo/third_party/pressstart2p/OFL.txt" "$app/Contents/Resources/Licenses/PressStart2P.txt"
 install -m 644 "$repo/README.md" "$repo/CHANGELOG.md" "$app/Contents/Resources/"
 plutil -insert NSLocalNetworkUsageDescription -string \
     "Find FFSeraph devices on your network when you choose Save Transfer." "$app/Contents/Info.plist"

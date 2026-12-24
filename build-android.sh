@@ -65,9 +65,10 @@ javac -nowarn -encoding UTF-8 -source 1.8 -target 1.8 -bootclasspath "$platform:
 mapfile -t classes < <(find "$stage/classes" -name '*.class')
 "$tools/d8" --release --min-api "$min_api" --lib "$platform" --output "$stage/dex" "${classes[@]}"
 
-cp -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$stage/assets/"
+cp -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$stage/assets/"
 mkdir -p "$stage/assets/licenses"
 cp "$repo/LICENSE" "$repo/NOTICE.md" "$repo/third_party/pixelmplus/LICENSE_E" "$stage/assets/licenses/"
+cp "$repo/third_party/pressstart2p/OFL.txt" "$stage/assets/licenses/PressStart2P-OFL.txt"
 cp "$work/sources/SDL2-$sdl_version/LICENSE.txt" "$stage/assets/licenses/SDL.txt"
 cp "$work/sources/SDL2_ttf-$ttf_version/LICENSE.txt" "$stage/assets/licenses/SDL_ttf.txt"
 for file in stb_image.h stb_vorbis.c; do

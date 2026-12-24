@@ -126,7 +126,12 @@ SDL_Color color(std::uint32_t c){return {Uint8(c>>24),Uint8(c>>16),Uint8(c>>8),U
 class Canvas {
     using Font=Owned<TTF_Font,TTF_CloseFont>;
     using Texture=Owned<SDL_Texture,SDL_DestroyTexture>;
-    struct Label {Texture texture;int width,height;};
+    struct Label {Texture texture;int width,height,face;};
+    // The fonts: 0 is PixelMplus12, the reference every layout is measured
+    // for; the others are the player's choices (Options, Graphics, Font).
+    struct Face {fs::path path;int pixels;std::string name;Font font{nullptr,TTF_CloseFont};};
+    std::vector<Face> faces_;
+    int face_=0,referenceHeight_=0;
     SDL_Renderer* renderer_;
     fs::path fontPath_;
     struct HandAt {float x,y,scale;};
@@ -262,24 +267,78 @@ class Canvas {
     // the size closest to the one asked for, so every glyph keeps its shape
     // at any window size (integer nearest-neighbour, like the game art).
     static constexpr int fontPixels=pixelFontPixels;
+    static TTF_Font* openFace(const fs::path& path,int pixels){
+        auto* font=TTF_OpenFont(path.u8string().c_str(),pixels); // SDL takes UTF-8 paths on every platform
+        if(font)TTF_SetFontHinting(font,TTF_HINTING_MONO);
+        return font;
+    }
+    // The reference font.
     TTF_Font* font(){
         if(!font_){
-            font_.reset(checked(TTF_OpenFont(fontPath_.u8string().c_str(),fontPixels))); // SDL takes UTF-8 paths on every platform
-            TTF_SetFontHinting(font_.get(),TTF_HINTING_MONO);
+            font_.reset(checked(openFace(fontPath_,fontPixels)));
+            referenceHeight_=TTF_FontHeight(font_.get());
         }
         return font_.get();
     }
-    // Screen pixels per font pixel for a requested logical size.
+    TTF_Font* font(int face){return face>0&&face<int(faces_.size())?faces_[std::size_t(face)].font.get():font();}
+    // The chosen font when it has every character of `value`, else the
+    // reference font, so no text ever shows missing-glyph boxes.
+    int faceFor(const std::string& value){
+        if(face_<=0||face_>=int(faces_.size()))return 0;
+        auto* chosen=faces_[std::size_t(face_)].font.get();
+        for(std::size_t i=0;i<value.size();){
+            const auto lead=static_cast<unsigned char>(value[i]);
+            const int length=lead<0x80?1:lead<0xe0?2:lead<0xf0?3:4;
+            std::uint32_t code=length==1?lead:lead&(0xffU>>(length+1));
+            for(int k=1;k<length&&i+std::size_t(k)<value.size();++k)code=(code<<6)|(static_cast<unsigned char>(value[i+std::size_t(k)])&0x3fU);
+            i+=std::size_t(length);
+            if(code>0xffffU||!TTF_GlyphIsProvided(chosen,Uint16(code)))return 0;
+        }
+        return face_;
+    }
+    // Screen pixels per font pixel for a requested logical size. The
+    // reference rule (pixel_text.h) holds for fonts of 12 pixels or fewer,
+    // so an 8 px font keeps the same pixel size as the reference; a larger
+    // design is fitted by its own height.
     int glyphScale(int size)const{return pixelGlyphScale(size,scale_);}
+    int glyphScale(int size,int face)const{
+        const int pixels=face>0&&face<int(faces_.size())?faces_[std::size_t(face)].pixels:fontPixels;
+        return pixels<=fontPixels?glyphScale(size):std::max(1,int(std::lround(size*scale_/pixels)));
+    }
     // Logical width of text drawn at `size` (for wrapping and alignment).
     int textWidth(const std::string& value,int size){
-        int width=0;
-        check(TTF_SizeUTF8(font(),value.c_str(),&width,nullptr));
-        return int(std::ceil(width*glyphScale(size)/scale_));
+        int width=0;const int face=faceFor(value);
+        check(TTF_SizeUTF8(font(face),value.c_str(),&width,nullptr));
+        return int(std::ceil(width*glyphScale(size,face)/scale_));
     }
-    int lineStep(int size){return int(std::ceil(TTF_FontLineSkip(font())*glyphScale(size)/scale_));}
+    // Lines keep the reference font's pitch; a taller font gets its own.
+    int lineStep(int size){
+        int step=TTF_FontLineSkip(font())*glyphScale(size);
+        if(face_>0&&face_<int(faces_.size()))step=std::max(step,TTF_FontLineSkip(font(face_))*glyphScale(size,face_));
+        return int(std::ceil(step/scale_));
+    }
 public:
     const fs::path& fontFile()const{return fontPath_;}
+    // Adds a font the player can choose; false when the file cannot be used.
+    bool addFace(const fs::path& path,int pixels,std::string name){
+        if(faces_.empty())faces_.push_back({fontPath_,fontPixels,"PixelMplus12"});
+        Font opened(openFace(path,pixels),TTF_CloseFont);
+        if(!opened)return false;
+        faces_.push_back({path,pixels,std::move(name),std::move(opened)});
+        return true;
+    }
+    std::vector<std::string> faceNames()const{
+        std::vector<std::string> names{"PixelMplus12"};
+        for(std::size_t i=1;i<faces_.size();++i)names.push_back(faces_[i].name);
+        return names;
+    }
+    void useFace(int face){
+        face=face>0&&face<int(faces_.size())?face:0;
+        if(face==face_)return;
+        face_=face;
+        for(auto& label:labels_)retire(std::move(label.second.texture));
+        labels_.clear();
+    }
     Canvas(SDL_Renderer* renderer,fs::path font):renderer_(renderer),fontPath_(std::move(font)){
         SDL_RendererInfo info{};
         software_=SDL_GetRendererInfo(renderer_,&info)==0&&(info.flags&SDL_RENDERER_SOFTWARE);
@@ -495,22 +554,26 @@ public:
         if(found==labels_.end()){
             auto foreground=color(rgb);
             foreground.a=255;
+            const int face=faceFor(value);
             Owned<SDL_Surface,SDL_FreeSurface> surface(
-                checked(TTF_RenderUTF8_Solid(font(),value.c_str(),foreground)),SDL_FreeSurface);
+                checked(TTF_RenderUTF8_Solid(font(face),value.c_str(),foreground)),SDL_FreeSurface);
             Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture);
 #if SDL_VERSION_ATLEAST(2,0,12)
             check(SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeNearest));
 #endif
             check(SDL_SetTextureAlphaMod(texture.get(),Uint8(rgb)));
-            found=labels_.emplace(key,Label{std::move(texture),surface->w,surface->h}).first;
+            found=labels_.emplace(key,Label{std::move(texture),surface->w,surface->h,face}).first;
         }
         const auto& label=found->second;
-        const int n=glyphScale(size);
+        const int n=glyphScale(size,label.face);
+        // A shorter font sits in the middle of the reference font's line.
+        font();
+        const int drop=label.face&&!(flags&16)?std::max(0,(referenceHeight_*glyphScale(size)-label.height*n)/2):0;
         if(stretched()){
             // Align in screen pixels inside the stretched box; glyphs stay whole.
             const auto box=physical(r);
             const float w=float(label.width*n),h=float(label.height*n);
-            float x=box.x,y=box.y;
+            float x=box.x,y=box.y+float(drop);
             if((flags&7)==2)x+=std::max(0.f,::floorf((box.w-w)/2));
             if((flags&7)==4)x+=std::max(0.f,box.w-w);
             if(flags&16)y+=std::max(0.f,::floorf((box.h-h)/2));
@@ -526,7 +589,8 @@ public:
         if((flags&7)==4)x+=std::max(0,r[2]-width);
         if(flags&16)y+=std::max(0,(r[3]-height)/2);
         // Whole font pixels that fit in the box, in screen pixels.
-        const auto box=physical({x,y,r[0]+r[2]-x,r[1]+r[3]-y});
+        auto box=physical({x,y,r[0]+r[2]-x,r[1]+r[3]-y});
+        box.y+=float(drop);box.h=std::max(0.f,box.h-float(drop));
         const SDL_Rect src{0,0,std::min(label.width,int(box.w)/n),std::min(label.height,int(box.h)/n)};
         const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),src.w*n,src.h*n};
         if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
@@ -727,6 +791,7 @@ struct Options {
     int shotMenuConfirm=0; // --shot-menu-confirm N: then confirm N times
     bool shotName=false;   // --shot-name-screen: open the name screen for the leader first
     bool shotPointer=false; // --shot-pointer: draw as with touch or a mouse
+    int shotLook=-1,shotFont=-1; // --shot-look, --shot-font
     std::string shotKeys;  // --shot-keys up,down,left,right,confirm,cancel,menu,map,previous,next: then press these
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
@@ -761,8 +826,9 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-name-screen")options.shotName=true;
         else if(arg=="--shot-look"){ // ffd, advance or remaster
             const auto name=take();
-            for(std::size_t i=0;i<uiLookKeys.size();++i)if(name==uiLookKeys[i])uiLook=UiLook(i);
+            for(std::size_t i=0;i<uiLookKeys.size();++i)if(name==uiLookKeys[i])options.shotLook=int(i);
         }
+        else if(arg=="--shot-font")options.shotFont=std::atoi(take().c_str()); // 0 PixelMplus12, 1 Press Start 2P, 2 the player's font
         else if(arg=="--shot-pointer")options.shotPointer=true; // The touch and mouse look: bars, no hand.
         else if(arg=="--touch-pad")options.touchPad=true; // Show the on-screen pad from the start.
         else if(arg=="--developer")options.developer=true; // Developer mode for this run.
@@ -1400,7 +1466,7 @@ class Desktop {
         if(page_==FrontPage::display)return displayMenuLabels(display_.presentation,display_.fullscreen,display_.expanded,automaticFit(),
             layout_.field.integer?layout_.field.integerScale:0);
         if(page_==FrontPage::gameplay)return gameplayMenuLabels(gameplay_);
-        if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable(),bool(second_));
+        if(page_==FrontPage::graphics)return graphicsMenuLabels(graphics_,mobileAvailable(),bool(second_),canvas_.faceNames());
         if(page_==FrontPage::gameData)return gameDataRows();
         if(page_==FrontPage::pause){
             if(!developer())return {"Resume","Load Game","Options","Return to Title"};
@@ -1735,7 +1801,10 @@ class Desktop {
         }else if(page_==FrontPage::graphics){
             if(action==Action::left||action==Action::right||action==Action::confirm){
                 if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::back){if(action==Action::confirm)closeSettings();}
-                else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay){
+                else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::look||GraphicsMenuRow(cursor_)==GraphicsMenuRow::font){
+                    adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1,int(canvas_.faceNames().size()));
+                    saveGraphics();applyLook();
+                }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay){
                     adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();
                 }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::statusScreen||GraphicsMenuRow(cursor_)==GraphicsMenuRow::swapScreens||
                         GraphicsMenuRow(cursor_)==GraphicsMenuRow::secondSleep){
@@ -2857,6 +2926,27 @@ class Desktop {
     bool mobileAvailable()const{return overlay_&&!overlay_->empty();}
     fs::path graphicsFile()const{
         return settings_.smoke.empty()?settings_.saveDir.parent_path()/"graphics-options.txt":settings_.smoke/"graphics-options.txt";
+    }
+    // The menu look and font from Options, Graphics.
+    void applyLook(){
+        uiLook=UiLook(std::clamp(graphics_.look,0,int(uiLookKeys.size())-1));
+        canvas_.useFace(graphics_.font);
+    }
+    // The fonts beside PixelMplus12: Press Start 2P from the package, and a
+    // player's own font.ttf (or font-<pixels>.ttf, such as font-8.ttf for an
+    // 8 px design) in the folder that holds the saves folder.
+    void findFonts(){
+        const auto bundled=canvas_.fontFile().parent_path()/"PressStart2P-Regular.ttf";
+        canvas_.addFace(bundled,8,"Press Start 2P");
+        std::error_code error;
+        for(fs::directory_iterator at(settings_.saveDir.parent_path(),error),end;!error&&at!=end;at.increment(error)){
+            const auto name=at->path().filename().u8string();
+            const auto extension=at->path().extension().u8string();
+            if(name.rfind("font",0)!=0||(extension!=".ttf"&&extension!=".otf"))continue;
+            int pixels=12;
+            if(name.size()>5&&name[4]=='-')pixels=std::clamp(std::atoi(name.c_str()+5),6,32);
+            if(canvas_.addFace(at->path(),pixels,"Your font"))break;
+        }
     }
     void saveGraphics(){
         if(!settings_.shots.empty()||!settings_.matrix.empty())return;
@@ -4361,6 +4451,10 @@ public:
                     fs::is_directory(settings_.root.parent_path()/"mobile"))openMobileAssets(settings_.root.parent_path()/"mobile");
         }
         graphics_=loadGraphicsPreferences(graphicsFile());
+        findFonts();
+        if(settings_.shotLook>=0)graphics_.look=settings_.shotLook;
+        if(settings_.shotFont>=0)graphics_.font=settings_.shotFont;
+        applyLook();
         // The launcher's "Start with every Mobile category on" (this run only).
         if(settings_.mobileArt){graphics_.mobile=true;graphics_.categories=allMobileCategories;}
         fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
@@ -4936,12 +5030,27 @@ int Desktop::smoke(){
         require(page_==FrontPage::graphics&&int(frontRows().size())==int(GraphicsMenuRow::count),"Graphics did not list every category");
         if(mobileAvailable()){
             require(!graphics_.mobile&&!graphics_.categories,"Mobile assets must start off");
-            key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RIGHT);
+            for(int i=cursor_;i<int(GraphicsMenuRow::first)+int(MobileCategory::monsters);++i)key(SDLK_DOWN);
+            key(SDLK_RIGHT);
             require(graphics_.active()==mobileCategoryBit(MobileCategory::monsters)&&
                 loadGraphicsPreferences(graphicsFile()).active()==graphics_.active(),"A Mobile category did not persist");
         }
+        {
+            // The look and the font: both change at once and are saved.
+            cursor_=int(GraphicsMenuRow::look);key(SDLK_RIGHT);
+            require(graphics_.look==(keep.look+1)%menuLookCount&&int(uiLook)==graphics_.look&&
+                loadGraphicsPreferences(graphicsFile()).look==graphics_.look,"The menu look did not change or persist");
+            frame("graphics-look");
+            key(SDLK_LEFT);require(graphics_.look==keep.look,"The menu look did not step back");
+            const int fonts=int(canvas_.faceNames().size());
+            cursor_=int(GraphicsMenuRow::font);key(SDLK_RIGHT);
+            require(graphics_.font==(fonts>1?1:0),"The font row did not step through the fonts this install has");
+            frame("graphics-font");
+            for(int i=1;i<fonts;++i)key(SDLK_RIGHT);
+            require(graphics_.font==0,"The font row did not wrap to PixelMplus12");
+        }
         frame("graphics");
-        graphics_=keep;saveGraphics();
+        graphics_=keep;saveGraphics();applyLook();
         for(int i=cursor_;i<int(GraphicsMenuRow::back);++i)key(SDLK_DOWN);
         key(SDLK_j);require(page_==FrontPage::options&&cursor_==7,"Graphics Back did not restore Options");
     }

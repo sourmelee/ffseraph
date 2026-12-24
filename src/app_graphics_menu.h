@@ -1,12 +1,13 @@
 #pragma once
-// Options > Graphics (app shell): which Mobile asset categories replace the
-// Android textures. Every category starts off, so a fresh install looks like
+// Options > Graphics (app shell): the menu look and font, and which Mobile
+// asset categories replace the Android textures. Every category starts off, so a fresh install looks like
 // Android until the player opts in. "Mobile assets" is the quick switch that
 // F1 and the controller combo toggle; it keeps the chosen categories.
 //
 // The Mobile textures come from the launcher's import, either passed with
 // --artwork-overlay or exported beside the game data as FFSeraph-data/mobile.
 #include "file_replace.h"
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -51,19 +52,29 @@ struct GraphicsPreferences {
     // and swapScreens puts the game on the touch screen.
     // secondSleep blanks the status page after a minute without input.
     bool statusScreen=true,swapScreens=false,secondSleep=true;
+    // The menu look (0 FFD, 1 Classic (Advance), 2 Pixel Remaster style; see
+    // ui_look.h) and the menu font (0 PixelMplus12, 1 Press Start 2P, 2 the
+    // player's own font file), the same in every look.
+    int look=0,font=0;
     // What the renderer replaces right now.
     MobileCategoryMask active() const {return mobile?categories:0;}
     bool operator==(const GraphicsPreferences& o) const {
         return mobile==o.mobile&&categories==o.categories&&overlay==o.overlay&&
-               statusScreen==o.statusScreen&&swapScreens==o.swapScreens&&secondSleep==o.secondSleep;
+               statusScreen==o.statusScreen&&swapScreens==o.swapScreens&&secondSleep==o.secondSleep&&look==o.look&&font==o.font;
     }
 };
 
-enum class GraphicsMenuRow {mobile,first,last=first+int(mobileCategoryCount)-1,all,overlay,statusScreen,swapScreens,secondSleep,back,count};
-// twoScreens: the device has a second screen (New 3DS).
-inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,bool available,bool twoScreens=false) {
+enum class GraphicsMenuRow {look,font,mobile,first,last=first+int(mobileCategoryCount)-1,all,overlay,statusScreen,swapScreens,secondSleep,back,count};
+inline constexpr std::array<const char*,3> menuLookLabels{"FFD","Classic (Advance)","Pixel Remaster style"};
+inline constexpr int menuLookCount=int(menuLookLabels.size());
+// twoScreens: the device has a second screen (New 3DS). fonts: the names of
+// the fonts this install has, in GraphicsPreferences::font order.
+inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,bool available,bool twoScreens=false,
+    const std::vector<std::string>& fonts={"PixelMplus12"}) {
     const auto on=[](bool value){return std::string(value?"On":"Off");};
-    std::vector<std::string> rows{"Mobile assets    "+(available?on(p.mobile):std::string("Not found"))};
+    std::vector<std::string> rows{std::string("Menu look    ")+menuLookLabels[std::size_t(std::clamp(p.look,0,menuLookCount-1))],
+        "Font    "+(fonts.empty()?std::string("PixelMplus12"):fonts[std::size_t(std::clamp(p.font,0,int(fonts.size())-1))]),
+        "Mobile assets    "+(available?on(p.mobile):std::string("Not found"))};
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         rows.push_back(std::string(mobileCategories[i].label)+"    "+on(p.categories&(1U<<i)));
     rows.push_back(p.categories==allMobileCategories?"Turn all off":"Turn all on");
@@ -76,6 +87,8 @@ inline std::vector<std::string> graphicsMenuLabels(const GraphicsPreferences& p,
     return rows;
 }
 inline const char* graphicsMenuHint(int row,bool available) {
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::look)return "Window frames, colours and menu layouts. Window colors still apply.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::font)return "The menu and dialogue font, in every look. Put font.ttf beside your saves to add your own.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::overlay)return "Shows frames per second and the time each frame takes.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::statusScreen)return "Status page, party menu, shops and battle commands on the touch screen.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::swapScreens)return "Plays on the touch screen; the status page moves to the other screen.";
@@ -86,9 +99,13 @@ inline const char* graphicsMenuHint(int row,bool available) {
     if(row>=int(GraphicsMenuRow::first)&&row<=int(GraphicsMenuRow::last))return "Uses the Mobile textures of this kind.";
     return "Any mix of categories works. Missing textures stay Android.";
 }
-// Returns false for Back; the frontend closes the page.
-inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int delta) {
+// Returns false for Back; the frontend closes the page. fonts: how many
+// fonts this install has.
+inline bool adjustGraphicsMenu(GraphicsPreferences& p,int row,int delta,int fonts=1) {
     const auto r=GraphicsMenuRow(row);
+    const int step=delta<0?-1:1;
+    if(r==GraphicsMenuRow::look){p.look=((p.look+step)%menuLookCount+menuLookCount)%menuLookCount;return true;}
+    if(r==GraphicsMenuRow::font){fonts=std::max(1,fonts);p.font=((std::clamp(p.font,0,fonts-1)+step)%fonts+fonts)%fonts;return true;}
     if(r==GraphicsMenuRow::mobile){
         p.mobile=!p.mobile;
         if(p.mobile&&!p.categories)p.categories=allMobileCategories;
@@ -119,7 +136,7 @@ inline void toggleMobileAssets(GraphicsPreferences& p) {
 inline std::string serializeGraphicsPreferences(const GraphicsPreferences& p) {
     std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\noverlay="+std::to_string(p.overlay)+
         "\nstatus-screen="+(p.statusScreen?"1":"0")+"\nswap-screens="+(p.swapScreens?"1":"0")+
-        "\nsecond-sleep="+(p.secondSleep?"1":"0")+"\n";
+        "\nsecond-sleep="+(p.secondSleep?"1":"0")+"\nlook="+std::to_string(p.look)+"\nfont="+std::to_string(p.font)+"\n";
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         out+=std::string("mobile-")+mobileCategories[i].key+"="+((p.categories>>i)&1U?"1":"0")+"\n";
     return out;
@@ -134,6 +151,7 @@ inline GraphicsPreferences parseGraphicsPreferences(const std::string& text) {
         const auto equals=line.find('=');if(equals==std::string::npos)continue;
         const auto key=line.substr(0,equals),value=line.substr(equals+1);
         if(key=="overlay"&&(value=="0"||value=="1"||value=="2")){p.overlay=value[0]-'0';continue;}
+        if((key=="look"||key=="font")&&value.size()==1&&value[0]>='0'&&value[0]<='2'){(key=="look"?p.look:p.font)=value[0]-'0';continue;}
         if(value!="0"&&value!="1")continue;
         if(key=="mobile")p.mobile=value=="1";
         else if(key=="status-screen")p.statusScreen=value=="1";

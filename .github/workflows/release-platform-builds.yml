@@ -158,11 +158,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out,(Join-Path $out 'Licenses') | Out-Null
           $build = Join-Path $PWD 'build/sdl-x86/Release'
           Copy-Item "$build/ffseraph_desktop.exe" "$out/FFSeraphGame.exe"
-          Copy-Item "$($deps)/SDL2-2.30.11/lib/x86/SDL2.dll","$($deps)/SDL2_ttf-2.24.0/lib/x86/SDL2_ttf.dll","third_party/pixelmplus/PixelMplus12-Regular.ttf","LICENSE","NOTICE.md" -Destination $out
+          Copy-Item "$($deps)/SDL2-2.30.11/lib/x86/SDL2.dll","$($deps)/SDL2_ttf-2.24.0/lib/x86/SDL2_ttf.dll","third_party/pixelmplus/PixelMplus12-Regular.ttf","third_party/pressstart2p/PressStart2P-Regular.ttf","LICENSE","NOTICE.md" -Destination $out
           Copy-Item "README.md","CHANGELOG.md" -Destination $out
           Copy-Item "$($deps)/SDL2-2.30.11/LICENSE.txt" (Join-Path $out 'Licenses/SDL.txt')
           Copy-Item "$($deps)/SDL2_ttf-2.24.0/LICENSE.txt" (Join-Path $out 'Licenses/SDL_ttf.txt')
           Copy-Item third_party/pixelmplus/LICENSE_E (Join-Path $out 'Licenses/PixelMplus.txt')
+          Copy-Item third_party/pressstart2p/OFL.txt (Join-Path $out 'Licenses/PressStart2P.txt')
           foreach ($file in 'stb_image.h','stb_vorbis.c') {
             $text = Get-Content -Raw "third_party/stb/$file"
             $text.Substring($text.LastIndexOf('This software is available under 2 licenses')) | Set-Content (Join-Path $out "Licenses/$file.txt")

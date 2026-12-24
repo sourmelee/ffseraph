@@ -85,7 +85,8 @@ emulator yet.
 ## Test on a device
 
 1. Copy the `3ds` directory from the preview ZIP to the root of your SD card.
-   Keep `FFSeraph.3dsx` and `PixelMplus12-Regular.ttf` together under `3ds/FFSeraph/`.
+   Keep `FFSeraph.3dsx` and the two font files (`PixelMplus12-Regular.ttf`,
+   `PressStart2P-Regular.ttf`) together under `3ds/FFSeraph/`.
 2. Launch FFSeraph from the Homebrew Launcher. A run without game data opens
    the device check. Verify the panel, a few button presses and the short
    audio tone, then exit with Start. The report is `device-check/report.txt`.

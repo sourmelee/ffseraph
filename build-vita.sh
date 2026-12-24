@@ -35,6 +35,7 @@ vita-mksfoex -s TITLE_ID=FFSE00001 -s "APP_VER=$system_version" -s "VERSION=$sys
 art="$repo/packaging/vita"
 vita-pack-vpk -s "$stage/param.sfo" -b "$stage/eboot.bin" \
     -a "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf=PixelMplus12-Regular.ttf" \
+    -a "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf=PressStart2P-Regular.ttf" \
     -a "$art/icon0.png=sce_sys/icon0.png" \
     -a "$art/bg.png=sce_sys/livearea/contents/bg.png" \
     -a "$art/startup.png=sce_sys/livearea/contents/startup.png" \
@@ -45,6 +46,7 @@ unzip -tq "$device/FFSeraph.vpk"
 cp "$repo/LICENSE" "$repo/NOTICE.md" "$device/"
 cp "$repo/docs/PLAYSTATION.md" "$device/README.md"
 cp "$repo/third_party/pixelmplus/LICENSE_E" "$device/notices/PixelMplus.txt"
+cp "$repo/third_party/pressstart2p/OFL.txt" "$device/notices/PressStart2P.txt"
 cp "$VITASDK/arm-vita-eabi/share/licenses/SDL2/LICENSE.txt" "$device/notices/SDL2.txt"
 cp "$VITASDK/arm-vita-eabi/share/licenses/SDL2_ttf/LICENSE.txt" "$device/notices/SDL2_ttf.txt"
 cp "$art/FreeType.txt" "$device/notices/"
