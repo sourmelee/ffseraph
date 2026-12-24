@@ -156,6 +156,28 @@ Two UI spaces share the settings:
   pixels (`src/party_pages.h`, `partyPageScale`): about 640×360 of them on a
   landscape screen, about 360 across on a portrait phone, never fewer than
   320×240. UI scale applies; positions are not stretched.
+* **Long texts** (`src/text_fit.h`, `Canvas::place`): a text wider than its
+  place ends in an ellipsis; in the row under the cursor, and outside lists,
+  it scrolls instead. Widths leave out the last column of a letter, which is
+  spacing. `tests/page_checks.h` fails on any other cut text.
+* **Menu motion** (`src/menu_motion.h`): `PageFade` darkens the picture kept
+  before the press (`keepPicture`, a render target) and brings the next page
+  up from black; `WindowMotion` opens and closes a window by its id. It is
+  presentation only, runs on `menuClock()` and is off in self-tests and
+  layout pictures. While something moves, two pictures are drawn per game
+  step on devices that are not paced.
+* **Button pictures** (`src/button_pictures.h`) are characters of Unicode's
+  private range (U+E000 to U+E1FF) in a prompt, so prompts are measured and
+  wrapped as text; `Canvas` draws the picture, one picture pixel to one font
+  pixel. A key or button without a picture keeps its name.
+* **Lists under a finger**: `ListRoll` holds the position, the page lays its
+  rows out at that offset (`ListSlide`, `FieldMenuPresentation::clips`), and
+  the frontend walks the menu's own cursor along with ordinary direction
+  input, so replays and saves see nothing new.
+* **Film of the motion**: `--device-shots DIR --shot-keys … --shot-film KEYS
+  --shot-size WxH` presses KEYS (also `wait` and `drag`) and keeps every
+  picture at 60 a second; `--shot-pad` and `--shot-touch` choose the prompts
+  and the finger-sized rows.
 * **Panel** families (shops, Help, game files,
   and contextual panels) start from a 640×384 design space and clamp to a
   scale that holds it. Adaptive panels can scale below 1× if a narrow

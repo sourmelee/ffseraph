@@ -5,6 +5,7 @@
 // the title) lay their pages out with it.
 #include "party_pages.h"
 #include <algorithm>
+#include <cmath>
 #include <sstream>
 
 namespace seraph::page_frame {
@@ -13,6 +14,7 @@ inline constexpr std::uint32_t ink=0xffffffff,detail=0xb6ccebff,accent=0xffe8a9f
     better=0x8de8bbff,worse=0xf6a49bff,danger=0xff6868ff,weak=0xf2a35eff,ailing=0xf2a3ffff;
 // What every page of a look shares: the bar, the description, lists and
 // questions, measured for the font.
+inline constexpr double helpPageTime=3500; // milliseconds
 struct PageFrame {
     const PartyPageStyle& s;
     FieldMenuPresentation p{};
@@ -90,7 +92,13 @@ struct PageFrame {
     void describe(const std::string& value,std::uint32_t color=ink){
         const int most=std::max(1,(help[3]-6)/s.step);
         auto lines=wrap(keys(value),help[2]-2*pad);
-        if(int(lines.size())>most)lines.resize(std::size_t(most));
+        if(int(lines.size())>most){
+            // Longer than its window: a page of it at a time, by the clock.
+            const int pages=(int(lines.size())+most-1)/most,at=int(s.clock/helpPageTime)%pages;
+            p.helpPages=pages;
+            const auto from=lines.begin()+at*most;
+            lines=std::vector<std::string>(from,std::min(from+most,lines.end()));
+        }
         int y=help[1]+(help[3]-int(lines.size())*s.step)/2;
         for(auto& t:lines){put(std::move(t),{help[0]+pad,y,help[2]-2*pad+4,s.step},0,color);y+=s.step;}
     }
@@ -105,21 +113,48 @@ struct PageFrame {
         if(s.scroll)(*s.scroll)[id]=first;
         return first;
     }
+    // Where a list under a finger stands: the first row, and how far that row
+    // is out of view.
+    void slid(int id,Rect r,int rowH,int rows,int visible,int columns,int cursor,bool active,bool smooth,int& first,int& shift){
+        if(rows<=visible)return;
+        if(s.slide&&s.slide->id==id){
+            const int offset=int(std::lround(std::clamp(s.slide->offset,0.0,double((rows-visible)*rowH))));
+            first=smooth?offset/rowH:(offset+rowH/2)/rowH;shift=smooth?offset%rowH:0;
+            if(s.scroll)(*s.scroll)[id]=(offset+rowH/2)/rowH;
+        }
+        if(active)p.listViews.push_back({id,r,rowH,rows,visible,columns,cursor,double(first*rowH+shift),smooth});
+    }
+    // The row of the next list that waits for a choice made elsewhere: the
+    // hand stays there and blinks. -1 for none.
+    int parked=-1;
+    int shown=1; // how many rows the last list shows
     // A list in window r: cells of `columns`, `cell` draws the inside of each
     // from the text's own left edge. The hand's body fits before each cell.
-    void list(int id,Rect r,int columns,int count,int cursor,bool active,const std::function<void(int,Rect)>& cell,int rowH=0){
+    void list(int id,Rect r,int columns,int count,int cursor,bool active,const std::function<void(int,Rect)>& cell,int rowH=0,bool smooth=true){
         window(r);
         if(active||barFocus)p.lists.push_back(r);
+        const int rows=(count+columns-1)/columns;
         if(!rowH)rowH=row;
-        const int visible=std::max(1,(r[3]-8)/rowH),rows=(count+columns-1)/columns;
-        const int first=scrolled(id,cursor/columns,rows,visible);
+        if(s.finger>rowH){
+            // Tall enough for a finger, but a list that fits its window goes on fitting.
+            const int room=(r[3]-8)/std::max(1,rows);
+            rowH=room>=rowH?std::min(s.finger,room):s.finger;
+        }
+        const int visible=std::max(1,(r[3]-8)/rowH);
+        shown=visible;
+        int first=scrolled(id,cursor/columns,rows,visible),shift=0;
+        slid(id,r,rowH,rows,visible,columns,cursor,active,smooth,first,shift);
+        const std::size_t text=p.text.size(),icon=p.icons.size();
         const int columnW=(r[2]-6)/columns,top=r[1]+4+(rows>visible?(r[3]-8-visible*rowH)/2:0);
-        for(int i=first*columns;i<std::min(count,(first+visible)*columns);++i){
-            const Rect at{r[0]+2+s.handBody+(i%columns)*columnW,top+(i/columns-first)*rowH,columnW-s.handBody,rowH};
-            if(active&&i==cursor)p.selections.push_back(at);
+        for(int i=first*columns;i<std::min(count,(first+visible+(shift?1:0))*columns);++i){
+            const Rect at{r[0]+2+s.handBody+(i%columns)*columnW,top+(i/columns-first)*rowH-shift,columnW-s.handBody,rowH};
+            if(active&&i==cursor&&at[1]>=top-rowH/2&&at[1]+rowH<=top+visible*rowH+rowH/2)p.selections.push_back(at);
+            if(i==parked&&i!=(active?cursor:-1))p.marked.push_back(at);
             cell(i,{at[0]+s.handTip+2,at[1],at[2]-s.handTip-(columns==1&&rows>visible?18:6),rowH});
         }
-        if(first>0)p.scrollArrows.push_back({{r[0]+r[2]-18,r[1]+3,14,12},false});
+        parked=-1;
+        if(shift)p.clips.push_back({{r[0]+3,top,r[2]-6,visible*rowH},text,p.text.size(),icon,p.icons.size()});
+        if(first||shift)p.scrollArrows.push_back({{r[0]+r[2]-18,r[1]+3,14,12},false});
         if(first+visible<rows)p.scrollArrows.push_back({{r[0]+r[2]-18,r[1]+r[3]-15,14,12},true});
     }
     // Icons are shown for a whole list or not at all: where its widest name
@@ -136,6 +171,8 @@ struct PageFrame {
 
     void confirm(const std::string& question,const std::vector<std::string>& answers,int selected,bool across){
         const int w=std::min(W-20,std::max(wide("MMMMMMMMMMMMMMMMMMMMMMMMMMMM"),W*50/100)+2*pad);
+        // Answers side by side only where the longest one fits.
+        if(across)for(const auto& t:answers)if(wide(t)+hand+8>(w-2*pad)/int(answers.size()))across=false;
         const auto lines=wrap(question,w-2*pad-8);const int rowH=std::max(row,tall?44:0);
         const int h=int(lines.size())*s.step+(across?1:int(answers.size()))*rowH+3*pad+4;
         const Rect r{(W-w)/2,(H-h)/2,w,h};window(r);

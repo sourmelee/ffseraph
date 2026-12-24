@@ -62,6 +62,15 @@ struct FieldMenuPresentation {
     struct Face {int file,member;std::array<int,2> at;}; // a party picture (56x48) of a save, -1 for the pinned one
     std::vector<Face> faces;
     int pageRows=0;                          // how many rows of the list are in view
+    int helpPages=1;                         // more than one: a description turns its pages
+    // The lists a finger can move: where each one's rows are and how far it
+    // is scrolled, in UI pixels; `smooth`: it may stop between rows.
+    struct ListView {int id;std::array<int,4> rect;int rowHeight,rows,visible,columns,cursor;double offset;bool smooth;};
+    std::vector<ListView> listViews;
+    // What is drawn of a list that stands between two rows: its text and
+    // icons, by index.
+    struct Clip {std::array<int,4> rect;std::size_t text,textEnd,icon,iconEnd;};
+    std::vector<Clip> clips;
     bool column=false,tabs=false;
     // The design space of every coordinate above: 640x384, or the size a
     // look's own page was laid out for.

@@ -18,6 +18,9 @@
 #include "device_layout.h"
 #include "file_replace.h"
 #include "pixel_text.h"
+#include "button_pictures.h"
+#include "text_fit.h"
+#include "menu_motion.h"
 #include "touch_pad.h"
 #include "scene_fast_forward.h"
 #include "audio_runtime.h"
@@ -297,6 +300,7 @@ class Canvas {
             std::uint32_t code=length==1?lead:lead&(0xffU>>(length+1));
             for(int k=1;k<length&&i+std::size_t(k)<value.size();++k)code=(code<<6)|(static_cast<unsigned char>(value[i+std::size_t(k)])&0x3fU);
             i+=std::size_t(length);
+            if(code>=buttons::padFirst&&code<buttons::keyFirst+0x100U)continue; // a button's picture
             if(code>0xffffU||!TTF_GlyphIsProvided(chosen,Uint16(code)))return 0;
         }
         return face_;
@@ -310,12 +314,65 @@ class Canvas {
         const int pixels=face>0&&face<int(faces_.size())?faces_[std::size_t(face)].pixels:fontPixels;
         return pixels<=fontPixels?glyphScale(size):std::max(1,int(std::lround(size*scale_/pixels)));
     }
+    // The text between a prompt's button pictures, and the pictures.
+    template<class Words,class Button> static void runs(const std::string& value,const Words& words,const Button& button){
+        std::size_t from=0;
+        for(std::size_t i=0;i<value.size();){
+            const auto code=buttons::at(value,i);
+            if(!code){++i;continue;}
+            if(i>from)words(value.substr(from,i-from));
+            button(code);i+=3;from=i;
+        }
+        if(from<value.size())words(value.substr(from));
+    }
+    std::map<char32_t,buttons::Picture> buttonPictures_;
+    const buttons::Picture& buttonPicture(char32_t code){
+        const auto [found,fresh]=buttonPictures_.try_emplace(code);
+        if(fresh)found->second=buttons::picture(code);
+        return found->second;
+    }
+    // Width in font pixels.
+    int fontWidth(const std::string& value,int face){
+        int total=0;
+        runs(value,[&](const std::string& t){int w=0;check(TTF_SizeUTF8(font(face),t.c_str(),&w,nullptr));total+=w;},
+            [&](char32_t code){total+=buttonPicture(code).width;});
+        return total;
+    }
     // Logical width of text drawn at `size` (for wrapping and alignment).
     int textWidth(const std::string& value,int size){
-        int width=0;const int face=faceFor(value);
-        check(TTF_SizeUTF8(font(face),value.c_str(),&width,nullptr));
-        return int(std::ceil(width*glyphScale(size,face)/scale_));
+        const int face=faceFor(value);
+        return int(std::ceil(fontWidth(value,face)*glyphScale(size,face)/scale_));
     }
+    using Surface=Owned<SDL_Surface,SDL_FreeSurface>;
+    // A line of text with button pictures in it.
+    Surface pictureLine(const std::string& value,int face,SDL_Color ink){
+        const int fontHeight=TTF_FontHeight(font(face)),height=std::max(fontHeight,11);
+        Surface line(checked(SDL_CreateRGBSurfaceWithFormat(0,std::max(1,fontWidth(value,face)),height,32,SDL_PIXELFORMAT_RGBA32)),SDL_FreeSurface);
+        int x=0;
+        runs(value,[&](const std::string& t){
+            Surface words(checked(TTF_RenderUTF8_Solid(font(face),t.c_str(),ink)),SDL_FreeSurface);
+            Surface solid(checked(SDL_ConvertSurfaceFormat(words.get(),SDL_PIXELFORMAT_RGBA32,0)),SDL_FreeSurface);
+            check(SDL_SetSurfaceBlendMode(solid.get(),SDL_BLENDMODE_NONE));
+            SDL_Rect at{x,(height-fontHeight)/2,solid->w,solid->h};
+            check(SDL_BlitSurface(solid.get(),nullptr,line.get(),&at));x+=solid->w;
+        },[&](char32_t code){
+            const auto& picture=buttonPicture(code);
+            for(int y=0;y<picture.height;++y)for(int i=0;i<picture.width;++i){
+                const auto c=color(picture.rgba[std::size_t(y)*unsigned(picture.width)+unsigned(i)]);
+                if(c.a)std::memcpy(static_cast<std::uint8_t*>(line->pixels)+(y+(height-picture.height)/2)*line->pitch+(x+i)*4,&c,4);
+            }
+            x+=picture.width;
+        });
+        return line;
+    }
+    // Rows under the cursor, in screen pixels: text there that does not fit
+    // scrolls. Kept from one frame to the next, so the order of drawing does
+    // not matter.
+    std::vector<SDL_FRect> chosen_,chosenBefore_;
+    struct Scroll {double since=0;unsigned frame=0;};
+    std::map<std::string,Scroll> scrolls_;
+    std::map<std::tuple<std::string,int,int>,std::size_t> cuts_; // how much of a text its place shows
+    double clock_=0;unsigned frame_=0;bool reading_=false;
     // Lines keep the reference font's pitch; a taller font gets its own.
     int lineStep(int size){
         int step=TTF_FontLineSkip(font())*glyphScale(size);
@@ -380,7 +437,26 @@ public:
         drawColor(c);
         check(SDL_RenderFillRectF(renderer_,&r));
     }
-    void clear(){retired_.clear();check(SDL_SetRenderDrawColor(renderer_,0,0,0,255));check(SDL_RenderClear(renderer_));}
+    // `ms` runs the scrolling of long names; pictures and tests keep it still.
+    void clock(double ms){clock_=ms;}
+    void nextFrame(){
+        chosenBefore_.swap(chosen_);chosen_.clear();++frame_;
+        if(scrolls_.size()>64)scrolls_.clear();
+    }
+    void choose(Rect r){chosen_.push_back(physical(r));}
+    // Text outside every list has no cursor to wait for: while `on`, it
+    // scrolls whenever it does not fit.
+    void reading(bool on){reading_=on;}
+    bool software()const{return software_;}
+    // The hand where a choice waits for another: it blinks, and touch and
+    // the mouse show the highlight bar instead.
+    void waiting(Rect r,bool blinks){
+        if(!handMode_){panel(r,true);return;}
+        if(blinks&&std::fmod(clock_,handBlink)>=handShown)return;
+        const auto p=physical(r);
+        hands_.push_back({p.x,p.y+p.h/2,float(std::max(1.0,std::round(scale_)))});
+    }
+    void clear(){retired_.clear();nextFrame();check(SDL_SetRenderDrawColor(renderer_,0,0,0,255));check(SDL_RenderClear(renderer_));}
     void screen(PixelRect clip,std::uint32_t rgba){
         applyClip(clip);
         const auto c=color(rgba);
@@ -416,6 +492,7 @@ public:
     // ends (hands()); with touch or a mouse it is the highlight bar.
     void cursor(const ImagePixels* hand,bool buttons){hand_=hand;handMode_=buttons&&hand&&!hand->rgba.empty();}
     void select(Rect r){
+        choose(r);
         if(!handMode_){panel(r,true);return;}
         const auto p=physical(r);
         hands_.push_back({p.x,p.y+p.h/2,float(std::max(1.0,std::round(scale_)))});
@@ -423,6 +500,7 @@ public:
     // The selection of a cell with a centred label: the hand points at the
     // label, not at the cell's edge, and so stays clear of the cell before.
     void selectCentred(Rect r,const std::string& label,int size){
+        choose(r);
         if(!handMode_){panel(r,true);return;}
         const auto p=physical(Rect{r[0]+std::max(0,(r[2]-textWidth(label,size))/2)-3,r[1],1,r[3]});
         pointAt(p.x,p.y+p.h/2,float(std::max(1.0,std::round(scale_))));
@@ -573,9 +651,10 @@ public:
             auto foreground=color(rgb);
             foreground.a=255;
             const int face=faceFor(value);
-            Owned<SDL_Surface,SDL_FreeSurface> surface(
-                checked(TTF_RenderUTF8_Solid(font(face),value.c_str(),foreground)),SDL_FreeSurface);
+            const Surface surface=buttons::any(value)?pictureLine(value,face,foreground):
+                Surface(checked(TTF_RenderUTF8_Solid(font(face),value.c_str(),foreground)),SDL_FreeSurface);
             Texture texture(checked(SDL_CreateTextureFromSurface(renderer_,surface.get())),SDL_DestroyTexture);
+            check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_BLEND));
 #if SDL_VERSION_ATLEAST(2,0,12)
             check(SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeNearest));
 #endif
@@ -595,9 +674,7 @@ public:
             if((flags&7)==2)x+=std::max(0.f,::floorf((box.w-w)/2));
             if((flags&7)==4)x+=std::max(0.f,box.w-w);
             if(flags&16)y+=std::max(0.f,::floorf((box.h-h)/2));
-            const SDL_Rect src{0,0,std::min(label.width,int(box.x+box.w-x)/n),std::min(label.height,int(box.y+box.h-y)/n)};
-            const SDL_Rect dest{int(std::lround(x)),int(std::lround(y)),src.w*n,src.h*n};
-            if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
+            place(value,label,n,int(std::lround(x)),int(std::lround(y)),int(box.x+box.w-x)/n,int(box.y+box.h-y)/n,rgb);
             return;
         }
         // Logical extent of the enlarged label.
@@ -609,8 +686,37 @@ public:
         // Whole font pixels that fit in the box, in screen pixels.
         auto box=physical({x,y,r[0]+r[2]-x,r[1]+r[3]-y});
         box.y+=float(drop);box.h=std::max(0.f,box.h-float(drop));
-        const SDL_Rect src{0,0,std::min(label.width,int(box.w)/n),std::min(label.height,int(box.h)/n)};
-        const SDL_Rect dest{int(std::lround(box.x)),int(std::lround(box.y)),src.w*n,src.h*n};
+        place(value,label,n,int(std::lround(box.x)),int(std::lround(box.y)),int(box.w)/n,int(box.h)/n,rgb);
+    }
+    // Draws the label at a screen position in `room` x `rows` font pixels.
+    // Too long for its place, it ends in an ellipsis; under the cursor it
+    // scrolls (text_fit.h). The last column of a letter is its spacing.
+    void place(const std::string& value,const Label& label,int n,int x,int y,int room,int rows,std::uint32_t rgb){
+        SDL_Rect src{0,0,std::min(label.width,room),std::min(label.height,rows)};
+        if(src.w<=0||src.h<=0)return;
+        const int over=label.width-1-room;
+        if(over>0){
+            const float mx=float(x+room*n/2),my=float(y+src.h*n/2);
+            int moved=0;
+            if(reading_||std::any_of(chosenBefore_.begin(),chosenBefore_.end(),[&](const SDL_FRect& r){
+                return mx>=r.x&&mx<r.x+r.w&&my>=r.y&&my<r.y+r.h;})){
+                auto& scroll=scrolls_[value];
+                if(scroll.frame+1<frame_)scroll.since=clock_;
+                scroll.frame=frame_;
+                moved=textScrollOffset(clock_-scroll.since,over);
+            }
+            if(moved)src.x=moved;
+            else{
+                if(cuts_.size()>1024)cuts_.clear();
+                const auto [cut,fresh]=cuts_.try_emplace({value,label.face,room},0);
+                if(fresh)cut->second=ellipsisLength(value,room,[&](const std::string& t){return fontWidth(t,label.face);});
+                src.w=cut->second?fontWidth(value.substr(0,cut->second),label.face):0;
+                const int base=std::min(src.h,(label.height+TTF_FontAscent(font(label.face))-TTF_FontDescent(font(label.face)))/2+TTF_FontDescent(font(label.face)))-1;
+                if(room>=ellipsisWidth)for(int i=0;i<3;++i)
+                    fillPhysical({float(x+(src.w+i*2)*n),float(y+base*n),float(n),float(n)},rgb);
+            }
+        }
+        const SDL_Rect dest{x,y,src.w*n,src.h*n};
         if(dest.w>0&&dest.h>0)check(SDL_RenderCopy(renderer_,label.texture.get(),&src,&dest));
     }
     void paragraph(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink){
@@ -792,6 +898,15 @@ std::string keyName(unsigned key){
 // are named for. Its X and Y are exchanged on input and in prompts, so the
 // party menu stays on the top button and prompts show the printed letter.
 bool nintendoPadPrompts=false;
+// Whose buttons the pictures in prompts show: the console's own, or those of
+// the controller in use on a computer or phone.
+#if defined(__PS4__) || defined(__vita__)
+buttons::Family padFamily=buttons::Family::playstation;
+#elif defined(__SWITCH__) || defined(__3DS__)
+buttons::Family padFamily=buttons::Family::nintendo;
+#else
+buttons::Family padFamily=buttons::Family::xbox;
+#endif
 bool nintendoLayout(SDL_JoystickID id){
 #if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__)
     (void)id;return false;
@@ -802,6 +917,18 @@ bool nintendoLayout(SDL_JoystickID id){
     case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
     case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:return true;
     default:return false;
+    }
+#endif
+}
+buttons::Family controllerFamily(SDL_JoystickID id){
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__)
+    (void)id;return padFamily;
+#else
+    if(nintendoLayout(id))return buttons::Family::nintendo;
+    auto* pad=SDL_GameControllerFromInstanceID(id);
+    switch(pad?SDL_GameControllerGetType(pad):SDL_CONTROLLER_TYPE_UNKNOWN){
+    case SDL_CONTROLLER_TYPE_PS3:case SDL_CONTROLLER_TYPE_PS4:case SDL_CONTROLLER_TYPE_PS5:return buttons::Family::playstation;
+    default:return buttons::Family::xbox;
     }
 #endif
 }
@@ -830,6 +957,10 @@ struct Options {
     int shotTicks=0;
     std::string shotPage; // --shot-page NAME: one of FFSeraph's own pages (deviceShots lists them)
     bool shotLoad=false; // --shot-load-page: shoot the Load Game list instead
+    bool shotTouch=false;   // --shot-touch: as with a finger, with taller rows
+    // --shot-film KEYS: then press these with the menu motion on, and keep
+    // every picture (60 a second) at --shot-size WxH; `drag` moves the list with a finger.
+    std::string shotFilm;int filmWidth=1280,filmHeight=720;
     bool shotTaps=false; // --shot-taps: check that a pointer reaches every row of the party menu page
     int shotJob=0;       // --shot-job N, with --shot-items: every member's job in the pictures
     bool shotMenu=false; // --shot-party-menu: open the party menu first
@@ -839,6 +970,7 @@ struct Options {
     int shotTap=-1;             // --shot-tap
     bool shotItems=false;std::string shotMagic; // --shot-items, --shot-magic
     int shotLook=-1,shotFont=-1; // --shot-look, --shot-font
+    std::string shotPad;   // --shot-pad xbox, playstation or nintendo: the prompts of that controller
     std::string shotKeys;  // --shot-keys up,down,left,right,confirm,cancel,menu,map,previous,next: then press these
     bool mobileArt=false,noAudio=false,saveDirGiven=false,touchPad=false,developer=false;
 };
@@ -873,6 +1005,13 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-job")options.shotJob=std::stoi(take());
         else if(arg=="--shot-menu-confirm")options.shotMenuConfirm=std::stoi(take());
         else if(arg=="--shot-keys")options.shotKeys=take();
+        else if(arg=="--shot-touch")options.shotTouch=options.shotPointer=true;
+        else if(arg=="--shot-film")options.shotFilm=take();
+        else if(arg=="--shot-size"){
+            const auto size=take();
+            options.filmWidth=std::stoi(size);options.filmHeight=std::stoi(size.substr(size.find('x')+1));
+        }
+        else if(arg=="--shot-pad")options.shotPad=take();
         else if(arg=="--shot-name-screen")options.shotName=true;
         else if(arg=="--shot-look"){ // ffd, advance or remaster
             const auto name=take();
@@ -1194,7 +1333,7 @@ class Desktop {
         }
 #endif
         if(page==FrontPage::controls)listBindings();
-        page_=page;cursor_=0;pending_.clear();battleBack_.reset();boostAsk_.reset();rateBar_.reset();
+        grab_.reset();endRoll();page_=page;cursor_=0;pending_.clear();battleBack_.reset();boostAsk_.reset();rateBar_.reset();
         if(page==FrontPage::game||stopped_){titleAudio_.reset();intro_.reset();more_=false;}
         if(page==FrontPage::title){
             refreshTitle();
@@ -1943,7 +2082,7 @@ class Desktop {
                 else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::look||GraphicsMenuRow(cursor_)==GraphicsMenuRow::font){
                     adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1,int(canvas_.faceNames().size()));
                     saveGraphics();applyLook();
-                }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay){
+                }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::overlay||GraphicsMenuRow(cursor_)==GraphicsMenuRow::animations){
                     adjustGraphicsMenu(graphics_,cursor_,action==Action::left?-1:1);saveGraphics();
                 }else if(GraphicsMenuRow(cursor_)==GraphicsMenuRow::statusScreen||GraphicsMenuRow(cursor_)==GraphicsMenuRow::swapScreens||
                         GraphicsMenuRow(cursor_)==GraphicsMenuRow::secondSleep){
@@ -2123,6 +2262,8 @@ class Desktop {
         pending_.insert(action);
     }
     void input(Action action){
+        const bool turns=action==Action::confirm||action==Action::cancel;
+        if(action==Action::menu||action==Action::pause||(turns&&(page_!=FrontPage::game||(story_&&(story_->fieldMenu.active()||story_->fieldShopOpen()||map_)))))keepPicture();
         try{
 #ifdef SERAPH_ROCKNIX_R36S
             if(updatePrompt_){
@@ -2440,6 +2581,10 @@ class Desktop {
         style.line=canvas_.lineHeight(12);style.step=canvas_.linePitch(12);
         const auto hand=canvas_.handRoom();style.handTip=hand[0];style.handBody=hand[1];
         style.pointer=pointerEnabled_;
+        style.slide=&slide_;
+        if(pointerEnabled_&&pointerTouch_)style.finger=space.height>space.width?34:space.height<300||space.width<430?22:28;
+        if(settings_.smoke.empty()&&settings_.shots.empty())
+            style.clock=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-lastInput_).count();
         // Widths are kept while the font and scale stay: a full bag is long.
         if(partyFont_!=std::make_pair(graphics_.font,canvas_.unit())||partyWidths_.size()>4096){partyFont_={graphics_.font,canvas_.unit()};partyWidths_.clear();}
         style.measure=[this](const std::string& t){
@@ -2467,7 +2612,8 @@ class Desktop {
             const int binding=bindingRows_[std::size_t(i)];
             SettingsRow row;
             row.label=binding==bindingFor(Action::pause)?"Pause menu":asText(controlActions[binding].label);
-            row.value=bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]);
+            row.value=bindingPicture(bindController_,binding);
+            if(row.value.empty())row.value=bindController_?padName(controls_.pad[binding]):keyName(controls_.keys[binding]);
             if(capturingBinding_&&i==cursor_){row.value="...";row.changed=true;}
             page.rows.push_back(std::move(row));
         }
@@ -3009,7 +3155,127 @@ class Desktop {
                 pointerPulse(actionMask(count>0?Action::up:Action::down));
         }
     }
+    // --- Lists under a finger (ListRoll in menu_motion.h) -------------------
+    // A drag moves the list, not the cursor; the cursor only comes along to
+    // stay in view, so that buttons go on from there. Dragging is never a tap.
+    enum class ListKind {own,party,shop,battle};
+    struct Grab {FieldMenuPresentation::ListView view;ListKind kind;unsigned index;double y;bool moved;};
+    struct Roll {ListRoll list;FieldMenuPresentation::ListView view;ListKind kind;unsigned index;};
+    std::optional<Grab> grab_;std::optional<Roll> roll_;
+    ListSlide slide_;
+    bool pointerTouch_=false;
+    static double most(const FieldMenuPresentation::ListView& v){return double(v.rows-v.visible)*v.rowHeight;}
+    // The list at a point and the point's height in its units.
+    std::optional<Grab> listAt(Point physical){
+        std::optional<Point> at;FieldMenuPresentation view;Grab grab{};
+        if(page_!=FrontPage::game){
+            if(!menuPage())return {};
+            at=pagePointer(physical);view=pageView();grab.kind=ListKind::own;
+        }else if(!story_||paused_||stopped_)return {};
+        else if(battle()){
+            const auto index=battleList();
+            if(!index||!*index||!battlePage_||battlePage_->down||!inventoryPage())return {};
+            const auto& page=*battlePage_;const auto& rows=story_->battleControls.rows.at(*index);
+            at=battlePoint(physical,battlePageAnchor());grab.kind=ListKind::battle;grab.index=*index;
+            const int count=(int(rows.values.size())+page.columns-1)/std::max(1,page.columns);
+            if(count>page.visible)view.listViews.push_back({0,page.list,page.rowHeight,count,page.visible,page.columns,rows.cursor,double(battlePageFirst_*page.rowHeight),false});
+        }else if(story_->fieldShopOpen()){
+            if(!shopListOpen())return {};
+            at=partyPointer(physical);view=shopView();grab.kind=ListKind::shop;
+        }else if(fieldPage()){at=partyPointer(physical);view=partyView();grab.kind=ListKind::party;}
+        else return {};
+        if(at)for(const auto& v:view.listViews)if(inside(*at,v.rect)){grab.view=v;grab.y=(*at)[1];return grab;}
+        return {};
+    }
+    std::optional<Point> listPoint(ListKind kind,Point physical)const{
+        // The same units as in listAt, also outside the page.
+        if(kind==ListKind::own)return pagePointer(physical,false);
+        if(kind==ListKind::battle)return battlePoint(physical,battlePageAnchor());
+        const auto f=menuFrame();return f.space.toDesign(physical[0],physical[1],f.page?UiAnchor::topLeft:UiAnchor::center);
+    }
+    // Whether a press on a list was taken: it stops one that still rolls.
+    bool grabList(Point physical){
+        grab_.reset();
+        auto found=listAt(physical);
+        if(!found){endRoll();return false;}
+        const bool stops=roll_&&roll_->kind==found->kind&&roll_->view.id==found->view.id;
+        if(stops){
+            found->moved=true;found->y+=roll_->list.offset(); // y + offset stays constant under a finger
+            roll_->list.hold(roll_->list.offset(),menuClock());
+        }else{endRoll();found->y+=found->view.offset;}
+        grab_=std::move(found);
+        return stops;
+    }
+    void dragList(Point physical){
+        const auto at=listPoint(grab_->kind,physical);
+        if(!at)return;
+        const double offset=grab_->y-(*at)[1];
+        if(!grab_->moved){
+            if(std::abs(offset-grab_->view.offset)<7)return;
+            grab_->moved=true;grab_->y+=offset<grab_->view.offset?-7:7; // no jump where the drag begins
+            pressedRow_.reset();pressedGame_=false;
+            roll_=Roll{{},grab_->view,grab_->kind,grab_->index};
+            roll_->list.hold(grab_->view.offset,menuClock());
+        }
+        if(roll_){roll_->list.move(grab_->y-(*at)[1],menuClock(),most(roll_->view));rollStep();}
+    }
+    // The finger is off; true when it moved the list and was no tap.
+    bool dropList(){
+        const bool moved=grab_&&grab_->moved;
+        if(moved&&roll_)roll_->list.release(menuClock(),roll_->view.rowHeight,most(roll_->view));
+        grab_.reset();
+        return moved;
+    }
+    void endRoll(){roll_.reset();slide_={};}
+    int rollCursor(){
+        if(!roll_)return -1;
+        const auto& r=*roll_;
+        switch(r.kind){
+        case ListKind::own:return page_!=FrontPage::game&&menuPage()?cursor_:-1;
+        case ListKind::shop:return shopListOpen()?story_->fieldShop->cursor:-1;
+        case ListKind::battle:{
+            const auto index=story_&&page_==FrontPage::game&&battle()?battleList():std::nullopt;
+            return index&&*index==r.index?story_->battleControls.rows.at(*index).cursor:-1;
+        }
+        case ListKind::party:
+            if(fieldPage())for(const auto& v:partyView().listViews)if(v.id==r.view.id)return v.cursor;
+            return -1;
+        }
+        return -1;
+    }
+    void rollStep(){
+        if(!roll_)return;
+        roll_->list.step(menuClock());++inputSerial_;
+        const auto view=roll_->view;const auto kind=roll_->kind;
+        const double offset=roll_->list.offset(),top=offset/view.rowHeight;
+        slide_={kind==ListKind::battle?-1:view.id,offset};
+        if(kind==ListKind::battle)battlePageFirst_=int(std::lround(top));
+        const int first=int(std::ceil(top-0.45)),last=int(std::floor(top+0.45))+view.visible-1;
+        int cursor=rollCursor();
+        if(cursor<0){endRoll();return;}
+        for(int i=0;i<4;++i){
+            const int row=cursor/view.columns,step=row<first?1:row>last?-1:0;
+            if(!step)break;
+            if(kind==ListKind::own)cursor_=std::clamp(cursor_+step,0,view.rows-1);
+            else if(kind==ListKind::battle){
+                const int count=int(story_->battleControls.rows.at(roll_->index).values.size());
+                battleHover_.reset();battlePointer(int(roll_->index),std::clamp(cursor+step*view.columns,0,count-1),false);
+            }else pointerPulse(actionMask(step>0?Action::down:Action::up));
+            const int now=rollCursor();
+            if(now<0||now==cursor)break;
+            cursor=now;
+        }
+        if(roll_&&roll_->list.resting()){
+            // The list keeps its place by its first row from here on.
+            const int at=int(std::lround(top));
+            if(kind==ListKind::own)settingsScroll_[view.id]=at;
+            else if(kind==ListKind::shop)shopScroll_[view.id]=at;
+            else if(kind==ListKind::party)partyScroll_[view.id]=at;
+            endRoll();
+        }
+    }
     void disarmPointer(){
+        grab_.reset();endRoll();
         pointerEnabled_=false;ignoreClick_=false;pressedRow_.reset();pressedGame_=false;
         fieldHoverMiss_.reset();battleHover_.reset();
     }
@@ -3025,6 +3291,7 @@ class Desktop {
         }
         if(motion){
             if(!pointerEnabled_)return;
+            if(grab_){dragList(physical);return;}
             if(rateBar_){if(rateBar_->drag)dragRate(pagePointer(physical,false).value_or(Point{0,0}));return;}
             if(page_==FrontPage::game)gamePointer(physical,false);
             else if(point)if(const auto row=rowAt(*point);row&&*row>=0)cursor_=*row;
@@ -3033,12 +3300,14 @@ class Desktop {
         const bool left=e.button.button==SDL_BUTTON_LEFT,right=e.button.button==SDL_BUTTON_RIGHT;
         if(!left&&!right)return;
         if(e.type==SDL_MOUSEBUTTONDOWN){
+            pointerTouch_=e.button.which==SDL_TOUCH_MOUSEID;
             if(!pointerEnabled_){pointerEnabled_=true;ignoreClick_=true;return;}
             if(ignoreClick_)return;
             if(rateBar_&&point&&left){
                 const auto bar=pageView().slider;
                 if(inside(*point,Rect{bar[0]-10,bar[1]-10,bar[2]+20,bar[3]+20})){rateBar_->drag=true;dragRate(*point);return;}
             }
+            if(left&&!rateBar_&&!boostAsk_&&grabList(physical)){pressedRow_.reset();pressedGame_=false;return;}
             pressedGame_=page_==FrontPage::game;
             pressedRow_=!pressedGame_&&point?rowAt(*point):std::nullopt;
             if(pressedRow_&&left&&*pressedRow_>=0)cursor_=*pressedRow_;
@@ -3046,6 +3315,7 @@ class Desktop {
         }
         if(ignoreClick_){ignoreClick_=false;return;}
         if(!pointerEnabled_)return;
+        if(left&&dropList()){pressedRow_.reset();pressedGame_=false;return;}
         if(rateBar_&&rateBar_->drag){rateBar_->drag=false;return;}
         const auto origin=pressedRow_;pressedRow_.reset();
         const bool inGame=pressedGame_&&page_==FrontPage::game;
@@ -3164,7 +3434,7 @@ class Desktop {
             const auto bit=nintendo?exchangeXY(portableButton(e.cbutton.button)):portableButton(e.cbutton.button);
             if(!bit)return;
             if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls_.controller){
-                padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;nintendoPadPrompts=nintendo;
+                padPrompt_=true;disarmPointer();touchPad_=settings_.touchPad;nintendoPadPrompts=nintendo;padFamily=controllerFamily(e.cbutton.which);
             }
             auto& state=pad_[e.cbutton.which];
             if(e.type==SDL_CONTROLLERBUTTONDOWN)state.buttons|=bit;
@@ -3370,6 +3640,7 @@ class Desktop {
     void tick(){
         for(auto& [id,state]:pad_)samplePad(id,state);
         repeatFrontDirection();
+        rollStep();
 #ifdef SERAPH_LAN_SAVE_TRANSFER
         if(page_==FrontPage::saveTransfer)lanPoll();
 #endif
@@ -3714,7 +3985,7 @@ class Desktop {
         const auto hand=canvas_.handRoom();t.handTip=hand[0];t.handBody=hand[1];
         t.columns=rows.columns;t.entries=int(rows.values.size());t.name=std::max(battlePageMeasure_.name,canvas_.measure("AAAAAA",12));t.count=battlePageMeasure_.count;
         t.hands=mode==4||mode==5;t.pointer=pointerEnabled_;
-        t.back=canvas_.measure(rows.heading+(pointerEnabled_?"":"  "+backHint()),12);
+        t.back=canvas_.measure(rows.heading+(pointerEnabled_?"":"  "+picturePrompt(cancelControl)),12);
         // One line measured end to end, with a tenth more for the breaks.
         t.helpLines=[&](int width){return width>0?(battlePageMeasure_.help*11/10+width-1)/width:1;};
         if(mode==2)t.cost=canvas_.measure("MP 999 / 999",12);
@@ -3787,7 +4058,7 @@ class Desktop {
         }
         if(shown(page.back)){
             canvas_.panel(page.back);
-            canvas_.text(rows.heading+(pointerEnabled_?"":"  "+backHint()),page.back,12,accent,18);
+            canvas_.text(rows.heading+(pointerEnabled_?"":"  "+picturePrompt(cancelControl)),page.back,12,accent,18);
         }
         if(inventory&&mode>=4){
             const auto member=s.battlePersistent.members.at(actor.i32(0x10)).view();
@@ -3864,14 +4135,14 @@ class Desktop {
             const Rect r=heading?heading->rect:Rect{500,8,136,40};
             ui(UiFamily::overlay,UiAnchor::topRight);
             canvas_.panel(r);
-            canvas_.text(rows.heading+(heading&&heading->id==2?"   "+backHint():""),{r[0]+10,r[1],r[2]-20,r[3]},12,accent,16);
+            canvas_.text(rows.heading+(heading&&heading->id==2?"   "+picturePrompt(cancelControl):""),{r[0]+10,r[1],r[2]-20,r[3]},12,accent,16);
         }
         ui(UiFamily::overlay,battleListAnchor(index));
         if(!hidden)canvas_.panel(box);
         if(compact){
             const int hint=strip_->commandHint;
             canvas_.text(rows.heading,{box[0]+10,box[1]+4,box[2]-18-(hint?hint+8:0),18},12,accent,16);
-            if(hint)canvas_.text(prompt(shopModeControl)+" Menu",{box[0]+box[2]-8-hint,box[1]+4,hint,18},9,muted,20);
+            if(hint)canvas_.text(picturePrompt(shopModeControl)+" Menu",{box[0]+box[2]-8-hint,box[1]+4,hint,18},9,muted,20);
         }
         canvas_.clip({box[0]+4,box[1]+4,box[2]-8,box[3]-8});
         const int first=compact?firstClassicCommand(rows,commandRowsShown()):0;
@@ -3959,7 +4230,7 @@ class Desktop {
         if(const auto& list=s.battleScene.subLists.at(0))for(const auto& button:list->buttons)if(button)text.commands.push_back(button->text);
         text.enemies=battleEnemyHudNames(s.battle,[&](int id){return s.battleControls.enemies.at(id);});
         text.actor=s.battleControls.rows.at(0).heading;
-        text.hint=canvas_.measure(prompt(shopModeControl)+" Menu",9);
+        text.hint=canvas_.measure(picturePrompt(shopModeControl)+" Menu",9);
         text.gauge=int(hud_->animation.frames.at(0x88).width);
         text.line=canvas_.lineHeight(12);
         const auto list=battleList();text.commandShown=list&&*list==0;
@@ -4074,14 +4345,15 @@ class Desktop {
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
             for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
-            bandWindow({},page,bandBelow_,typed_.limit());
+            bandWindow({},page,bandBelow_,typed_.limit(),battleWindow);
         }else if(v.u8(0x7d78)){
             ui(UiFamily::overlay,UiAnchor::bottom);
-            canvas_.panel({10,276,620,100});
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
             int letters=typed_.limit();
-            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(TypedText::take(lines[first+i],letters),{20,280+22*int(i),600,22},12);
+            openingWindow(battleWindow,{10,276,620,100},[&]{
+                for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(TypedText::take(lines[first+i],letters),{20,280+22*int(i),600,22},12);
+            });
         }
         if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         ui();
@@ -4104,7 +4376,7 @@ class Desktop {
         if(quick_>=0){
             listPanel(battleQuickBox,{s.battle.autoOn()?"Auto Off":"Auto","Run"},quick_,battleQuickPitch);
             canvas_.text(prompts("{confirm} Select    {cancel} Back"),{20,64,126,14},10,muted,18);
-        }else if(run_){canvas_.panel({12,10,142,32});canvas_.text("Cancel   "+backHint(),{12,10,142,32},12,ink,18);}
+        }else if(run_){canvas_.panel({12,10,142,32});canvas_.text("Cancel   "+picturePrompt(cancelControl),{12,10,142,32},12,ink,18);}
     }
     void listPanel(Rect box,const std::vector<std::string>& rows,int selection,int line=28,int first=0,int shown=-1){
         canvas_.panel(box);
@@ -4120,25 +4392,57 @@ class Desktop {
         const auto menu=partyView(true);
         drawPage(menu,menuFrame());
     }
-    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame,bool background=true){
+    // `over`: the page is one window over the game, which opens and closes.
+    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame,bool over=false){
         canvas_.ui(frame.space,UiAnchor::topLeft);
-        if(background)canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
-        const auto over=[&](int i){return std::find(menu.overlays.begin(),menu.overlays.end(),i)!=menu.overlays.end();};
-        const auto select=[&](bool above){
+        if(!over)canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
+        const auto above=[&](int i){return std::find(menu.overlays.begin(),menu.overlays.end(),i)!=menu.overlays.end();};
+        const auto select=[&](bool top){
             for(const auto& r:menu.selections){
                 bool covered=false;const Point centre{r[0]+r[2]/2.0,r[1]+r[3]/2.0};
                 for(int i:menu.overlays)covered=covered||inside(centre,menu.windows[std::size_t(i)]);
-                if(covered==above)canvas_.select(r);
+                if(covered!=top)continue;
+                const auto* c=top?nullptr:[&]()->const Rect*{for(const auto& clip:menu.clips)if(r[0]>=clip.rect[0]-4&&r[0]<clip.rect[0]+clip.rect[2]&&r[1]+r[3]>clip.rect[1]&&r[1]<clip.rect[1]+clip.rect[3])return &clip.rect;return nullptr;}();
+                if(c)canvas_.clip({c->at(0)-2,c->at(1)-2,c->at(2)+4,c->at(3)+4});
+                canvas_.select(r);
+                if(c)canvas_.restoreClip();
             }
+        };
+        const auto clipOf=[&](std::size_t i,bool icons)->const FieldMenuPresentation::Clip*{
+            for(const auto& c:menu.clips)if(i>=(icons?c.icon:c.text)&&i<(icons?c.iconEnd:c.textEnd))return &c;
+            return nullptr;
+        };
+        std::optional<Rect> opening; // the part of a window that is still opening
+        const auto clipped=[&](std::size_t i,bool icons,const auto& draw){
+            const auto* c=clipOf(i,icons);
+            if(c)canvas_.clip(c->rect);
+            draw();
+            if(c){if(opening)canvas_.clip(*opening);else canvas_.restoreClip();}
         };
         const std::size_t split=menu.overlayText<0?menu.text.size():std::size_t(menu.overlayText);
         const auto words=[&](std::size_t from,std::size_t to){
-            for(std::size_t i=from;i<to;++i){const auto& t=menu.text[i];canvas_.text(t.text,{t.x,t.y,t.width,t.height},t.fontSize>14?int(t.fontSize):12,t.color,t.flags);}
+            for(std::size_t i=from;i<to;++i){
+                const auto& t=menu.text[i];const Point centre{t.x+t.width/2.0,t.y+t.height/2.0};
+                const auto holds=[&](const Rect& r){return inside(centre,r);};
+                canvas_.reading(std::none_of(menu.lists.begin(),menu.lists.end(),holds)&&std::none_of(menu.selections.begin(),menu.selections.end(),holds)&&
+                    std::none_of(menu.members.begin(),menu.members.end(),[&](const auto& m){return holds(m.rect);}));
+                clipped(i,false,[&]{canvas_.text(t.text,{t.x,t.y,t.width,t.height},t.fontSize>14?int(t.fontSize):12,t.color,t.flags);});
+            }
+            canvas_.reading(false);
         };
-        for(int i=0;i<int(menu.windows.size());++i)if(!over(i))canvas_.panel(menu.windows[std::size_t(i)]);
-        for(const auto& r:menu.marked)canvas_.panel(r,true);
+        if(over&&!menu.windows.empty()){
+            const auto now=openWindow(pauseWindow,menu.windows[0]);
+            canvas_.panel(now);
+            if(now[3]<menu.windows[0][3]){opening=now;canvas_.clip(now);}
+        }else for(int i=0;i<int(menu.windows.size());++i)if(!above(i))canvas_.panel(menu.windows[std::size_t(i)]);
+        for(const auto& r:menu.marked){
+            // Not where a window over the page covers the hand.
+            const Point wrist{r[0]-6.0,r[1]+r[3]/2.0},tip{r[0]+8.0,wrist[1]};
+            if(std::none_of(menu.overlays.begin(),menu.overlays.end(),[&](int i){const auto& w=menu.windows[std::size_t(i)];return inside(wrist,w)||inside(tip,w);}))
+                canvas_.waiting(r,motionOn());
+        }
         select(false);
-        for(const auto& t:menu.icons)icon(t[0],t[1],t[2]);
+        for(std::size_t i=0;i<menu.icons.size();++i){const auto& t=menu.icons[i];clipped(i,true,[&]{icon(t[0],t[1],t[2]);});}
         if(!menu.sprites.rgba.empty())canvas_.image(menu.sprites,{0,0,menu.sprites.width,menu.sprites.height});
         if(!menu.faces.empty()){
             ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
@@ -4153,25 +4457,130 @@ class Desktop {
                 canvas_.image(image,{face.at[0],face.at[1],image.width,image.height});
             }catch(const std::exception&){ /* A missing picture cannot make a save unavailable. */ }
         }
-        for(const auto& arrow:menu.scrollArrows)canvas_.text(arrow.down?"v":"^",arrow.rect,12,accent,18);
+        for(const auto& arrow:menu.scrollArrows)scrollMark(arrow.rect[0]+arrow.rect[2]/2+4,arrow.rect[1]+arrow.rect[3]/2-2,arrow.down);
         words(0,split);
-        for(int i:menu.overlays)canvas_.panel(menu.windows[std::size_t(i)]);
-        select(true);
-        for(const auto& f:menu.fills)canvas_.fill(f.rect,f.color);
-        words(split,menu.text.size());
+        if(menu.overlays.empty()){
+            if(!over)closeWindow(questionWindow);
+        }else{
+            const auto& window=menu.windows[std::size_t(menu.overlays.front())];
+            const auto now=openWindow(questionWindow,window);
+            if(now[3]<window[3]){
+                canvas_.dropHands();opening=now;canvas_.panel(now);canvas_.clip(now);
+                words(split,menu.text.size());
+            }else{
+                for(int i:menu.overlays)canvas_.panel(menu.windows[std::size_t(i)]);
+                select(true);
+                for(const auto& f:menu.fills)canvas_.fill(f.rect,f.color);
+                words(split,menu.text.size());
+            }
+        }
+        if(opening){canvas_.restoreClip();canvas_.dropHands();}
+    }
+    // --- Menu motion (menu_motion.h) ---------------------------------------
+    enum MotionWindow {questionWindow=1,dialogueWindow,battleWindow,choiceWindow,pauseWindow};
+    WindowMotion windows_;PageFade fade_;double motionNow_=0;
+    double shotClock_=0;std::optional<bool> motionTest_; // pictures and tests step the clock themselves
+    bool motionOn()const{return motionTest_?*motionTest_:graphics_.animations&&settings_.smoke.empty()&&settings_.matrix.empty()&&settings_.shots.empty();}
+    double menuClock()const{
+        if(!settings_.smoke.empty()||!settings_.matrix.empty()||!settings_.shots.empty())return shotClock_;
+        return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-processStart).count();
+    }
+    const MotionPace& pace()const{return motionPaces[std::size_t(uiLook)];}
+    Rect openWindow(int id,Rect r){return windows_.opened(id,r,motionNow_,pace(),motionOn());}
+    // The rest of a window that has just closed, in the space it was drawn in.
+    void closeWindow(int id){if(const auto r=windows_.closing(id,motionNow_,pace(),motionOn()))canvas_.panel(*r);}
+    // A window at r and, once it is open that far, what is in it.
+    template<class Contents> void openingWindow(int id,Rect r,const Contents& contents){
+        const auto now=openWindow(id,r);
+        canvas_.panel(now);
+        if(now[3]>=r[3]){contents();return;}
+        canvas_.clip(now);contents();canvas_.restoreClip();
+    }
+    bool motionRunning()const{const double now=menuClock();return roll_||(motionOn()&&(fade_.running(now)||windows_.running(now)));}
+    // The page on the main screen, for the fade between two of them; 0 where
+    // the game has its own way of changing the picture.
+    std::uint64_t pageKey()const{
+        constexpr std::uint64_t field=1,party=100,config=party+8;
+        if(page_==FrontPage::title)return 500;
+        if(configTab())return config;
+        if(page_!=FrontPage::game&&page_!=FrontPage::pause)return menuPage()?400+std::uint64_t(page_):0;
+        if(!story_||battle())return 0;
+        if(secondScreenUi())return field;
+        if(map_||story_->worldMap)return 3;
+        if(story_->fieldShopOpen())return 4;
+        if(!story_->fieldMenu.active()&&story_->fieldMenuRequested())return party;
+        if(story_->fieldMenu.active())return party+std::uint64_t(std::max(0,story_->fieldMenu.state.view().i32(0x10)));
+        return field;
+    }
+    // The picture before a press that may turn the page, so that it can fade
+    // out. Not without a GPU: there the new page only fades in.
+    Owned<SDL_Texture,SDL_DestroyTexture> before_{nullptr,SDL_DestroyTexture};
+    int beforeWidth_=0,beforeHeight_=0;double beforeAt_=-1;std::uint64_t beforeKey_=0;bool keeping_=false;
+    void keepPicture(){
+        if(!motionOn()||second_||keeping_||region_.empty()||(canvas_.software()&&settings_.shots.empty()))return;
+        const auto key=pageKey();
+        if(!key||fade_.running(menuClock()))return;
+        keeping_=true;beforeAt_=-1;
+        try{
+            if(!before_||beforeWidth_!=region_.width||beforeHeight_!=region_.height){
+                before_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_TARGET,region_.width,region_.height)));
+                beforeWidth_=region_.width;beforeHeight_=region_.height;
+                check(SDL_SetTextureBlendMode(before_.get(),SDL_BLENDMODE_NONE));
+            }
+            check(SDL_SetRenderTarget(renderer_,before_.get()));
+            draw();canvas_.hands();
+            beforeAt_=menuClock();beforeKey_=key;
+        }catch(const std::exception&){before_.reset();} // no picture: the page fades in only
+        SDL_SetRenderTarget(renderer_,nullptr);
+        keeping_=false;
+    }
+    bool keptPicture()const{
+        return before_&&beforeAt_>=0&&beforeKey_==fade_.key()&&motionNow_-beforeAt_<600&&beforeWidth_==region_.width&&beforeHeight_==region_.height;
     }
     void fieldMenu(){
         if(story_->fieldShopOpen())drawPage(shopView(),menuFrame());
         else partyPage();
     }
+    // The prompt as a picture of its key or button, or its name where there
+    // is no picture (button_pictures.h).
+    std::string picturePrompt(int binding)const{
+        if(touchPad_&&!padPrompt_){
+            switch(binding){
+            case confirmControl:return buttons::touch(buttons::touchConfirm);case cancelControl:return buttons::touch(buttons::touchCancel);
+            case partyMenuControl:return buttons::touch(buttons::touchMenu);case pauseControl:return buttons::touch(buttons::touchPause);
+            case upControl:return buttons::text(buttons::dpadFirst+1);case downControl:return buttons::text(buttons::dpadFirst+2);
+            case leftControl:return buttons::text(buttons::dpadFirst+4);case rightControl:return buttons::text(buttons::dpadFirst+8);
+            default:break;
+            }
+        }
+        const auto drawn=bindingPicture(padPrompt_&&controls_.pad[binding],binding);
+        return drawn.empty()?prompt(binding):drawn;
+    }
+    std::string bindingPicture(bool pad,int binding)const{
+        return pad?buttons::pad(nintendoPadPrompts?exchangeXY(controls_.pad[binding]):controls_.pad[binding],padFamily):
+            buttons::key(controls_.keys[binding]);
+    }
+    std::string picturePair(int a,int b)const{
+        const auto one=picturePrompt(a),two=picturePrompt(b);
+        const auto arms=[](const std::string& t){const auto c=t.size()==3?buttons::at(t,0):0;return c>=buttons::dpadFirst&&c<buttons::dpadFirst+16?unsigned(c-buttons::dpadFirst):0U;};
+        if(arms(one)&&arms(two))return buttons::text(buttons::dpadFirst+(arms(one)|arms(two)));
+        return one+(buttons::any(one)&&buttons::any(two)?"":" / ")+two;
+    }
     std::string prompts(std::string text)const{
-        const auto pair=[&](int a,int b){return prompt(a)+" / "+prompt(b);};
+        const auto prompt=[&](int binding){return picturePrompt(binding);};
+        const auto pair=[&](int a,int b){return picturePair(a,b);};
+        const auto move=[&]{
+            const auto all=picturePair(upControl,downControl),sides=picturePair(leftControl,rightControl);
+            const auto a=buttons::at(all,0),b=buttons::at(sides,0);
+            return all.size()==3&&sides.size()==3&&a>=buttons::dpadFirst&&a<buttons::dpadFirst+16&&b>=buttons::dpadFirst&&b<buttons::dpadFirst+16?
+                buttons::text(buttons::dpadFirst):all+(buttons::any(all)&&buttons::any(sides)?"":" / ")+sides;
+        };
         const std::pair<const char*,std::string> replacements[]={
-            {"{confirm}",confirmHint()},{"{cancel}",backHint()},{"{menu}",prompt(partyMenuControl)},
+            {"{confirm}",(touchPad_&&!padPrompt_?"Tap / ":"")+prompt(confirmControl)},{"{cancel}",prompt(cancelControl)},{"{menu}",prompt(partyMenuControl)},
             {"{vertical}",pair(upControl,downControl)},{"{horizontal}",pair(leftControl,rightControl)},
             {"{up}",prompt(upControl)},{"{down}",prompt(downControl)},{"{pause}",prompt(pauseControl)},
             {"{members}",pair(previousMemberControl,nextMemberControl)},{"{context}",prompt(shopModeControl)},
-            {"{move}",pair(upControl,downControl)+" / "+pair(leftControl,rightControl)},
+            {"{move}",move()},
             {"{optimize}",prompt(optimizeControl)},
             {"{remove}",prompt(removeEquipmentControl)},{"{sort}",prompt(sortControl)} // The Windows tool's pages only.
         };
@@ -4179,6 +4588,7 @@ class Desktop {
             text.replace(at,std::strlen(entry.first),entry.second);
         return text;
     }
+    std::function<void()> dialogueSpace_; // where the last dialogue window stood, for its closing
     void dialogue(){
         auto& s=*story_;const auto& scene=s.scene;
         const auto& message=scene.message;
@@ -4189,7 +4599,8 @@ class Desktop {
             std::vector<std::string> page;
             for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
-            bandWindow(speaker?message.speaker:std::string{},page,8,typed_.limit());
+            bandWindow(speaker?message.speaker:std::string{},page,8,typed_.limit(),dialogueWindow);
+            dialogueSpace_=[this]{bandUi();};
         }else if(message.active()&&scene.messageConstants&&dialogueGap()){
             // Between the pads: narrower, re-wrapped, on the screen's bottom edge.
             const auto gap=*dialogueGap();
@@ -4200,11 +4611,13 @@ class Desktop {
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
             const auto& u=layout_.overlay;
             canvas_.space(u.originX,u.originY,u.scale,u.clip);
-            textWindow(gap[0],u.height-8,gap[1],speaker?message.speaker:std::string{},page,true,typed_.limit());
+            textWindow(gap[0],u.height-8,gap[1],speaker?message.speaker:std::string{},page,true,typed_.limit(),dialogueWindow);
+            dialogueSpace_=[this]{const auto& o=layout_.overlay;canvas_.space(o.originX,o.originY,o.scale,o.clip);};
         }else if(message.active()&&scene.messageConstants){
             const int y=s.work.dialogueControlsScripted&&fieldMessageWindowY(message)!=292?0:276;
             ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);
-            canvas_.panel({10,y,620,100});
+            dialogueSpace_=[this,y]{ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);};
+            openingWindow(dialogueWindow,{10,y,620,100},[&]{
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
             if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
             const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
@@ -4212,13 +4625,15 @@ class Desktop {
             for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
                 if(first+i>=0&&std::size_t(first+i)<message.lines.size())
                     canvas_.text(TypedText::take(message.lines[first+i],letters),{20,y+22+i*22,600,22},12);
-        }
+            });
+        }else if(dialogueSpace_){dialogueSpace_();closeWindow(dialogueWindow);}
         const auto& choice=scene.yesNo;
         if(choice.active&&!typed_.typing()){
             ui(UiFamily::overlay,corner(choice.rect));
             std::vector<std::string> rows;
             for(int i=0;i<choice.visibleRows();++i)rows.push_back(choice.labels.at(choice.first+i));
-            listPanel(choice.rect,rows,choice.cursor-choice.first,48);
+            const auto now=openWindow(choiceWindow,choice.rect);
+            if(now[3]<choice.rect[3])canvas_.panel(now);else listPanel(choice.rect,rows,choice.cursor-choice.first,48);
         }
         ui();
         if(scene.nameInput.active)drawNameScreen();
@@ -4279,14 +4694,14 @@ class Desktop {
     // A text window across the top of the portrait band: an optional title
     // line, then `lines` re-wrapped to the band's width (original line breaks
     // are kept). Returns the window's bottom in band UI pixels.
-    int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8,int letters=INT_MAX){
+    int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8,int letters=INT_MAX,int id=0){
         bandUi();
-        return textWindow(8,top,band_.width-16,title,lines,false,letters);
+        return textWindow(8,top,band_.width-16,title,lines,false,letters,id);
     }
     // A dialogue-style window at UI (x, y) in the current space, `width`
     // wide, its lines re-wrapped; `up` grows it upward from y. Returns the
     // edge away from y.
-    int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up,int letters=INT_MAX){
+    int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up,int letters=INT_MAX,int id=0){
         std::vector<std::string> wrapped;
         for(const auto& line:lines){
             auto parts=canvas_.wrap(line,width-24,12);
@@ -4295,9 +4710,12 @@ class Desktop {
         }
         const int head=title.empty()?4:22,height=std::max(head+int(wrapped.size())*22+8,100);
         const int top=up?y-height:y;
-        canvas_.panel({x,top,width,height});
-        if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,18},12);
-        for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(TypedText::take(wrapped[i],letters),{x+12,top+head+int(i)*22,width-24,22},12);
+        const auto words=[&]{
+            if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,18},12);
+            for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(TypedText::take(wrapped[i],letters),{x+12,top+head+int(i)*22,width-24,22},12);
+        };
+        if(id)openingWindow(id,{x,top,width,height},words);
+        else{canvas_.panel({x,top,width,height});words();}
         return up?top:top+height;
     }
     // Landscape with the pad over the game: the free width between the D-pad
@@ -4424,7 +4842,7 @@ class Desktop {
         if(menuPage()){
             const bool over=page_==FrontPage::pause&&story_&&!stopped_;
             if(over)canvas_.screen(layout_.effects,0x00000090);
-            drawPage(pageView(),pageFrame(),!over);
+            drawPage(pageView(),pageFrame(),over);
             return;
         }
         canvas_.fill({0,0,width,height},0x101b39ff);
@@ -4483,6 +4901,23 @@ class Desktop {
     }
 #endif
     void draw(){
+        if(keeping_){drawFrame();return;}
+        check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
+        motionNow_=menuClock();canvas_.clock(motionNow_);
+        fade_.page(pageKey(),motionNow_,pace(),motionOn(),keptPicture());
+        if(story_&&!story_->fieldMenu.active()&&story_->fieldMenuRequested())fade_.wait(motionNow_);
+        if(fade_.showsBefore(motionNow_)){
+            canvas_.space(0,0,1,{0,0,region_.width,region_.height});
+            canvas_.clear();
+            check(SDL_RenderCopy(renderer_,before_.get(),nullptr,nullptr));
+        }else drawFrame();
+        if(const double dark=fade_.dark(motionNow_);dark>0){
+            canvas_.hands();
+            canvas_.space(0,0,1,{0,0,region_.width,region_.height});
+            canvas_.screen({0,0,region_.width,region_.height},std::uint32_t(std::lround(dark*255)));
+        }
+    }
+    void drawFrame(){
         canvas_.clear();
         armCursor();
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
@@ -4507,6 +4942,7 @@ class Desktop {
         if(page_!=FrontPage::game){drawFront();drawArtworkNotice();drawFrameRate();drawTouchPad();return;}
         ArtworkFrame artwork(overlay_?&*overlay_:nullptr,activeArtwork());
         if(battle())drawBattle();else drawField();
+        canvas_.ui(pageFrame().space,UiAnchor::topLeft);closeWindow(pauseWindow);
         ui();
         if(paused_){canvas_.panel({242,161,156,54});canvas_.text("Pause",{242,161,156,54},18,ink,18);}
         if(!sceneOnly_&&story_)ui(UiFamily::overlay,UiAnchor::topRight); // Badges: top-right of the picture.
@@ -4761,7 +5197,7 @@ private:
         if(secondPage()==SecondPage::status||secondRegion_.empty())return;
         SDL_Event event=e;
         if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){secondDragY_=e.button.y;secondDragged_=false;}
-        if(e.type==SDL_MOUSEMOTION&&secondDragY_&&(e.motion.state&SDL_BUTTON_LMASK)){
+        if(e.type==SDL_MOUSEMOTION&&secondDragY_&&!grab_&&(e.motion.state&SDL_BUTTON_LMASK)){
             const int rows=(e.motion.y-*secondDragY_)/24;
             if(!rows)return;
             secondDragged_=true;*secondDragY_+=rows*24;
@@ -5045,7 +5481,7 @@ public:
         if(!story_&&!intro_)open(FrontPage::title);
         using Clock=std::chrono::steady_clock;
         constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
-        auto next=Clock::now();
+        auto next=Clock::now(),shown=next;
         const auto* profileSetting=SDL_getenv("FFSERAPH_PROFILE");
         const bool profile=profileSetting?std::string_view(profileSetting)=="1":pacedDevice;
         auto profileStart=next;
@@ -5068,7 +5504,7 @@ public:
         while(live_){
             const auto wait=std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now());
             SDL_Event e;
-            if(SDL_WaitEventTimeout(&e,int(std::clamp<std::int64_t>(wait.count(),0,34)))){
+            if(SDL_WaitEventTimeout(&e,int(std::clamp<std::int64_t>(wait.count(),0,!pacedDevice&&!second_&&motionRunning()?8:34)))){
                 event(e);while(SDL_PollEvent(&e))event(e);
             }
             if(!live_)break;
@@ -5086,7 +5522,16 @@ public:
             updater.poll(window_);
 #endif
             const auto start=Clock::now();
-            if(start<next)continue;
+            if(start<next){
+                // Menu motion and a rolling list are drawn 60 times a second
+                // between two steps of the game, where the device keeps up.
+                if(!pacedDevice&&!second_&&motionRunning()&&start-shown>=std::chrono::milliseconds(14)&&next-start>std::chrono::milliseconds(4)){
+                    shown=start;rollStep();
+                    try{draw();presentScreen();}catch(const std::exception& e){if(!story_||stopped_)throw;stop(e,StoryStopKind::display);}
+                }
+                continue;
+            }
+            shown=start;
             int due=1;
             // Drop old drawing deadlines before dropping simulation time.
             // Limit catch-up so an I/O stall cannot monopolize input polling.
@@ -5159,6 +5604,14 @@ public:
     int smoke();
     int presentationMatrix();
     int deviceShots();
+    int film();
+    static SDL_Keycode shotKey(const std::string& name){
+        constexpr std::pair<const char*,SDL_Keycode> names[]{{"up",SDLK_UP},{"down",SDLK_DOWN},{"left",SDLK_LEFT},{"right",SDLK_RIGHT},
+            {"confirm",SDLK_RETURN},{"cancel",SDLK_BACKSPACE},{"menu",SDLK_ESCAPE},{"map",SDLK_m},{"previous",SDLK_q},{"next",SDLK_e},
+            {"pause",SDLK_p}};
+        for(const auto& [label,code]:names)if(name==label)return code;
+        return 0;
+    }
     // A shop of the game's own items for the self-test and pictures: the real
     // offers come with the story's events.
     void standInShop(const std::string& name){
@@ -5220,6 +5673,60 @@ int Desktop::presentationMatrix(){
 
 // Player-view screenshots of one save at phone, handheld and PC sizes, with
 // the touch pad shown, for checking layouts without the device.
+// --shot-film: the menu motion, picture by picture.
+int Desktop::film(){
+    SDL_SetWindowMinimumSize(window_,1,1);
+    SDL_SetWindowSize(window_,settings_.filmWidth,settings_.filmHeight);
+    draw();
+    motionTest_=true;shotClock_=1000;
+    int count=0;
+    const auto show=[&](int frames){
+        for(int i=0;i<frames;++i){
+            shotClock_+=1000.0/60;
+            if(count%2)tick();else rollStep();
+            draw();canvas_.hands();
+            char name[32];std::snprintf(name,sizeof name,"film-%04d.bmp",count++);
+            canvas_.capture(settings_.shots/name);
+        }
+    };
+    show(20);
+    for(std::size_t at=0;at<settings_.shotFilm.size();){
+        const auto end=std::min(settings_.shotFilm.find(',',at),settings_.shotFilm.size());
+        const auto name=settings_.shotFilm.substr(at,end-at);at=end+1;
+        if(name=="wait"){show(60);continue;}
+        if(name=="drag"){
+            pointerEnabled_=pointerTouch_=true;draw();
+            // The list is found the way a finger finds it.
+            int x=0,top=-1,bottom=-1;
+            for(int part:{1,2,3})for(int at=0;at<region_.height&&bottom<0;at+=8)if(listAt({region_.width*part/4.0,double(at)})){
+                x=region_.width*part/4;top=at;
+                while(at<region_.height&&listAt({double(x),double(at)}))at+=8;
+                bottom=at;
+            }
+            if(bottom<0){std::cerr<<"No list to drag\n";continue;}
+            SDL_Event e{};
+            const auto touch=[&](Uint32 type,double up){
+                e={};e.type=type;
+                const int y=int(top+(bottom-top)*(0.8-up));
+                if(type==SDL_MOUSEMOTION){e.motion.x=x;e.motion.y=y;e.motion.which=SDL_TOUCH_MOUSEID;}
+                else{e.button.button=SDL_BUTTON_LEFT;e.button.which=SDL_TOUCH_MOUSEID;e.button.x=x;e.button.y=y;}
+                event(e);
+            };
+            touch(SDL_MOUSEBUTTONDOWN,0);
+            for(int i=1;i<=9;++i){touch(SDL_MOUSEMOTION,0.006*i*i);show(1);}
+            touch(SDL_MOUSEBUTTONUP,0.006*81);show(75);
+            continue;
+        }
+        SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=shotKey(name);
+        if(!e.key.keysym.sym){std::cerr<<"Unknown shot key "<<name<<'\n';continue;}
+        e.key.keysym.scancode=SDL_GetScancodeFromKey(e.key.keysym.sym);
+        event(e);show(6);e.type=SDL_KEYUP;event(e);show(24);
+    }
+    show(20);
+    std::cout<<count<<" film pictures\n";
+    motionTest_.reset();
+    return 0;
+}
 int Desktop::deviceShots(){
     fs::create_directories(settings_.shots);
     if(settings_.load.empty()&&settings_.checkpoint.empty()){
@@ -5335,11 +5842,8 @@ int Desktop::deviceShots(){
         // Each name is one key press with the default keys, then ten ticks.
         const auto end=std::min(settings_.shotKeys.find(',',at),settings_.shotKeys.size());
         const auto name=settings_.shotKeys.substr(at,end-at);at=end+1;
-        constexpr std::pair<const char*,SDL_Keycode> names[]{{"up",SDLK_UP},{"down",SDLK_DOWN},{"left",SDLK_LEFT},{"right",SDLK_RIGHT},
-            {"confirm",SDLK_RETURN},{"cancel",SDLK_BACKSPACE},{"menu",SDLK_ESCAPE},{"map",SDLK_m},{"previous",SDLK_q},{"next",SDLK_e},
-            {"pause",SDLK_p}};
         SDL_Event e{};e.type=SDL_KEYDOWN;
-        for(const auto& [label,code]:names)if(name==label)e.key.keysym.sym=code;
+        e.key.keysym.sym=shotKey(name);
         if(!e.key.keysym.sym){std::cerr<<"Unknown shot key "<<name<<'\n';continue;}
         e.key.keysym.scancode=SDL_GetScancodeFromKey(e.key.keysym.sym);
         event(e);for(int i=0;i<3;++i)tick();
@@ -5359,7 +5863,12 @@ int Desktop::deviceShots(){
         }else if(story_&&settings_.shotName)std::cout<<"key "<<name<<": name \""<<story_->scene.nameInput.text<<"\" cell "<<nameScreen_.cursor
             <<" page "<<nameScreen_.page<<(story_->scene.nameInput.active?"":" closed, leader \""+story_->names.members.at(0)+"\"")<<'\n';
     }
-    pointerEnabled_=settings_.shotPointer;
+    pointerEnabled_=settings_.shotPointer;pointerTouch_=settings_.shotTouch;
+    if(!settings_.shotPad.empty()){
+        padPrompt_=true;nintendoPadPrompts=settings_.shotPad=="nintendo";
+        padFamily=nintendoPadPrompts?buttons::Family::nintendo:settings_.shotPad=="playstation"?buttons::Family::playstation:buttons::Family::xbox;
+    }
+    if(!settings_.shotFilm.empty())return film();
     constexpr PixelRect sizes[]{{0,0,2244,1080},{0,0,1080,2340},{0,0,1280,720},{0,0,1920,1080},{0,0,960,544},{0,0,640,480},
         {0,0,1280,800},{0,0,1280,1024},{0,0,1024,768},{0,0,2560,1440},{0,0,400,240},{0,0,320,240}};
     SDL_SetWindowMinimumSize(window_,1,1);
@@ -5760,6 +6269,43 @@ int Desktop::smoke(){
         }
         frame("graphics");
         graphics_=keep;saveGraphics();applyLook();
+        cursor_=int(GraphicsMenuRow::animations);key(SDLK_RIGHT);
+        require(graphics_.animations!=keep.animations&&!motionOn(),"Menu animations did not switch, or the self-test moves");
+        key(SDLK_RIGHT);require(graphics_.animations==keep.animations,"Menu animations did not switch back");
+        {
+            // A finger moves the list: the cursor comes along, the list rolls
+            // on, stops under a new touch and rests on a whole row.
+            int width=0,height=0;SDL_GetWindowSize(window_,&width,&height);
+            SDL_SetWindowSize(window_,400,240);draw();
+            const auto touch=[&](Uint32 type,int x,int y){SDL_Event e{};e.type=type;
+                if(type==SDL_MOUSEMOTION){e.motion.which=SDL_TOUCH_MOUSEID;e.motion.x=x;e.motion.y=y;}
+                else{e.button.which=SDL_TOUCH_MOUSEID;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;}event(e);};
+            pointerEnabled_=pointerTouch_=true;cursor_=0;settingsScroll_.clear();draw();
+            const auto list=[&]{return pageView().listViews.at(0);};
+            require(pageView().listViews.size()==1&&list().rows==int(GraphicsMenuRow::count)&&list().offset==0,"The Graphics list has no room to move");
+            const int rowH=list().rowHeight,low=list().rect[1]+list().rect[3]-20;
+            touch(SDL_MOUSEBUTTONDOWN,150,low);
+            for(int i=1;i<=5;++i){shotClock_+=16;touch(SDL_MOUSEMOTION,150,low-10*i);}
+            require(list().offset>30&&cursor_>0&&cursor_*rowH>=list().offset-rowH/2,"The list did not follow the finger with its cursor");
+            const int row=cursor_;const auto kept=graphics_;
+            touch(SDL_MOUSEBUTTONUP,150,low-50);
+            require(roll_&&graphics_==kept&&page_==FrontPage::graphics,"The end of a drag was taken for a tap");
+            const double let=list().offset;
+            shotClock_+=100;rollStep();draw();require(list().offset>let&&cursor_>=row,"The list did not roll on");
+            frame("graphics-roll");
+            touch(SDL_MOUSEBUTTONDOWN,150,low);const double held=list().offset;
+            shotClock_+=300;rollStep();require(roll_&&list().offset==held,"A touch did not stop the list");
+            touch(SDL_MOUSEBUTTONUP,150,low);
+            for(int i=0;i<200&&roll_;++i){shotClock_+=16;rollStep();}
+            require(!roll_&&graphics_==kept,"The list did not come to rest");
+            draw();const double rest=list().offset;require(std::fmod(rest,rowH)==0&&cursor_*rowH>=rest,"The list rests between two rows");
+            touch(SDL_MOUSEBUTTONDOWN,150,low);touch(SDL_MOUSEBUTTONUP,150,low);
+            require(cursor_>row||cursor_==int(GraphicsMenuRow::back)||!(graphics_==kept)||!notice_.empty(),"A tap after a drag did nothing");
+            graphics_=keep;saveGraphics();applyLook();notice_.clear();
+            if(page_!=FrontPage::graphics)openSettings(FrontPage::graphics);
+            disarmPointer();pointerTouch_=false;SDL_SetWindowSize(window_,width,height);draw();
+        }
+        cursor_=int(GraphicsMenuRow::animations);
         for(int i=cursor_;i<int(GraphicsMenuRow::back);++i)key(SDLK_DOWN);
         key(SDLK_j);require(page_==FrontPage::options&&cursor_==8,"Graphics Back did not restore Options");
     }

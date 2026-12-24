@@ -17,6 +17,8 @@
 #include <optional>
 
 namespace seraph {
+// A list a finger is moving: its id and how far it is scrolled, in UI pixels.
+struct ListSlide {int id=-1;double offset=0;};
 struct PartyPageStyle {
     int look=0;                              // UiLook
     int width=640,height=360;                // the page, in UI pixels
@@ -27,6 +29,9 @@ struct PartyPageStyle {
     std::function<int(const std::string&)> measure;
     std::function<std::string(std::string)> prompts; // names the keys in "{confirm}" and the like
     std::string location,time;
+    double clock=0;                          // milliseconds the page has been open, for a long description
+    int finger=0;                            // the least row height a finger needs, 0 without touch
+    const ListSlide* slide=nullptr;          // the list in motion
     std::map<int,int>* scroll=nullptr;       // the first row shown of each list, kept between frames
 };
 // A page of settings (Options and its pages, the FFSeraph and Boosts tabs of

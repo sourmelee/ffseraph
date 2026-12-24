@@ -2,6 +2,7 @@
 // FFSeraph runs on and both font widths: windows on the page without
 // overlapping, text and cursor inside it, and drawing that changes nothing.
 #include "party_pages.h"
+#include "page_checks.h"
 #include "story_save.h"
 #include <iostream>
 using namespace seraph;
@@ -28,15 +29,15 @@ int main(int argc,char** argv){try{
 
     check(partyPageScale(1280,720)==2&&partyPageScale(1920,1080)==3&&partyPageScale(640,480)==1&&partyPageScale(400,240)==1&&
         partyPageScale(320,240)==1&&partyPageScale(960,544)==2&&partyPageScale(1080,2340)==3&&partyPageScale(1280,720,50)==1&&partyPageScale(1280,720,300)==3,"Page scale");
-    int drawn=0;
+    int drawn=0,cut=0;
     int wrong=0;const auto expect=[&](bool good,const std::string& why){if(!good&&++wrong<=40)std::cerr<<why<<'\n';};
     const auto layouts=[&](const std::string& name,bool cursor){
         const auto before=storyStateFingerprint(*s);
         constexpr std::array<int,2> sizes[]{{640,360},{640,480},{1280,480},{480,272},{400,240},{320,240},{360,780},{540,1170}};
-        for(int look=0;look<3;++look)for(const auto& size:sizes)for(int wide:{6,8})for(bool pointer:{false,true}){
+        for(int look=0;look<3;++look)for(const auto& size:sizes)for(int wide:{6,8})for(int hold:{0,1,2}){const bool pointer=hold>0; // buttons, a mouse, a finger
             const auto where=name+" look "+std::to_string(look)+" "+std::to_string(size[0])+"x"+std::to_string(size[1])+" font "+std::to_string(wide);
             std::map<int,int> scroll;PartyPageStyle style;
-            style.look=look;style.width=size[0];style.height=size[1];style.step=wide==6?15:14;style.pointer=pointer;style.scroll=&scroll;
+            style.look=look;style.width=size[0];style.height=size[1];style.step=wide==6?15:14;style.pointer=pointer;if(hold==2)style.finger=size[1]>size[0]?34:size[1]<300||size[0]<430?22:28;style.scroll=&scroll;
             style.measure=[wide](const std::string& t){return int(t.size())*wide;};
             style.location="Overworld";style.time="12:34";
             const auto p=partyPages(menu,s->scene.partyMembers->ids(),s->battlePersistent,s->memberTables,123456,
@@ -70,7 +71,7 @@ int main(int argc,char** argv){try{
             if(cursor)expect(!p.selections.empty(),where+": no cursor");
             expect(p.space==size,where+": page size");
             expect((pointer&&v.i32(0x10))==std::any_of(p.commands.begin(),p.commands.end(),[](const auto& c){return c.key==0x400000U;}),where+": Back button");
-            ++drawn;
+            ++drawn;cut+=cutTexts(p,style.measure,{"Leather"},[&](const std::string& t){expect(false,where+": cut text: "+t);});
         }
         expect(storyStateFingerprint(*s)==before,name+": drawing changed the game");
     };
@@ -98,16 +99,16 @@ int main(int argc,char** argv){try{
     page(8,9);layouts("quick save",true);leave();
     // A settings page: every row can be reached and stays on the page, and so
     // do the question and the bar.
-    for(int look=0;look<3;++look)for(const auto& size:std::array<std::array<int,2>,4>{{{640,360},{400,240},{320,240},{360,780}}})for(int wide:{6,8})for(bool pointer:{false,true}){
+    for(int look=0;look<3;++look)for(const auto& size:std::array<std::array<int,2>,4>{{{640,360},{400,240},{320,240},{360,780}}})for(int wide:{6,8})for(int hold:{0,1,2}){const bool pointer=hold>0; // buttons, a mouse, a finger
         std::map<int,int> scroll;PartyPageStyle style;
-        style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;style.scroll=&scroll;
+        style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;if(hold==2)style.finger=size[1]>size[0]?34:size[1]<300||size[0]<430?22:28;style.scroll=&scroll;
         style.measure=[wide](const std::string& t){return int(t.size())*wide;};
         const auto within=[&](const std::array<int,4>& r){return r[2]>0&&r[3]>0&&r[0]>=0&&r[1]>=0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
         SettingsPage settings;settings.id=1;settings.title="Config";settings.tabs={"Game","FFSeraph","Boosts"};settings.tab=2;settings.hint="About this row.";
         for(int i=0;i<17;++i)settings.rows.push_back({"Row number "+std::to_string(i),i==3?"Automatic (Pixel-perfect crop)":i<12?"Off":"",i<12});
         for(settings.cursor=0;settings.cursor<17;++settings.cursor){
             const auto p=settingsPage(settings,style);
-            check(p.selections.size()==1&&within(p.selections[0]),"Settings cursor");
+            check(p.selections.size()==1&&within(p.selections[0]),"Settings cursor");cut+=cutTexts(p,style.measure,{},[&](const std::string& t){check(false,"Settings: cut text: "+t);});
             check(std::any_of(p.members.begin(),p.members.end(),[&](const auto& m){return m.slot==settings.cursor&&within({std::max(0,m.rect[0]),m.rect[1],m.rect[2]-std::max(0,-m.rect[0]),m.rect[3]});}),"Settings row");
             for(const auto& t:p.text)check(t.x>=0&&t.y>=0&&t.x+(t.flags?t.width:std::min(t.width,int(t.text.size())*wide))<=size[0]&&t.y+t.height<=size[1]+2,"Settings text "+t.text);
         }
@@ -119,5 +120,5 @@ int main(int argc,char** argv){try{
         check(within(bar.slider)&&within(bar.sliderValue)&&bar.selections.empty()&&bar.fills.size()==2,"Settings bar");
     }
     check(!wrong,std::to_string(wrong)+" layout errors");
-    std::cout<<drawn<<" pages laid out\n";return 0;
+    std::cout<<drawn<<" pages laid out, "<<cut<<" texts scroll in their rows\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

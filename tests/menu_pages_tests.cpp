@@ -1,22 +1,24 @@
 // The save lists, command menus and the title's menu in each menu look, for
 // the screens FFSeraph runs on and both font widths. No game data needed.
 #include "menu_pages.h"
+#include "page_checks.h"
+#include <cmath>
 #include <iostream>
 #include <stdexcept>
 using namespace seraph;
 using Rect=std::array<int,4>;
 void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 int main(){try{
-    int drawn=0;
+    int drawn=0,cut=0;
     for(int look=0;look<3;++look)for(const auto& size:std::array<std::array<int,2>,9>{{{640,360},{640,480},{1280,480},{640,400},{480,272},{400,240},{320,240},{360,780},{540,1170}}})
-    for(int wide:{6,8})for(bool pointer:{false,true}){
+    for(int wide:{6,8})for(int hold:{0,1,2}){const bool pointer=hold>0; // buttons, a mouse, a finger
         const std::string where=" (look "+std::to_string(look)+", "+std::to_string(size[0])+"x"+std::to_string(size[1])+", "+std::to_string(wide)+")";
         std::map<int,int> scroll;PartyPageStyle style;
-        style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;style.scroll=&scroll;
+        style.look=look;style.width=size[0];style.height=size[1];style.pointer=pointer;if(hold==2)style.finger=size[1]>size[0]?34:size[1]<300||size[0]<430?22:28;style.scroll=&scroll;
         style.measure=[wide](const std::string& t){return int(t.size())*wide;};
         const auto within=[&](Rect r){return r[2]>0&&r[3]>0&&r[0]>=0&&r[1]>=0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
         const auto sound=[&](const FieldMenuPresentation& p,const std::string& name){
-            ++drawn;
+            ++drawn;cut+=cutTexts(p,style.measure,{},[&](const std::string& t){check(false,name+": cut text: "+t+where);});
             for(const auto& r:p.windows)check(within(r),name+": window off the page"+where);
             for(const auto& r:p.selections)check(within(r),name+": cursor off the page"+where);
             for(const auto& m:p.members)check(within(m.rect),name+": row off the page"+where);
@@ -60,6 +62,17 @@ int main(){try{
             const auto p=commandPage(commands,style);sound(p,"commands");
             check(p.selections.size()==1,"One command is chosen"+where);
         }
+        {   // Under a finger the list stands between two rows, cut at its window's edges.
+            CommandPage many=commands;many.cursor=0;for(int i=0;i<40;++i)many.rows.push_back("Another device "+std::to_string(i));
+            const auto still=commandPage(many,style);check(still.listViews.size()==1&&still.listViews[0].offset==0&&still.clips.empty(),"A list to move"+where);
+            const auto view=still.listViews[0];ListSlide slide{view.id,view.rowHeight*3+view.rowHeight/2.0};
+            auto moved=style;moved.slide=&slide;many.cursor=4;const auto p=commandPage(many,moved);
+            check(p.clips.size()==1&&p.listViews[0].offset==std::lround(slide.offset)&&p.members.size()==std::size_t(view.visible+1),"Between two rows"+where);
+            const auto& c=p.clips[0].rect;check(c[1]>=view.rect[1]&&c[1]+c[3]<=view.rect[1]+view.rect[3]&&p.clips[0].textEnd-p.clips[0].text==std::size_t(view.visible+1),"The rows are cut at the window"+where);
+            check(scroll.at(view.id)==(std::lround(slide.offset)+view.rowHeight/2)/view.rowHeight,"The list keeps its place"+where);
+            slide.offset=1e6;many.cursor=51;const auto end=commandPage(many,moved);check(end.clips.empty()&&end.members.back().slot==51,"The last row"+where);
+            scroll.clear();
+        }
         commands.cursor=0;commands.rows={"Codes match","Cancel"};commands.code="1234 5678";commands.file=save;commands.file->label="Sending";
         sound(commandPage(commands,style),"pairing");
         CommandPage pause;pause.title="Pause";pause.over=true;pause.rows={"Resume","Load Game","Options","Debug Tools","Return to Title"};
@@ -98,5 +111,5 @@ int main(){try{
             check(p.members.size()==rows.size(),"Every title command is in view"+where);
         }
     }
-    std::cout<<drawn<<" menu pages laid out\n";return 0;
+    std::cout<<drawn<<" menu pages laid out, "<<cut<<" texts scroll in their rows\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

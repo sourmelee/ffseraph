@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased (0.3.7)
+
+- No cut names: in every list the chosen row scrolls a name that is too long
+  for its place, and the other rows end in three dots. Save details, shop
+  comparisons, questions and job names that were cut with Press Start 2P or
+  on a New 3DS fit now, and a description longer than its window turns its
+  pages.
+- Menu motion in the style of the classic games: pages change through black,
+  windows (dialogue, questions, choices, pause) open and close from their
+  middle line, and the hand blinks where a choice waits for another. The
+  menus take input at once while it plays. Options → Graphics → Menu
+  animations turns it off. Without a GPU (New 3DS) and with a second screen,
+  a page only fades in.
+- Prompts show pictures of keys and buttons instead of their names: Xbox,
+  PlayStation or Nintendo buttons for the controller in use, the console's
+  own on consoles, key caps for a keyboard and the on-screen buttons for
+  touch. The Controls page shows them too. All are drawn for FFSeraph.
+- Touch: a list follows the finger, rolls on after a flick, stops under a
+  touch and rests on a whole row; the cursor stays in view for buttons.
+  Dragging a list never chooses a row. Rows are taller where a finger needs
+  them. Battle item and magic lists move by whole rows.
+- Lists that go on show small drawn arrows instead of the letters v and ^.
+
 ## 0.3.6
 
 - Menu looks (Options → Graphics → Menu look): **FFD**, **Classic

@@ -280,6 +280,7 @@ struct Pages:PageFrame {
             const int total=v.i32(0x2c8);int widest=0;
             for(int k=0;k<total&&k<int(slots.size());++k)if(slots[std::size_t(k)])widest=std::max(widest,wide(named(menu.items,slots[std::size_t(k)])));
             fitIcons(cellRoom(r,2),widest,wide("99"));
+            if(choosing)parked=cursor;
             list(3,r,2,total,cursor,active&&!menu.itemSortFocus,[&](int k,Rect c){
                 const int item=slots.at(std::size_t(k));if(!item)return;
                 const bool rest=menu.restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;
@@ -338,6 +339,7 @@ struct Pages:PageFrame {
             return;
         }
         const auto commandList=[&](Rect r){
+            if(phase)parked=command;
             list(41,r,1,int(magic.commands.size()),command,!phase,[&](int i,Rect c){
                 const int id=magic.commands[std::size_t(i)];const bool on=magic.commandEnabled.at(std::size_t(id));
                 put(named(menu.commands,id),c,0,!on?dim:phase&&i==command?accent:ink);
@@ -416,6 +418,7 @@ struct Pages:PageFrame {
             const bool labels=r[2]-hand-10-partW>=wide("MMMMMMMMMMMMMMMM")+20;
             int widest=0;for(unsigned i=0;i<5;++i)if(const int id=m.u16(0x4e +2*i))widest=std::max(widest,wide(named(menu.items,id)));
             fitIcons(cellRoom(r,1)-(labels?partW:0),widest,0);
+            if(choosing)parked=part;
             list(51,r,1,5,part,!choosing&&!onCommand,[&](int i,Rect c){
                 const int id=m.u16(0x4e +2*unsigned(i));const bool on=equipmentPartSelectable(game,m,i);
                 const auto color=!on?dim:choosing&&i==part?accent:ink;
@@ -479,6 +482,7 @@ struct Pages:PageFrame {
         const int cells=innate+int(slots.capacity);
         const auto cellId=[&](int i){return i<innate?int(m.i16(0x2f6+2*unsigned(i))):int(slots.cells.at(std::size_t(i-innate)));};
         const auto owned=[&](Rect r){
+            if(picking)parked=v.i32(0x28);
             list(21,r,1,cells,std::max(0,v.i32(0x28)),!picking,[&](int i,Rect c){
                 const int id=cellId(i);
                 const auto label=id>0?name(id):id<0?std::string("  |"):std::string("Empty");
@@ -575,6 +579,7 @@ struct Pages:PageFrame {
         const int least=above?pictureH+2*s.step+6:beside||bare?pictureH:2*s.step+2,cellH=std::max(least,std::min(fit,tall?84:54));
         const auto physical=v.u32(0x54+4*unsigned(slot));const auto& person=game.members.at(std::size_t(ids.at(std::size_t(slot))));
         auto model=menu.models.at(physical);model.clock.sequence=0;
+        if(phase==10)parked=v.i32(0x28);
         list(11,at,4,count,v.i32(0x28),phase==1,[&](int i,Rect c){
             const int id=v.i32(0x370+4*unsigned(i));
             c[0]-=s.handTip;c[2]+=s.handTip+4; // the picture stands under the hand
@@ -588,12 +593,12 @@ struct Pages:PageFrame {
                 }
                 if(!art->second.pixels.rgba.empty()){const auto [x,y]=anchor({c[0],c[1]+(above?1:0),standingW,above?pictureH:c[3]});drawModel(model,art->second,x,y);}
             }
-            const int x=c[0]+(beside||bare?standingW+4:s.handTip+2),room=c[0]+c[2]-x+(beside?0:s.handBody-2),y=above?c[1]+c[3]-2*s.step-4:c[1]+(c[3]-2*s.step)/2;
+            const int x=c[0]+(beside||bare?standingW+4:above?2:s.handTip+2),room=c[0]+c[2]-x+(beside?0:s.handBody-2),y=above?c[1]+c[3]-2*s.step-4:c[1]+(c[3]-2*s.step)/2;
             const bool current=m.u8(0x34)==id;
             if(bare){if(id>=2)put(std::to_string(level(id)),{x,c[1],room,c[3]},0,current?accent:ink);return;}
             put(jobName(id),{x,y,room,s.step},0,current?accent:ink);
             if(id>=2)put("LV "+std::to_string(level(id))+"/"+std::to_string(cap(id)),{x,y+s.step,room,s.step},0,detail);
-        },cellH);
+        },cellH,false);
         if(!count)put("No jobs available for this member.",{at[0]+pad,at[1]+6,at[2]-2*pad,row},0,dim);
         const int about=phase==1&&v.i32(0x28)<count?v.i32(0x370+4*unsigned(v.i32(0x28))):-1;
         describe(!menu.notice.empty()?menu.notice:about>=0&&!named(menu.jobs,about,1).empty()?(small&&about>1?jobName(about)+": ":"")+named(menu.jobs,about,1):
@@ -720,13 +725,13 @@ struct Pages:PageFrame {
         const int count=menu.reserveNavigation?rosterCount():activeRows,visible=std::min(count,std::max(5,std::min(8,(at[3]-8)/36)));
         const int cursor=v.i32(0x24),rowH=std::min(tall?84:small?pictureH:54,(at[3]-8)/std::min(5,visible));
         const int tag=std::max(wide("Reserve"),wide("Front"))+10;
+        if(v.i32(0x40)==1)parked=v.i32(0x28);
         list(71,at,1,count,cursor,true,[&](int slot,Rect c){
             const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;
             if(ids[std::size_t(slot)]==-1){put("Empty",{c[0]+40,c[1],c[2],c[3]},0,dim);return;}
             const bool back=data(slot).i32(0x134)!=0;
             card(slot,{c[0],c[1],c[2]-tag,c[3]},{},back?14:0);
             put(slot>=activeRows?"Reserve":back?"Back":"Front",c,4,slot>=activeRows?dim:picked?accent:back?detail:ink);
-            if(picked)p.marked.push_back({c[0]-s.handTip-2,c[1],c[2]+s.handTip+4,c[3]});
         },rowH);
         describe(!menu.notice.empty()?menu.notice:v.i32(0x40)==1?"Choose who to change places with, or the same member again to change rows.":
             "{confirm}: pick a member   {horizontal}: front or back row");
@@ -803,6 +808,7 @@ FieldMenuPresentation settingsPage(const SettingsPage& page,const PartyPageStyle
     const int valueW=value+2*f.wide("<")+16,rowH=f.tall?40:small?f.row+3:f.row+3;
     // Values stand near their labels on a wide page.
     const auto question=!page.question.empty()||page.slider.shown;
+    if(question)f.parked=page.cursor;
     f.list(90+page.id,rows,1,count,page.cursor,!question,[&](int i,Rect c){
         const auto& row=page.rows[std::size_t(i)];
         f.p.members.push_back({i,{c[0]-style.handTip-2,c[1],c[2]+style.handTip+8,c[3]}});

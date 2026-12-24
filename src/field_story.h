@@ -235,6 +235,7 @@ public:
     void requestFieldJobMenu(int soundtrack);
     // The Job profile plus save-point items (Tent, Cottage) in the Item screen.
     void requestFieldRestMenu(int soundtrack);
+    bool fieldMenuRequested()const{return fieldRestRequested_;} // asked for and not open yet
     bool fieldRestMenuPending()const{return fieldRestRequested_;}
     bool fieldJobMenuPending()const{return fieldJobRequested_;}
     bool fieldAbilityMenuPending()const{return fieldAbilityRequested_;}

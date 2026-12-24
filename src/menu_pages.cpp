@@ -88,7 +88,11 @@ struct Files:PageFrame {
     void details(const FileEntry& e,int file,Rect r){
         window(r);
         const int line=s.step+(small?1:3);
-        if(!e.save){put(e.notice,{r[0]+pad,r[1],r[2]-2*pad,r[3]},2,dim);return;}
+        if(!e.save){
+            const auto words=wrap(e.notice,r[2]-2*pad);int at=r[1]+(r[3]-int(words.size())*line)/2;
+            for(const auto& t:words){put(t,{r[0]+pad,at,r[2]-2*pad,line},2,dim);at+=line;}
+            return;
+        }
         int x=r[0]+pad,y=r[1]+(small?5:pad);const int w=r[2]-2*pad;
         put(e.location,{x,y,w,line},0,accent);
         if(small&&W<360){y+=line;put(e.time,{x,y,w,line},0,detail);put(e.gil,{x,y,w,line},4,detail);y+=line;}
@@ -139,6 +143,7 @@ struct Files:PageFrame {
             const int list_=W>=560?std::min(W*48/100,cell+wide("MMMMMMMMMMMMMMMMMMMMMMMMM")):W>=360?cell+wide("99:59")+4:cell;
             const Rect rows=split(at,list_);
             const int rowH=row+(small?0:3);
+            if(asking)parked=page.cursor;
             list(200+page.id,rows,1,n,page.cursor,!asking,[&](int i,Rect c){
                 const auto& e=page.files[std::size_t(i)];
                 p.members.push_back({i,{c[0]-s.handTip-2,c[1],c[2]+s.handTip+8,c[3]}});
@@ -146,16 +151,18 @@ struct Files:PageFrame {
                 put(e.label,{c[0],c[1],name,c[3]},0,e.save?i==page.cursor?accent:ink:dim);
                 if(c[2]-name>=wide("Empty"))put(e.save?W>=560?e.location:e.time:"Empty",{c[0]+name,c[1],c[2]-name,c[3]},W>=560?0:4,e.save?detail:dim);
             },rowH);
-            p.pageRows=std::max(1,(rows[3]-8)/rowH);
+            p.pageRows=shown;
             if(n)details(page.files[std::size_t(std::clamp(page.cursor,0,n-1))],std::clamp(page.cursor,0,n-1),at);else window(at);
         }else{
             const int h=std::min(cardHeight(),at[3]),visible=std::max(1,at[3]/h);
             // The cards share the height that is left.
             const int each=n>=visible?at[3]/visible:h;
-            const int first=scrolled(200+page.id,page.cursor,n,visible);
+            int first=scrolled(200+page.id,page.cursor,n,visible),shift=0;
+            slid(200+page.id,at,each,n,visible,1,page.cursor,!asking,false,first,shift);
             for(int i=first;i<std::min(n,first+visible);++i){
                 const Rect r{0,at[1]+(i-first)*each,W,i==first+visible-1&&n>=visible?at[1]+at[3]-(at[1]+(i-first)*each):each};
                 card(page.files[std::size_t(i)],i,r,i==page.cursor&&!asking,true);
+                if(i==page.cursor&&asking)p.marked.push_back({r[0]+4+s.handBody-2,r[1]+3,r[2]-10-s.handBody,r[3]-7});
                 p.members.push_back({i,r});
             }
             if(n<visible)window({0,at[1]+n*each,W,at[3]-n*each});
@@ -298,7 +305,7 @@ struct Shop:PageFrame {
         for(int i=0;i<int(page.party.size());++i){
             const auto& m=page.party[std::size_t(i)];const int x=r[0]+4+i*each;
             if(W>=560){
-                const int y=r[1]+(r[3]-3*line)/2,left=x+faceW+8,w=each-faceW-10;
+                const int y=r[1]+(r[3]-3*line)/2,left=x+faceW+3,w=each-faceW-4;
                 p.faces.push_back({shopFace,m.member,{x+2-faceInset,r[1]+(r[3]-faceH)/2}});
                 put(m.name,{left,y,w,line},0);put(m.mark,{left,y+line,w,line},0,m.color);
                 put(wide(m.change)<=w?m.change:m.brief,{left,y+2*line,w,line},0);
@@ -318,6 +325,7 @@ struct Shop:PageFrame {
         const int tail=(prices?price+8:0)+(counts?std::max(count,number)+10:page.selling&&!prices?count+8:0);
         const bool icon_=pictures&&name+20+tail<=cell;
         const int rowH=tall?36:row+(small?0:3);
+        if(page.asking)parked=page.cursor;
         list(400+int(page.selling),r,columns,n,page.cursor,page.command<0&&!page.asking,[&](int i,Rect c){
             const auto& o=page.offers[std::size_t(i)];
             p.members.push_back({i,{c[0]-s.handTip-2,c[1],c[2]+s.handTip+4,c[3]}});
@@ -329,7 +337,7 @@ struct Shop:PageFrame {
             if(prices)put(o.price,{right-price-2,c[1],price+2,c[3]},4,color);
             if(counts||(page.selling&&!prices))put(o.count,{c[0],c[1],c[2]-(prices?price+10:0),c[3]},4,color==ink?detail:color);
         },rowH);
-        p.pageRows=std::max(1,(r[3]-8)/rowH);
+        p.pageRows=shown;
     }
     void question(){
         const int line=std::max(row,s.step+5),w=std::min(W-12,std::max({W*(tall?82:46)/100,wide(page.item)+2*pad+16,wide("99,999,999 gil Total")+2*pad+16}));
@@ -395,7 +403,7 @@ struct Shop:PageFrame {
             Rect top=cut(at,at[3]-stripHeight());
             offers(cut(top,top[3]-s.step-12));info(top);strip(at);
         }else{
-            const int side=std::max(wide("Equipped 99  Owned 99")+2*pad,std::max(236,W*40/100));
+            const int side=std::max(wide("Equipped 99  Owned 99")+2*pad,std::max({236,W*40/100,std::min(W*46/100,faceW+8+2*pad+wide("ATK +123  DEF -12  MDEF -12"))}));
             Rect column=s.look==2?split(at,side):Rect{};
             if(s.look!=2){const Rect list_=split(at,at[2]-side);offers(list_);column=at;}else offers(at);
             info(cut(column,2*(s.step+3)+8));rows(column);
