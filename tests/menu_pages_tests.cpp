@@ -21,6 +21,7 @@ int main(){try{
         std::vector<std::string> shown; // names a page only shows, which scroll by themselves
         const auto sound=[&](const FieldMenuPresentation& p,const std::string& name){
             ++drawn;cut+=cutTexts(p,style.measure,shown,[&](const std::string& t){check(false,name+": cut text: "+t+where);});
+            for(const auto& t:p.text)check(t.text.find('\n')==std::string::npos,name+": a line break is drawn: "+t.text+where);
             for(const auto& r:p.windows)check(within(r),name+": window off the page"+where);
             for(const auto& r:p.selections)check(within(r),name+": cursor off the page"+where);
             for(const auto& m:p.members)check(within(m.rect),name+": row off the page"+where);
@@ -81,7 +82,8 @@ int main(){try{
         const auto over=commandPage(pause,style);sound(over,"pause");
         check(over.members.size()==5&&over.windows.size()==1,"The pause menu is one window"+where);
 
-        ShopPage shop;shop.title="Weapon Shop";shop.gil="99,999,999 Gil";shop.hint="ATK 83 Sometimes causes Petrify.";shop.compares=true;shop.owned="99";shop.equipped="5";
+        ShopPage shop;shop.title="Weapon Shop";shop.gil="99,999,999 Gil";shop.compares=true;shop.owned="99";shop.equipped="5";
+        shop.hint="ATK 83 \nSometimes causes Petrify."; // the game's own descriptions have line breaks
         shop.item="Sagittarius Bow";shop.total="99,999,999 Gil";shop.quantity=99;
         for(int i=0;i<17;++i)shop.offers.push_back({i?"Offer "+std::to_string(i):"Sagittarius Bow","99","99,999",i%4?80:-1,i%5!=0});
         for(int i=0;i<5;++i)shop.party.push_back({i,"Graham","Can't equip","ATK +123  DEF -12  MDEF -12","+123","Takes off Sagittarius Bow",0xffffffff});

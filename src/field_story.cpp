@@ -124,8 +124,16 @@ std::string FieldStoryRuntime::fieldCurrencyText() const {
     if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
     return battleSystemMessages(*Bytes::shared(root_/"system_message.msd"),*banks.language).at(0xcb);
 }
+const std::vector<std::string>& FieldStoryRuntime::battleMessages() const {
+    if(!banks.language)throw Unsupported("System messages need the persistent language selector");
+    if(battleMessagesLanguage_!=*banks.language) {
+        battleMessages_=battleSystemMessages(*Bytes::shared(root_/"system_message.msd"),*banks.language);
+        battleMessagesLanguage_=*banks.language;
+    }
+    return battleMessages_;
+}
 std::string FieldStoryRuntime::battleMessageText(int id) {
-    return parseBattleMessage(battleMessages_.at(std::size_t(id)));
+    return parseBattleMessage(battleMessages().at(std::size_t(id)));
 }
 std::string FieldStoryRuntime::battleScriptMessageText(int id) {
     if(id<0||std::size_t(id)>=battleScriptMessages_.size())throw Unsupported("BSC message ID outside the localized table");
@@ -662,14 +670,13 @@ void FieldStoryRuntime::enterBattleScene() {
             if(!battleOpeningStage) throw Unsupported("Battle entry requires the actual retained field raster");
             if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
             const auto messages=Bytes::shared(root_/"system_message.msd");
-            battleMessages_=battleSystemMessages(*messages,*banks.language);
             battleScriptMessages_=battleScriptMessages(*messages,*banks.language);
             loadBattleControlMessages(battleControls,*messages,*banks.language);
             BattleSceneServices services;
             services.loadScript=[this]{return *Bytes::shared(root_/"bsc.dat");};
-            services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
+            services.rawSystemMessage=[this](int id){return battleMessages().at(std::size_t(id));};
             services.parsedSystemMessage=[&](int id){
-                const auto& text=battleMessages_.at(std::size_t(id));
+                const auto& text=battleMessages().at(std::size_t(id));
                 // These live system labels have no formatting tags. Stop before
                 // constructing an incorrect button if another locale needs them.
                 if(text.find('<')!=std::string::npos) throw Unsupported("Battle menu label requires parsed system-message tags");
@@ -707,7 +714,7 @@ void FieldStoryRuntime::leaveBattleScene() {
     battle.party.reset();
     if(battleGame.requested==3) {
         FieldSceneInitServices init;
-        init.systemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
+        init.systemMessage=[this](int id){return battleMessages().at(std::size_t(id));};
         init.stringWidth=fieldStringWidth;
         initFieldSceneOwnership(fieldScene,battleAllocationTags,init);
         loadCommonEvents();
@@ -2457,7 +2464,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     if(!banks.inventory || id<0 || id>=640)throw Unsupported("Battle item count owner");
                     return banks.inventory->counts.at(banks.inventory->activeBag).at(id);
                 };
-                menu.prepareItemList=[this](bool header){prepareBattleItemList(battleControls,battleScene,battle,header,battleMessages_.at(0x1b),battleMessages_.at(0x1b8));};
+                menu.prepareItemList=[this](bool header){prepareBattleItemList(battleControls,battleScene,battle,header,battleMessages().at(0x1b),battleMessages().at(0x1b8));};
                 menu.updateItemRows=[&]{updateBattleItemRows(battleControls,battleScene,battle,menu.itemCount);};
                 menu.firstItemRow=[this](int id){
                     const auto a=battle.actor(unsigned(*battleActorSlot(battle.view().u64(0x6e20))));auto& r=battleControls.rows.at(a.i32(0x478)+1);
@@ -2474,7 +2481,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     if(legacyBoundaryValidation_=="Battle item Equip header requires equipment-change ownership" || legacyBoundaryValidation_=="Remembered battle item requires equipment-change ownership")throw Unsupported(legacyBoundaryValidation_);
                     if(!banks.inventory)throw Unsupported("Battle equipment requires the live inventory");
                     startBattleEquipmentMenu(battle,battlePersistent,*banks.inventory,equipmentClass(),hand);
-                    prepareBattleEquipmentList(battleControls,battleScene,battle,battleMessages_.at(0x71),battleMessages_.at(0x1b8));
+                    prepareBattleEquipmentList(battleControls,battleScene,battle,battleMessages().at(0x71),battleMessages().at(0x1b8));
                     updateBattleEquipmentRows(battleControls,battleScene,battle,menu.itemCount);record("BattleMenu.StartBattleMenuEquipChange");
                 };
                 menu.stepEquipment=[&] {
@@ -2502,17 +2509,17 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 // Left/Right is free only on the command list itself (not in grids or target selection).
                 if(!battleControls.retainActorSwitchBoundary) menu.actorSwitch=[&]{const auto v=battle.view();return (pressed&0x50000U) && v.i32(0x6e18)==1 && !v.u8(0x7c4c);};
                 const BattleTargetName targetName=[this](int id) {
-                    if(id==-6) return battleMessages_.at(0x70);
-                    if(id==-4 || id==-2) return battleMessages_.at(0x1c6);
+                    if(id==-6) return battleMessages().at(0x70);
+                    if(id==-4 || id==-2) return battleMessages().at(0x1c6);
                     const auto a=battle.actor(unsigned(id));
                     return a.i32(0x14)==0?names.members.at(a.i32(0x10)):battleControls.enemies.at(a.i32(0x10));
                 };
                 menu.startTarget=[&](unsigned flags) {
-                    startBattleTargetSelection(battleControls,battleScene,battle,flags,battlePartySlotCount,battleModels,targetName,battleMessages_.at(0x1b8));
+                    startBattleTargetSelection(battleControls,battleScene,battle,flags,battlePartySlotCount,battleModels,targetName,battleMessages().at(0x1b8));
                     record("BattleMenuMain.StartSelectTarget");
                 };
                 menu.selectTarget=[&] {
-                    return stepBattleTargetSelection(battleControls,battleScene,battle,battlePartySlotCount,battleModels,targetName,battleMessages_.at(0x1b8),menuInput,gates.reserveSE);
+                    return stepBattleTargetSelection(battleControls,battleScene,battle,battlePartySlotCount,battleModels,targetName,battleMessages().at(0x1b8),menuInput,gates.reserveSE);
                 };
                 BattleCommandCommitServices commit;
                 commit.waitAnimation=menu.waitAnimation;

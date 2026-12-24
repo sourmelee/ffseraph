@@ -16,6 +16,8 @@ int main(int argc,char** argv){try{
     auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,c.assets,10,root,configure);while(!replay.step()){}return replay.take();};
     StoryJournal journal=source.journal;journal.inputs.pop_back();journal.ticks-=32;
     auto s=std::make_unique<FieldStoryRuntime>(root,source.seed);configure(*s);
+    // A new game can open the party menu before any battle has started.
+    check(!s->battleSystemMessage(23).empty(),"No system messages before the first battle");
     for(const auto& a:journal.inputs)for(unsigned n=0;n<a.repeat;++n)check(!applyStoryInput(*s,a).service,"Verified prefix service");
     constexpr std::uint32_t pad=fieldMenuConsoleInput|fieldItemsSortInput|fieldReserveInput,up=0x20000,down=0x80000,right=0x40000,ok=0x100000,back=0x400000;
     auto tick=[&](std::uint32_t keys=0){StoryInput a;a.keys=keys;a.confirm=(keys&ok)!=0;journal.append(a);check(!applyStoryInput(*s,a).service,"Menu reached a field service");};
@@ -45,6 +47,7 @@ int main(int argc,char** argv){try{
             const auto inside=[&](std::array<int,4> r){return r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
             const auto shown=[](std::array<int,4> r){return std::to_string(r[0])+","+std::to_string(r[1])+","+std::to_string(r[2])+","+std::to_string(r[3]);};
             expect(!p.windows.empty()&&!p.text.empty(),where+": empty page");
+            for(const auto& t:p.text)expect(t.text.find('\n')==std::string::npos,where+": a line break is drawn: "+t.text);
             const auto over=[&](std::size_t i){return std::find(p.overlays.begin(),p.overlays.end(),int(i))!=p.overlays.end();};
             for(std::size_t i=0;i<p.windows.size();++i){
                 expect(inside(p.windows[i]),where+": window off the page "+shown(p.windows[i]));

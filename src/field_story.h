@@ -278,7 +278,9 @@ public:
     void useLegacyActorLongWaits(bool);
     bool legacyActorLongWaitsEncountered() const;
     bool legacyActorFrequencyBoundaryEncountered() const;
-    const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
+    // The localized system messages that menus, shops and battles draw from. The original fills its table when the
+    // first battle starts; here the first use reads it, because a game can open the party menu before any battle.
+    const std::string& battleSystemMessage(int id) const {return battleMessages().at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
     int loadedStoryBank() const {return loadedStoryBank_;}
     const InitialParty& partyGroups() const {return party_;} // Active side and member ids (status displays).
@@ -299,7 +301,10 @@ private:
     int systemTextLanguage_=-1;
     std::vector<std::string> fieldSystemMessages_;
     std::vector<std::vector<std::string>> fieldItemText_;
-    std::vector<std::string> battleMessages_,battleScriptMessages_;
+    const std::vector<std::string>& battleMessages() const;
+    mutable int battleMessagesLanguage_=-1;
+    mutable std::vector<std::string> battleMessages_;
+    std::vector<std::string> battleScriptMessages_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     PortableMt19937 random_; // Same sequence as std::mt19937, with a persistable state.
     int drawGameRandom(int bound);
