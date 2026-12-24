@@ -185,23 +185,39 @@ void stepBattleVictoryContinuation(BattleState& b,const BattleVictoryContinuatio
     }
     v.put32(0x6e00,5);
 }
-std::optional<BattleResultPresentation> battleVictoryPresentation(const BattleState& b,unsigned count,
+std::optional<BattleVictoryResult> battleVictoryResult(const BattleState& b,unsigned count,
     const std::function<std::string(int)>& message,const std::function<std::array<std::string,3>(unsigned)>& memberText) {
     const auto v=b.view();const int phase=v.i32(0x6e00);
     if(v.i32(0x6dfc)!=3 || phase<=1 || v.i32(0x6de8)==3 || phase==300)return {};
     if(count>13 || !message || !memberText)throw Unsupported("Victory results require original party/text owners");
-    const int x=(v.u32(0x7de8)&4U)?268:0,y=v.i32(0x7e0c)>0?56:66;
+    BattleVictoryResult out;out.right=(v.u32(0x7de8)&4U)!=0;
+    out.totals={{message(0x74),std::to_string(v.i32(0x7e08))},{message(0x56),std::to_string(v.i32(0x7e04))}};
+    if(v.i32(0x7e0c)>0)out.totals.push_back({message(0x67),std::to_string(v.i32(0x7e0c))});
+    out.titles={message(0x1e0),message(0x1de),message(0x1df)};
+    for(unsigned slot=0;slot<count;++slot) {
+        BattleVictoryResult::Row row;
+        if(b.actor(slot).u8(0)) {
+            const auto values=memberText(slot);const bool own=slot==v.u32(0x6e04);
+            row.present=true;row.expUp=phase==4&&own;row.apUp=phase>=102&&phase<=104&&own;
+            row.name=values[0];row.exp=row.expUp?message(0x1e1):values[1];row.ap=row.apUp?message(0x1e1):values[2];
+        }
+        out.rows.push_back(std::move(row));
+    }
+    return out;
+}
+std::optional<BattleResultPresentation> battleVictoryPresentation(const BattleState& b,unsigned count,
+    const std::function<std::string(int)>& message,const std::function<std::array<std::string,3>(unsigned)>& memberText) {
+    const auto result=battleVictoryResult(b,count,message,memberText);
+    if(!result)return {};
+    const int x=result->right?268:0,y=result->totals.size()>2?56:66;
     BattleResultPresentation out;out.windows={{{x,40,372,72},{x,128,372,132}}};
     const auto add=[&](std::string text,int px,int py,int flags,std::uint32_t color=0xffffffffU){out.text.push_back({std::move(text),px,py,flags,color});};
-    add(message(0x74),x|16,y,0x11);add(std::to_string(v.i32(0x7e08)),x+356,y,0x14);
-    add(message(0x56),x|16,y+20,0x11);add(std::to_string(v.i32(0x7e04)),x+356,y+20,0x14);
-    if(v.i32(0x7e0c)>0){add(message(0x67),x|16,y+40,0x11);add(std::to_string(v.i32(0x7e0c)),x+356,y+40,0x14);}
-    add(message(0x1e0),x+148,140,0x14);add(message(0x1de),x+248,140,0x14);add(message(0x1df),x+356,140,0x14);
-    for(unsigned slot=0;slot<count;++slot)if(b.actor(slot).u8(0)) {
-        const auto values=memberText(slot);const bool expUp=phase==4&&slot==v.u32(0x6e04),apUp=phase>=102&&phase<=104&&slot==v.u32(0x6e04);const int py=160+int(slot)*20;
-        add(expUp?message(0x1e1):values[1],x+248,py,0x14,expUp?0xffff00ffU:0xffffffffU);
-        add(apUp?message(0x1e1):values[2],x+356,py,0x14,apUp?0xffff00ffU:0xffffffffU);
-        add(values[0],x|16,py,0x11,(expUp||apUp)?0xffff00ffU:0xffffffffU);
+    for(int i=0;i<int(result->totals.size());++i){add(result->totals[std::size_t(i)][0],x|16,y+20*i,0x11);add(result->totals[std::size_t(i)][1],x+356,y+20*i,0x14);}
+    add(result->titles[0],x+148,140,0x14);add(result->titles[1],x+248,140,0x14);add(result->titles[2],x+356,140,0x14);
+    for(int slot=0;slot<int(result->rows.size());++slot)if(const auto& row=result->rows[std::size_t(slot)];row.present) {
+        const int py=160+slot*20;
+        add(row.exp,x+248,py,0x14,row.expUp?0xffff00ffU:0xffffffffU);add(row.ap,x+356,py,0x14,row.apUp?0xffff00ffU:0xffffffffU);
+        add(row.name,x|16,py,0x11,(row.expUp||row.apUp)?0xffff00ffU:0xffffffffU);
     }
     return out;
 }

@@ -2,7 +2,7 @@
 // The name screen: a grid of letters moved with the directional buttons, in
 // the manner of the 16-bit Final Fantasy games. It edits the same six ASCII
 // characters as the original's text field (FieldNameInput); the grid, its
-// pages and its commands are presentation only.
+// pages and its commands are presentation only, laid out by scene_pages.h.
 #include <array>
 #include <string>
 #include <vector>
@@ -25,57 +25,37 @@ struct NameScreen {
     char letter()const{return namePages[std::size_t(page)][std::size_t(cursor)];}
     void reset(bool systemKeyboard){page=0;cursor=0;keyboard=systemKeyboard;}
     void toDone(){cursor=nameGridCells+int(NameCommand::done);}
-    // Every edge wraps; the command row sits under the letters.
+    int commandRows=1;     // 2 where the page splits them: the letter pages, then the rest
+    // Every edge wraps; the commands sit under the letters.
     void move(int dx,int dy){
         const int n=commands();
+        const auto range=[&](int row){return commandRows<2?std::array<int,2>{0,n}:row?std::array<int,2>{3,n}:std::array<int,2>{0,3};};
+        const auto enter=[&](int row,int column){ // from a letter column
+            const auto [from,to]=range(row);cursor=nameGridCells+from+column*(to-from)/nameGridColumns;
+        };
         if(onCommand()){
-            int at=cursor-nameGridCells;
-            if(dx)at=((at+dx)%n+n)%n;
+            const int at=cursor-nameGridCells,row=commandRows>1&&at>=3;const auto [from,to]=range(row);const int count=to-from;
             if(dy){
-                const int column=(at*nameGridColumns+nameGridColumns/2)/n;
-                cursor=(dy<0?nameGridRows-1:0)*nameGridColumns+column;return;
+                const int column=((at-from)*nameGridColumns+nameGridColumns/2)/count,next=row+dy;
+                if(next>=0&&next<commandRows)enter(next,column);
+                else cursor=(dy<0?nameGridRows-1:0)*nameGridColumns+column;
+                return;
             }
-            cursor=nameGridCells+at;return;
+            cursor=nameGridCells+from+((at-from+dx)%count+count)%count;return;
         }
         int column=cursor%nameGridColumns,row=cursor/nameGridColumns;
         if(dx)column=((column+dx)%nameGridColumns+nameGridColumns)%nameGridColumns;
         if(dy){
             row+=dy;
-            if(row<0||row>=nameGridRows){cursor=nameGridCells+column*n/nameGridColumns;return;}
+            if(row<0||row>=nameGridRows){enter(row<0?commandRows-1:0,column);return;}
         }
         cursor=row*nameGridColumns+column;
     }
     void turnPage(int delta){page=((page+delta)%3+3)%3;}
-    // Design-space rectangles (640x384). The grid spans the screen so the
-    // pointing hand fits between two letters down to a 400x240 screen.
-    static std::array<int,4> letterRect(int cell){
-        return {25+(cell%nameGridColumns)*59,126+(cell/nameGridColumns)*36,59,32};
-    }
-    // Command widths follow their labels, so that the gap before each
-    // label has room for the hand.
-    std::array<int,4> commandRect(int index)const{
-        int total=0,before=0,own=0;
-        for(int i=0;i<commands();++i){
-            const int weight=int(std::char_traits<char>::length(commandLabel(NameCommand(i))))+4;
-            if(i<index)before+=weight;
-            if(i==index)own=weight;
-            total+=weight;
-        }
-        return {20+600*before/total,252,600*own/total,32};
-    }
-    std::array<int,4> rect(int cell)const{return cell<nameGridCells?letterRect(cell):commandRect(cell-nameGridCells);}
-    static std::array<int,4> nameBox(){return {214,72,212,40};}
     static const char* commandLabel(NameCommand c){
         switch(c){case NameCommand::upper:return "ABC";case NameCommand::lower:return "abc";case NameCommand::symbols:return "123";
         case NameCommand::erase:return "Back";case NameCommand::restore:return "Default";case NameCommand::done:return "Done";
         default:return "Keyboard";}
-    }
-    int cellAt(double x,double y)const{
-        for(int i=0;i<cells();++i){
-            const auto r=rect(i);
-            if(x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3])return i;
-        }
-        return -1;
     }
 };
 }

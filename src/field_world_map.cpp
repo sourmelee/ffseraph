@@ -99,6 +99,21 @@ bool FieldWorldMap::step(std::uint32_t pressed,const std::function<void(int)>& s
     ease();
     return false;
 }
+std::vector<int> fieldEventDestinations(const FieldEvent& event) {
+    std::vector<int> maps;
+    const auto word=[](const std::vector<std::uint8_t>& b,std::size_t at){return int(std::int16_t(std::uint16_t(b[at]<<8|b[at+1])));};
+    const auto add=[&](int map){if(map>0&&std::find(maps.begin(),maps.end(),map)==maps.end())maps.push_back(map);};
+    for(std::size_t i=0;i<event.commands.size();++i) {
+        const auto& b=event.commands[i].bytes;
+        if(b.size()>=12&&b[0]==0x41&&!(b[1]&1))add(word(b,2));
+        if(b.size()<3||b[0]!=0x6b||i+1>=event.commands.size())continue;
+        const auto& call=event.commands[i+1].bytes;
+        if(call.size()<5||call[0]!=0x66||call[1]!=1||word(call,3)!=0x104)continue;
+        for(std::size_t k=0,at=3;k<b[2]&&at+6<=b.size();++k,at+=6)
+            if(!word(b,at)&&!word(b,at+2))add(word(b,at+4));
+    }
+    return maps;
+}
 FieldWorldMap fieldWorldMap(const std::vector<FieldEvent>& local,const std::function<bool(const FieldEvent&)>& appears,
     const FieldWorldMapCell& charaCell,std::array<int,2> mapSize,ImagePixels image) {
     if(mapSize[0]<=0||mapSize[1]<=0)throw Unsupported("World map requires the loaded map size");

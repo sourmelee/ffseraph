@@ -47,6 +47,11 @@ struct FieldWorldMap {
     // Cancel (0x400000) closes with SE 1. Returns true when ExecWorldMap returns 1.
     bool step(std::uint32_t pressed,const std::function<void(int)>& soundEffect);
 };
+// The maps an entrance leads to, in the order of its commands: a direct map
+// change (op 0x41), or the retail pattern of setting variables 0..8 (op 0x6b,
+// variable 0 the map) for common event 260 (op 0x66). The retail places name
+// no message, so a frontend takes their names from here.
+std::vector<int> fieldEventDestinations(const FieldEvent&);
 float fieldMoveValue(float from,float to,float step);
 using FieldWorldMapCell=std::function<std::optional<std::array<int,2>>(const FieldEvent&)>;
 // SetWorldMapParam over the local events in order: appearing events with header byte 0x2f.

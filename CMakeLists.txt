@@ -114,7 +114,7 @@ target_sources(seraph_core PRIVATE src/field_story.cpp src/field_view.cpp src/fi
 target_sources(seraph_core PRIVATE src/field_shop.cpp)
 target_sources(seraph_core PRIVATE src/field_modes.cpp)
 target_sources(seraph_core PRIVATE src/field_map_name.cpp src/field_dialog_control.cpp)
-target_sources(seraph_core PRIVATE src/field_menu.cpp src/party_pages.cpp src/menu_pages.cpp src/field_items.cpp src/field_magic.cpp src/field_equipment.cpp src/debug_profile.cpp src/field_equipment_auto.cpp)
+target_sources(seraph_core PRIVATE src/field_menu.cpp src/party_pages.cpp src/menu_pages.cpp src/scene_pages.cpp src/field_items.cpp src/field_magic.cpp src/field_equipment.cpp src/debug_profile.cpp src/field_equipment_auto.cpp)
 target_sources(seraph_core PRIVATE src/field_config.cpp)
 target_sources(seraph_core PRIVATE src/field_event_reference.cpp)
 target_sources(seraph_core PRIVATE src/field_poison.cpp)

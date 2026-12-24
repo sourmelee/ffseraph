@@ -10,6 +10,7 @@
 #include "app_boost_menu.h"
 #include "typed_text.h"
 #include "menu_pages.h"
+#include "scene_pages.h"
 #include "app_title_menu.h"
 #include "player_title.h"
 #include "player_update.h"
@@ -443,6 +444,7 @@ public:
         chosenBefore_.swap(chosen_);chosen_.clear();++frame_;
         if(scrolls_.size()>64)scrolls_.clear();
     }
+    SDL_FRect screenRect(Rect r)const{return physical(r);}
     void choose(Rect r){chosen_.push_back(physical(r));}
     // Text outside every list has no cursor to wait for: while `on`, it
     // scrolls whenever it does not fit.
@@ -960,6 +962,7 @@ struct Options {
     bool shotTouch=false;   // --shot-touch: as with a finger, with taller rows
     // --shot-film KEYS: then press these with the menu motion on, and keep
     // every picture (60 a second) at --shot-size WxH; `drag` moves the list with a finger.
+    int shotTime=0; // --shot-time N: also draw each size N times and print the time of one drawing
     std::string shotFilm;int filmWidth=1280,filmHeight=720;
     bool shotTaps=false; // --shot-taps: check that a pointer reaches every row of the party menu page
     int shotJob=0;       // --shot-job N, with --shot-items: every member's job in the pictures
@@ -1006,6 +1009,7 @@ Options parse(int argc,char** argv){
         else if(arg=="--shot-menu-confirm")options.shotMenuConfirm=std::stoi(take());
         else if(arg=="--shot-keys")options.shotKeys=take();
         else if(arg=="--shot-touch")options.shotTouch=options.shotPointer=true;
+        else if(arg=="--shot-time")options.shotTime=std::stoi(take());
         else if(arg=="--shot-film")options.shotFilm=take();
         else if(arg=="--shot-size"){
             const auto size=take();
@@ -2206,7 +2210,12 @@ class Desktop {
         }
         if(map_){
             const auto mask=action==Action::map?actionMask(Action::cancel):actionMask(action);
-            if(mask&&map_->step(mask,[](int){}))map_.reset();
+            if(mask){
+                const auto before=std::make_pair(map_->tab,map_->selection);
+                const bool closes=map_->step(mask,[](int){});
+                if(closes||before!=std::make_pair(map_->tab,map_->selection))menuCueInGame(1);
+                if(closes)map_.reset();
+            }
             return;
         }
         if(vehicleRow_>=0){
@@ -2263,7 +2272,7 @@ class Desktop {
     }
     void input(Action action){
         const bool turns=action==Action::confirm||action==Action::cancel;
-        if(action==Action::menu||action==Action::pause||(turns&&(page_!=FrontPage::game||(story_&&(story_->fieldMenu.active()||story_->fieldShopOpen()||map_)))))keepPicture();
+        if(action==Action::menu||action==Action::pause||(turns&&(page_!=FrontPage::game||(story_&&(story_->fieldMenu.active()||story_->fieldShopOpen()||map_||story_->scene.nameInput.active||story_->scene.helpInput.active)))))keepPicture();
         try{
 #ifdef SERAPH_ROCKNIX_R36S
             if(updatePrompt_){
@@ -3052,6 +3061,35 @@ class Desktop {
         return !fieldBackAvailable()&&!scene.nameInput.active&&
             (scene.message.active()||scene.sentences.awaitingInput()||(story_->loop&&story_->loop->awaitingKey()));
     }
+    // The World Map: rows, the tabs and Back. Both the map the game opens and
+    // the one of the map button take the same steps as buttons.
+    void pointMap(Point p,bool pick){
+        const auto current=[&]()->const FieldWorldMap&{return map_?*map_:*story_->worldMap;};
+        const auto press=[&](std::uint32_t key){if(map_){if(map_->step(key,[](int){}))map_.reset();menuCueInGame(1);}else pointerPulse(key);};
+        const auto view=mapView(current());
+        for(const auto& c:view.commands)if(inside(p,c.rect)){if(pick)press(c.key);return;}
+        for(const auto& row:view.members)if(inside(p,row.rect)){
+            for(int i=0;i<64&&(map_||story_->worldMap)&&current().selection!=row.slot;++i){
+                const int before=current().selection;
+                press(actionMask(before<row.slot?Action::down:Action::up));
+                if(!(map_||story_->worldMap)||current().selection==before)break;
+            }
+            if(pick&&(map_||story_->worldMap))press(actionMask(Action::confirm));
+            return;
+        }
+    }
+    void pointHelp(Point p,bool pick){
+        const auto view=helpView();const auto& help=story_->scene.helpInput;
+        for(const auto& c:view.commands)if(inside(p,c.rect)){if(pick)pointerPulse(c.key);return;}
+        for(const auto& row:view.members)if(inside(p,row.rect)){
+            for(int i=0;i<32&&help.active&&help.current==1&&help.column!=row.slot;++i){
+                const int before=help.column;pointerPulse(actionMask(before<row.slot?Action::down:Action::up));
+                if(help.column==before)break;
+            }
+            if(pick&&help.active&&help.column==row.slot)input(Action::confirm);
+            return;
+        }
+    }
     void gamePointer(Point physical,bool pick){
         // On a portrait phone the menus are under the picture.
         if(!story_||stopped_||!inside(physical,portrait_?region_:layout_.viewport))return;
@@ -3074,7 +3112,7 @@ class Desktop {
         }
         const auto& scene=story_->scene;
         if(map_||story_->worldMap){
-            if(pick&&pointerHit(physical,UiFamily::panel,UiAnchor::center,{512,344,120,34}))input(Action::cancel);
+            if(const auto at=pagePointer(physical))pointMap(*at,pick);
             return;
         }
         if(story_->fieldMenu.active()&&!story_->fieldShopOpen()){
@@ -3088,13 +3126,20 @@ class Desktop {
         if(scene.nameInput.active){
             // A tap or click picks a letter or command; the name itself
             // opens the system keyboard where there is one.
-            if(const auto at=pointerIn(physical,UiFamily::panel,UiAnchor::center)){
-                const int cell=nameScreen_.cellAt((*at)[0],(*at)[1]);
-                if(cell>=0){nameScreen_.cursor=cell;if(pick)nameChoose();}
-                else if(pick&&nameScreen_.keyboard&&inside(*at,NameScreen::nameBox())){
+            if(const auto at=pagePointer(physical)){
+                const auto view=nameView();
+                for(const auto& cell:view.members)if(inside(*at,cell.rect)){
+                    nameScreen_.cursor=cell.slot;if(pick)nameChoose();
+                    return;
+                }
+                if(pick&&nameScreen_.keyboard&&inside(*at,view.view)){
                     nameScreen_.cursor=nameGridCells+int(NameCommand::keyboard);nameChoose();
                 }
             }
+            return;
+        }
+        if(scene.helpInput.active){
+            if(const auto at=pagePointer(physical))pointHelp(*at,pick);
             return;
         }
         if(scene.yesNo.active){
@@ -3158,7 +3203,7 @@ class Desktop {
     // --- Lists under a finger (ListRoll in menu_motion.h) -------------------
     // A drag moves the list, not the cursor; the cursor only comes along to
     // stay in view, so that buttons go on from there. Dragging is never a tap.
-    enum class ListKind {own,party,shop,battle};
+    enum class ListKind {own,party,shop,battle,map,help};
     struct Grab {FieldMenuPresentation::ListView view;ListKind kind;unsigned index;double y;bool moved;};
     struct Roll {ListRoll list;FieldMenuPresentation::ListView view;ListKind kind;unsigned index;};
     std::optional<Grab> grab_;std::optional<Roll> roll_;
@@ -3183,13 +3228,15 @@ class Desktop {
             if(!shopListOpen())return {};
             at=partyPointer(physical);view=shopView();grab.kind=ListKind::shop;
         }else if(fieldPage()){at=partyPointer(physical);view=partyView();grab.kind=ListKind::party;}
+        else if(map_||story_->worldMap){at=pagePointer(physical);view=mapView(map_?*map_:*story_->worldMap);grab.kind=ListKind::map;}
+        else if(story_->scene.helpInput.active){at=pagePointer(physical);view=helpView();grab.kind=ListKind::help;}
         else return {};
         if(at)for(const auto& v:view.listViews)if(inside(*at,v.rect)){grab.view=v;grab.y=(*at)[1];return grab;}
         return {};
     }
     std::optional<Point> listPoint(ListKind kind,Point physical)const{
         // The same units as in listAt, also outside the page.
-        if(kind==ListKind::own)return pagePointer(physical,false);
+        if(kind==ListKind::own||kind==ListKind::map||kind==ListKind::help)return pagePointer(physical,false);
         if(kind==ListKind::battle)return battlePoint(physical,battlePageAnchor());
         const auto f=menuFrame();return f.space.toDesign(physical[0],physical[1],f.page?UiAnchor::topLeft:UiAnchor::center);
     }
@@ -3237,6 +3284,9 @@ class Desktop {
             const auto index=story_&&page_==FrontPage::game&&battle()?battleList():std::nullopt;
             return index&&*index==r.index?story_->battleControls.rows.at(*index).cursor:-1;
         }
+        case ListKind::map:return page_==FrontPage::game&&story_&&(map_||story_->worldMap)?std::max(0,(map_?*map_:*story_->worldMap).selection):-1;
+        case ListKind::help:return story_&&page_==FrontPage::game&&story_->scene.helpInput.active&&(r.view.id==611)==helpReading()?
+            helpReading()?helpTop_:story_->scene.helpInput.column:-1;
         case ListKind::party:
             if(fieldPage())for(const auto& v:partyView().listViews)if(v.id==r.view.id)return v.cursor;
             return -1;
@@ -3250,13 +3300,15 @@ class Desktop {
         const double offset=roll_->list.offset(),top=offset/view.rowHeight;
         slide_={kind==ListKind::battle?-1:view.id,offset};
         if(kind==ListKind::battle)battlePageFirst_=int(std::lround(top));
+        if(view.id==611)helpTop_=int(std::lround(top)); // a text has no cursor to bring along
         const int first=int(std::ceil(top-0.45)),last=int(std::floor(top+0.45))+view.visible-1;
         int cursor=rollCursor();
         if(cursor<0){endRoll();return;}
         for(int i=0;i<4;++i){
             const int row=cursor/view.columns,step=row<first?1:row>last?-1:0;
-            if(!step)break;
-            if(kind==ListKind::own)cursor_=std::clamp(cursor_+step,0,view.rows-1);
+            if(!step||view.id==611)break;
+            if(kind==ListKind::map&&map_)map_->step(actionMask(step>0?Action::down:Action::up),[](int){});
+            else if(kind==ListKind::own)cursor_=std::clamp(cursor_+step,0,view.rows-1);
             else if(kind==ListKind::battle){
                 const int count=int(story_->battleControls.rows.at(roll_->index).values.size());
                 battleHover_.reset();battlePointer(int(roll_->index),std::clamp(cursor+step*view.columns,0,count-1),false);
@@ -3268,7 +3320,7 @@ class Desktop {
         if(roll_&&roll_->list.resting()){
             // The list keeps its place by its first row from here on.
             const int at=int(std::lround(top));
-            if(kind==ListKind::own)settingsScroll_[view.id]=at;
+            if(kind==ListKind::own||kind==ListKind::map||kind==ListKind::help)settingsScroll_[view.id]=at;
             else if(kind==ListKind::shop)shopScroll_[view.id]=at;
             else if(kind==ListKind::party)partyScroll_[view.id]=at;
             endRoll();
@@ -3519,35 +3571,117 @@ class Desktop {
     void menuCueInGame(int id){
         if(story_)story_->scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};
     }
-    void drawNameScreen(){
-        const auto& name=story_->scene.nameInput;
-        const auto& n=nameScreen_;
-        canvas_.panel({16,8,608,58});
-        canvas_.paragraph(name.caption,{32,16,576,44});
-        const auto box=NameScreen::nameBox();
-        canvas_.panel(box);
-        for(int i=0;i<nameLength;++i){
-            const Rect slot{box[0]+12+i*32,box[1]+4,28,28};
-            if(i<int(name.text.size()))canvas_.text(std::string(1,name.text[std::size_t(i)]),slot,18,ink,18);
-            canvas_.fill({slot[0]+3,slot[1]+29,22,2},i==int(name.text.size())?accent:muted);
+    // --- The game's own screens in the menu look (scene_pages.h) -----------
+    FieldMenuPresentation nameView(){
+        const auto& name=story_->scene.nameInput;const auto frame=pageFrame();
+        canvas_.ui(frame.space,UiAnchor::topLeft);
+        NamePage page;page.caption=name.caption;page.name=name.text;page.length=nameLength;page.columns=nameGridColumns;
+        for(const char* c=namePages[std::size_t(nameScreen_.page)];*c;++c)page.letters.push_back(*c==' '?"SP":std::string(1,*c));
+        for(int i=0;i<nameScreen_.commands();++i)page.commands.push_back(NameScreen::commandLabel(NameCommand(i)));
+        page.cursor=nameScreen_.cursor;page.current=nameScreen_.page;
+        if(story_->battlePersistent.members.count(name.member))page.member=name.member;
+        page.hint=padPrompt_||consolePlatform()!=ConsolePlatform::none?prompts("{cancel} Erase  {members} Page  {pause} Done"):
+            touchPad_?std::string():"Type or pick letters  "+buttons::key(desktop::keyTab)+" Done";
+        auto view=namePage(page,pageStyle(frame.space));
+        nameScreen_.commandRows=view.pageRows;
+        return view;
+    }
+    // Retail places on the World Map name no message; an entrance is called
+    // by the map it leads to.
+    std::string worldPlaceName(const FieldWorldMapPlace& place){
+        auto text=story_->worldMapText(place.message);
+        if(!text.empty())return text;
+        const std::string nowhere="Unknown location";
+        if(!saveLocations_)saveLocations_.emplace(settings_.root);
+        if(place.event>=0&&std::size_t(place.event)<story_->local.size())
+            for(const int map:fieldEventDestinations(story_->local[std::size_t(place.event)]))
+                if(text=saveLocations_->name(map,{},*story_->banks.story);text!=nowhere)return text;
+        return nowhere;
+    }
+    FieldMenuPresentation mapView(const FieldWorldMap& map){
+        const auto frame=pageFrame();
+        canvas_.ui(frame.space,UiAnchor::topLeft);
+        MapPage page;page.tab=map.tab;page.cursor=map.highlighted()>=0?map.selection:-1;
+        for(const int place:map.list)page.places.push_back(worldPlaceName(map.places.at(std::size_t(place))));
+        page.hint=prompts("{horizontal} List  {members} Zoom");
+        auto style=pageStyle(frame.space);style.scroll=&settingsScroll_;
+        return mapPage(page,style);
+    }
+    void world(const FieldWorldMap& map){
+        const auto menu=mapView(map);const auto frame=pageFrame();
+        drawPage(menu,frame);
+        // The map itself, in its square: the original's 384x384 view.
+        const auto& v=menu.view;const double k=v[2]/384.0;
+        const auto at=[&](std::array<float,2> p){return std::array<int,2>{v[0]+int(std::lround(p[0]*k)),v[1]+int(std::lround(p[1]*k))};};
+        const auto corner=at(map.point(0,0));const auto scale=map.scale();
+        canvas_.clip(v);
+        canvas_.image(map.image,{corner[0],corner[1],std::max(1,int(map.image.width*scale[0]*k)),std::max(1,int(map.image.height*scale[1]*k))});
+        const auto player=at(map.point(map.player[0],map.player[1]));
+        icon(0xa5,player[0],player[1]);
+        for(const auto& marker:map.vehicles){const auto p=at(map.point(marker.x,marker.y));icon(marker.icon,p[0],p[1]);}
+        if(map.highlighted()>=0){
+            // The chosen place, framed; the frame blinks as a waiting hand does.
+            const auto& place=map.places.at(std::size_t(map.highlighted()));
+            const auto a=at(map.point(place.x,place.y)),b=at(map.point(place.x+place.width,place.y+place.height));
+            const Rect r{a[0]-3,a[1]-3,std::max(6,b[0]-a[0]+6),std::max(6,b[1]-a[1]+6)};
+            if(!motionOn()||std::fmod(motionNow_,handBlink*2)<handShown*2)for(int ring=0;ring<2;++ring){
+                const Rect o{r[0]-ring,r[1]-ring,r[2]+2*ring,r[3]+2*ring};const auto tone=ring?0x3a1c08ffU:0xff4a30ffU;
+                canvas_.fill({o[0],o[1],o[2],1},tone);canvas_.fill({o[0],o[1]+o[3]-1,o[2],1},tone);
+                canvas_.fill({o[0],o[1],1,o[3]},tone);canvas_.fill({o[0]+o[2]-1,o[1],1,o[3]},tone);
+            }
         }
-        canvas_.panel({16,118,608,124});
-        canvas_.panel({16,246,608,44});
-        for(int i=0;i<n.cells();++i){
-            const auto r=n.rect(i);
-            const auto command=NameCommand(i-nameGridCells);
-            const char c=i<nameGridCells?namePages[std::size_t(n.page)][std::size_t(i)]:'\0';
-            const std::string label=i>=nameGridCells?NameScreen::commandLabel(command):c==' '?"SP":std::string(1,c);
-            const int size=i>=nameGridCells||c==' '?13:18;
-            if(i==n.cursor)canvas_.selectCentred(r,label,size);
-            const bool current=i>=nameGridCells&&int(command)==n.page;
-            canvas_.text(label,r,size,i==n.cursor||current?accent:ink,18);
+        canvas_.restoreClip();
+    }
+    // Help reads line by line here: the text is wrapped for the screen, so
+    // the original's pages of 17 lines are only where a topic opens.
+    int helpTop_=0,helpKey_=-1,helpHeld_=0;
+    bool helpReading()const{return story_&&page_==FrontPage::game&&story_->scene.helpInput.active&&story_->scene.helpInput.current==2;}
+    FieldMenuPresentation helpView(){
+        const auto& help=story_->scene.helpInput;const auto& catalog=story_->scene.helpCatalog;
+        const auto frame=pageFrame();
+        canvas_.ui(frame.space,UiAnchor::topLeft);
+        HelpPage page;page.reading=help.current==2;page.cursor=help.column;
+        for(const auto& column:catalog.columns)page.topics.push_back(column.title);
+        if(page.reading){
+            const auto& topic=catalog.columns.at(std::size_t(help.column));
+            page.title=topic.title;page.lines=topic.lines;page.hint=prompts("{vertical} Read  {cancel} Back");
         }
-        const auto hint=padPrompt_||consolePlatform()!=ConsolePlatform::none?
-            prompts("{cancel} Erase    {members} Page    {pause} Done"):
-            std::string("Type a name or pick letters.   Tab: Done");
-        canvas_.panel({16,294,608,30});
-        canvas_.text(hint,{28,294,584,30},12,muted,18);
+        auto style=pageStyle(frame.space);style.scroll=&settingsScroll_;
+        const int key=page.reading?help.column*64+help.page:-1;
+        if(key!=helpKey_){
+            helpKey_=key;helpTop_=0;helpHeld_=0;
+            if(key>=0&&help.page>0){
+                const auto view=helpPage(page,style).listViews.at(0);
+                helpTop_=view.rows*help.page*17/std::max(1,int(page.lines.size()));
+            }
+        }
+        page.top=helpTop_;
+        auto view=helpPage(page,style);
+        if(page.reading)helpTop_=view.listViews.at(0).cursor;
+        return view;
+    }
+    // The last topic is the privacy policy, a link the game cannot open.
+    void helpTopics(StoryInput& input){
+        const auto& help=story_->scene.helpInput;
+        if(!input.confirm||help.current!=1||help.column!=14)return;
+        input.confirm=false;input.keys&=~actionMask(Action::confirm);
+        menuCue(4);notice_="The privacy policy is a web page and cannot be shown here.";
+    }
+    // Buttons while a topic is open: up and down by a line, left, right and
+    // Confirm by a page; Confirm at the end goes back, as Cancel does.
+    template<class Pressed> void readHelp(StoryInput& input,const Pressed& pressed){
+        const auto view=helpView();const auto& lines=view.listViews.at(0);
+        const int last=std::max(0,lines.rows-lines.visible),before=helpTop_,page=std::max(1,lines.visible-1);
+        int step=0;
+        for(const auto& [action,by]:std::array<std::pair<Action,int>,4>{{{Action::up,-1},{Action::down,1},{Action::left,-page},{Action::right,page}}})if(pressed(action))step=by;
+        helpHeld_=step?helpHeld_+1:0;
+        if(step&&(helpHeld_==1||(helpHeld_>10&&helpHeld_%2==0)))helpTop_=std::clamp(helpTop_+step,0,last);
+        input.keys&=~0xf0000U;
+        if(input.confirm){
+            input.confirm=false;input.keys&=~actionMask(Action::confirm);
+            if(helpTop_<last)helpTop_=std::min(last,helpTop_+page);else input.keys|=actionMask(Action::cancel);
+        }
+        if(helpTop_!=before&&(helpHeld_<=1||helpHeld_%6==0))menuCue(1);
     }
     void editName(const std::string& value){
         StoryInput input;input.kind=StoryInput::Kind::name;input.text=value;recordInput(input);
@@ -3687,6 +3821,8 @@ class Desktop {
                 else input.keys|=actionMask(Action::cancel);
             }
             if(story_->battleGame.current==3)input.keys|=fieldSafeDashMotorInput;
+            if(helpReading()&&story_->scene.helpInput.stage==1)readHelp(input,pressed);
+            else if(story_->scene.helpInput.active)helpTopics(input);
             if(story_->fieldShopOpen())shopCommands(input,pressed);
             else{shopCommand_=-1;shopHeld_.clear();}
             if(story_->fieldMenu.active())input.keys|=partyMenuInput();
@@ -3888,9 +4024,37 @@ class Desktop {
         ui();hud(draws);place_.reset();
         return y+bottom-top;
     }
-    void result(const BattleResultPresentation& view){
-        for(const auto& r:view.windows)canvas_.panel(r);
-        for(const auto& t:view.text)canvas_.text(t.text,{t.x-(t.flags==0x14?140:0),t.y-10,140,20},12,t.color,t.flags);
+    // The room above the battle windows (below them on a portrait phone) in
+    // whole UI pixels, for what the battle brought.
+    MenuFrame resultFrame(bool caption){
+        PixelRect area=layout_.overlay.clip;
+        if(portrait_){
+            const int top=int(std::lround(band_.originY+bandBelow_*band_.scale));
+            area={band_.clip.x,top,band_.clip.width,std::max(1,band_.clip.bottom()-top)};
+        }else{
+            const int full=area.bottom();
+            if(strip_&&!secondScreenUi()){
+                ui(UiFamily::overlay,UiAnchor::bottomRight);
+                const auto box=canvas_.screenRect(strip_->party);
+                area.height=std::max(1,std::min(area.bottom(),int(box.y))-area.y);
+            }
+            // Messages about what was learned stand at the top.
+            if(caption){const int bar=std::min(area.height/3,(full-area.y)/11);area.y+=bar;area.height-=bar;}
+        }
+        MenuFrame f{layout_.panel,{}};
+        f.space=fixedUiSpace(area,partyPageScale(region_.width,region_.height,display_.presentation.uiScalePercent));
+        f.bounds={0,0,f.space.width,f.space.height};f.page=true;
+        return f;
+    }
+    void victory(const BattleVictoryResult& result){
+        const auto frame=resultFrame(true);
+        canvas_.ui(frame.space,UiAnchor::topLeft);
+        VictoryPage page;page.totals=result.totals;page.titles=result.titles;page.right=result.right;
+        for(const auto& r:result.rows){
+            constexpr std::uint32_t up=0xffff00ffU,white=0xffffffffU;
+            page.rows.push_back({r.name,r.exp,r.ap,r.expUp||r.apUp?up:white,r.expUp?up:white,r.apUp?up:white});
+        }
+        drawPage(victoryPage(page,pageStyle(frame.space)),frame,PageGround::none);
     }
     std::optional<unsigned> battleList()const{
         if(!story_->battleMenuPointable()||story_->battle.view().u8(0x7d78))return {};
@@ -4325,15 +4489,9 @@ class Desktop {
     void battleMessages(){
         const auto& s=*story_;
         targetHands();
-        if(const auto v=battleVictoryPresentation(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
+        if(const auto v=battleVictoryResult(s.battle,5,[&](int id){return s.battleSystemMessage(id);},
             [&](unsigned i){return s.battleResultMemberText(i);})){
-            if(portrait_){
-                const auto& w=v->windows;
-                const int l=std::min(w[0][0],w[1][0]),t=std::min(w[0][1],w[1][1]);
-                const int r=std::max(w[0][0]+w[0][2],w[1][0]+w[1][2]);
-                place_=bandReflow({l,t,r-l,1},8,bandBelow_,band_.width-16);ui();
-            }
-            result(*v);place_.reset();ui();
+            victory(*v);place_.reset();ui();
         }
         if(const auto caption=battleTopMessageText(s.battle)){
             ui(UiFamily::overlay,UiAnchor::top);
@@ -4359,16 +4517,11 @@ class Desktop {
         ui();
         if(const auto prizes=battleItemResultPresentation(s.battle,[&](int id){return s.battleSystemMessage(id);},
             [&](int id){return std::make_pair(s.battleControls.items.at(id)[0],int(s.battlePersistent.items.at(id).view().u8(0x10)));})){
-            if(portrait_){
-                const auto& w=prizes->windows[1];
-                place_=bandReflow({w[0],w[1],w[2],w[3]},8,8,band_.width-16);ui();
-            }
-            canvas_.panel(prizes->windows[1]);
-            ui(UiFamily::overlay,UiAnchor::top);
-            canvas_.panel(band(0,32,UiAnchor::top));
-            canvas_.text(prizes->title,{6,0,width-12,32},14,ink,18);
+            const auto frame=resultFrame(false);
+            canvas_.ui(frame.space,UiAnchor::topLeft);
+            std::vector<SpoilsItem> items;for(const auto& item:prizes->rows)items.push_back({item.name,item.count,item.icon});
+            drawPage(spoilsPage(prizes->title,items,pageStyle(frame.space)),frame,PageGround::none);
             ui();
-            for(const auto& item:prizes->rows){icon(item.icon,item.x,item.y);canvas_.text(item.name+"   "+std::to_string(item.count),{item.x+22,item.y,200,20});}
             if(prizes->fade)canvas_.screen(layout_.effects,prizes->fade);
             place_.reset();
         }
@@ -4392,10 +4545,13 @@ class Desktop {
         const auto menu=partyView(true);
         drawPage(menu,menuFrame());
     }
-    // `over`: the page is one window over the game, which opens and closes.
-    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame,bool over=false){
+    // What is behind a page: its own ground; the game, for a page that is one
+    // window which opens and closes; or the game, left as it is.
+    enum class PageGround {own,window,none};
+    void drawPage(const FieldMenuPresentation& menu,const MenuFrame& frame,PageGround ground=PageGround::own){
+        const bool over=ground==PageGround::window;
         canvas_.ui(frame.space,UiAnchor::topLeft);
-        if(!over)canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
+        if(ground==PageGround::own)canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},0x0c183aff);
         const auto above=[&](int i){return std::find(menu.overlays.begin(),menu.overlays.end(),i)!=menu.overlays.end();};
         const auto select=[&](bool top){
             for(const auto& r:menu.selections){
@@ -4460,7 +4616,8 @@ class Desktop {
         for(const auto& arrow:menu.scrollArrows)scrollMark(arrow.rect[0]+arrow.rect[2]/2+4,arrow.rect[1]+arrow.rect[3]/2-2,arrow.down);
         words(0,split);
         if(menu.overlays.empty()){
-            if(!over)closeWindow(questionWindow);
+            if(ground==PageGround::own)closeWindow(questionWindow);
+            for(const auto& f:menu.fills)canvas_.fill(f.rect,f.color);
         }else{
             const auto& window=menu.windows[std::size_t(menu.overlays.front())];
             const auto now=openWindow(questionWindow,window);
@@ -4509,6 +4666,8 @@ class Desktop {
         if(!story_||battle())return 0;
         if(secondScreenUi())return field;
         if(map_||story_->worldMap)return 3;
+        if(story_->scene.nameInput.active)return 5;
+        if(story_->scene.helpInput.active)return story_->scene.helpInput.current==2?7:6;
         if(story_->fieldShopOpen())return 4;
         if(!story_->fieldMenu.active()&&story_->fieldMenuRequested())return party;
         if(story_->fieldMenu.active())return party+std::uint64_t(std::max(0,story_->fieldMenu.state.view().i32(0x10)));
@@ -4640,22 +4799,6 @@ class Desktop {
             if(now[3]<choice.rect[3])canvas_.panel(now);else listPanel(choice.rect,rows,choice.cursor-choice.first,48);
         }
         ui();
-        if(scene.nameInput.active)drawNameScreen();
-        if(scene.helpInput.active){
-            const auto& help=scene.helpInput;
-            canvas_.panel({0,0,width,height});
-            if(help.current==2){
-                const auto& topic=scene.helpCatalog.columns.at(help.column);
-                canvas_.text(topic.title,{16,8,600,29},18,accent);
-                for(int i=0;i<int(topic.lines.size());++i){
-                    const int y=36+i*24-help.scroll;
-                    if(y>=32&&y<=354)canvas_.text(topic.lines[i],{30,y,590,22});
-                }
-            }else for(int i=0;i<int(scene.helpCatalog.columns.size());++i){
-                const int y=30+i*44-help.scroll;
-                if(y>=0&&y<=350)canvas_.text(scene.helpCatalog.columns[i].title,{30,y,590,35},14,i==help.column?accent:ink);
-            }
-        }
         if(s.chapterGateVisible()){
             listPanel({350,190,278,84},{s.fieldSystemMessage(0x215),s.fieldSystemMessage(0x216)},scene.connect->selection,35);
             if(scene.connect->current==7){canvas_.panel({81,90,478,92});canvas_.paragraph(s.chapterGateSaveNotice(),{96,105,448,64});}
@@ -4737,30 +4880,11 @@ class Desktop {
         if(w<200)return {};
         return std::array<int,2>{x,w};
     }
-    void world(const FieldWorldMap& map){
-        ui();
-        canvas_.fill({0,0,width,height},0x101b39ff);
-        const auto center=map.point(0,0),scale=map.scale();
-        canvas_.clip({0,0,384,384});
-        canvas_.image(map.image,{int(center[0]),int(center[1]),std::max(1,int(map.image.width*scale[0])),std::max(1,int(map.image.height*scale[1]))});
-        const auto player=map.point(map.player[0],map.player[1]);
-        icon(0xa5,int(player[0]),int(player[1]));
-        for(const auto& marker:map.vehicles){const auto p=map.point(marker.x,marker.y);icon(marker.icon,int(p[0]),int(p[1]));}
-        canvas_.restoreClip();
-        canvas_.panel({385,0,255,384});
-        canvas_.text(map.tab?"Dungeon":"Town",{395,4,235,32},17,accent,18);
-        const auto first=std::max(0,map.selection-11);
-        for(int i=first;i<std::min(first+12,int(map.list.size()));++i){
-            const int y=40+(i-first)*25;
-            if(i==map.selection)canvas_.select({391,y,243,25});
-            canvas_.text(story_->worldMapText(map.places.at(map.list[i]).message),{399,y,230,25},12,ink,16);
-        }
-        canvas_.panel({512,344,120,34});
-        canvas_.text("Back",{512,344,120,34},14,ink,18);
-    }
     void drawField(){
         auto& s=*story_;const auto& scene=s.scene;
         if(!sceneOnly_&&(map_||s.worldMap)){world(map_?*map_:*s.worldMap);return;}
+        if(!sceneOnly_&&scene.nameInput.active){drawPage(nameView(),pageFrame());return;}
+        if(!sceneOnly_&&scene.helpInput.active){drawPage(helpView(),pageFrame());return;}
         if(!sceneOnly_&&(s.fieldMenu.active()||s.fieldShopOpen())&&!secondScreenUi()){fieldMenu();return;}
         const auto& transform=layout_.field;
         auto area=transform.logical;
@@ -4835,7 +4959,7 @@ class Desktop {
             const double w=pixels.width*factor,h=pixels.height*factor;
             canvas_.painting(pixels,box(at[0]+(320-intro_->shift())*q-w/2,at[1]+172*q-h/2,w,h));
         }else canvas_.text("FFSeraph",box(at[0]+(110-intro_->shift())*at[2]/640,at[1]+125*at[2]/640,420*at[2]/640,82*at[2]/640),32,accent,18);
-        if(intro_->ready())drawPage(pageView(),frame,false);
+        if(intro_->ready())drawPage(pageView(),frame,PageGround::none);
         else if(intro_->prompt()){
             ui();
             canvas_.text(touchPad_&&!padPrompt_?"Tap to start":prompts("Press {confirm} to start"),{20,316,600,32},16,ink,18);
@@ -4846,7 +4970,7 @@ class Desktop {
         if(menuPage()){
             const bool over=page_==FrontPage::pause&&story_&&!stopped_;
             if(over)canvas_.screen(layout_.effects,0x00000090);
-            drawPage(pageView(),pageFrame(),over);
+            drawPage(pageView(),pageFrame(),over?PageGround::window:PageGround::own);
             return;
         }
         canvas_.fill({0,0,width,height},0x101b39ff);
@@ -5827,6 +5951,21 @@ int Desktop::deviceShots(){
         else if(name=="colors"){open(FrontPage::options);openSettings(FrontPage::windowColors);cursor_=2;}
         else if(name=="debug")openDebug();
         else if(name.rfind("shop",0)==0)standInShop(name);
+        else if(name=="help"||name=="help-topic"){
+            auto& scene=story_->scene;
+            scene.helpInput.set(2,0,name=="help",scene.helpCatalog);scene.helpInput.open();
+            for(int i=0;i<8;++i)tick();
+        }else if(name=="victory"||name=="spoils"){
+            // Stand-ins for the end of a battle, on a battle checkpoint.
+            auto v=story_->battle.view();
+            if(name=="victory"){
+                v.put32(0x6dfc,3);v.put32(0x6e00,4);v.put32(0x6e04,1);v.put32(0x7e08,123456);v.put32(0x7e04,98765);v.put32(0x7e0c,42);
+            }else{
+                v.put32(0x6de8,3);int at=0;
+                for(const auto& [id,item]:story_->battlePersistent.items)
+                    if(at<9&&id>0&&id<640&&id%37==3&&!story_->battleControls.items.at(std::size_t(id))[0].empty()){v.put32(0x7e30+4*at,id);v.put32(0x7e58+4*at,1+at);++at;}
+            }
+        }
 #ifdef SERAPH_LAN_SAVE_TRANSFER
         else if(name.rfind("transfer",0)==0){
             title();open(FrontPage::saveTransfer);lanPage(LanPage::menu);
@@ -5882,6 +6021,11 @@ int Desktop::deviceShots(){
         const auto name="shot-"+std::to_string(size.width)+"x"+std::to_string(size.height);
         canvas_.capture(settings_.shots/(name+".bmp"));
         std::cout<<name;
+        if(settings_.shotTime>0){
+            const auto from=std::chrono::steady_clock::now();
+            for(int i=0;i<settings_.shotTime;++i){draw();presentScreen();}
+            std::cout<<" draw_ms="<<std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-from).count()/settings_.shotTime;
+        }
         if(story_)std::cout<<" frame="<<story_->frame<<" battle="<<battle();
         std::cout<<'\n';
     }
