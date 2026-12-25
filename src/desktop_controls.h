@@ -52,7 +52,7 @@ inline std::string padButtonName(unsigned buttons) {
 #if defined(__PS4__)
     constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","OPTIONS","Touch pad","L3","R3",
         "L1","R1","L2","R2","×","○","□","△"};
-#elif defined(__SWITCH__)
+#elif defined(__SWITCH__) || defined(__WIIU__)
     constexpr const char* names[]{"D-pad Up","D-pad Down","D-pad Left","D-pad Right","+","-","L stick","R stick",
         "L","R","ZL","ZR","A","B","X","Y"};
 #elif defined(__3DS__)
@@ -81,7 +81,7 @@ struct ControlAction {
 inline constexpr unsigned leftTrigger=0x0400U,rightTrigger=0x0800U;
 // The party menu is the top face button and the map the left one on every
 // controller: X and Y on Nintendo layouts, Y/Triangle and X/Square elsewhere.
-#if defined(__SWITCH__) || defined(__3DS__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__)
 inline constexpr unsigned padMenuDefault=desktop::padX,padMapDefault=desktop::padY;
 #else
 inline constexpr unsigned padMenuDefault=desktop::padY,padMapDefault=desktop::padX;

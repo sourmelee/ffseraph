@@ -20,7 +20,7 @@ struct DeviceLayout {
 };
 inline constexpr const char* devicePackageFolder="FFSeraph-data";
 
-enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4};
+enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4, wiiu};
 inline constexpr ConsolePlatform consolePlatform() {
 #if defined(__SWITCH__)
     return ConsolePlatform::switchHomebrew;
@@ -30,6 +30,8 @@ inline constexpr ConsolePlatform consolePlatform() {
     return ConsolePlatform::vita;
 #elif defined(__PS4__)
     return ConsolePlatform::ps4;
+#elif defined(__WIIU__)
+    return ConsolePlatform::wiiu;
 #else
     return ConsolePlatform::none;
 #endif
@@ -44,6 +46,8 @@ inline std::filesystem::path platformDataFolder() {
     case ConsolePlatform::nintendo3ds:return "sdmc:/3ds/FFSeraph";
     case ConsolePlatform::vita:return "ux0:data/FFSeraph";
     case ConsolePlatform::ps4:return "/data/FFSeraph";
+    // The SD card, as wut mounts it for a homebrew program.
+    case ConsolePlatform::wiiu:return "/vol/external01/wiiu/apps/FFSeraph";
     default:break;
     }
 #if defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)

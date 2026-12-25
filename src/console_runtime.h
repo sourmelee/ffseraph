@@ -7,9 +7,21 @@
 #include <orbis/libkernel.h>
 #elif defined(__vita__)
 #include <psp2/power.h>
+#elif defined(__WIIU__)
+#include <cstdio>
+#include <unistd.h>
 #endif
 
 namespace seraph {
+// The Wii U records a file's size when it is closed or flushed: without this,
+// a crash or a power cut leaves an empty log. Cheap while the log is unchanged.
+inline void keepDeviceLog() {
+#if defined(__WIIU__)
+    static off_t kept=0;
+    const auto end=lseek(fileno(stderr),0,SEEK_CUR);
+    if(end!=kept){kept=end;fsync(fileno(stderr));}
+#endif
+}
 inline int runGameThread(int(*entry)(int,char**),int argc,char** argv) {
 #if defined(__PS4__)
     struct Call {int(*entry)(int,char**);int argc;char** argv;int result;} call{entry,argc,argv,1};

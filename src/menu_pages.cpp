@@ -226,8 +226,12 @@ bool titleMenuBelow(const PartyPageStyle& style,const std::array<int,4>& logo){
 }
 FieldMenuPresentation titlePage(const TitlePage& page,const PartyPageStyle& style){
     PageFrame f(style);
-    const int n=int(page.rows.size()),w=titleWidth(f);
     const bool below=titleMenuBelow(style,page.logo);
+    const int n=int(page.rows.size());
+    // Wider for a longer row ("Resume Field Recovery") where there is room.
+    int w=titleWidth(f);
+    for(const auto& row:page.rows)
+        w=std::max(w,std::min(f.wide(row)+f.s.handBody+f.s.handTip+12,f.W-(below?0:page.logo[0]+page.logo[2])-8));
     int rowH=f.tall?40:f.row+(f.small?0:6);
     const int foot=page.version.empty()?0:f.s.step+4;
     Rect r;

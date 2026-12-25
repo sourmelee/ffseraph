@@ -48,8 +48,9 @@ struct GraphicsPreferences {
     bool mobile=false;               // quick switch (F1, controller combo)
     MobileCategoryMask categories=0; // chosen categories
     int overlay=0;                   // frame-rate overlay: 0 off, 1 FPS, 2 FPS and timings
-    // Two-screen devices (New 3DS): the other screen shows the status page,
-    // and swapScreens puts the game on the touch screen.
+    // Two-screen devices (New 3DS, Wii U): the other screen shows the status
+    // page, and swapScreens puts the game on the touch screen. The Wii U's
+    // GamePad repeats the TV while statusScreen is off.
     // secondSleep blanks the status page after a minute without input.
     bool statusScreen=true,swapScreens=false,secondSleep=true;
     // The menu look (0 FFD, 1 Classic (Advance), 2 Pixel Remaster style; see
@@ -93,6 +94,10 @@ inline const char* graphicsMenuHint(int row,bool available) {
     if(GraphicsMenuRow(row)==GraphicsMenuRow::font)return "The menu and dialogue font. Add your own as font.ttf beside your saves.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::animations)return "Pages fade and windows open and close, as in the classics.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::overlay)return "Shows frames per second and the time each frame takes.";
+#ifdef __WIIU__
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::statusScreen)return "Status, party menu, shops and battle commands on the GamePad. Off: it repeats the TV.";
+    if(GraphicsMenuRow(row)==GraphicsMenuRow::swapScreens)return "Plays on the GamePad; the status page moves to the TV.";
+#endif
     if(GraphicsMenuRow(row)==GraphicsMenuRow::statusScreen)return "Status page, party menu, shops and battle commands on the touch screen.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::swapScreens)return "Plays on the touch screen; the status page moves to the other screen.";
     if(GraphicsMenuRow(row)==GraphicsMenuRow::secondSleep)return "Turns the status page off after a minute without input; any button wakes it.";

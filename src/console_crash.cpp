@@ -3,6 +3,18 @@
 #include <3ds.h>
 #elif defined(__SWITCH__)
 #include <switch.h>
+#elif defined(__WIIU__)
+#include <coreinit/context.h>
+#include <coreinit/exception.h>
+#include <coreinit/thread.h>
+#include <proc_ui/procui.h>
+#include <sysapp/launch.h>
+#include <cstdint>
+#include <cstdlib>
+// wut's linker script puts .syscall at the start of the program's code and
+// .fini at its end; build-wiiu.sh checks the first.
+extern "C" __attribute__((section(".syscall"),used)) void ffseraphCodeStart(){}
+extern "C" __attribute__((section(".fini"),used)) void ffseraphCodeEnd(){}
 #elif defined(__PS4__)
 #include <orbis/libkernel.h>
 #include <cstdint>
@@ -18,7 +30,7 @@ extern "C" int sceKernelRemoveExceptionHandler(int signal);
 #include <unistd.h>
 
 namespace seraph {
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
 namespace {
 std::atomic<bool> reporting{false};
 // No allocation and no stdio locks: the crashed thread may hold them.
@@ -107,6 +119,61 @@ void __libnx_exception_handler(ThreadExceptionDump* context) {
 }
 }
 namespace seraph {
+#elif defined(__WIIU__)
+namespace {
+// The exception callback runs with interrupts off and cannot reach the file
+// system. It keeps the registers and sends the thread on to finishReport(),
+// which writes the log as ordinary code on a stack of its own.
+OSContext crashed;
+const char* kind="";
+alignas(16) unsigned char reportStack[0x4000];
+bool readable(std::uint32_t at){return at>=0x10000000U&&at<0x50000000U;} // the program's data and heap
+[[noreturn]] void finishReport() {
+    const auto base=reinterpret_cast<std::uint32_t>(&ffseraphCodeStart),end=reinterpret_cast<std::uint32_t>(&ffseraphCodeEnd);
+    const std::uint32_t pc=crashed.srr0,sp=crashed.gpr[1];
+    const auto address=[&](const char* name,std::uint32_t value){
+        const bool own=value>=base&&value<end;
+        put(name);if(own)put("+");field("",own?value-base:value,8);
+    };
+    put("\nCrash: ");put(kind);
+    field("\n  module base ",base,8);
+    address("\n  pc ",pc);address(" lr ",crashed.lr);
+    field(" sp ",sp,8);field(" fault address ",crashed.dar,8);field(" status ",crashed.dsisr,8);
+    for(int i=0;i<32;++i){if(i%8==0)put("\n ");char name[8]={' ','r',char(i<10?'0'+i:'0'+i/10),char(i<10?' ':'0'+i%10),' ',0};field(name,crashed.gpr[i],8);}
+    put("\n  return addresses on the stack (module offsets):");
+    // Every PowerPC frame starts with the caller's stack pointer; the return
+    // address is in the word after it.
+    int found=0;
+    for(std::uint32_t frame=sp;found<24&&readable(frame)&&!(frame&3);){
+        const auto* words=reinterpret_cast<const volatile std::uint32_t*>(frame);
+        const std::uint32_t caller=words[0],back=words[1];
+        if(back>=base&&back<end){field(" +",back-base,8);++found;}
+        if(caller<=frame)break;
+        frame=caller;
+    }
+    if(!found)put(" none");
+    put("\n  Match these with the symbols-Wii-U artifact of this build.\n");
+    fsync(stderr->_file);
+    // Back to the Wii U Menu.
+    _Exit(1);
+}
+BOOL caught(OSContext* context,const char* what) {
+    if(reporting.exchange(true))return FALSE;
+    crashed=*context;kind=what;
+    context->srr0=reinterpret_cast<std::uint32_t>(&finishReport);
+    context->gpr[1]=reinterpret_cast<std::uint32_t>(reportStack+sizeof reportStack-64);
+    return TRUE;
+}
+}
+void installConsoleCrashReport(const char*) {
+    OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,OS_EXCEPTION_TYPE_DSI,[](OSContext* c)->BOOL{return caught(c,"invalid memory access");});
+    OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,OS_EXCEPTION_TYPE_ISI,[](OSContext* c)->BOOL{return caught(c,"invalid code address");});
+    OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,OS_EXCEPTION_TYPE_PROGRAM,[](OSContext* c)->BOOL{return caught(c,"illegal instruction");});
+#ifdef SERAPH_CRASH_REPORT_TEST
+    *reinterpret_cast<volatile int*>(std::uintptr_t(0x10))=1; // a build that only tests the report
+#endif
+}
+void installConsoleCrashReportOnThread(){}
 #elif defined(__PS4__)
 namespace {
 // The system's signal numbers; the SDK's musl headers number SIGBUS 7.

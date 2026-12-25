@@ -859,6 +859,9 @@ int partyPageScale(int w,int h,int percent){
     // A portrait phone holds about 360 UI pixels across, so that text and
     // rows have a phone's size.
     const double fit=(h>w?w/360.0:std::min(w/640.0,h/360.0))*percent/100.0;
-    return std::clamp(int(std::lround(fit)),1,std::max(1,std::min(w/320,h/240)));
+    // At 854x480 (the Wii U GamePad's 6 inches, small phones) single-size
+    // letters would be under 2 mm, so double size starts a little early.
+    const int scale=fit>=1.3&&fit<2?2:int(std::lround(fit));
+    return std::clamp(scale,1,std::max(1,std::min(w/320,h/240)));
 }
 }

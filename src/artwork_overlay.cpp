@@ -4,11 +4,31 @@
 #include <iostream>
 #include <regex>
 #include <vector>
+#if defined(__WIIU__) || defined(__PS3__)
+#include <pthread.h>
+#include <system_error>
+#endif
 
 namespace seraph {
 namespace {
-thread_local const ArtworkOverlay* current=nullptr;
-thread_local MobileCategoryMask currentMask=0;
+struct Artwork {const ArtworkOverlay* overlay=nullptr;MobileCategoryMask mask=0;};
+// What the calling thread draws with now.
+#if defined(__WIIU__) || defined(__PS3__)
+// Their compilers' thread_local does not link into a program for the console.
+Artwork& current(){
+    static const pthread_key_t key=[]{
+        pthread_key_t made{};
+        if(const int error=pthread_key_create(&made,[](void* value){delete static_cast<Artwork*>(value);}))
+            throw std::system_error(error,std::generic_category(),"Cannot keep per-thread artwork");
+        return made;
+    }();
+    auto* value=static_cast<Artwork*>(pthread_getspecific(key));
+    if(!value){value=new Artwork;pthread_setspecific(key,value);}
+    return *value;
+}
+#else
+Artwork& current(){thread_local Artwork value;return value;}
+#endif
 const std::regex eligibleArtwork("(fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9]+(_[0-9]+)+\\.png");
 }
 bool eligibleMobileTexture(const std::string& name){return std::regex_match(name,eligibleArtwork);}
@@ -72,18 +92,21 @@ std::size_t artworkCacheBudget() {
     return 12u<<20;
 #elif defined(__vita__)
     return 48u<<20;
-#elif defined(__SWITCH__) || defined(__PS4__)
+#elif defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
     return 128u<<20;
 #else
     return 512u<<20;
 #endif
 }
-ArtworkFrame::ArtworkFrame(const ArtworkOverlay* overlay,MobileCategoryMask mask):previous_(current),previousMask_(currentMask){
+ArtworkFrame::ArtworkFrame(const ArtworkOverlay* overlay,MobileCategoryMask mask):previous_(current().overlay),previousMask_(current().mask){
     // Between frames on the outermost scope: earlier references are gone.
-    if(overlay&&!current)overlay->trim(artworkCacheBudget());
-    current=overlay&&mask?overlay:nullptr;currentMask=mask;
+    if(overlay&&!previous_)overlay->trim(artworkCacheBudget());
+    current()={overlay&&mask?overlay:nullptr,mask};
 }
-ArtworkFrame::~ArtworkFrame(){current=previous_;currentMask=previousMask_;}
-const ImagePixels& artworkPixels(const FieldImage& image){return current?current->pixels(image,currentMask):image.pixels;}
-bool artworkActive(){return current!=nullptr;}
+ArtworkFrame::~ArtworkFrame(){current()={previous_,previousMask_};}
+const ImagePixels& artworkPixels(const FieldImage& image){
+    const auto& now=current();
+    return now.overlay?now.overlay->pixels(image,now.mask):image.pixels;
+}
+bool artworkActive(){return current().overlay!=nullptr;}
 }

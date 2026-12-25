@@ -1,5 +1,5 @@
 #include "artwork_overlay.h"
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
 #include "console_crash.h"
 #endif
 #include "app_display_menu.h"
@@ -57,6 +57,11 @@
 #include <SDL.h>
 #ifdef __SWITCH__
 #include <switch.h>
+#endif
+#ifdef __WIIU__
+#include <gx2/event.h>
+#include <gx2/state.h>
+#include <gx2/swap.h>
 #endif
 #ifdef __ANDROID__
 #include <jni.h>
@@ -151,11 +156,14 @@ class Canvas {
     std::map<std::pair<std::string,std::uint32_t>,Label> labels_;
     Texture scene_{nullptr,SDL_DestroyTexture};
     // SDL's Vita renderer loses its clip area when a texture is destroyed
-    // while the frame still uses it, and then draws nothing more. Textures
-    // are kept there until the next frame starts.
+    // while the frame still uses it, and then draws nothing more. The Wii U's
+    // waits for the graphics chip each time. Textures are kept on both until
+    // the next frame starts.
     std::vector<Texture> retired_;
     void retire(Texture&& texture){
-        if constexpr(consolePlatform()==ConsolePlatform::vita){if(texture)retired_.push_back(std::move(texture));}
+        if constexpr(consolePlatform()==ConsolePlatform::vita||consolePlatform()==ConsolePlatform::wiiu){
+            if(texture)retired_.push_back(std::move(texture));
+        }
         else texture.reset();
     }
     Texture gradient_{nullptr,SDL_DestroyTexture};
@@ -904,13 +912,13 @@ bool nintendoPadPrompts=false;
 // the controller in use on a computer or phone.
 #if defined(__PS4__) || defined(__vita__)
 buttons::Family padFamily=buttons::Family::playstation;
-#elif defined(__SWITCH__) || defined(__3DS__)
+#elif defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__)
 buttons::Family padFamily=buttons::Family::nintendo;
 #else
 buttons::Family padFamily=buttons::Family::xbox;
 #endif
 bool nintendoLayout(SDL_JoystickID id){
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__) || defined(__WIIU__)
     (void)id;return false;
 #else
     auto* pad=SDL_GameControllerFromInstanceID(id);
@@ -923,7 +931,7 @@ bool nintendoLayout(SDL_JoystickID id){
 #endif
 }
 buttons::Family controllerFamily(SDL_JoystickID id){
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__) || defined(__WIIU__)
     (void)id;return padFamily;
 #else
     if(nintendoLayout(id))return buttons::Family::nintendo;
@@ -1074,7 +1082,11 @@ class Desktop {
     }
     void presentScreen(){
         canvas_.hands();
+#ifdef __WIIU__
+        SDL_RenderFlush(renderer_); // showBothScreens() ends the frame
+#else
         SDL_RenderPresent(renderer_);
+#endif
         if(second_&&swapped_&&second_->post)second_->post();
     }
     std::optional<SecondScreen> second_;
@@ -1085,7 +1097,24 @@ class Desktop {
         std::swap(window_,second_->window);std::swap(renderer_,second_->renderer);std::swap(canvas_,second_->canvas);
         swapped_=!swapped_;
     }
-    bool gameOnSecondScreen()const{return second_&&graphics_.swapScreens;}
+    // The Wii U GamePad repeats the TV while its own page is off, so there is
+    // nothing to swap then.
+    bool gamePadMirrors()const{return consolePlatform()==ConsolePlatform::wiiu&&second_&&!graphics_.statusScreen;}
+    bool screensSwapped()const{return graphics_.swapScreens&&!gamePadMirrors();}
+    bool gameOnSecondScreen()const{return second_&&screensSwapped();}
+#ifdef __WIIU__
+    // The TV and the GamePad flip together, so both get their picture in every
+    // frame. SDL keeps what each window drew. The TV's window is copied to both
+    // screens, then the GamePad's own page over it. Neither window flips.
+    void showBothScreens(){
+        SDL_RenderPresent(swapped_?second_->renderer:renderer_);
+        // The console's keyboard is drawn in the GamePad's window.
+        if(second_&&(!gamePadMirrors()||SDL_IsScreenKeyboardShown(swapped_?window_:second_->window)))
+            SDL_RenderPresent(swapped_?renderer_:second_->renderer);
+        GX2SwapScanBuffers();
+        GX2Flush();
+    }
+#endif
     // What the second screen shows: the status page, or the windows that
     // move off the game screen (party menu and shops, battle commands).
     enum class SecondPage {status,fieldMenu,battle};
@@ -1095,7 +1124,7 @@ class Desktop {
     unsigned inputSerial_=0,secondSerial_=~0U;
     bool secondAsleep_=false;
     SecondPage secondPage()const{
-        if(!second_||!graphics_.statusScreen||graphics_.swapScreens||!story_||page_!=FrontPage::game||paused_||map_)
+        if(!second_||!graphics_.statusScreen||screensSwapped()||!story_||page_!=FrontPage::game||paused_||map_)
             return SecondPage::status;
         const auto& s=*story_;
         if(battle()){
@@ -1110,7 +1139,7 @@ class Desktop {
     bool secondScreenUi()const{return !drawingSecond_&&secondPage()!=SecondPage::status;}
     // Input from the screen that shows the status page goes nowhere.
     bool statusScreenInput(Uint32 window)const{
-        return second_&&window!=0&&(window==second_->id)!=graphics_.swapScreens;
+        return second_&&window!=0&&(window==second_->id)!=screensSwapped();
     }
     DisplayFileState display_;
     // Portrait phones: picture at the top, the UI band below it (portrait_layout.h).
@@ -3402,6 +3431,27 @@ class Desktop {
         }
         if(e.type==SDL_KEYDOWN||e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_FINGERDOWN||e.type==SDL_MOUSEBUTTONDOWN||
            e.type==SDL_MOUSEWHEEL)noteInput();
+        // Back from the Wii U's HOME Menu: the windows' pictures are gone.
+        if(consolePlatform()==ConsolePlatform::wiiu&&e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_SHOWN){
+            statusShown_.clear();secondAsleep_=false;++inputSerial_;
+        }
+        if(gamePadMirrors()&&(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP||
+            e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)){
+            // The GamePad shows the TV's picture: its touches belong there.
+            SDL_Event touch=e;
+            const Uint32 main=SDL_GetWindowID(window_);
+            int w=1,h=1,gw=1,gh=1;
+            SDL_GetWindowSize(window_,&w,&h);SDL_GetWindowSize(second_->window,&gw,&gh);
+            Uint32& from=e.type==SDL_MOUSEMOTION?touch.motion.windowID:
+                e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP?touch.button.windowID:touch.tfinger.windowID;
+            if(from==second_->id){
+                from=main;
+                if(e.type==SDL_MOUSEMOTION){touch.motion.x=e.motion.x*w/gw;touch.motion.y=e.motion.y*h/gh;}
+                else if(e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP){touch.button.x=e.button.x*w/gw;touch.button.y=e.button.y*h/gh;}
+                event(touch);
+                return;
+            }
+        }
         if(second_){
             // Taps on the second screen act on the windows it shows; SDL
             // sends them as mouse events too, so the finger events go unused.
@@ -3409,15 +3459,18 @@ class Desktop {
                 e.type==SDL_MOUSEMOTION?e.motion.windowID:e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP?e.button.windowID:
                 e.type==SDL_MOUSEWHEEL?e.wheel.windowID:0;
             const bool mouse=e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL;
-            if(from&&from==second_->id&&!graphics_.swapScreens){
+            if(from&&from==second_->id&&!screensSwapped()){
                 if(mouse)secondPointer(e);
                 return;
             }
-            if(from&&from==second_->id&&!second_->window){
-                // Android, swapped: the game is on the second display, which
-                // has no SDL window; its taps act as clicks on the game.
+            if(from&&from==second_->id){
+                // Swapped: the game is on the second screen. Its taps act as
+                // clicks on the game, in that screen's own size.
                 if(mouse){
-                    exchangeScreens();pointerEnabled_=true;
+                    const bool tap=e.type==SDL_MOUSEMOTION?e.motion.which==SDL_TOUCH_MOUSEID:
+                        e.type!=SDL_MOUSEWHEEL&&e.button.which==SDL_TOUCH_MOUSEID;
+                    exchangeScreens();
+                    if(tap||!window_)pointerEnabled_=true;
                     try{pointer(e);}catch(const std::exception& error){if(page_==FrontPage::game&&story_)stop(error);}
                     exchangeScreens();
                 }
@@ -3481,6 +3534,8 @@ class Desktop {
             for(const unsigned char c:std::string(e.text.text))if(c>=32&&c<127&&value.size()<6)value+=char(c);
             editName(value);
             nameScreen_.toDone(); // typing leaves Enter on Done
+            // The Wii U sends the whole name on OK and leaves its keyboard open.
+            if(consolePlatform()==ConsolePlatform::wiiu)SDL_StopTextInput();
         }
         if(e.type==SDL_CONTROLLERBUTTONDOWN||e.type==SDL_CONTROLLERBUTTONUP){
             const bool nintendo=nintendoLayout(e.cbutton.which);
@@ -3519,7 +3574,7 @@ class Desktop {
     // ---- Name screen (app_name_screen.h)
     NameScreen nameScreen_;
     static bool systemKeyboard(){
-#if defined(__ANDROID__) || defined(__SWITCH__) || defined(__3DS__) || defined(__vita__) || defined(__PS4__)
+#if defined(__ANDROID__) || defined(__SWITCH__) || defined(__3DS__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__)
         return SDL_HasScreenKeyboardSupport()==SDL_TRUE;
 #else
         return false; // a computer types directly
@@ -5148,6 +5203,9 @@ class Desktop {
         // resting finger's position every frame. Only a new touch on the
         // screen itself shows the on-screen controls again.
         if(SDL_GetTouchDeviceType(f.touchId)!=SDL_TOUCH_DEVICE_DIRECT)return;
+        // The New 3DS and the Wii U GamePad have their buttons around the
+        // touch screen: a touch there is a click.
+        if(consolePlatform()==ConsolePlatform::wiiu||consolePlatform()==ConsolePlatform::nintendo3ds)return;
         if(type==SDL_FINGERDOWN)touchPad_=true;
         if(type==SDL_FINGERUP){touchRelease(f.fingerId);return;}
         if(!touchPad_)return;
@@ -5229,7 +5287,11 @@ class Desktop {
             canvas_.panel({56,140,528,104});
             canvas_.text(percent<0||(done==0&&total<=1)?"Checking game data":
                 "Checking game data  "+std::to_string(now)+"%",{72,146,496,92},16,ink,18);
+#ifdef __WIIU__
+            showBothScreens();
+#else
             SDL_RenderPresent(renderer_);
+#endif
         };
         GameDataCheckOptions options;
         options.record=settings_.saveDir.parent_path()/"game-data-check.txt";
@@ -5428,7 +5490,7 @@ private:
            std::chrono::steady_clock::now()-lastInput_>std::chrono::minutes(1)){
             // Black first (and the 3DS backlight off), then nothing until input.
             secondAsleep_=true;
-            const bool onSecond=!graphics_.swapScreens;
+            const bool onSecond=!screensSwapped();
             if(onSecond)exchangeScreens();
             canvas_.space(0,0,1,{0,0,1,1});canvas_.clear();presentScreen();
             if(onSecond)exchangeScreens();
@@ -5438,7 +5500,7 @@ private:
             return;
         }
         if(secondAsleep_)return;
-        const bool onSecond=!graphics_.swapScreens;
+        const bool onSecond=!screensSwapped();
         if(onSecond)exchangeScreens();
         try{statusPage();}catch(const std::exception& e){std::cerr<<"Status screen: "<<e.what()<<'\n';statusShown_="error";}
         if(onSecond)exchangeScreens();
@@ -5453,7 +5515,8 @@ private:
         std::vector<std::uint32_t> colors;
         std::optional<ImagePixels> mini;
         if(!graphics_.statusScreen)lines.push_back("");
-        else if(!story_)lines={"FFSeraph "+std::string(checkpointRuntime)};
+        // The prologue comes before any map: no party or money to show yet.
+        else if(!story_||(story_->mapId==0&&!battle()))lines={"FFSeraph "+std::string(checkpointRuntime)};
         else{
             const auto& s=*story_;
             try{
@@ -5655,7 +5718,9 @@ public:
             std::cerr<<line.str()<<'\n';
             profileStart=end;frames=updates=late=0;tickMs=drawMs=presentMs=peakMs=0;
         };
+        auto logKept=next;
         while(live_){
+            if(Clock::now()-logKept>=std::chrono::seconds(2)){logKept=Clock::now();keepDeviceLog();}
             const auto wait=std::chrono::duration_cast<std::chrono::milliseconds>(next-Clock::now());
             SDL_Event e;
             if(SDL_WaitEventTimeout(&e,int(std::clamp<std::int64_t>(wait.count(),0,!pacedDevice&&!second_&&motionRunning()?8:34)))){
@@ -5723,7 +5788,10 @@ public:
             const auto beforePresent=measure?Clock::now():start;
             presentScreen();
             if(swapped_)exchangeScreens();
-            drawSecondScreen();
+            if(!gamePadMirrors())drawSecondScreen();
+#ifdef __WIIU__
+            showBothScreens();
+#endif
             if(consoleFullscreen&&!firstFrameLogged_){
                 firstFrameLogged_=true;
                 std::cerr<<"First frame "<<millisecondsSince(processStart)<<" ms after start\n";
@@ -7213,7 +7281,7 @@ static int runGame(int argc,char** argv){
             if(log)std::cerr.rdbuf(log.rdbuf());
         }else if(!std::freopen(deviceLog.u8string().c_str(),"w",stderr))return 1;
         std::cerr<<"FFSeraph " SERAPH_RELEASE_VERSION "\n";
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
         installConsoleCrashReport(deviceLog.u8string().c_str());
 #endif
     }
@@ -7307,6 +7375,7 @@ static int runGame(int argc,char** argv){
             std::error_code fontError;
             if(consolePlatform()==ConsolePlatform::ps4)fontFile="/app0/PixelMplus12-Regular.ttf";
             if(consolePlatform()==ConsolePlatform::vita)fontFile="app0:/PixelMplus12-Regular.ttf";
+            if(consolePlatform()==ConsolePlatform::wiiu)fontFile="/vol/content/PixelMplus12-Regular.ttf"; // the .wuhb bundle
             if(!fs::is_regular_file(fontFile,fontError))
                 fontFile=platformDataFolder()/"PixelMplus12-Regular.ttf";
         }
@@ -7335,6 +7404,9 @@ static int runGame(int argc,char** argv){
                 windowHeight=720;
             }
             windowFlags=SDL_WINDOW_FULLSCREEN;
+#ifdef __WIIU__
+            if(!probeFolder)windowFlags|=SDL_WINDOW_WIIU_PREVENT_SWAP; // Desktop::showBothScreens()
+#endif
         }
 #ifdef __ANDROID__
         windowFlags|=SDL_WINDOW_FULLSCREEN;
@@ -7353,7 +7425,9 @@ static int runGame(int argc,char** argv){
         const auto* driver=SDL_GetHint(SDL_HINT_RENDER_DRIVER);
         const bool software=consolePlatform()==ConsolePlatform::nintendo3ds||consolePlatform()==ConsolePlatform::ps4||
             (driver&&std::string_view(driver)=="software");
-        auto* renderer=SDL_CreateRenderer(window.get(),-1,software?SDL_RENDERER_SOFTWARE:SDL_RENDERER_ACCELERATED);
+        // The Wii U flips at the next picture of the TV instead of within one.
+        const Uint32 accelerated=SDL_RENDERER_ACCELERATED|(consolePlatform()==ConsolePlatform::wiiu?SDL_RENDERER_PRESENTVSYNC:0);
+        auto* renderer=SDL_CreateRenderer(window.get(),-1,software?SDL_RENDERER_SOFTWARE:accelerated);
         if(!renderer&&!software){
             std::cerr<<"Accelerated renderer unavailable: "<<SDL_GetError()<<'\n';
             for(int index=0;index<SDL_GetNumRenderDrivers();++index){
@@ -7383,13 +7457,19 @@ static int runGame(int argc,char** argv){
         // for it. Declared before the game so it outlives the game's canvas.
         Owned<SDL_Window,SDL_DestroyWindow> secondWindow(nullptr,SDL_DestroyWindow);
         Owned<SDL_Renderer,SDL_DestroyRenderer> secondRender(nullptr,SDL_DestroyRenderer);
-        if(consolePlatform()==ConsolePlatform::nintendo3ds||options.secondScreen){
-            const bool console=consolePlatform()==ConsolePlatform::nintendo3ds;
+        // The Wii U's TV and GamePad are two displays.
+        if(consolePlatform()==ConsolePlatform::nintendo3ds||consolePlatform()==ConsolePlatform::wiiu||options.secondScreen){
+            const bool console=consolePlatform()!=ConsolePlatform::none;
             auto flags=console?Uint32(SDL_WINDOW_FULLSCREEN):Uint32(0);
             if(!options.smoke.empty()||!options.shots.empty()||!options.matrix.empty())flags|=SDL_WINDOW_HIDDEN;
+            int secondWidth=320,secondHeight=240;
+#ifdef __WIIU__
+            flags|=SDL_WINDOW_WIIU_GAMEPAD_ONLY|SDL_WINDOW_WIIU_PREVENT_SWAP;
+            secondWidth=854;secondHeight=480;
+#endif
             secondWindow.reset(SDL_CreateWindow("FFSeraph status",console?SDL_WINDOWPOS_UNDEFINED_DISPLAY(1):SDL_WINDOWPOS_CENTERED,
-                console?SDL_WINDOWPOS_UNDEFINED_DISPLAY(1):SDL_WINDOWPOS_CENTERED,320,240,flags));
-            if(secondWindow)secondRender.reset(SDL_CreateRenderer(secondWindow.get(),-1,software?SDL_RENDERER_SOFTWARE:SDL_RENDERER_ACCELERATED));
+                console?SDL_WINDOWPOS_UNDEFINED_DISPLAY(1):SDL_WINDOWPOS_CENTERED,secondWidth,secondHeight,flags));
+            if(secondWindow)secondRender.reset(SDL_CreateRenderer(secondWindow.get(),-1,software?SDL_RENDERER_SOFTWARE:accelerated));
             if(secondRender)check(SDL_SetRenderDrawBlendMode(secondRender.get(),SDL_BLENDMODE_BLEND));
             else std::cerr<<"Second screen unavailable: "<<SDL_GetError()<<'\n';
         }

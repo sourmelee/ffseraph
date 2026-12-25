@@ -30,7 +30,7 @@ int main(int argc,char** argv){try{
     auto press=[&](std::uint32_t key){tick(key|pad);tick(pad);};
 
     check(partyPageScale(1280,720)==2&&partyPageScale(1920,1080)==3&&partyPageScale(640,480)==1&&partyPageScale(400,240)==1&&
-        partyPageScale(320,240)==1&&partyPageScale(960,544)==2&&partyPageScale(1080,2340)==3&&partyPageScale(1280,720,50)==1&&partyPageScale(1280,720,300)==3,"Page scale");
+        partyPageScale(320,240)==1&&partyPageScale(960,544)==2&&partyPageScale(854,480)==2&&partyPageScale(800,480)==1&&partyPageScale(1080,2340)==3&&partyPageScale(1280,720,50)==1&&partyPageScale(1280,720,300)==3,"Page scale");
     int drawn=0,cut=0;
     int wrong=0;const auto expect=[&](bool good,const std::string& why){if(!good&&++wrong<=40)std::cerr<<why<<'\n';};
     const auto layouts=[&](const std::string& name,bool cursor){

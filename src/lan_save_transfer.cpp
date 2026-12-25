@@ -26,6 +26,8 @@ extern "C" int getentropy(void*,std::size_t);
 #elif defined(__PS4__)
 // OpenOrbis has no <sys/sysctl.h>; libkernel exports the FreeBSD call.
 extern "C" int sysctlbyname(const char*,void*,std::size_t*,const void*,std::size_t);
+#elif defined(__WIIU__)
+#include <coreinit/time.h>
 #elif defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -72,7 +74,9 @@ void closeSocket(Handle fd){close(fd);}
 #endif
 void check(bool good,const char* message){if(!good)throw std::runtime_error(message);}
 constexpr std::uint8_t deviceType(){
-#ifdef __vita__
+#if defined(__WIIU__)
+    return 9;
+#elif defined(__vita__)
     return 8;
 #elif defined(__PS4__)
     return 7;
@@ -142,6 +146,31 @@ void randomBytes(std::uint8_t* bytes,std::size_t size) {
         }
         done+=length;
     }
+#elif defined(__WIIU__)
+    // wut offers no random source. Timing noise of the processor's caches and
+    // of the other two cores, measured with the 62 MHz time base, is hashed;
+    // each block of output takes 4096 fresh measurements.
+    static volatile std::uint32_t scratch[4096];
+    std::array<std::uint8_t,64> state{};
+    for(std::size_t done=0;done<size;){
+        crypto_blake2b_ctx hash;
+        crypto_blake2b_init(&hash,state.size());
+        crypto_blake2b_update(&hash,state.data(),state.size());
+        std::uint32_t at=0;
+        for(int sample=0;sample<4096;++sample){
+            const auto before=OSGetSystemTime();
+            for(int i=0;i<16;++i){at=(at*1664525U+1013904223U+scratch[at%4096])&0xffffffffU;scratch[at%4096]=at;}
+            if(sample%256==0)std::this_thread::yield();
+            const std::int64_t times[]{before,OSGetSystemTime(),OSGetTime()};
+            crypto_blake2b_update(&hash,reinterpret_cast<const std::uint8_t*>(times),sizeof times);
+        }
+        crypto_blake2b_final(&hash,state.data());
+        // Half goes out, all of it feeds the next block.
+        const auto count=std::min<std::size_t>(32,size-done);
+        std::copy_n(state.data(),count,bytes+done);
+        done+=count;
+    }
+    crypto_wipe(state.data(),state.size());
 #else
     std::ifstream source("/dev/urandom",std::ios::binary);
     check(bool(source.read(reinterpret_cast<char*>(bytes),std::streamsize(size))),"Could not initialize secure pairing.");
@@ -228,7 +257,7 @@ void bindPort(const Socket& socket,std::uint16_t port){
           "Could not listen on the local network. Close other transfer screens and try again.");
 }
 std::string peerLabel(unsigned device,std::uint32_t address,std::uint16_t port) {
-    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita"};
+    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita","Wii U"};
     std::string result=names[device<std::size(names)?device:0];
     auto digits=ntohl(address);
     result+="  ";

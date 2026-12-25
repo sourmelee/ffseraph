@@ -112,6 +112,8 @@ jobs:
             sdk: devkitpro/devkita64@sha256:82575ea78651b530b2e232bb3799cfd1fe331514e053d5f724bb4b28191fb79d
           - target: New-3DS
             sdk: devkitpro/devkitarm@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b
+          - target: Wii-U
+            sdk: devkitpro/devkitppc:latest
     steps:
       - uses: actions/checkout@v5
         with:
@@ -135,6 +137,10 @@ jobs:
               if [[ "$TARGET" == Switch ]]; then
                   SERAPH_SOURCE_DIR=/workspace/game WORK_DIR=/workspace/product bash recipes/build-switch.sh
                   cp "product/dist/FFSeraph-$TAG-Switch-preview.zip" dist/
+              elif [[ "$TARGET" == Wii-U ]]; then
+                  dkp-pacman -Q | grep -E "wut|wiiu|devkitPPC|ppc-" || true
+                  WORK_DIR=/workspace/product bash game/build-wiiu.sh
+                  cp "product/dist/FFSeraph-$TAG-Wii-U-preview.zip" dist/
               else
                   WORK_DIR=/workspace/product bash game/build-new-3ds.sh
                   cp product/dist/FFSeraph-New-3DS-preview.zip "dist/FFSeraph-$TAG-New-3DS-preview.zip"
@@ -144,6 +150,7 @@ jobs:
               find product -name "ffseraph_desktop.elf" -exec cp {} "symbols/FFSeraph-$TAG-$TARGET.elf" \;
               test -s "symbols/FFSeraph-$TAG-$TARGET.elf"
             '
+          docker image inspect --format '{{index .RepoDigests 0}}' "$SDK"
       - uses: actions/upload-artifact@v6
         with:
           name: package-${{ matrix.target }}
@@ -211,7 +218,8 @@ jobs:
           test "$SOURCE_SHA" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)"
           cd dist
           files=("FFSeraph-$TAG-Android-arm.apk" "FFSeraph-$TAG-Android-intel.apk"
-                 "FFSeraph-$TAG-Switch-preview.zip" "FFSeraph-$TAG-New-3DS-preview.zip")
+                 "FFSeraph-$TAG-Switch-preview.zip" "FFSeraph-$TAG-New-3DS-preview.zip"
+                 "FFSeraph-$TAG-Wii-U-preview.zip")
           sha256sum "${files[@]}" > SHA256SUMS-Android-Nintendo.txt
           files+=(SHA256SUMS-Android-Nintendo.txt)
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
@@ -233,7 +241,7 @@ jobs:
             sed -i 's/The Android and New 3DS packages are not included\. //' "$RUNNER_TEMP/notes.md"
             {
               printf '\n## Android and Nintendo packages\n\n'
-              printf 'Signed Android ARM and Intel APKs and Switch and New Nintendo 3DS preview ZIPs are available below. Verify these four downloads with `SHA256SUMS-Android-Nintendo.txt`. The console packages passed automated build and archive checks.\n'
+              printf 'Signed Android ARM and Intel APKs and Switch, New Nintendo 3DS and Wii U preview ZIPs are available below. Verify these five downloads with `SHA256SUMS-Android-Nintendo.txt`. The console packages passed automated build and archive checks.\n'
             } >> "$RUNNER_TEMP/notes.md"
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
           fi

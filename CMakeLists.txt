@@ -190,11 +190,11 @@ target_link_libraries(ffseraph PRIVATE seraph_core)
 find_package(Threads REQUIRED)
 target_sources(seraph_core PRIVATE src/story_capture.cpp src/scene_fast_forward.cpp)
 target_link_libraries(seraph_core PUBLIC Threads::Threads)
-if(WIN32 OR VITA OR CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Android|FreeBSD|NetBSD|OpenBSD|NintendoSwitch|Nintendo3DS)$")
+if(WIN32 OR VITA OR CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Android|FreeBSD|NetBSD|OpenBSD|NintendoSwitch|Nintendo3DS|CafeOS)$")
   enable_language(C)
   add_library(seraph_lan_save STATIC src/lan_save_transfer.cpp third_party/monocypher/monocypher.c)
-  if(NOT VITA)
-    # vita-elf-create rejects the GOT-relative relocations of PIC objects.
+  if(NOT VITA AND NOT CMAKE_SYSTEM_NAME STREQUAL "CafeOS")
+    # vita-elf-create and elf2rpl reject the GOT-relative relocations of PIC objects.
     set_target_properties(seraph_lan_save PROPERTIES POSITION_INDEPENDENT_CODE ON)
   endif()
   target_include_directories(seraph_lan_save PRIVATE third_party/monocypher)
@@ -300,7 +300,7 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   endif()
   target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
   if(SERAPH_PLAYER_UPDATE AND NOT SERAPH_OPENORBIS AND NOT VITA AND
-      NOT CMAKE_SYSTEM_NAME MATCHES "^Nintendo(Switch|3DS)$")
+      NOT CMAKE_SYSTEM_NAME MATCHES "^(NintendoSwitch|Nintendo3DS|CafeOS)$")
     target_sources(ffseraph_desktop PRIVATE src/release_update.cpp src/player_update.cpp)
   else()
     target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_NO_PLAYER_UPDATE)
@@ -351,7 +351,8 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pressstart2p/PressStart2P-Regular.ttf"
       "$<TARGET_FILE_DIR:ffseraph_desktop>/PressStart2P-Regular.ttf")
-  if(CMAKE_SYSTEM_NAME MATCHES "^(Nintendo3DS|NintendoSwitch)$")
+  # CafeOS is the Wii U's system in devkitPro's CMake files.
+  if(CMAKE_SYSTEM_NAME MATCHES "^(Nintendo3DS|NintendoSwitch|CafeOS)$")
     target_sources(ffseraph_desktop PRIVATE src/console_threads.cpp src/console_crash.cpp)
     target_link_options(ffseraph_desktop PRIVATE "LINKER:--wrap=__syscall_thread_create")
   endif()
