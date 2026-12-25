@@ -26,7 +26,7 @@ device="$stage/wiiu/apps/FFSeraph"
 mkdir -p "$device/notices" "$work/dist" "$stage/content"
 program="$work/player/ffseraph_desktop.elf"
 # Crash reports count addresses from here (src/console_crash.cpp).
-powerpc-eabi-nm "$program" | grep -qi '^02000000 T ffseraphCodeStart$'
+powerpc-eabi-nm "$program" | grep -i '^02000000 T ffseraphCodeStart$' > /dev/null
 elf2rpl "$program" "$stage/FFSeraph.rpx"
 python3 "$repo/tools/set_wiiu_stack.py" "$stage/FFSeraph.rpx" 0x200000
 cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" \
