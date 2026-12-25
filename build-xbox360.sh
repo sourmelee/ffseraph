@@ -49,11 +49,12 @@ from pathlib import Path
 if Path(sys.argv[1]).read_bytes()[:4] != b"XEX2":
     raise SystemExit("Invalid Xbox 360 executable header")
 PY
-cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$device/"
+cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$repo/third_party/fusionpixel/FusionPixel12-Subset.ttf" "$device/"
 cp "$repo/LICENSE" "$repo/NOTICE.md" "$device/"
 cp "$repo/docs/XBOX_360.md" "$device/README.md"
 cp "$repo/third_party/pixelmplus/LICENSE_E" "$device/notices/PixelMplus.txt"
 cp "$repo/third_party/pressstart2p/OFL.txt" "$device/notices/PressStart2P.txt"
+cp "$repo/third_party/fusionpixel/OFL.txt" "$device/notices/FusionPixel.txt"
 cp "$sdl/LICENSE.txt" "$device/notices/SDL2.txt"
 cp "$XBOX360_TTF_SOURCE/LICENSE.txt" "$device/notices/SDL2_ttf.txt"
 cp "$XBOX360_TTF_SOURCE/external/freetype/docs/FTL.TXT" "$device/notices/FreeType.txt"
