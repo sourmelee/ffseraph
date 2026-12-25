@@ -20,7 +20,11 @@ pixels, a new song with a loop, the same with Mobile textures on, and exported f
 68 fail, the same as before (no clean Android 1.1.9 files here).
 FFOracle reads `GAME` and `.ffgame` files; its Save Editor edits such saves
 with the names, records and maps of the game.
-Next in this line, not started: content in FFSeraph's own formats, own rules.
+Game files with own pictures or sounds have `needs: ["own pictures and sounds"]` (FFArchitect 0.7.1), so that the launcher at the
+tag `v0.3.8`, which has the library but not this part, refuses them with a sentence; a library entry made by a launcher that
+could do less is made again. The tag's source says 0.3.7, so the release workflow stopped at its version check and 0.3.8
+was not published (2026-12-25).
+Next in this line, not started: several games on devices, content in FFSeraph's own formats, own rules.
 
 On `main` after 0.3.7, not released yet: **Wii U** (owner decision
 2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when

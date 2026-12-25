@@ -13,9 +13,9 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ffseraph_launcher as launcher
-from game_library import CARD, GameFile, Library
+from game_library import CARD, GameFile, Library, data_stamp
 from png_pixels import png_file, png_pixels
-from profile_store import MUSIC_LOOPS, REQUIRED
+from profile_store import MUSIC_LOOPS, REQUIRED, write_json
 
 MAPS, TEXT = bytes(range(200)), b"The original text of the game."
 PICTURE = b"\x89PNG\r\n\x1a\n and so on"
@@ -171,6 +171,17 @@ class LibraryTests(unittest.TestCase):
         self.assertTrue((made.data / "picture.png").is_file())
         with patch.object(Path, "rename", side_effect=PermissionError), self.assertRaisesRegex(ValueError, "is running"):
             self.library.add(self.file(), [self.base])
+
+    def test_what_an_older_launcher_left_out_comes_in(self):
+        game = self.library.add(self.file(needs=["own pictures and sounds"]), [self.base])
+        self.assertNotIn("needs", (game.folder / CARD).read_text(encoding="utf-8"))     # done by the launcher
+        (game.data / "maps.dat").unlink()
+        (game.data / "maps.dat").write_bytes(MAPS)              # as that launcher made it, and wrote it down
+        del game.entry["features"]
+        game.entry["stamp"] = data_stamp(game.data)
+        write_json(game.folder / "entry.json", game.entry)
+        game = self.library.prepare(self.library.current(game.id), [self.base])
+        self.assertNotEqual((game.data / "maps.dat").read_bytes(), MAPS)
 
     def test_damaged_files_are_refused(self):
         self.root.joinpath("text.ffgame").write_text("not a zip", encoding="ascii")

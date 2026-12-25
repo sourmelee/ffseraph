@@ -27,7 +27,8 @@ from profile_store import MUSIC_LOOPS, sha256, write_json
 SUFFIX = ".ffgame"
 FORMAT = "ffgame/1"
 CARD = "ffseraph-game.txt"
-FEATURES = frozenset()      # what a game may ask for under "needs", beyond this format
+# What a game may ask for under "needs". The launcher does these by itself; what the game must do goes on the card.
+FEATURES = frozenset({"own pictures and sounds"})
 KINDS = {"base": {"ffd"}, "content": {"ffd-files"}, "ruleset": {"ffd"}}
 FILE_LIMIT, PICTURE_LIMIT, CARD_LIMIT, ENTRY_LIMIT = 64 << 20, 4 << 20, 4 << 20, 20000
 ID = re.compile(r"[a-z0-9][a-z0-9-]{7,63}")
@@ -200,7 +201,7 @@ class GameFile:
     def card(self):
         lines = ["FFSeraph game card 1", f"id={self.id}", f"saves={self.saves}", f"title={self.title}",
                  f"author={self.author}", f"version={self.version}", f"base={self.info['base']['game']}",
-                 f"ruleset={self.info['ruleset']}", *(f"needs={name}" for name in self.info["needs"])]
+                 f"ruleset={self.info['ruleset']}", *(f"needs={name}" for name in self.info["needs"] if name not in FEATURES)]
         if self.picture:
             lines.append("title-picture=title.png")
         # The player's Mobile textures must not cover these.
@@ -359,12 +360,14 @@ class Library:
         write_json(target / "entry.json", {
             "format": 1, "id": game.id, "title": game.title, "author": game.author, "version": game.version,
             "description": game.description, "saves": game.saves, **entry, "base": str(root),
-            "stamp": data_stamp(target / "data")})
+            "features": sorted(FEATURES), "stamp": data_stamp(target / "data")})
 
     def prepare(self, game, folders):
         """The game ready to start: made anew when its files changed or are gone."""
         try:
-            sound = data_stamp(game.data) == game.entry["stamp"] and (game.folder / CARD).is_file()
+            # A launcher that could do less may have left something out.
+            sound = (data_stamp(game.data) == game.entry["stamp"] and (game.folder / CARD).is_file()
+                     and game.entry.get("features") == sorted(FEATURES))
         except OSError:
             sound = False
         if not sound:
