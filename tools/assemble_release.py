@@ -69,7 +69,7 @@ def assemble(tag, staging, output):
         *(f"macOS-{arch}.zip" for arch in MAC),
         *(f"Android-{arch}.apk" for arch in ANDROID),
         "ROCKNIX-R36S-arm64.zip", "Switch-preview.zip", "New-3DS-preview.zip",
-        "PS4-preview.zip", "PSVita-preview.zip",
+        "Wii-U-preview.zip", "PS4-preview.zip", "PSVita-preview.zip",
     }
     updates = {
         f"Windows-{arch}-game-update.exe" for arch in WINDOWS
@@ -130,6 +130,9 @@ def assemble(tag, staging, output):
         elif suffix == "New-3DS-preview.zip":
             if zip_member(source, "3ds/FFSeraph/FFSeraph.3dsx")[:4] != b"3DSX":
                 raise ValueError("Invalid New 3DS executable")
+        elif suffix == "Wii-U-preview.zip":
+            if zip_member(source, "wiiu/apps/FFSeraph/FFSeraph.wuhb")[:4] != b"WUHB":
+                raise ValueError("Invalid Wii U bundle")
         elif suffix == "PS4-preview.zip":
             data = zip_member(source, "FFSeraph-PS4/FFSeraph.pkg")
             if data[:4] != b"\x7fCNT" or data[0x40:0x64] != PS4_CONTENT:

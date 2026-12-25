@@ -37,6 +37,12 @@ platform behaviour.
   x86 is for FreeBSD 14 only, because FreeBSD 15 has no i386 release (owner
   decision). (HIGH for build and the headless checks on FreeBSD 14.5 and 15.2, LOW for
   a desktop session until tested)
+- Wii U, PS3 and Xbox 360 (owner, 25 December), in this order, only with open
+  tool chains. They are the first big-endian machines: files are read and
+  written byte by byte, so saves and data stay the same files. The Wii U is
+  built with devkitPPC and wut and played in Cemu. Its GamePad is the second
+  screen that the New 3DS and Android already had. [Wii U](WIIU.md) (HIGH
+  for the build and the emulator run, LOW for a console until tested)
 - Stack budget (15 December): the game's main loop must fit in 192 KiB of
   stack (`linux_desktop_stack_budget`); measured peak in the smoke run is
   between 128 and 160 KiB. Console ports run the game loop on a thread they

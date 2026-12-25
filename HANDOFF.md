@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+On `main` after 0.3.7, not released yet: **Wii U** (owner decision
+2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when
+it works, 0.4.0 when all three are out). `build-wiiu.sh`, a `Wii-U` row in
+`release-android-nintendo.yml`, and `docs/WIIU.md`, which has the test table
+and the notes on byte order, screens, stack, threads and log. Not run on a
+console: HOME Menu and return, crash report, controllers other than the
+GamePad, speed, and Save Transfer's broadcast.
+
 On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`
 `style_rest` calls FFOracle's `ffd/ports/phone_style.py` after the approved

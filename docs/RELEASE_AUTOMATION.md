@@ -11,9 +11,9 @@ newer source than the tag: the FFOracle version for the launcher is read from
 
 The downloads cover Windows x64, x86 and ARM64, Linux x86-64 and ARM64,
 macOS Apple silicon and Intel, FreeBSD x86-64, ARM64 and x86, both Android
-APKs, ROCKNIX R36S, Switch, New Nintendo 3DS, PS4 and PS Vita. Windows, Linux,
-FreeBSD and ROCKNIX also get the files used by the built-in updater. Switch, New 3DS, PS4 and PS Vita remain
-previews.
+APKs, ROCKNIX R36S, Switch, New Nintendo 3DS, Wii U, PS4 and PS Vita. Windows,
+Linux, FreeBSD and ROCKNIX also get the files used by the built-in updater.
+Switch, New 3DS, Wii U, PS4 and PS Vita remain previews.
 
 To rehearse a tag without changing its GitHub release, run:
 
@@ -25,7 +25,7 @@ gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
 Download the `verified-release` Actions artifact to inspect the assembled set.
 Leave off `-F publish=false` to publish a new tag after its checks pass. The
 separate **Complete release for Android and Nintendo** workflow remains
-available to add those four files to an existing release that lacks them.
+available to add those five files to an existing release that lacks them.
 
 ## Build only PS4 and PS Vita
 
@@ -46,7 +46,7 @@ script. The jobs use no secrets, console keys or Sony software.
 **FreeBSD packages** (`release-freebsd.yml`) builds the FreeBSD part and, when
 run by hand, also runs it on FreeBSD systems. [FreeBSD guide](FREEBSD.md)
 
-To test Android, Switch and New 3DS builds before tagging, run **Complete
+To test Android, Switch, New 3DS and Wii U builds before tagging, run **Complete
 release for Android and Nintendo** with `build_only`. The tag gives the
 expected version and does not need to exist yet:
 
@@ -58,7 +58,8 @@ gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref mai
 ## Console symbols
 
 Both console workflows keep each console program with its symbols as an
-Actions artifact for 90 days: `symbols-New-3DS` and `symbols-Switch`
+Actions artifact for 90 days: `symbols-New-3DS`, `symbols-Switch` and
+`symbols-Wii-U`
 (`FFSeraph-vX.Y.Z-TARGET.elf`) from **Complete release for Android and
 Nintendo**, and `symbols-PS4` and `symbols-PSVita` from **PS4 and PS Vita
 packages**. They are not release downloads. To read a crash report from
@@ -71,8 +72,9 @@ arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.7-New-3DS.elf 0x28a0a0
 
 Switch and PS4 reports give offsets from the program's base; pass those to
 `aarch64-none-elf-addr2line`, or for the PS4 to `llvm-addr2line` (the PS4
-program is linked at address 0, so an offset is its address). A New 3DS
-report needs no base. These files are
+program is linked at address 0, so an offset is its address). For a Wii U
+report add `0x2000000` to an offset and use `powerpc-eabi-addr2line`. A New
+3DS report needs no base. These files are
 built from the same sources as the release, so a re-run of the workflow at the
 tag gives the same addresses.
 
@@ -100,7 +102,7 @@ without running any code from those packages.
 Desktop jobs run the available native version and contract checks. The final
 assembly checks the archive inventory, executable architectures and updater
 payloads. Android checks cover archive integrity, alignment, the application
-version, ABIs, and the release signature. Switch and New 3DS check the
+version, ABIs, and the release signature. Switch, New 3DS and Wii U check the
 executable and ZIP structure using pinned devkitPro images. The PS4 build
 validates the PKG with OpenOrbis's package tool, and the final assembly checks
 the PKG content ID and the executable inside the VPK. Use an emulator

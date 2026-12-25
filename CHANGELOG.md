@@ -2,6 +2,20 @@
 
 ## Unreleased (0.3.8)
 
+- Wii U: a homebrew preview for the SD card (Aroma). The TV shows the game;
+  the GamePad shows the party, gil and map, the party menu and shops, and the
+  battle windows and commands, all by touch too. **Second screen: Off** makes
+  the GamePad repeat the TV, and **Swap screens** plays on the GamePad. It
+  has Save Transfer and the console's keyboard for names, and its saves are
+  the same files as everywhere else. Played in the Cemu emulator; not yet on
+  a console. [Guide](docs/WIIU.md)
+- Fixed: with **Swap screens** on, taps on a New 3DS landed beside the place
+  that was touched. On-screen buttons no longer appear on the New 3DS touch
+  screen; a touch is a click there.
+- Screens of 854×480 show the menus at double size, and the title menu is
+  wide enough for **Resume Field Recovery** on small screens.
+- During the prologue a second screen shows the title instead of a party that
+  has not met yet.
 - Mobile assets on F1 without a mix of styles: the launcher now also makes
   stand-ins in the phone's style for the textures that no scratchpad has a
   picture for. A full import gives 1,995 textures instead of 1,237: 1,256 of

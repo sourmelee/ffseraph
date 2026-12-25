@@ -8,6 +8,9 @@ OBB or select an extracted folder. Optional Mobile artwork needs your own
 scratchpads. Game-only packages use the launcher's **Export for device**
 folder, named `FFSeraph-data`, beside the executable.
 
+The Wii U has a homebrew bundle for the SD card. See
+[FFSeraph on Wii U](WIIU.md).
+
 PS4 and PS Vita have homebrew packages that install on the console. See
 [FFSeraph on PS4 and PS Vita](PLAYSTATION.md) for installation, controls and
 where to put the game data.

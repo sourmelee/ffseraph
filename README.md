@@ -294,6 +294,10 @@ The experimental New Nintendo 3DS player uses the 400×240 top screen and
 the same exported game data. `bash build-new-3ds.sh` builds a local 3DSX
 and a ZIP for the SD card. [New 3DS build and test guide](docs/NINTENDO_3DS.md)
 
+The Wii U preview shows the game on the TV and the party, menus and battle
+commands on the GamePad, by touch too. `bash build-wiiu.sh` builds it with
+devkitPro's Wii U SDK. [Install and build guide](docs/WIIU.md)
+
 PS4 and PS Vita previews install as homebrew packages. `bash build-ps4.sh`
 builds the PKG and `bash build-vita.sh` builds the VPK, using open-source
 SDKs. [Install and build guide](docs/PLAYSTATION.md)

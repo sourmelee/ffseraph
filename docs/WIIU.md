@@ -102,8 +102,12 @@ The build was run with a private game-data export in Cemu 2.6.
 | Random battle, commands and targets by touch, results | Pass |
 | Save to a new file; the same file loads in the Linux build at the same place | Pass |
 | Status page, Second screen Off, Swap screens On | Pass |
+| Touch on the GamePad, also with **Second screen: Off** and **Swap screens** | Pass |
+| Name screen, with the console's keyboard | Pass |
 | Sound (recorded from the emulator) | Pass |
-| HOME Menu and return, console keyboard, crash report | Cemu has none of these |
+| Save Transfer from the Linux build | Pass |
+| Save Transfer to the Linux build | Pass from the pairing code on; Cemu does not send the announcement |
+| HOME Menu and return, crash report | Cemu has neither |
 | Real console | Not run |
 
 Cemu 2.6 stops at the conditional trap instructions that GCC 16 puts into
