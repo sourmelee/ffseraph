@@ -23,8 +23,12 @@ the emulator skips instructions that this build uses. GitHub makes it a test
 build with every release; `docs/RELEASE_AUTOMATION.md` says how to publish it
 once it plays.
 
-0.3.9 (25 December 2026, owner's word) holds everything below since 0.3.7. The versions are set on `main`; the owner pushes the
-tag `v0.3.9`, which starts the release. There is no 0.3.8: the owner keeps its tag on `11c86fb`, where the source says 0.3.7.
+0.3.9 is published (25 December 2026, tag on `fa60904`, 28 files and their
+checksums). It holds everything below since 0.3.7. The public PS3 package was
+installed in RPCS3 again: title, load, menu, battle, quit. There is no 0.3.8:
+the owner keeps its tag on `11c86fb`, where the source says 0.3.7. Next: the
+owner's console runs (Wii U, PS3, Xbox 360 test build); findings go into
+0.3.10.
 
 In 0.3.9: **the library of games** (owner
 decisions 2026-12-25: saves survive updates until the maker raises the save
