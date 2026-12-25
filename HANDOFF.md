@@ -5,7 +5,7 @@ keep F1 as it is, improve the conversion). `launcher/asset_import.py`
 `style_rest` calls FFOracle's `ffd/ports/phone_style.py` after the approved
 recipes; `inputs.style` in `active.json` and `--style on|off` carry the
 choice, the game itself is unchanged. The converter pin moved to FFOracle
-`e71fc57` (also in the two workflows). Checked: launcher tests, the desktop
+`65241d4` (0.60.0). Checked: launcher tests, the desktop
 smoke run with 1,995 textures, and a PyInstaller converter that gives the
 same files as the source. Not seen by the owner yet, and not run on Windows.
 Open: Menus and HUD have no Mobile textures without the JAR; a stand-in
