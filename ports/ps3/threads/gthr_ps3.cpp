@@ -143,8 +143,7 @@ void sysThreadInitialzeTLS(u64 thread,u32 image,u32 filled,u32 size); // PSL1GHT
 
 // PSL1GHT's start-up code leaves the first thread without its __thread
 // variables, and later threads take theirs from this call too. First of all
-// constructors: the C++ library's streams (priority 90) already ask newlib for
-// the thread's state.
+// constructors: newlib asks for the thread's state from its first lock on.
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wprio-ctor-dtor"
 __attribute__((constructor(1))) static void prepareThreadStorage() {
@@ -154,8 +153,9 @@ __attribute__((constructor(1))) static void prepareThreadStorage() {
         u32(std::uintptr_t(seraphThreadStorageSize)));
 }
 #pragma GCC diagnostic pop
-// Sets up the standard files before threads share them. After PSL1GHT has
-// given newlib its system calls (priority 104): the files have locks.
+// Sets up the standard files before threads share them. After PSL1GHT has given
+// newlib its system calls (priorities 103 to 106), because the files have
+// locks, and before the C++ streams (1001, see build_ps3_cxx_library.sh).
 __attribute__((constructor(1000))) static void prepareStandardFiles(){std::fflush(stderr);}
 // Replaces newlib's, which gives every thread the same state.
 _reent* __getreent(void){return libraryState?libraryState:_impure_ptr;}

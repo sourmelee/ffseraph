@@ -802,9 +802,39 @@ public:
     }
     // The title's painted logo, the one picture that is not pixel art: it is
     // smoothed at any size, and averaged first where it gets much smaller.
-    void painting(const ImagePixels& image,Rect dest){
+    void painting(const ImagePixels& image,Rect dest){if(!image.rgba.empty())painting(image,physical(dest),true);}
+    // A custom game's title, written where Final Fantasy Dimensions has its
+    // logo: as large as it fits, with the maker under it.
+    void gameTitle(const std::string& title,const std::string& author,Rect r,std::uint32_t rgb){
+        std::vector<std::string> lines;int size=36,step=0;
+        for(;;size-=12){
+            lines.clear();std::string line,word;std::istringstream words(title);
+            while(words>>word){
+                const auto longer=line.empty()?word:line+" "+word;
+                if(!line.empty()&&textWidth(longer,size)>r[2]){lines.push_back(line);line=word;}else line=longer;
+            }
+            if(!line.empty())lines.push_back(line);
+            step=lineStep(size);
+            const bool fits=int(lines.size())*step<=r[3]*3/5&&
+                std::all_of(lines.begin(),lines.end(),[&](const auto& l){return textWidth(l,size)<=r[2];});
+            if(fits||size<=12)break;
+        }
+        const int under=author.empty()?0:lineStep(12)+8;
+        int y=r[1]+std::max(0,(r[3]-int(lines.size())*step-under)/2);
+        for(const auto& l:lines){text(l,{r[0],y,r[2],step},size,rgb,2);y+=step;}
+        if(under)text("by "+author,{r[0],y+8,r[2],under-8},12,0x8a90a0ffU,2);
+    }
+    // A custom game's title picture in the middle of `room`: whole-pixel
+    // steps where it fits, and only a larger one is treated as a painting.
+    void titlePicture(const ImagePixels& image,Rect room){
         if(image.rgba.empty())return;
-        const auto r=physical(dest);
+        const auto r=physical(room);
+        const float fit=std::min(r.w/float(image.width),r.h/float(image.height)),k=fit>=1?std::floor(fit):fit;
+        const float w=float(image.width)*k,h=float(image.height)*k;
+        painting(image,{std::round(r.x+(r.w-w)/2),std::round(r.y+(r.h-h)/2),w,h},fit<1);
+    }
+private:
+    void painting(const ImagePixels& image,const SDL_FRect& r,bool smooth){
         const int by=std::clamp(int(image.width/std::max(1.f,r.w)),1,4),w=image.width/by,h=image.height/by;
         const std::uint8_t* pixels=image.rgba.data();
         std::vector<std::uint8_t> less;
@@ -818,12 +848,13 @@ public:
             pixels=less.data();
         }
         Texture texture(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,w,h)),SDL_DestroyTexture);
-        SDL_SetTextureScaleMode(texture.get(),SDL_ScaleModeLinear);
+        SDL_SetTextureScaleMode(texture.get(),smooth?SDL_ScaleModeLinear:SDL_ScaleModeNearest);
         check(SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_BLEND));
         check(SDL_UpdateTexture(texture.get(),nullptr,pixels,w*4));
         check(SDL_RenderCopyF(renderer_,texture.get(),nullptr,&r));
         retire(std::move(texture));
     }
+public:
     void capture(const fs::path& path){
         hands();
         int w=0,h=0;check(SDL_GetRendererOutputSize(renderer_,&w,&h));
@@ -966,6 +997,10 @@ constexpr std::uint32_t actionMask(Action action){
 
 struct Options {
     fs::path root,saveDir="saves",overlay,artworkOptions;
+    // --settings-dir: controls, sound, graphics and window, which all games of
+    // the launcher's library share. Without it they stand beside the saves.
+    fs::path settingsDir;
+    std::optional<GameCard> card; // a custom game's; Final Fantasy Dimensions has none
     fs::path smoke,load,matrix,checkpoint,shots;
     std::string screenFit; // --screen-fit: this run only
     bool secondScreen=false; // --second-screen: a 320x240 status window, as on the New 3DS
@@ -1002,6 +1037,7 @@ Options parse(int argc,char** argv){
             return argv[i];
         };
         if(arg=="--save-dir"){options.saveDir=take();options.saveDirGiven=true;}
+        else if(arg=="--settings-dir")options.settingsDir=take();
         else if(arg=="--artwork-overlay")options.overlay=take();
         else if(arg=="--artwork-options")options.artworkOptions=take();
         else if(arg=="--mobile-art")options.mobileArt=take()=="1";
@@ -1285,6 +1321,7 @@ class Desktop {
     }
     fs::path quickPath()const{return settings_.saveDir/"quick-save.ffsave";}
     fs::path sessionPath()const{return settings_.saveDir/"desktop-session.ffsave";}
+    fs::path settingsHome()const{return settings_.settingsDir.empty()?settings_.saveDir.parent_path():settings_.settingsDir;}
     fs::path reports()const{
         const auto home=settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke;
         return home/"reports"/"automatic-stops";
@@ -1376,7 +1413,8 @@ class Desktop {
         if(page==FrontPage::title){
             refreshTitle();
             if(!stopped_&&!intro_){
-                intro_=std::make_unique<PlayerTitle>(settings_.root);
+                intro_=settings_.card?std::make_unique<PlayerTitle>(*settings_.card,settings_.root.parent_path()):
+                    std::make_unique<PlayerTitle>(settings_.root);
                 if(!settings_.noAudio)try{
                     titleAudio_=makeAudio();
                     if(titleAudio_)titleAudio_->startTitle();
@@ -1388,6 +1426,7 @@ class Desktop {
     }
     // Shared title rows (app_title_menu.h); file checks happen when the title opens.
     TitleState title_;
+    std::string quickProblem_; // why the Quick Save cannot be continued
     void refreshTitle(){
 #ifdef SERAPH_LAN_SAVE_TRANSFER
         title_.saveTransfer=true;
@@ -1395,10 +1434,12 @@ class Desktop {
         if(!packageProblem_.empty())notice_="Game data: "+packageProblem_;
         title_.hasGame=bool(story_);
         title_.hasQuickSave=false;title_.quickSaveValid=false;title_.hasRecovery=false;
+        quickProblem_="This Quick Save cannot be read.";
         try{
             if(nativeSaveExists(quickPath())){
                 title_.hasQuickSave=true;
-                title_.quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(quickPath()),identity());
+                quickProblem_=nativeSaveGameDataProblem(readNativeSaveSummary(quickPath()),identity());
+                title_.quickSaveValid=quickProblem_.empty();
             }
         }catch(const std::exception&){title_.hasQuickSave=true;}
         try{
@@ -1459,6 +1500,7 @@ class Desktop {
         if(saved.suspend)installSuspend(storySuspendFromNativeSave(std::move(saved)));
         else{
             auto candidate=loadNativeSave(saved,settings_.root,configureStoryFixedWidth10,identity());
+            adoptNativeSaveGameData(saved,*candidate,identity());
             game(std::move(candidate));
             StorySuspend anchor;
             anchor.anchor=std::move(saved);anchor.layout=storyFixedWidth10Layout;
@@ -1503,7 +1545,7 @@ class Desktop {
     FileCard summaryCard(NativeSaveSummary info,int slot){
         FileCard card;card.exists=true;
         if(!saveSlotAcceptsProfile(slot,info.debugProfile!=0)){card.notice="This game uses a different kind of save slot.";return card;}
-        if(!nativeSaveGameDataCompatible(info,identity())){card.notice="This save needs different game data.";return card;}
+        if(auto why=nativeSaveGameDataProblem(info,identity());!why.empty()){card.notice=std::move(why);return card;}
         card.save=std::move(info);
         try{
             if(!saveLocations_)saveLocations_.emplace(settings_.root);
@@ -1627,7 +1669,7 @@ class Desktop {
     }
     void lanReceive(const std::vector<std::uint8_t>& bytes){
         auto saved=std::make_unique<NativeSaveState>(decodeNativeSaveTransfer(bytes));
-        require(nativeSaveGameDataCompatible(*saved,identity()),"This save needs different game data.");
+        if(const auto why=nativeSaveGameDataProblem(*saved,identity());!why.empty())throw std::runtime_error(why);
         // Run the same compatibility and field-restore checks as Load Game.
         // Validation uses a temporary runtime before offering a destination.
         loadNativeSave(*saved,settings_.root,configureStoryFixedWidth10,identity());
@@ -1771,7 +1813,7 @@ class Desktop {
         SDL_SetWindowSize(window_,int(p.windowWidth/ratio),int(p.windowHeight/ratio));
     }
     fs::path gameplayFile()const{
-        return settings_.smoke.empty()?settings_.saveDir.parent_path()/"gameplay-options.txt":settings_.smoke/"gameplay-options.txt";
+        return settings_.smoke.empty()?settingsHome()/"gameplay-options.txt":settings_.smoke/"gameplay-options.txt";
     }
     void saveGameplay(){
         if(!settings_.matrix.empty())return;
@@ -1780,7 +1822,7 @@ class Desktop {
     }
     void saveDisplay(){
         if(!settings_.smoke.empty()||!settings_.matrix.empty())return;
-        const auto file=settings_.saveDir.parent_path()/"preview-display.cfg";
+        const auto file=settingsHome()/"preview-display.cfg";
         const auto temporary=desktopPreferenceTemporary(file);
         std::ofstream out(temporary);
         out<<serializeDisplayFile(display_.expanded,display_.debug,display_.fullscreen,display_.presentation);
@@ -2005,7 +2047,7 @@ class Desktop {
         if(titleAudio_){
             titleAudio_->setSoundtrack(soundtrack_);titleAudio_->setVolume(volume_);titleAudio_->setMuted(muted_);
         }
-        if(settings_.smoke.empty())saveAudioPreferences(settings_.saveDir.parent_path()/"audio-options.txt",{volume_,muted_,soundtrack_});
+        if(settings_.smoke.empty())saveAudioPreferences(settingsHome()/"audio-options.txt",{volume_,muted_,soundtrack_});
     }
     void frontAction(Action action){
         if(action==Action::fullscreen){fullscreen();return;}
@@ -2197,7 +2239,7 @@ class Desktop {
             case TitleRow::resume:open(FrontPage::game);break;
             case TitleRow::quickSave:
                 if(title_.quickSaveValid)load(quickPath());
-                else notice_="This Quick Save belongs to different game data.";
+                else notice_=quickProblem_;
                 break;
             case TitleRow::recovery:recover();break;
             default:live_=false;
@@ -2726,6 +2768,7 @@ class Desktop {
         const bool loading=asking?confirmingLoad_:page_==FrontPage::load;
         page.id=int(loading?FrontPage::load:FrontPage::save); // the question keeps the list's place
         page.title=loading?"Load":"Save";page.hint=loading?"Choose a file to load.":"Choose a file to save in.";
+        if(settings_.card)page.hint=settings_.card->game.title+". "+page.hint;
         const int rows=fileRows();
         for(int i=0;i<rows;++i)page.files.push_back(fileEntry(i==debugSaveSlot?"Debug File":"File "+std::to_string(i+1),summaries_[std::size_t(i)]));
         page.cursor=std::clamp(asking?slot_:cursor_,0,rows-1);
@@ -2845,7 +2888,7 @@ class Desktop {
         cards=cards||(page_==FrontPage::saveTransfer&&(lanCardPage()||lanPage_==LanPage::overwrite));
 #endif
         if(cards)view=filePage(filePageNow(),style);
-        else if(titleMenu())view=titlePage({frontRows(),cursor_,notice_,checkpointRuntime,titlePlace(style,frame.space).logo},style);
+        else if(titleMenu())view=titlePage({frontRows(),cursor_,notice_,versionLine(),titlePlace(style,frame.space).logo},style);
         else view=commandPage(commandPageNow(),style);
         pageRows_=view.pageRows;
         return view;
@@ -3959,7 +4002,7 @@ class Desktop {
     }
     bool mobileAvailable()const{return overlay_&&!overlay_->empty();}
     fs::path graphicsFile()const{
-        return settings_.smoke.empty()?settings_.saveDir.parent_path()/"graphics-options.txt":settings_.smoke/"graphics-options.txt";
+        return settings_.smoke.empty()?settingsHome()/"graphics-options.txt":settings_.smoke/"graphics-options.txt";
     }
     // The menu look and font from Options, Graphics.
     void applyLook(){
@@ -3975,7 +4018,7 @@ class Desktop {
         const auto bundled=canvas.fontFile().parent_path()/"PressStart2P-Regular.ttf";
         canvas.addFace(bundled,8,"Press Start 2P");
         std::error_code error;
-        for(fs::directory_iterator at(settings_.saveDir.parent_path(),error),end;!error&&at!=end;at.increment(error)){
+        for(fs::directory_iterator at(settingsHome(),error),end;!error&&at!=end;at.increment(error)){
             const auto name=at->path().filename().u8string();
             const auto extension=at->path().extension().u8string();
             if(name.rfind("font",0)!=0||(extension!=".ttf"&&extension!=".otf"))continue;
@@ -5029,6 +5072,11 @@ class Desktop {
             listPanel(fieldChoiceBox,{"Interact",name},vehicleRow_,fieldChoicePitch);
         }
     }
+    std::string versionLine()const{
+        if(!settings_.card)return checkpointRuntime;
+        const auto& v=settings_.card->game.version;
+        return (v.empty()?"":"Version "+v+"   ")+std::string("FFSeraph ")+checkpointRuntime;
+    }
     void drawTitle(){
         const auto frame=pageFrame();
         const auto place=titlePlace(pageStyle(frame.space),frame.space);
@@ -5038,8 +5086,16 @@ class Desktop {
         canvas_.fill({0,0,frame.space.width+1,frame.space.height+1},intro_->background());
         const auto& at=place.picture;
         const auto box=[&](double x,double y,double w,double h){return Rect{int(std::lround(x)),int(std::lround(y)),int(std::lround(w)),int(std::lround(h))};};
+        const auto logo=box(at[0]+(logoInPicture[0]-intro_->shift())*at[2]/640,at[1]+logoInPicture[1]*at[2]/640,
+            logoInPicture[2]*at[2]/640,logoInPicture[3]*at[2]/640);
         if(intro_->animated())canvas_.painting(pixels,box(at[0],at[1],at[2],at[3]));
-        else if(pixels.width>0&&pixels.height>0){
+        else if(settings_.card){
+            // The page behind it turns from black to white as the menu comes.
+            std::uint32_t rgb=255;const double t=intro_->progress();
+            for(const int shift:{24,16,8})rgb|=std::uint32_t(std::lround(255+(int((0x20243000U>>shift)&255U)-255)*t))<<shift;
+            if(pixels.width>0&&pixels.height>0)canvas_.titlePicture(pixels,logo);
+            else canvas_.gameTitle(settings_.card->game.title,settings_.card->author,logo,rgb);
+        }else if(pixels.width>0&&pixels.height>0){
             const double q=at[2]/640,factor=std::min(418./pixels.width,272./pixels.height)*q;
             const double w=pixels.width*factor,h=pixels.height*factor;
             canvas_.painting(pixels,box(at[0]+(320-intro_->shift())*q-w/2,at[1]+172*q-h/2,w,h));
@@ -5319,6 +5375,7 @@ class Desktop {
             // fingerprint, information only, is not measured here (0).
             if(settings_.root.filename()=="game"){
                 identity_.emplace(check.manifest.replay,check.manifest.content);
+                if(settings_.card)identity_->game=settings_.card->game;
                 assets_=0;
             }
             packageProblem_.clear();
@@ -5521,7 +5578,7 @@ private:
         std::optional<ImagePixels> mini;
         if(!graphics_.statusScreen)lines.push_back("");
         // The prologue comes before any map: no party or money to show yet.
-        else if(!story_||(story_->mapId==0&&!battle()))lines={"FFSeraph "+std::string(checkpointRuntime)};
+        else if(!story_||(story_->mapId==0&&!battle()))lines={settings_.card?settings_.card->game.title:"FFSeraph "+std::string(checkpointRuntime)};
         else{
             const auto& s=*story_;
             try{
@@ -5617,7 +5674,7 @@ public:
         :settings_(std::move(options)),window_(window),renderer_(renderer),canvas_(renderer,font),
          constants_(Bytes::load(settings_.root/"field_constant.dat")){
         const auto preferences=loadAudioPreferences(desktopPreferenceSource(
-            settings_.saveDir.parent_path()/"audio-options.txt","opening-audio.cfg"));
+            settingsHome()/"audio-options.txt","opening-audio.cfg"));
         volume_=preferences.volume;muted_=preferences.muted;soundtrack_=preferences.soundtrack;
         gameplay_=loadGameplayPreferences(desktopPreferenceSource(gameplayFile(),"gameplay.cfg"));
         if(fs::exists(settings_.root.parent_path()/gameDataManifestName))checkGameData(false);
@@ -5635,10 +5692,10 @@ public:
         applyLook();
         // The launcher's "Start with every Mobile category on" (this run only).
         if(settings_.mobileArt){graphics_.mobile=true;graphics_.categories=allMobileCategories;}
-        fastForward_.file=gameplayFile().parent_path()/"seen-text.txt";
+        fastForward_.file=(settings_.smoke.empty()?settings_.saveDir.parent_path():settings_.smoke)/"seen-text.txt";
         if(!fastForward_.load())notice_="Seen-scene records could not be read; starting fresh.";
-        controls_.file=settings_.saveDir.parent_path()/"controls.cfg";
-        windowColors.file=settings_.saveDir.parent_path()/"window-colors.cfg";
+        controls_.file=settingsHome()/"controls.cfg";
+        windowColors.file=settingsHome()/"window-colors.cfg";
         if(settings_.smoke.empty()&&settings_.matrix.empty()&&settings_.shots.empty()){
             const auto controlsRead=controls_.load(),colorsRead=windowColors.load();
             if(!controlsRead||!colorsRead)notice_="A desktop preference file could not be read.";
@@ -5647,7 +5704,7 @@ public:
             // no debug chrome, and borderless fullscreen on the first launch.
             display_.expanded=consolePlatform()!=ConsolePlatform::nintendo3ds;
             display_.debug=false;display_.fullscreen=true;
-            std::ifstream in(settings_.saveDir.parent_path()/"preview-display.cfg",std::ios::binary);
+            std::ifstream in(settingsHome()/"preview-display.cfg",std::ios::binary);
             if(!in)applyFullscreen();
             if(in){
                 const std::string text((std::istreambuf_iterator<char>(in)),{});
@@ -7301,10 +7358,11 @@ static int runGame(int argc,char** argv){
             std::cout<<std::hex<<std::setfill('0')<<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
                 <<"\",\"content\":\""<<std::setw(16)<<*identity.content<<"\",\"expectedContent\":\""<<std::setw(16)<<save.gameDataContent.value_or(0)
                 <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save,identity)?"true":"false")
-                <<",\"exact\":"<<(save.gameData==data?"true":"false")<<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
+                <<",\"exact\":"<<(save.gameData==data?"true":"false")<<",\"suspended\":"<<(save.suspend?"true":"false")
+                <<",\"game\":"<<jsonText(save.game?save.game->title:"")<<",\"problem\":"<<jsonText(nativeSaveGameDataProblem(save,identity))<<"}\n";
             return 0;
         }
-        const auto usage="FFSeraphGame [GAME_DATA] [--save-dir DIR] [--load-save FILE] [--no-audio]\n"
+        const auto usage="FFSeraphGame [GAME_DATA] [--save-dir DIR] [--settings-dir DIR] [--load-save FILE] [--no-audio]\n"
             "FFSeraphGame --device-check DIR\n"
             "Without GAME_DATA the game uses an FFSeraph-data folder (from the launcher's Export for device...)\n"
             "beside the game or in the current folder, and keeps saves in saves/ next to it.\n";
@@ -7358,9 +7416,20 @@ static int runGame(int argc,char** argv){
             }
             if(layout){
                 options.root=layout->data;
-                if(!options.saveDirGiven)options.saveDir=layout->saves;
+                const auto card=gameCardBeside(options.root);
+                if(!options.saveDirGiven){
+                    options.saveDir=card?layout->base/"library"/card->game.id/"saves":layout->saves;
+                    if(card&&options.settingsDir.empty())options.settingsDir=layout->base;
+                }
                 std::cerr<<"Game data: "<<layout->data.string()<<'\n';
             }
+        }
+        if(!probeFolder)try{options.card=gameCardBeside(options.root);}
+        catch(const std::exception& error){
+            // The launcher starts the game without a console: say it in a window.
+            if(options.smoke.empty()&&options.shots.empty()&&options.matrix.empty()&&!std::getenv("SDL_VIDEODRIVER"))
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",error.what(),nullptr);
+            throw;
         }
 #ifdef __ANDROID__
         SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK,"0"); // Phones are not controllers.
@@ -7384,7 +7453,7 @@ static int runGame(int argc,char** argv){
             if(!fs::is_regular_file(fontFile,fontError))
                 fontFile=platformDataFolder()/"PixelMplus12-Regular.ttf";
         }
-        const auto title=std::string("FFSeraph ")+checkpointRuntime;
+        const auto title=(options.card?options.card->game.title+" - ":std::string{})+"FFSeraph "+checkpointRuntime;
         int windowWidth=1280,windowHeight=768;
 #ifdef SERAPH_ROCKNIX_R36S
         if(options.matrix.empty()){

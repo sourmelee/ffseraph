@@ -1,5 +1,6 @@
 #pragma once
 #include "field_effect_player.h"
+#include "game_card.h"
 #include <iostream>
 
 namespace seraph {
@@ -29,6 +30,12 @@ public:
             controller_=player_->playTitle();
             screen_={640,384,std::vector<std::uint8_t>(640*384*4,255)};
         }catch(const std::exception& e){fallback(e);}
+    }
+    // A custom game: its title picture, or none and the page writes the title.
+    PlayerTitle(const GameCard& card,const std::filesystem::path& folder){
+        if(card.titlePicture.empty())return;
+        try{fallback_=decodePng(Bytes::load(folder/card.titlePicture));}
+        catch(const std::exception& e){fallback_={};std::cerr<<"Title picture: "<<e.what()<<'\n';}
     }
     bool animated()const{return bool(player_);}
     bool waitingForStart()const{return slide_<0;}

@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+On `main` after 0.3.7, not released yet: **the library of games** (owner
+decisions 2026-12-25: saves survive updates until the maker raises the save
+number, settings are shared, game files can be given to others).
+[Formats, rules and limits](docs/GAME_LIBRARY.md). `launcher/game_library.py`
+reads `.ffgame` files and keeps `library/`; `src/game_card.*` reads the card;
+`native_save` has the chunk `GAME` and the rule for changed data
+(`nativeSaveGameDataProblem`, `adoptNativeSaveGameData`); FFArchitect writes
+the files. Played on Linux: add, play once, update, continue on a blocked
+tile, refused save numbers, the launcher packaged with PyInstaller, and an exported
+package started without the launcher. Not run: Windows, macOS, a device.
+Next in this line, not started: own pictures and music in a game file, FFOracle reading `GAME`, content in FFSeraph's own formats, own rules.
+
 On `main` after 0.3.7, not released yet: **Wii U** (owner decision
 2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when
 it works, 0.4.0 when all three are out). `build-wiiu.sh`, a `Wii-U` row in
@@ -8,18 +20,27 @@ and the notes on byte order, screens, stack, threads and log. Not run on a
 console: HOME Menu and return, crash report, controllers other than the
 GamePad, speed, and Save Transfer's broadcast.
 
-On branch `ps3`, not merged: the **PS3** build (`build-ps3.sh`,
+On `main` after 0.3.7, not released yet: **PS3** (`build-ps3.sh`,
 `tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
 `ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of
-`docs/PLAYSTATION.md`). It compiles, links and packs, and nothing has run yet.
-Next: RPCS3 with the owner's firmware, on a local machine only (firmware, saves
-and game data never go to the build jobs), then the same checks as the PS4.
-On branch `xbox360`, based on `ps3`: the **Xbox 360** build
-(`build-xbox360.sh`, `tools/fetch_console_sdk.sh xbox360`, `ports/xbox360/`,
-`docs/XBOX_360.md`), at the same stage. Its hard disk takes file names of 42
-characters at most (`temporaryStamp()`).
-Merge each when it plays; `tools/assemble_release.py` on those branches
-already expects their files.
+`docs/PLAYSTATION.md` with the test table). Played in RPCS3 on a local
+machine only: firmware, saves and game data never go to the build jobs. Not
+run: a console, the crash report, speed. Notes for the next change there:
+- Constructor order matters. `prepareThreadStorage` (1), PSL1GHT (103 to
+  106), `prepareStandardFiles` (1000), the C++ library (1001), the rest.
+- The linker gets `--no-multi-toc`. If it says that the TOC overflows, add
+  `-mminimal-toc` to the C files too; do not remove the option.
+- `ports/ps3/math/ps3_math.c` replaces newlib's inaccurate functions. A new
+  one that the game uses (`asin`, `cbrt`…) has to be added and measured.
+- RPCS3's debugging port (127.0.0.1:2345) answers with registers and memory
+  in the usual GDB protocol, which names a hang or crash in minutes.
+
+On branch `xbox360`, not merged: the **Xbox 360** build (`build-xbox360.sh`,
+`tools/fetch_console_sdk.sh xbox360`, `ports/xbox360/`, `docs/XBOX_360.md`).
+It compiles, links and packs, and nothing has run yet. Its hard disk takes
+file names of 42 characters at most (`temporaryStamp()`). Next: a console;
+the emulator skips instructions that this build uses. Merge when it plays;
+`tools/assemble_release.py` on that branch already expects its file.
 
 On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`

@@ -10,6 +10,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT PS3) # newlib 1.20 hides C99 functions from strict ISO modes
   set(CMAKE_CXX_EXTENSIONS OFF)
 endif()
+# Never merge a multiplication and an addition into one step with one rounding:
+# every platform must calculate the same.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  add_compile_options(-ffp-contract=off)
+endif()
 
 set(SERAPH_ANDROID_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" CACHE PATH "Extracted Android game-data folder for tests")
 set(SERAPH_MOBILE_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb_mobile" CACHE PATH "Extracted Mobile artwork game-data folder for tests")
@@ -161,7 +166,7 @@ target_sources(seraph_core PRIVATE src/story_save.cpp src/debug_stop_history.cpp
 target_sources(seraph_core PRIVATE src/debug_battle_inspector.cpp)
 target_sources(seraph_core PRIVATE src/manual_issue_capture.cpp)
 target_sources(seraph_core PRIVATE src/checkpoint_compare.cpp)
-target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/game_data_package.cpp)
+target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/game_data_package.cpp src/game_card.cpp)
 # Directory locks for automatic capture: flock() where the C library has it,
 # an in-process registry on consoles (newlib has none). SERAPH_FORCE_NO_FLOCK
 # builds the console path on a desktop so its tests can run there.
@@ -678,6 +683,9 @@ seraph_test(NAME scene_fast_forward_retail COMMAND seraph_scene_fast_forward_tes
 add_executable(seraph_game_data_package_tests tests/game_data_package_tests.cpp)
 target_link_libraries(seraph_game_data_package_tests PRIVATE seraph_core)
 seraph_test(NAME game_data_package_contracts COMMAND seraph_game_data_package_tests)
+add_executable(seraph_game_card_tests tests/game_card_tests.cpp)
+target_link_libraries(seraph_game_card_tests PRIVATE seraph_core)
+seraph_test(NAME game_card_contracts COMMAND seraph_game_card_tests)
 add_executable(seraph_graphics_options_tests tests/graphics_options_tests.cpp)
 target_link_libraries(seraph_graphics_options_tests PRIVATE seraph_core)
 seraph_test(NAME graphics_options_contracts COMMAND seraph_graphics_options_tests)

@@ -35,6 +35,10 @@ or, for original music, its duration in 30 Hz frames.
 | `sndc*_*.ogg` (chiptune soundtrack) | Never read by gameplay timing |
 | `.txt` notes, unknown files | Not game data |
 
+Custom games from the launcher's library go by the id and save number of their
+card instead, except for suspended sessions, which need the same data.
+[Games of one's own](GAME_LIBRARY.md#saves)
+
 Files are looked up by lower-case name in the folder root, so layout and case
 do not matter. A missing listed file changes the identity.
 

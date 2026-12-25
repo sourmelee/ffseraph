@@ -4,3 +4,4 @@ Run FFSeraph.cmd
 /reports*/
 /launcher-data/
 __pycache__/
+/library/

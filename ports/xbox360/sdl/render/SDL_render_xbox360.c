@@ -802,8 +802,8 @@ static void XBOX360_DestroyRenderer(SDL_Renderer *renderer)
 {
     if (renderer->driverdata) {
         XBOX360_FreeData((XBOX360_RenderData *)renderer->driverdata);
+        renderer->driverdata = NULL;
     }
-    SDL_free(renderer);
 }
 
 static int XBOX360_SetVSync(SDL_Renderer *renderer, int vsync)

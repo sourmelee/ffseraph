@@ -11,6 +11,7 @@
 #include "device_layout.h"
 #endif
 #include "file_replace.h"
+#include "game_card.h"
 #include "native_save.h"
 #include <algorithm>
 #include <chrono>
@@ -186,7 +187,7 @@ public:
     }
     ~Files(){unlock();}
     std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData,
-        std::optional<std::uint64_t> content={}){
+        std::optional<std::uint64_t> content={},const std::optional<NativeSaveGame>& game={}){
         require(sequence_!=UINT64_MAX,"Automatic capture sequence is exhausted");const auto id=++sequence_;
         const char* kind=job.recovery?"recovery":job.stop?"stop":"recent";
         auto& cursor=job.recovery?recovery_:job.stop?stop_:recent_;
@@ -195,7 +196,7 @@ public:
         textFile(base+".meta",header+" 0\n"); // Invalidate the old bundle before replacing any member.
         if(job.recovery) {
             require(replayData.has_value()&&job.native.has_value(),"Recovery is missing its game data identity");
-            job.native->gameData=*replayData;job.native->gameDataContent=content;job.native->artwork=assets;
+            job.native->gameData=*replayData;job.native->gameDataContent=content;job.native->game=game;job.native->artwork=assets;
             const auto path=root_/(base+".ffsave");check(path);writeNativeSave(path,*job.native);
             textFile(base+".meta",header+" 1\n");
             return {};
@@ -263,6 +264,7 @@ struct StoryCapture::Impl {
         queue.push_back(std::move(job));status.queued=unsigned(queue.size());wake.notify_one();
     }
     void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;auto replayData=config.knownReplay;auto content=config.knownContent;
+        std::optional<NativeSaveGame> game;bool gameKnown=false;
         for(;;){std::unique_ptr<Job> next;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
                 next=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
             Job& job=*next;
@@ -271,8 +273,9 @@ struct StoryCapture::Impl {
                 // Recovery saves also carry the content identity (GDID) so they
                 // survive repackaging the same game data, like player saves.
                 if(job.recovery && !content)content=storyGameDataContent(config.assets);
+                if(job.recovery && !gameKnown){if(auto card=gameCardBeside(config.assets))game=std::move(card->game);gameKnown=true;}
                 const auto report=files->write(job,*assets,job.recovery||config.portable?replayData:std::nullopt,
-                    job.recovery?content:std::nullopt);
+                    job.recovery?content:std::nullopt,game);
                 std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
             }catch(const std::exception& e){warning(e);}
             {std::lock_guard<std::mutex> lock(mutex);status.busy=false;if(queue.empty())idle.notify_all();}

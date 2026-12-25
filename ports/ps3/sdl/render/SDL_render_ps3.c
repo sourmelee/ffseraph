@@ -725,8 +725,8 @@ static void PS3_DestroyRenderer(SDL_Renderer *renderer)
             free(data->readback);
         }
         SDL_free(data);
+        renderer->driverdata = NULL;
     }
-    SDL_free(renderer);
 }
 
 static int PS3_SetVSync(SDL_Renderer *renderer, int vsync)

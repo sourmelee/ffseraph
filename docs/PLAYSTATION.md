@@ -6,9 +6,9 @@ engine, its font and notices. They have no game data and no Sony software.
 
 You need a console that already runs homebrew: a PS3 with custom firmware or
 PS3HEN, a PS4 with GoldHEN or an equivalent, or a PS Vita with HENkaku or
-Ensō on firmware 3.60 or later. The PS4 and Vita builds have been played in
-emulators. **The PS3 build has not run anywhere yet, and none has been
-confirmed on a real console.** Keep a separate copy of your saves.
+Ensō on firmware 3.60 or later. All three builds have been played in
+emulators. **None has been confirmed on a real console.** Keep a separate copy
+of your saves.
 
 ## Install
 
@@ -100,15 +100,36 @@ FFSeraph version, `ffseraph.log` and, if you ran the check, `report.txt`.
 - Pictures keep whole-pixel scaling. Battles on the 960×544 Vita screen are
   therefore framed at 1×.
 - Save Transfer is included from 0.3.2 but has not run on a console. In the
-  emulators, PS Vita sent and received saves and PS4 received them; sending
-  from PS4 is untested (see below), and so is everything on PS3. If it fails, copy saves over FTP or USB
-  and send `ffseraph.log`. The built-in updater is not available; install
+  emulators, PS3 and PS Vita sent and received saves and PS4 received them;
+  sending from PS4 is untested (see below). If it fails, copy saves over FTP
+  or USB and send `ffseraph.log`. The built-in updater is not available; install
   new packages by hand.
 - The icons are placeholders.
 
 ## What has been tested
 
-The PS3 build compiles and its package is complete; it has not run yet.
+The PS3 build of 25 December 2026 ran in RPCS3 0.0.44 with system software
+4.93 and a private game-data export:
+
+| Check | PS3 (RPCS3) |
+| --- | --- |
+| Install the package; device check: screen, storage, sound callback, controller | Pass |
+| Game data and saves on the hard disk, and on USB | Pass |
+| Export check, title with its opening effect, New Game through the prologue | Pass |
+| Load, walk on the world map, minimap, party menu, item and equipment pages | Pass |
+| Save to a new file and load it after a restart | Pass |
+| Random battle: attacks, counters, a spell, victory, back to the map | Pass |
+| Pause menu, return to the title, Quit back to the system | Pass |
+| Save Transfer with the Linux build, sending and receiving: discovery, code, identical file | Pass |
+| Mobile assets switched on in the game | Pass |
+| 720p, a 1080p television and a 4:3 television with 480 lines | Pass |
+| Music compared with the original file: same speed and pitch, no gaps in 10 s | Pass |
+| Crash report, speed, the system's own menu over the game, real console | Not run |
+
+The game used at most 51 MB of main memory besides the program itself. RPCS3's
+Vulkan renderer on a computer without a graphics card showed a flickering row
+at the bottom of the title picture; its OpenGL renderer did not, and the
+picture in the emulated video memory was correct.
 
 The 0.3.0 code was run with a private game-data export in shadPS4 0.21.0
 and Vita3K 0.2.1.
