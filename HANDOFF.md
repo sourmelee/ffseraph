@@ -20,14 +20,20 @@ and the notes on byte order, screens, stack, threads and log. Not run on a
 console: HOME Menu and return, crash report, controllers other than the
 GamePad, speed, and Save Transfer's broadcast.
 
-On branch `ps3`, not merged: the **PS3** build (`build-ps3.sh`,
+On `main` after 0.3.7, not released yet: **PS3** (`build-ps3.sh`,
 `tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
 `ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of
-`docs/PLAYSTATION.md`). It compiles, links and packs, and nothing has run yet.
-Next: RPCS3 with the owner's firmware, on a local machine only (firmware, saves
-and game data never go to the build jobs), then the same checks as the PS4.
-Merge when it plays; `tools/assemble_release.py` on this branch already
-expects the PS3 file.
+`docs/PLAYSTATION.md` with the test table). Played in RPCS3 on a local
+machine only: firmware, saves and game data never go to the build jobs. Not
+run: a console, the crash report, speed. Notes for the next change there:
+- Constructor order matters. `prepareThreadStorage` (1), PSL1GHT (103 to
+  106), `prepareStandardFiles` (1000), the C++ library (1001), the rest.
+- The linker gets `--no-multi-toc`. If it says that the TOC overflows, add
+  `-mminimal-toc` to the C files too; do not remove the option.
+- `ports/ps3/math/ps3_math.c` replaces newlib's inaccurate functions. A new
+  one that the game uses (`asin`, `cbrt`…) has to be added and measured.
+- RPCS3's debugging port (127.0.0.1:2345) answers with registers and memory
+  in the usual GDB protocol, which names a hang or crash in minutes.
 
 On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`

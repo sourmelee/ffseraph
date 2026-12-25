@@ -25,7 +25,10 @@
   a console. [Guide](docs/WIIU.md)
 - PS3: a homebrew package for custom firmware or PS3HEN, with its own drawing
   for the console's graphics chip, sound, controller, Save Transfer and crash
-  report. Game data may stay on a USB drive. [Guide](docs/PLAYSTATION.md)
+  report. Game data may stay on a USB drive. Played in the RPCS3 emulator;
+  not yet on a console. [Guide](docs/PLAYSTATION.md)
+- Every platform now rounds each multiplication and addition by itself, so
+  battles, effects and positions are calculated the same on all of them.
 - Fixed: with **Swap screens** on, taps on a New 3DS landed beside the place
   that was touched. On-screen buttons no longer appear on the New 3DS touch
   screen; a touch is a click there.

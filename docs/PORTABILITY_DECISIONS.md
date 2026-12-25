@@ -46,8 +46,16 @@ platform behaviour.
   is built with ps3toolchain and PSL1GHT. Its compiler comes without threads,
   so GCC's C++ library is built again on a thread layer of our own, and SDL
   gets drivers of our own because the existing PS3 ports of SDL neither blend
-  nor clip. [PlayStation](PLAYSTATION.md) (HIGH for the build, LOW for
-  everything that needs a run)
+  nor clip. The run in RPCS3 showed four more needs of this tool chain: the
+  C++ library must start after PSL1GHT has connected locks and memory; the
+  program must have a single table of addresses, or a C++ exception leaves
+  the wrong one in use; newlib's sine and other functions are inaccurate, so
+  SDL's fdlibm functions replace them; and SDL 2.32 frees a renderer itself.
+  [PlayStation](PLAYSTATION.md) (HIGH for the build and the emulator run, LOW
+  for a console until tested)
+- Rounding (25 December): GCC and Clang compile with `-ffp-contract=off`.
+  Processors with fused multiply-add (ARM64, PowerPC) would otherwise round
+  once where the others round twice. (HIGH)
 - Stack budget (15 December): the game's main loop must fit in 192 KiB of
   stack (`linux_desktop_stack_budget`); measured peak in the smoke run is
   between 128 and 160 KiB. Console ports run the game loop on a thread they
