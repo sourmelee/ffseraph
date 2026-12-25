@@ -1,18 +1,11 @@
 # Changelog
 
-## Unreleased (0.3.10)
+## Unreleased
 
-- PS3: a homebrew package for custom firmware or PS3HEN, with its own drawing
-  for the console's graphics chip, sound, controller, Save Transfer and crash
-  report. Game data may stay on a USB drive. Played in the RPCS3 emulator;
-  not yet on a console. [Guide](docs/PLAYSTATION.md)
 - Xbox 360: a homebrew folder for RGH and JTAG consoles, with its own drawing
-  for the console's graphics chip, sound, controller and Save Transfer.
-  [Guide](docs/XBOX_360.md)
-- Every platform now rounds each multiplication and addition by itself, so
-  battles, effects and positions are calculated the same on all of them.
-- Packages for PS3, PS4 and PS Vita: 0.3.10 counts as newer than 0.3.9 for the
-  console. The number the system shows is now 03.10 instead of 00.39.
+  for the console's graphics chip, sound, controller and Save Transfer. GitHub
+  builds it as a test build with every release; it has not run on a console
+  and is not among the downloads. [Guide](docs/XBOX_360.md)
 
 ## 0.3.9
 
@@ -48,6 +41,14 @@ There is no 0.3.8: its tag was one step too early, and nothing was published fro
   has Save Transfer and the console's keyboard for names, and its saves are
   the same files as everywhere else. Played in the Cemu emulator; not yet on
   a console. [Guide](docs/WIIU.md)
+- PS3: a homebrew package for custom firmware or PS3HEN, with its own drawing
+  for the console's graphics chip, sound, controller, Save Transfer and crash
+  report. Game data may stay on a USB drive. Played in the RPCS3 emulator;
+  not yet on a console. [Guide](docs/PLAYSTATION.md)
+- Every platform now rounds each multiplication and addition by itself, so
+  battles, effects and positions are calculated the same on all of them.
+- PS4 and PS Vita show this version as 03.09 instead of 00.39, so that 0.3.10
+  will count as newer.
 - Fixed: with **Swap screens** on, taps on a New 3DS landed beside the place
   that was touched. On-screen buttons no longer appear on the New 3DS touch
   screen; a touch is a click there.

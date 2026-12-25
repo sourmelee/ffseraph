@@ -19,8 +19,8 @@ cmake --build "$work/player" --parallel "${BUILD_JOBS:-4}" --target ffseraph_des
 
 version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' "$repo/CMakeLists.txt")
 IFS=. read -r major minor patch <<< "$version"
-# System versions have two digits on each side: 0.3.10 becomes 03.10. It is
-# above the 00.30 to 00.39 of the packages up to 0.3.9.
+# System versions have two digits on each side: 0.3.9 becomes 03.09. It is
+# above the 00.30 to 00.37 of the packages up to 0.3.7.
 system_version=$(printf '%02d.%02d' "$((major * 10 + minor))" "$patch")
 
 stage=$(mktemp -d "$work/stage.XXXXXXXX")

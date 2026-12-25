@@ -82,8 +82,7 @@ be copied. Debug saves, recovery sessions and replay files are excluded.
 If the sender does not appear, check local-network permission, your firewall
 and whether the Wi-Fi network allows devices to see each other. Transfer uses
 authenticated encryption, runs only while the transfer is open and needs no
-account or internet connection. Every build has it, PS3, PS4, PS Vita and Xbox 360 included
-from 0.3.2.
+account or internet connection. Every build has it, the consoles included.
 
 ### Windows x64
 
@@ -306,7 +305,8 @@ PS3, PS4 and PS Vita previews install as homebrew packages. `bash
 build-ps3.sh` and `bash build-ps4.sh` build the PKGs and `bash build-vita.sh`
 builds the VPK, using open-source SDKs. [Install and build guide](docs/PLAYSTATION.md)
 
-The Xbox 360 preview is a folder for RGH and JTAG consoles. `bash
+The Xbox 360 test build is a folder for RGH and JTAG consoles. It has not run
+on a console yet and is not among the downloads. `bash
 build-xbox360.sh` builds it with the open xsdk.
 [Install and build guide](docs/XBOX_360.md)
 

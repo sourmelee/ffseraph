@@ -1,18 +1,20 @@
 # FFSeraph on Xbox 360
 
-This is a homebrew preview. The ZIP holds a folder with `default.xex`, the
+This is a homebrew test build. The ZIP holds a folder with `default.xex`, the
 fonts and notices. It has no game data and no Microsoft software, and it is
 built only with [xsdk](https://github.com/xenosworks/xsdk), an open-source
 SDK made from public reverse engineering.
 
 You need an Xbox 360 that already runs homebrew, with RGH or JTAG. **The
-build has not run anywhere yet.** Keep a separate copy of your saves.
+build has not run anywhere yet**, so it is not among the release downloads.
+Every release run on GitHub keeps it for 7 days as the artifact
+`test-Xbox-360`. Keep a separate copy of your saves.
 
 ## Install
 
 1. In the desktop launcher, choose **Export for device**. It writes a folder
    named `FFSeraph-data`.
-2. Unzip the release ZIP. Copy its `FFSeraph` folder to the hard disk or to a
+2. Unzip the package. Copy its `FFSeraph` folder to the hard disk or to a
    USB drive, where your dashboard looks for homebrew.
 3. Copy `FFSeraph-data` into that folder:
 

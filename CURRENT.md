@@ -6,8 +6,8 @@
   [library](docs/GAME_LIBRARY.md) of `.ffgame` files made with FFArchitect,
   each with its own name, saves, pictures and music, beside Final Fantasy
   Dimensions. It adds a font with Greek and Cyrillic, the
-  [Wii U](docs/WIIU.md) preview (played in Cemu, not on a console), and
-  stand-ins in the phone's style for textures that no scratchpad has. A menu
+  [Wii U](docs/WIIU.md) and [PS3](docs/PLAYSTATION.md) previews (played in
+  Cemu and RPCS3, not on a console), and stand-ins in the phone's style for textures that no scratchpad has. A menu
   opened before the first battle and blank lines in messages work. Played on
   Linux; the library was not run on Windows, macOS or a device. There is no
   0.3.8.

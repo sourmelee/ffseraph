@@ -1,6 +1,6 @@
 # FFSeraph next-session handoff
 
-After 0.3.9, for the next release: **PS3** (`build-ps3.sh`,
+In 0.3.9: **PS3** (`build-ps3.sh`,
 `tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
 `ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of
 `docs/PLAYSTATION.md` with the test table). Played in RPCS3 on a local
@@ -15,12 +15,13 @@ run: a console, the crash report, speed. Notes for the next change there:
 - RPCS3's debugging port (127.0.0.1:2345) answers with registers and memory
   in the usual GDB protocol, which names a hang or crash in minutes.
 
-On branch `xbox360`, not merged: the **Xbox 360** build (`build-xbox360.sh`,
+On `main`, not among the downloads: the **Xbox 360** build (`build-xbox360.sh`,
 `tools/fetch_console_sdk.sh xbox360`, `ports/xbox360/`, `docs/XBOX_360.md`).
 It compiles, links and packs, and nothing has run yet. Its hard disk takes
 file names of 42 characters at most (`temporaryStamp()`). Next: a console;
-the emulator skips instructions that this build uses. Merge when it plays;
-`tools/assemble_release.py` on that branch already expects its file.
+the emulator skips instructions that this build uses. GitHub makes it a test
+build with every release; `docs/RELEASE_AUTOMATION.md` says how to publish it
+once it plays.
 
 0.3.9 (25 December 2026, owner's word) holds everything below since 0.3.7. The versions are set on `main`; the owner pushes the
 tag `v0.3.9`, which starts the release. There is no 0.3.8: the owner keeps its tag on `11c86fb`, where the source says 0.3.7.

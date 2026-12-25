@@ -27,16 +27,16 @@ Agreed after 0.3.1, in this order (fixes first):
    and dialogue text on small screens, and FreeBSD packages.
 7. Done in 0.3.9: a library of games made with FFArchitect in the launcher,
    with their own names, saves, pictures and music ([Games](GAME_LIBRARY.md)),
-   a font with Greek, phone-style stand-ins for F1, and the Wii U preview.
+   a font with Greek, phone-style stand-ins for F1, and the Wii U and PS3
+   previews.
    There is no 0.3.8.
 8. Next: a hardware round on every console and handheld, then the small
    finish items it turns up.
 9. New consoles (owner decision, 25 December): Wii U, then PS3, then Xbox
    360, each released when it works, and 0.4.0 once all three are out. All
-   three are big-endian PowerPC machines. **Wii U** is in 0.3.9 and played
-   in Cemu, and **PS3** follows in the next release, played in RPCS3; console
-   runs have to confirm both. [Wii U](WIIU.md), [PlayStation](PLAYSTATION.md)
-   **Xbox 360** builds on branch `xbox360` and has not run. [Xbox 360](XBOX_360.md)
+   three are big-endian PowerPC machines. **Wii U** (played in Cemu) and
+   **PS3** (played in RPCS3) are in 0.3.9; console runs have to confirm both. [Wii U](WIIU.md), [PlayStation](PLAYSTATION.md)
+   **Xbox 360** is a test build on `main` that has not run. [Xbox 360](XBOX_360.md)
 
 ## Current agreed direction: corpus-driven capability batches — 2026-10-30
 

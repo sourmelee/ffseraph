@@ -198,10 +198,10 @@ jobs:
           - FreeBSD x86-64, ARM64 and x86 include the game and use the SDL2 packages
             of your FreeBSD system.
           - Android has separate signed ARM and Intel APKs.
-          - ROCKNIX R36S, Switch, New Nintendo 3DS, Wii U, PS4 and PS Vita use the
-            device-specific packages. The Nintendo and PlayStation downloads are
-            previews. Wii U, PS4 and PS Vita need a console that already runs
-            homebrew.
+          - ROCKNIX R36S, Switch, New Nintendo 3DS, Wii U, PS3, PS4 and PS Vita use
+            the device-specific packages. The Nintendo and PlayStation downloads
+            are previews. Wii U, PS3, PS4 and PS Vita need a console that already
+            runs homebrew.
 
           SHA256SUMS.txt covers every download in this release. The build jobs
           verify the packages and the Android signing certificate. Device and

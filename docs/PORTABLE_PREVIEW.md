@@ -15,7 +15,8 @@ PS3, PS4 and PS Vita have homebrew packages that install on the console. See
 [FFSeraph on PS3, PS4 and PS Vita](PLAYSTATION.md) for installation, controls and
 where to put the game data.
 
-The Xbox 360 has a homebrew folder for RGH and JTAG consoles. See
+The Xbox 360 has a homebrew test build for RGH and JTAG consoles, not yet among
+the downloads. See
 [FFSeraph on Xbox 360](XBOX_360.md).
 
 ## Updating

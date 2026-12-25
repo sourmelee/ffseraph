@@ -11,9 +11,16 @@ newer source than the tag: the FFOracle version for the launcher is read from
 
 The downloads cover Windows x64, x86 and ARM64, Linux x86-64 and ARM64,
 macOS Apple silicon and Intel, FreeBSD x86-64, ARM64 and x86, both Android
-APKs, ROCKNIX R36S, Switch, New Nintendo 3DS, Wii U, PS4 and PS Vita. Windows,
-Linux, FreeBSD and ROCKNIX also get the files used by the built-in updater.
-Switch, New 3DS, Wii U, PS4 and PS Vita remain previews.
+APKs, ROCKNIX R36S, Switch, New Nintendo 3DS, Wii U, PS3, PS4 and PS Vita.
+Windows, Linux, FreeBSD and ROCKNIX also get the files used by the built-in
+updater. Switch, New 3DS, Wii U, PS3, PS4 and PS Vita remain previews.
+
+Xbox 360 is a **test build**: the release run builds it too and keeps the ZIP
+as the artifact `test-Xbox-360`, but it is not published and cannot stop a
+release, because it has not run on a console yet. When it has: delete
+`test_build` from its row in `release-playstation.yml`, and add
+`Xbox-360-preview.zip` with a check for `XEX2` to `tools/assemble_release.py`
+and Xbox 360 to the notes in `release.yml`.
 
 To rehearse a tag without changing its GitHub release, run:
 
@@ -62,7 +69,7 @@ Both console workflows keep each console program with its symbols as an
 Actions artifact for 90 days: `symbols-New-3DS`, `symbols-Switch` and
 `symbols-Wii-U`
 (`FFSeraph-vX.Y.Z-TARGET.elf`) from **Complete release for Android and
-Nintendo**, and `symbols-PS4` and `symbols-PSVita` from **PS4 and PS Vita
+Nintendo**, and `symbols-PS3`, `symbols-PS4`, `symbols-PSVita` and `symbols-Xbox-360` from **PlayStation and Xbox
 packages**. They are not release downloads. To read a crash report from
 `ffseraph.log`, match its `pc`, `lr` and stack addresses with the same
 version's file:
