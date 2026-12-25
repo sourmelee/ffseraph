@@ -30,7 +30,9 @@ Agreed after 0.3.1, in this order (fixes first):
 8. New consoles (owner decision, 25 December): Wii U, then PS3, then Xbox
    360, each released when it works, and 0.4.0 once all three are out. All
    three are big-endian PowerPC machines. **Wii U** is on `main` and played
-   in Cemu; a console run has to confirm it. [Wii U](WIIU.md)
+   in Cemu; a console run has to confirm it. [Wii U](WIIU.md) **PS3** builds
+   to a complete package on branch `ps3`; it has not run in RPCS3 or on a
+   console yet. [PlayStation](PLAYSTATION.md)
 
 ## Current agreed direction: corpus-driven capability batches — 2026-10-30
 

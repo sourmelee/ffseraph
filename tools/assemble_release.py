@@ -22,6 +22,7 @@ LINUX = {"x86_64": 62, "arm64": 183}
 FREEBSD = {"x86_64": 62, "arm64": 183, "x86": 3}
 MAC = {"arm64": 0x100000C, "x86_64": 0x1000007}
 ANDROID = {"arm": {"arm64-v8a", "armeabi-v7a"}, "intel": {"x86", "x86_64"}}
+PS3_CONTENT = b"UP0001-FFSE00001_00-FFSERAPH00000000"
 PS4_CONTENT = b"IV0000-FFSE00001_00-FFSERAPH00000000"
 PRIVATE_SUFFIXES = {".ffs", ".ffsave", ".ffstate", ".obb", ".sp", ".jks", ".keystore", ".p12"}
 PRIVATE_DIRECTORIES = {"ffseraph-data", "saves", "obb_data", "reports", "launcher-data"}
@@ -69,7 +70,7 @@ def assemble(tag, staging, output):
         *(f"macOS-{arch}.zip" for arch in MAC),
         *(f"Android-{arch}.apk" for arch in ANDROID),
         "ROCKNIX-R36S-arm64.zip", "Switch-preview.zip", "New-3DS-preview.zip",
-        "Wii-U-preview.zip", "PS4-preview.zip", "PSVita-preview.zip",
+        "Wii-U-preview.zip", "PS3-preview.zip", "PS4-preview.zip", "PSVita-preview.zip",
     }
     updates = {
         f"Windows-{arch}-game-update.exe" for arch in WINDOWS
@@ -133,6 +134,10 @@ def assemble(tag, staging, output):
         elif suffix == "Wii-U-preview.zip":
             if zip_member(source, "wiiu/apps/FFSeraph/FFSeraph.wuhb")[:4] != b"WUHB":
                 raise ValueError("Invalid Wii U bundle")
+        elif suffix == "PS3-preview.zip":
+            data = zip_member(source, "FFSeraph-PS3/FFSeraph.pkg")
+            if data[:4] != b"\x7fPKG" or data[0x30:0x54] != PS3_CONTENT:
+                raise ValueError("Invalid PS3 package")
         elif suffix == "PS4-preview.zip":
             data = zip_member(source, "FFSeraph-PS4/FFSeraph.pkg")
             if data[:4] != b"\x7fCNT" or data[0x40:0x64] != PS4_CONTENT:

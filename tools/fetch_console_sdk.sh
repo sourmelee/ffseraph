@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Download the pinned open-source SDK for the PS4 or PS Vita build.
+# Download the pinned open-source SDK for the PS3, PS4 or PS Vita build.
 set -euo pipefail
 
 target=${1:-}
 folder=${2:-}
-if [[ ! "$target" =~ ^(ps4|vita)$ || -z "$folder" ]]; then
-    echo "Usage: bash tools/fetch_console_sdk.sh ps4|vita DIRECTORY" >&2
+if [[ ! "$target" =~ ^(ps3|ps4|vita)$ || -z "$folder" ]]; then
+    echo "Usage: bash tools/fetch_console_sdk.sh ps3|ps4|vita DIRECTORY" >&2
     exit 2
 fi
 mkdir -p "$folder/downloads"
@@ -20,19 +20,63 @@ fetch() {
     printf '%s  %s\n' "$digest" "$file" | sha256sum --check --quiet
 }
 
-if [[ "$target" == ps4 ]]; then
-    fetch https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
-        3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526
+fetch_sdl() {
     fetch https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz \
         5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
     fetch https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz \
         0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd
+    tar -xzf "$folder/downloads/SDL2-2.32.10.tar.gz" -C "$folder"
+    tar -xzf "$folder/downloads/SDL2_ttf-2.24.0.tar.gz" -C "$folder"
+}
+
+# One commit of a public repository, checked by its own hash.
+fetch_commit() {
+    local url=$1 commit=$2 directory=$3
+    shift 3
+    if [[ ! -d "$directory/.git" ]]; then
+        git init -q "$directory"
+        git -C "$directory" remote add origin "$url"
+        if (($#)); then
+            git -C "$directory" sparse-checkout set "$@"
+        fi
+    fi
+    git -C "$directory" fetch -q --depth 1 --filter=blob:none origin "$commit"
+    git -C "$directory" -c advice.detachedHead=false checkout -q "$commit"
+}
+
+if [[ "$target" == ps3 ]]; then
+    # The compilers, then PSL1GHT, which has the system's libraries and tools.
+    fetch https://github.com/ps3dev/ps3toolchain/releases/download/nightly-2026-10-11/ps3dev-linux-X64.tar.gz \
+        66afbfc725221d3a6f02f219a6ce47ee793ff6b0890f176a9d10d2c89c91dda5
+    [[ -d "$folder/ps3dev" ]] || tar -xzf "$folder/downloads/ps3dev-linux-X64.tar.gz" -C "$folder"
+    export PS3DEV="$folder/ps3dev" PSL1GHT="$folder/ps3dev"
+    export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
+    log="$folder/build.log"
+    fetch_commit https://github.com/ps3dev/PSL1GHT fc79855b81b7f6bd53a6211707837c59f92d2fd2 "$folder/PSL1GHT"
+    if [[ ! -f "$PS3DEV/ppu/lib/librsx.a" ]]; then
+        (cd "$folder/PSL1GHT" && make install-ctrl && make && make install) > "$log" 2>&1 || { tail -n 40 "$log" >&2; exit 1; }
+    fi
+    cp "$folder/PSL1GHT/LICENSE" "$PS3DEV/PSL1GHT-LICENSE.txt"
+    # GCC 13.2.0, for a C++ library with threads.
+    fetch_commit https://github.com/gcc-mirror/gcc c891d8dc23e1a46ad9f3e757d09e57b500d40044 "$folder/gcc" \
+        config contrib include libgcc libiberty libstdc++-v3 gcc/ginclude
+    bash "$(dirname -- "${BASH_SOURCE[0]}")/build_ps3_cxx_library.sh" "$folder/gcc" "$folder/cxx" > "$log" 2>&1 ||
+        { tail -n 40 "$log" >&2; exit 1; }
+    fetch_sdl
+    cat <<NOTE
+export PS3DEV='$PS3DEV'
+export PS3_CXX_LIBRARY='$folder/cxx'
+export PS3_SDL_SOURCE='$folder/SDL2-2.32.10'
+export PS3_TTF_SOURCE='$folder/SDL2_ttf-2.24.0'
+NOTE
+elif [[ "$target" == ps4 ]]; then
+    fetch https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \
+        3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526
     # OpenOrbis's package builder is a .NET Core program that needs OpenSSL 1.1.
     fetch https://conda.anaconda.org/conda-forge/linux-64/openssl-1.1.1w-hd590300_0.conda \
         4fe19885c77f0758084feb54954bd1977dfeeab7134fba0a1d9c0cfff821d6bd
     tar -xzf "$folder/downloads/toolchain-llvm-18.tar.gz" -C "$folder"
-    tar -xzf "$folder/downloads/SDL2-2.32.10.tar.gz" -C "$folder"
-    tar -xzf "$folder/downloads/SDL2_ttf-2.24.0.tar.gz" -C "$folder"
+    fetch_sdl
     mkdir -p "$folder/openssl"
     unzip -oq "$folder/downloads/openssl-1.1.1w-hd590300_0.conda" 'pkg-*.tar.zst' -d "$folder/openssl"
     zstd -dcq "$folder"/openssl/pkg-*.tar.zst | tar -x -C "$folder/openssl"

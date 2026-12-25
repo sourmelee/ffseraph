@@ -11,8 +11,8 @@ folder, named `FFSeraph-data`, beside the executable.
 The Wii U has a homebrew bundle for the SD card. See
 [FFSeraph on Wii U](WIIU.md).
 
-PS4 and PS Vita have homebrew packages that install on the console. See
-[FFSeraph on PS4 and PS Vita](PLAYSTATION.md) for installation, controls and
+PS3, PS4 and PS Vita have homebrew packages that install on the console. See
+[FFSeraph on PS3, PS4 and PS Vita](PLAYSTATION.md) for installation, controls and
 where to put the game data.
 
 ## Updating

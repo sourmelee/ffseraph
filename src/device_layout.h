@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace seraph {
@@ -20,7 +21,7 @@ struct DeviceLayout {
 };
 inline constexpr const char* devicePackageFolder="FFSeraph-data";
 
-enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4, wiiu};
+enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4, wiiu, ps3};
 inline constexpr ConsolePlatform consolePlatform() {
 #if defined(__SWITCH__)
     return ConsolePlatform::switchHomebrew;
@@ -32,6 +33,8 @@ inline constexpr ConsolePlatform consolePlatform() {
     return ConsolePlatform::ps4;
 #elif defined(__WIIU__)
     return ConsolePlatform::wiiu;
+#elif defined(__PS3__)
+    return ConsolePlatform::ps3;
 #else
     return ConsolePlatform::none;
 #endif
@@ -48,6 +51,8 @@ inline std::filesystem::path platformDataFolder() {
     case ConsolePlatform::ps4:return "/data/FFSeraph";
     // The SD card, as wut mounts it for a homebrew program.
     case ConsolePlatform::wiiu:return "/vol/external01/wiiu/apps/FFSeraph";
+    // The installed package's own folder (its title ID is in build-ps3.sh).
+    case ConsolePlatform::ps3:return "/dev_hdd0/game/FFSE00001/USRDIR";
     default:break;
     }
 #if defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)
@@ -73,9 +78,16 @@ inline std::optional<DeviceLayout> findDeviceLayout(const std::vector<std::files
     }
     return std::nullopt;
 }
-inline std::vector<std::filesystem::path> deviceLayoutBases(const std::filesystem::path& executableFolder) {
+// A console's own folder and the drives that a player can plug in.
+inline std::vector<std::filesystem::path> platformBases() {
     std::vector<std::filesystem::path> bases;
     if(const auto platform=platformDataFolder();!platform.empty())bases.push_back(platform);
+    if constexpr(consolePlatform()==ConsolePlatform::ps3)
+        for(char port='0';port<='7';++port)bases.push_back(std::string("/dev_usb00")+port+"/FFSeraph");
+    return bases;
+}
+inline std::vector<std::filesystem::path> deviceLayoutBases(const std::filesystem::path& executableFolder) {
+    auto bases=platformBases();
     if(!executableFolder.empty())bases.push_back(executableFolder);
     std::error_code error;
     const auto here=std::filesystem::current_path(error);

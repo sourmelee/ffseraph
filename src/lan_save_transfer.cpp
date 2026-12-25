@@ -15,6 +15,12 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
+#ifdef __PS3__
+#include <lv2/system.h>
+#include <net/net.h>
+#include <net/poll.h>
+extern "C" int closesocket(int); // the SDK declares it nowhere
+#endif
 #ifdef __3DS__
 #include <3ds.h>
 #include <malloc.h>
@@ -70,11 +76,17 @@ using AddrLength=socklen_t;
 constexpr Handle invalid=-1;
 int socketError(){return errno;}
 bool waiting(int error){return error==EAGAIN||error==EWOULDBLOCK||error==EINPROGRESS||error==EINTR;}
+#ifdef __PS3__
+void closeSocket(Handle fd){closesocket(fd);}
+#else
 void closeSocket(Handle fd){close(fd);}
+#endif
 #endif
 void check(bool good,const char* message){if(!good)throw std::runtime_error(message);}
 constexpr std::uint8_t deviceType(){
-#if defined(__WIIU__)
+#if defined(__PS3__)
+    return 10;
+#elif defined(__WIIU__)
     return 9;
 #elif defined(__vita__)
     return 8;
@@ -108,6 +120,8 @@ struct Network {
         check(buffer&&R_SUCCEEDED(socInit(static_cast<u32*>(buffer.get()),size)),"Could not start the 3DS network.");
 #elif defined(__SWITCH__)
         check(R_SUCCEEDED(socketInitializeDefault()),"Could not start the Switch network.");
+#elif defined(__PS3__)
+        check(netInitialize()==0,"Could not start the PS3 network.");
 #endif
     }
     ~Network(){
@@ -117,6 +131,8 @@ struct Network {
         socExit();
 #elif defined(__SWITCH__)
         socketExit();
+#elif defined(__PS3__)
+        netDeinitialize();
 #endif
     }
 };
@@ -131,6 +147,10 @@ void randomBytes(std::uint8_t* bytes,std::size_t size) {
     check(R_SUCCEEDED(rc),"Could not initialize secure pairing.");
 #elif defined(__SWITCH__)
     randomGet(bytes,size);
+#elif defined(__PS3__)
+    // The system's generator gives at most 4 KiB at a time.
+    for(std::size_t done=0;done<size;done+=4096)
+        check(sysGetRandomNumber(bytes+done,std::min<std::size_t>(4096,size-done))==0,"Could not initialize secure pairing.");
 #elif defined(__vita__)
     // VitaSDK's getentropy reads sceKernelGetRandomNumber.
     for(std::size_t done=0;done<size;done+=256)
@@ -184,6 +204,9 @@ public:
 #ifdef _WIN32
         u_long mode=1;
         const bool ok=ioctlsocket(fd_,FIONBIO,&mode)==0;
+#elif defined(__PS3__)
+        const int nonblocking=1;
+        const bool ok=setsockopt(fd_,SOL_SOCKET,SO_NBIO,&nonblocking,sizeof nonblocking)==0;
 #else
         const bool ok=fcntl(fd_,F_SETFL,O_NONBLOCK)==0;
 #endif
@@ -208,7 +231,7 @@ public:
 };
 sockaddr_in ipv4(std::uint32_t address,std::uint16_t port) {
     sockaddr_in out{};
-#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__PS4__)
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__PS4__) || defined(__PS3__)
     out.sin_len=sizeof out;
 #endif
     out.sin_family=AF_INET;
@@ -222,8 +245,8 @@ sockaddr_in ipv4(std::uint32_t address,std::uint16_t port) {
 // does no harm: the receiver lists an address and port once.
 std::vector<std::uint32_t> broadcastAddresses() {
     std::vector<std::uint32_t> result{INADDR_BROADCAST};
-#if defined(__PS4__)
-    // No list of interfaces here. The PS4's system derives from FreeBSD 9, so
+#if defined(__PS4__) || defined(__PS3__)
+    // No list of interfaces here. The systems derive from FreeBSD, so
     // add the usual home network of this console's address, a /24. Connecting
     // a datagram socket sends nothing; it only picks the address.
     const Handle probe=::socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
@@ -257,7 +280,7 @@ void bindPort(const Socket& socket,std::uint16_t port){
           "Could not listen on the local network. Close other transfer screens and try again.");
 }
 std::string peerLabel(unsigned device,std::uint32_t address,std::uint16_t port) {
-    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita","Wii U"};
+    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita","Wii U","PS3"};
     std::string result=names[device<std::size(names)?device:0];
     auto digits=ntohl(address);
     result+="  ";
@@ -390,11 +413,16 @@ struct LanSaveTransfer::Session {
         limit(20s);connectedAt=Clock::now();
         if(connect(socket.fd(),reinterpret_cast<const sockaddr*>(&address),sizeof address)==0)return;
         check(waiting(socketError()),"Could not connect to the sending device.");
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__PS3__)
         check(socket.fd()<FD_SETSIZE,"The local network socket cannot be monitored.");
 #endif
         for(;;){
             tick();
+#ifdef __PS3__
+            // Its socket numbers do not fit in an fd_set.
+            pollfd watched{socket.fd(),POLLOUT,0};
+            const int count=poll(&watched,1,50);
+#else
             fd_set writable,failed;FD_ZERO(&writable);FD_ZERO(&failed);
             FD_SET(socket.fd(),&writable);FD_SET(socket.fd(),&failed);
             timeval interval{0,50000};
@@ -402,6 +430,7 @@ struct LanSaveTransfer::Session {
             const int count=select(0,nullptr,&writable,&failed,&interval);
 #else
             const int count=select(socket.fd()+1,nullptr,&writable,&failed,&interval);
+#endif
 #endif
             if(count>0){
                 int error=0;AddrLength size=sizeof error;

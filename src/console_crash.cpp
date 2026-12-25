@@ -15,6 +15,12 @@
 // .fini at its end; build-wiiu.sh checks the first.
 extern "C" __attribute__((section(".syscall"),used)) void ffseraphCodeStart(){}
 extern "C" __attribute__((section(".fini"),used)) void ffseraphCodeEnd(){}
+#elif defined(__PS3__)
+#include <ppu-asm.h>
+#include <sys/dbg.h>
+#include <sys/process.h>
+#include <sysmodule/sysmodule.h>
+#include <cstdint>
 #elif defined(__PS4__)
 #include <orbis/libkernel.h>
 #include <cstdint>
@@ -30,7 +36,7 @@ extern "C" int sceKernelRemoveExceptionHandler(int signal);
 #include <unistd.h>
 
 namespace seraph {
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__)
 namespace {
 std::atomic<bool> reporting{false};
 // No allocation and no stdio locks: the crashed thread may hold them.
@@ -169,6 +175,45 @@ void installConsoleCrashReport(const char*) {
     OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,OS_EXCEPTION_TYPE_DSI,[](OSContext* c)->BOOL{return caught(c,"invalid memory access");});
     OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,OS_EXCEPTION_TYPE_ISI,[](OSContext* c)->BOOL{return caught(c,"invalid code address");});
     OSSetExceptionCallbackEx(OS_EXCEPTION_MODE_GLOBAL_ALL_CORES,OS_EXCEPTION_TYPE_PROGRAM,[](OSContext* c)->BOOL{return caught(c,"illegal instruction");});
+#ifdef SERAPH_CRASH_REPORT_TEST
+    *reinterpret_cast<volatile int*>(std::uintptr_t(0x10))=1; // a build that only tests the report
+#endif
+}
+void installConsoleCrashReportOnThread(){}
+#elif defined(__PS3__)
+namespace {
+// The system's debugging library calls this on a thread of its own. Not every
+// firmware has it switched on; without it there is no report.
+void report(u64 cause,sys_ppu_thread_t thread,u64 faultAddress) {
+    if(reporting.exchange(true))return;
+    sys_dbg_ppu_thread_context_t context{};
+    put("\nCrash: exception ");field("",cause,16);
+    if(sysDbgReadPPUThreadContext(thread,&context)==0){
+        // The program always starts at the same address: no module base.
+        field("\n  pc ",context.pc,8);field(" lr ",context.lr,8);
+        field(" sp ",context.gpr[1],16);field(" fault address ",faultAddress,16);
+        for(int i=0;i<32;++i){if(i%4==0)put("\n ");char name[8]={' ','r',char(i<10?'0'+i:'0'+i/10),char(i<10?' ':'0'+i%10),' ',0};field(name,context.gpr[i],16);}
+        fsync(stderr->_file);
+        put("\n  return addresses on the stack:");
+        // Every frame starts with the caller's stack pointer, and the caller's
+        // frame keeps the return address 16 bytes in.
+        int found=0;
+        for(std::uint64_t frame=context.gpr[1];found<24&&!(frame&7)&&frame>=0x10000&&frame<0xf0000000U;++found){
+            const auto caller=*reinterpret_cast<const volatile std::uint64_t*>(frame);
+            if(caller<=frame||caller-frame>0x400000||(caller&7))break;
+            field(" ",*reinterpret_cast<const volatile std::uint64_t*>(caller+16),8);
+            frame=caller;
+        }
+        if(!found)put(" none");
+    }else put("; its registers are not available");
+    put("\n  Match these with the symbols-PS3 artifact of this build.\n");
+    fsync(stderr->_file);
+    sysProcessExit(1);
+}
+}
+void installConsoleCrashReport(const char*) {
+    if(sysModuleLoad(SYSMODULE_LV2DBG)==0&&sysDbgInitializePPUExceptionHandler(100)==0)
+        sysDbgRegisterPPUExceptionHandler(reinterpret_cast<dbg_exception_handler_t>(__get_opd32(report)),0);
 #ifdef SERAPH_CRASH_REPORT_TEST
     *reinterpret_cast<volatile int*>(std::uintptr_t(0x10))=1; // a build that only tests the report
 #endif

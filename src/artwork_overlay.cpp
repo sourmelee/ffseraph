@@ -4,7 +4,7 @@
 #include <iostream>
 #include <regex>
 #include <vector>
-#if defined(__WIIU__) || defined(__PS3__)
+#ifdef __WIIU__
 #include <pthread.h>
 #include <system_error>
 #endif
@@ -13,8 +13,8 @@ namespace seraph {
 namespace {
 struct Artwork {const ArtworkOverlay* overlay=nullptr;MobileCategoryMask mask=0;};
 // What the calling thread draws with now.
-#if defined(__WIIU__) || defined(__PS3__)
-// Their compilers' thread_local does not link into a program for the console.
+#ifdef __WIIU__
+// devkitPPC's thread_local does not link into a Wii U program.
 Artwork& current(){
     static const pthread_key_t key=[]{
         pthread_key_t made{};
@@ -90,7 +90,7 @@ void ArtworkOverlay::trim(std::size_t budget) const {
 std::size_t artworkCacheBudget() {
 #if defined(__3DS__)
     return 12u<<20;
-#elif defined(__vita__)
+#elif defined(__vita__) || defined(__PS3__) // both leave a program little more than 200 MiB
     return 48u<<20;
 #elif defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
     return 128u<<20;

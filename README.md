@@ -82,7 +82,7 @@ be copied. Debug saves, recovery sessions and replay files are excluded.
 If the sender does not appear, check local-network permission, your firewall
 and whether the Wi-Fi network allows devices to see each other. Transfer uses
 authenticated encryption, runs only while the transfer is open and needs no
-account or internet connection. Every build has it, PS4 and PS Vita included
+account or internet connection. Every build has it, PS3, PS4 and PS Vita included
 from 0.3.2.
 
 ### Windows x64
@@ -298,9 +298,9 @@ The Wii U preview shows the game on the TV and the party, menus and battle
 commands on the GamePad, by touch too. `bash build-wiiu.sh` builds it with
 devkitPro's Wii U SDK. [Install and build guide](docs/WIIU.md)
 
-PS4 and PS Vita previews install as homebrew packages. `bash build-ps4.sh`
-builds the PKG and `bash build-vita.sh` builds the VPK, using open-source
-SDKs. [Install and build guide](docs/PLAYSTATION.md)
+PS3, PS4 and PS Vita previews install as homebrew packages. `bash
+build-ps3.sh` and `bash build-ps4.sh` build the PKGs and `bash build-vita.sh`
+builds the VPK, using open-source SDKs. [Install and build guide](docs/PLAYSTATION.md)
 
 For Android, `bash build-android.sh` builds `build/android/FFSeraph.apk`
 (NDK r27c, SDK platform 34, a JDK). [Android build](docs/ANDROID_BUILD.md)

@@ -1,0 +1,9 @@
+// Positions are pixels. "area" turns them into the -1 to 1 range.
+void main(float2 position : POSITION, float4 color : COLOR0, float2 place : TEXCOORD0,
+          uniform float4 area,
+          out float4 outPosition : POSITION, out float4 outColor : COLOR0, out float2 outPlace : TEXCOORD0)
+{
+    outPosition = float4(position.x * area.x + area.z, position.y * area.y + area.w, 0.0f, 1.0f);
+    outColor = color;
+    outPlace = place;
+}

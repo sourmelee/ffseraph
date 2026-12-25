@@ -1,5 +1,5 @@
 #pragma once
-// A short crash report in ffseraph.log on New 3DS, Switch, Wii U and PS4: what failed,
+// A short crash report in ffseraph.log on New 3DS, Switch, Wii U, PS3 and PS4: what failed,
 // the registers and the return addresses found on the stack. The program
 // with symbols (Actions artifact symbols-<platform>) turns the addresses
 // into functions: addr2line -f -C -e FFSeraph-<version>-<platform>.elf ADDRESS.

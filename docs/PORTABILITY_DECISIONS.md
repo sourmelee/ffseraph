@@ -42,7 +42,12 @@ platform behaviour.
   written byte by byte, so saves and data stay the same files. The Wii U is
   built with devkitPPC and wut and played in Cemu. Its GamePad is the second
   screen that the New 3DS and Android already had. [Wii U](WIIU.md) (HIGH
-  for the build and the emulator run, LOW for a console until tested)
+  for the build and the emulator run, LOW for a console until tested) The PS3
+  is built with ps3toolchain and PSL1GHT. Its compiler comes without threads,
+  so GCC's C++ library is built again on a thread layer of our own, and SDL
+  gets drivers of our own because the existing PS3 ports of SDL neither blend
+  nor clip. [PlayStation](PLAYSTATION.md) (HIGH for the build, LOW for
+  everything that needs a run)
 - Stack budget (15 December): the game's main loop must fit in 192 KiB of
   stack (`linux_desktop_stack_budget`); measured peak in the smoke run is
   between 128 and 160 KiB. Console ports run the game loop on a thread they

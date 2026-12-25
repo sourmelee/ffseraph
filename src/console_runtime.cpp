@@ -9,6 +9,10 @@ unsigned int sceUserMainThreadStackSize=2*1024*1024;
 unsigned int _newlib_heap_size_user=224*1024*1024;
 unsigned int _pthread_stack_default_user=512*1024;
 }
+#elif defined(__PS3__)
+// The first thread only starts the game's own (console_runtime.h).
+#include <sys/process.h>
+SYS_PROCESS_PARAM(1001,0x100000);
 #elif defined(__PS4__)
 #include <orbis/libkernel.h>
 #include <pthread.h>

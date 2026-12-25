@@ -8,6 +8,15 @@ and the notes on byte order, screens, stack, threads and log. Not run on a
 console: HOME Menu and return, crash report, controllers other than the
 GamePad, speed, and Save Transfer's broadcast.
 
+On branch `ps3`, not merged: the **PS3** build (`build-ps3.sh`,
+`tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
+`ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of
+`docs/PLAYSTATION.md`). It compiles, links and packs, and nothing has run yet.
+Next: RPCS3 with the owner's firmware, on a local machine only (firmware, saves
+and game data never go to the build jobs), then the same checks as the PS4.
+Merge when it plays; `tools/assemble_release.py` on this branch already
+expects the PS3 file.
+
 On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`
 `style_rest` calls FFOracle's `ffd/ports/phone_style.py` after the approved

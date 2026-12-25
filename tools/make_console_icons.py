@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the placeholder PS4, Vita and Wii U launcher images from the game's own window style.
+"""Draw the placeholder PS3, PS4, Vita and Wii U launcher images from the game's own window style.
 
 They stand in until the project has artwork. Requires Pillow. Run it from the
 repository root and commit the results; the package builds only copy them.
@@ -54,3 +54,4 @@ indexed(window(280, 158, 2, [("FFSeraph", 4, INK)]), ROOT / "packaging/vita/star
 indexed(window(128, 128, 1, [("FF", 4, TITLE), ("Seraph", 2, INK)]), ROOT / "packaging/wiiu/icon.png")
 indexed(window(1280, 720, 4, [("FFSeraph", 14, TITLE)]), ROOT / "packaging/wiiu/tv.png")
 indexed(window(854, 480, 3, [("FFSeraph", 9, TITLE)]), ROOT / "packaging/wiiu/gamepad.png")
+window(320, 176, 2, [("FFSeraph", 4, TITLE)]).save(ROOT / "packaging/ps3/ICON0.PNG", format="PNG")
