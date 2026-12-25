@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.3.7 LANGUAGES CXX)
+project(FFSeraph VERSION 0.3.9 LANGUAGES CXX)
 set(SERAPH_RELEASE_PRERELEASE "" CACHE STRING "Release prerelease identifier, for example rc.1")
 set(seraph_release_version "${PROJECT_VERSION}")
 if(SERAPH_RELEASE_PRERELEASE)

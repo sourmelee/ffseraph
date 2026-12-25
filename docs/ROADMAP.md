@@ -25,14 +25,18 @@ Agreed after 0.3.1, in this order (fixes first):
    per look, Boosts and typed dialogue).
 6. Done in 0.3.7: menu polish, the last screens per look, battle
    and dialogue text on small screens, and FreeBSD packages.
-7. Next: a hardware round on every console and handheld, then the small
+7. Done in 0.3.9: a library of games made with FFArchitect in the launcher,
+   with their own names, saves, pictures and music ([Games](GAME_LIBRARY.md)),
+   a font with Greek, phone-style stand-ins for F1, and the Wii U preview.
+   There is no 0.3.8.
+8. Next: a hardware round on every console and handheld, then the small
    finish items it turns up.
-8. New consoles (owner decision, 25 December): Wii U, then PS3, then Xbox
+9. New consoles (owner decision, 25 December): Wii U, then PS3, then Xbox
    360, each released when it works, and 0.4.0 once all three are out. All
-   three are big-endian PowerPC machines. **Wii U** is on `main` and played
-   in Cemu, and **PS3** is on `main` and played in RPCS3; console runs have
-   to confirm both. [Wii U](WIIU.md), [PlayStation](PLAYSTATION.md) **Xbox 360**
-   builds on branch `xbox360` and has not run. [Xbox 360](XBOX_360.md)
+   three are big-endian PowerPC machines. **Wii U** is in 0.3.9 and played
+   in Cemu, and **PS3** follows in the next release, played in RPCS3; console
+   runs have to confirm both. [Wii U](WIIU.md), [PlayStation](PLAYSTATION.md)
+   **Xbox 360** builds on branch `xbox360` and has not run. [Xbox 360](XBOX_360.md)
 
 ## Current agreed direction: corpus-driven capability batches — 2026-10-30
 
