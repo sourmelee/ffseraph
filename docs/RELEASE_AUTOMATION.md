@@ -19,7 +19,7 @@ To rehearse a tag without changing its GitHub release, run:
 
 ```sh
 gh workflow run release.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.7 -F publish=false
+  -f tag=v0.3.9 -F publish=false
 ```
 
 Download the `verified-release` Actions artifact to inspect the assembled set.
@@ -52,7 +52,7 @@ expected version and does not need to exist yet:
 
 ```sh
 gh workflow run release-android-nintendo.yml --repo sourmelee/ffseraph --ref main \
-  -f tag=v0.3.7 -F build_only=true
+  -f tag=v0.3.9 -F build_only=true
 ```
 
 ## Console symbols
@@ -67,7 +67,7 @@ packages**. They are not release downloads. To read a crash report from
 version's file:
 
 ```sh
-arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.7-New-3DS.elf 0x28a0a0
+arm-none-eabi-addr2line -f -C -e FFSeraph-v0.3.9-New-3DS.elf 0x28a0a0
 ```
 
 Switch and PS4 reports give offsets from the program's base; pass those to

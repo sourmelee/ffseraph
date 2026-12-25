@@ -1,6 +1,6 @@
 # Games of one's own: files, library and saves
 
-Status: **implemented** on `main` after 0.3.7 (owner decisions 2026-12-25).
+Status: **implemented** in 0.3.9 (owner decisions 2026-12-25).
 Final Fantasy Dimensions stays the default game. Other games, made with
 FFArchitect, travel as one `.ffgame` file that holds only what their maker
 changed and made. The launcher makes them playable from the player's own files.
@@ -40,7 +40,7 @@ A ZIP with these entries. Names are flat; readers refuse anything else.
 | `base` | `game` (`ffd`), `edition` (`1.2.0`, for messages only) and `files`: size and SHA-256 of every file of the player that is changed or copied from |
 | `content` | `ffd-files`: the changes are files in the original's formats |
 | `ruleset` | `ffd`: the rules built into FFSeraph |
-| `needs` | Names of features the player must have. `own pictures and sounds` stands there when `own` or `pictures` does: the first launcher with a library (tag `v0.3.8`) does not know these keys and refuses the game, instead of leaving the files out |
+| `needs` | Names of features the player must have. `own pictures and sounds` stands there when `own` or `pictures` does: the first launcher with a library (tag `v0.3.8`, never released) does not know these keys and refuses the game, instead of leaving the files out |
 | `changes` | For each changed file: size and SHA-256 of the result, and `from`, the files its pieces come from |
 | `own` | For each file under `files/`: size and SHA-256. Its name is one of the game's, or a new look or sound: `mc80_0.png`, `snd0_90.ogg` |
 | `pictures` | For each file under `pictures/`: `size` (width and height), the SHA-256 of its RGBA pixels, and `from`, the picture it was drawn over |

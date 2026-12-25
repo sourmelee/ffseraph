@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (0.3.8)
+## 0.3.9
+
+There is no 0.3.8: its tag was one step too early, and nothing was published from it.
 
 - A library of games in the launcher. **Add game…** takes an `.ffgame` file,
   made with FFArchitect, and keeps it in the library or plays it once. The file

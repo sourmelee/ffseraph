@@ -1,6 +1,9 @@
 # FFSeraph next-session handoff
 
-On `main` after 0.3.7, not released yet: **the library of games** (owner
+0.3.9 (25 December 2026, owner's word) holds everything below since 0.3.7. The versions are set on `main`; the owner pushes the
+tag `v0.3.9`, which starts the release. There is no 0.3.8: the owner keeps its tag on `11c86fb`, where the source says 0.3.7.
+
+In 0.3.9: **the library of games** (owner
 decisions 2026-12-25: saves survive updates until the maker raises the save
 number, settings are shared, game files can be given to others).
 [Formats, rules and limits](docs/GAME_LIBRARY.md). `launcher/game_library.py`
@@ -26,7 +29,7 @@ could do less is made again. The tag's source says 0.3.7, so the release workflo
 was not published (2026-12-25).
 Next in this line, not started: several games on devices, content in FFSeraph's own formats, own rules.
 
-On `main` after 0.3.7, not released yet: **Wii U** (owner decision
+In 0.3.9: **Wii U** (owner decision
 2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when
 it works, 0.4.0 when all three are out). `build-wiiu.sh`, a `Wii-U` row in
 `release-android-nintendo.yml`, and `docs/WIIU.md`, which has the test table
@@ -34,7 +37,7 @@ and the notes on byte order, screens, stack, threads and log. Not run on a
 console: HOME Menu and return, crash report, controllers other than the
 GamePad, speed, and Save Transfer's broadcast.
 
-On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
+In 0.3.9: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`
 `style_rest` calls FFOracle's `ffd/ports/phone_style.py` after the approved
 recipes; `inputs.style` in `active.json` and `--style on|off` carry the
