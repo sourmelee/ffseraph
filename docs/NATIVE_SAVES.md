@@ -136,6 +136,11 @@ Optional `GDID` (since the portability work, 2026-12) holds u32 identity
 version (2) and u64 content identity (`storyGameDataContent`). Readers ignore
 other versions. Older builds keep it as an unknown optional chunk.
 
+`GAME` (2026-12, required when present) names the custom game of the save:
+u32 version (1), id, u32 save number, ruleset, title, version of the game.
+Saves of Final Fantasy Dimensions do not have it.
+[Games of one's own](GAME_LIBRARY.md#saves)
+
 `ASST` (2026-12, required when present) marks a session that used gameplay
 assists: u32 version (1), u8 encounters (0 normal, 1 half, 2 off), u8 text
 speed (0 normal, 1 fast, 2 instant; always 0 since the looks release), u16
@@ -264,6 +269,10 @@ original music by its 30 Hz duration only, and ignores artwork, the chiptune
 soundtrack, `.txt` notes, stray files and folder layout. Ordinary saves can
 therefore load from repackaged or re-encoded data with the same gameplay.
 [Design and evidence](NATIVE_SAVE_IDENTITY.md)
+
+A save with `GAME` follows another rule: it loads in every version of its
+game that has the same save number. It never loads in another game.
+[Rule and limits](GAME_LIBRARY.md#saves)
 
 The artwork fingerprint is stored for information only. A future
 schema change adds chunks or bumps the format version with a reader that

@@ -1,4 +1,5 @@
 #include "game_data_package.h"
+#include "game_card.h"
 #include "artwork_overlay.h"
 #include "file_replace.h"
 #include "story_save.h"
@@ -41,12 +42,14 @@ GameDataPackage describeGameData(const fs::path& root,const std::string& runtime
     const auto identity=storyGameDataIdentity(root);
     p.replay=identity.replayFingerprint();p.content=identity.content.value_or(0);
     p.musicLoops=fs::is_regular_file(root.parent_path()/gameDataMusicLoopsName);
+    p.gameCard=gameCardBeside(root).has_value();
     return p;
 }
 std::string serializeGameDataPackage(const GameDataPackage& p){
     std::ostringstream out;
     out<<header<<'\n'<<"replay="<<hex(p.replay)<<'\n'<<"content="<<hex(p.content)<<'\n'
        <<"runtime="<<p.runtime<<'\n'<<"music-loops="<<(p.musicLoops?1:0)<<'\n';
+    if(p.gameCard)out<<"game-card=1\n";
     for(const auto& f:p.files)out<<"file="<<f.size<<' '<<f.name<<'\n';
     for(const auto& f:p.mobile)out<<"mobile-file="<<f.size<<' '<<f.name<<'\n';
     return out.str();
@@ -64,6 +67,7 @@ GameDataPackage parseGameDataPackage(const std::string& text){
         else if(key=="content"){p.content=parseHex(value);content=true;}
         else if(key=="runtime")p.runtime=value;
         else if(key=="music-loops")p.musicLoops=value=="1";
+        else if(key=="game-card")p.gameCard=value=="1";
         else if(key=="file"||key=="mobile-file"){
             const auto space=value.find(' ');
             if(space==std::string::npos||space==0||value.find_first_not_of("0123456789")<space)throw std::runtime_error("Package manifest has a bad file line");
@@ -90,6 +94,11 @@ GameDataPackage exportGameData(const fs::path& root,const fs::path& destination,
     fs::create_directories(game);
     for(const auto& f:p.files)fs::copy_file(named(root,f.name),named(game,f.name),fs::copy_options::overwrite_existing);
     if(p.musicLoops)fs::copy_file(root.parent_path()/gameDataMusicLoopsName,destination/gameDataMusicLoopsName,fs::copy_options::overwrite_existing);
+    if(p.gameCard){
+        const auto card=gameCardBeside(root);
+        fs::copy_file(root.parent_path()/gameCardName,destination/gameCardName,fs::copy_options::overwrite_existing);
+        if(!card->titlePicture.empty())fs::copy_file(named(root.parent_path(),card->titlePicture),named(destination,card->titlePicture),fs::copy_options::overwrite_existing);
+    }
     if(!p.mobile.empty()){
         fs::create_directories(destination/"mobile");
         for(const auto& f:p.mobile){
@@ -164,6 +173,8 @@ GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckO
         }
         if(check.manifest.musicLoops&&!fs::is_regular_file(package/gameDataMusicLoopsName))
             check.problems.push_back("Missing ffseraph-music-loops.txt beside the game folder.");
+        if(check.manifest.gameCard&&!fs::is_regular_file(package/gameCardName))
+            check.problems.push_back("Missing ffseraph-game.txt beside the game folder.");
         if(!check.problems.empty())return check;
         if(!options.record.empty()){
             std::ifstream remembered(options.record,std::ios::binary);
@@ -190,7 +201,6 @@ GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckO
     check.ok=check.problems.empty();
     return check;
 }
-namespace {
 std::string jsonText(const std::string& value){
     std::string out="\"";
     for(const unsigned char c:value){
@@ -199,7 +209,6 @@ std::string jsonText(const std::string& value){
         else out+=char(c);
     }
     return out+"\"";
-}
 }
 std::optional<int> runGameDataPackageCommand(const std::vector<fs::path>& args,const std::string& runtime){
     if(args.empty())return std::nullopt;

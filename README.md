@@ -102,6 +102,10 @@ folder keeps saves in `saves/` and imported data in `launcher-data/`. Back up
 those folders before changing installations. The tested Android 1.1.9 and
 1.2.0 extracts can share compatible native saves.
 
+The launcher also has a **library of games** made with FFArchitect. **Add
+game…** takes an `.ffgame` file; each game keeps its own saves in `library/`.
+[Library of games](launcher/README.md#library-of-games)
+
 [Launcher setup, artwork choices, and troubleshooting](launcher/README.md)
 
 ### Linux x86-64

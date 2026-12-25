@@ -78,6 +78,33 @@ game checks every file against `ffseraph-data.txt` when it starts. From a
 terminal: `FFSeraphLauncher export-device FOLDER` (add `--without-mobile`
 to leave the Mobile textures out).
 
+## Library of games
+
+The list holds the games you can play. **Final Fantasy Dimensions** is always
+first and is selected whenever the launcher opens. **Play**, a double-click or
+Enter starts the selected game.
+
+**Add game…** takes a game made with FFArchitect, a file that ends in
+`.ffgame`. You can also drop such a file on `FFSeraphLauncher.exe`. Choose
+**Keep in library** or **Play once**. The file holds only what its maker
+changed, so import your own Final Fantasy Dimensions files first. If they are
+from another edition than the maker's, the launcher names the file that
+differs. Adding a newer version of a game updates it.
+
+Each game keeps its saves in its own folder; **Open saves** shows it. Your
+settings are the same in all games. Saves go on working after an update unless
+the maker marked the new version, and the launcher says so before you update.
+**Remove** takes a game off the list and keeps its saves.
+
+**Check save…** and **Export for device…** work on the selected game.
+
+From a terminal: `FFSeraphLauncher add FILE`, `games`, `play-game NAME`,
+`remove-game NAME` and `export-device --library-game NAME FOLDER`. With
+`--result FILE` before the command, the outcome is written there as JSON.
+[Formats and rules](../docs/GAME_LIBRARY.md)
+
+## Game files and saves
+
 **Check save…** uses the game's compatibility rules. The audited 1.1.9 and
 1.2.0 extracts can load each other's native saves. Exact sessions also
 verify the recorded text layout and final state during load. For

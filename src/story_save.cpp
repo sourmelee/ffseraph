@@ -15,6 +15,7 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "game_card.h"
 #include "sd_asset_directory.h"
 #include "text_utf8.h"
 #include "gameplay_files.h"
@@ -521,7 +522,9 @@ std::uint64_t gameDataContent(const std::filesystem::path& root,const ContentPro
 std::uint64_t storyGameDataContent(const std::filesystem::path& root) {return gameDataContent(root,{});}
 std::uint64_t storyGameDataContent(const std::filesystem::path& root,const ContentProgress& progress) {return gameDataContent(root,progress);}
 GameDataIdentity storyGameDataIdentity(const std::filesystem::path& root) {
-    return GameDataIdentity{assetFingerprint(root,true),gameDataContent(root,{})};
+    GameDataIdentity identity{assetFingerprint(root,true),gameDataContent(root,{})};
+    if(auto card=gameCardBeside(root))identity.game=std::move(card->game);
+    return identity;
 }
 std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,false);}
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,true);}
@@ -677,6 +680,7 @@ void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) 
 }
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData) {
+    require(!s.anchor.game||nativeSaveSameGameData(s.anchor,gameData),"This session was made with another version of the game.");
     auto candidate=loadNativeSave(s.anchor,root,configure,gameData);
     const int patch=checkpointCompatibilityPatch(s.runtime);
     candidate->battlePersistent.legacyWeaponPriceFlags=patch<251;
