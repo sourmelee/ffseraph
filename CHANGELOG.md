@@ -25,6 +25,8 @@
   HUD profit; the names of chapters stay sharp. The launcher's new box **Draw
   missing Mobile textures in the phone's style** turns it off for the next
   import. Import your files again once to get them.
+- Fixed: a blank line in a message showed a small "VT" sign at its start.
+  115 texts of the original story have such a line.
 - Fixed: opening the party menu before the first battle of a new game
   stopped the game. The game's own story always has a battle first, so only
   games made with FFArchitect could meet it.

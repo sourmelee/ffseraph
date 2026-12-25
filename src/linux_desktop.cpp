@@ -21,6 +21,7 @@
 #include "pixel_text.h"
 #include "button_pictures.h"
 #include "text_fit.h"
+#include "text_utf8.h"
 #include "menu_motion.h"
 #include "touch_pad.h"
 #include "scene_fast_forward.h"
@@ -651,6 +652,10 @@ public:
     }
     void text(const std::string& value,Rect r,int size=14,std::uint32_t rgb=ink,int flags=0){
         if(value.empty()||r[2]<=0||r[3]<=0)return;
+        if(std::any_of(value.begin(),value.end(),undrawn)){
+            text(drawnText(value),r,size,rgb,flags);
+            return;
+        }
         if(labels_.size()>=2048){
             for(auto& label:labels_)retire(std::move(label.second.texture));
             labels_.clear();
