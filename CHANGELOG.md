@@ -14,6 +14,10 @@
 - A game of one's own shows its name or its title picture on the title screen,
   in the window title and over the save files, and goes to devices with
   **Export for device…** as well.
+- Games of one's own can bring their own pictures and music: tilesets,
+  characters, monsters, backgrounds, songs with a loop, sounds. The Mobile look
+  leaves the maker's pictures alone. FFArchitect puts them into the game file;
+  a picture drawn over an original carries only the new pixels.
 - A third font, **Fusion Pixel 12** (Options → Graphics → Font), close to
   PixelMplus12, with Greek, Cyrillic and many accents. Texts that the chosen
   font cannot write, such as Greek names or dialogue in a game of one's own,

@@ -4051,7 +4051,9 @@ class Desktop {
     // Lists the Mobile textures; each is decoded the first time it is drawn.
     void openMobileAssets(const fs::path& folder){
         try{
-            ArtworkOverlay overlay(folder,excludedArtworkSet());
+            auto excluded=excludedArtworkSet();
+            if(settings_.card)excluded.insert(settings_.card->ownPictures.begin(),settings_.card->ownPictures.end());
+            ArtworkOverlay overlay(folder,excluded);
             if(overlay.empty())throw std::runtime_error("no Mobile textures in "+folder.filename().string());
             overlay_=std::move(overlay);overlayFolder_=folder;
             std::cerr<<"Mobile assets: "<<overlay_->size()<<" textures\n";

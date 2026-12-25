@@ -32,6 +32,7 @@ GameCard parseGameCard(const std::string& text) {
         else if(key=="author")card.author=value;
         else if(key=="base")card.base=value;
         else if(key=="title-picture")card.titlePicture=value;
+        else if(key=="own-picture")card.ownPictures.emplace(value);
         else if(key=="needs")needs+=(needs.empty()?"":", ")+value;
         // Unknown keys are information a newer launcher adds; what a game
         // cannot do without stands under needs.
@@ -53,7 +54,7 @@ std::optional<GameCard> gameCardBeside(const fs::path& dataFolder) {
     std::ifstream in(path,std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
     require(in.good()||in.eof(),"The game card could not be read.");
-    require(text.size()<=65536,"The game card is damaged. Add the game again.");
+    require(text.size()<=(4u<<20),"The game card is damaged. Add the game again.");
     return parseGameCard(text);
 }
 }

@@ -10,7 +10,17 @@ reads `.ffgame` files and keeps `library/`; `src/game_card.*` reads the card;
 the files. Played on Linux: add, play once, update, continue on a blocked
 tile, refused save numbers, the launcher packaged with PyInstaller, and an exported
 package started without the launcher. Not run: Windows, macOS, a device.
-Next in this line, not started: own pictures and music in a game file, FFOracle reading `GAME`, content in FFSeraph's own formats, own rules.
+**Own pictures and sounds** are part of the format (`own`, `pictures`): the
+launcher rebuilds pictures from the pixels of the player's files
+(`launcher/png_pixels.py`, standard library only, the same pixels as Pillow on
+all 2,137 pictures of the game), leaves out the original's `.dat` and `sndc` forms, and writes
+`own-picture` lines on the card, so the Mobile look never covers them. Played
+on Linux: a new tileset, a picture drawn over a tileset, a monster of 300×220
+pixels, a new song with a loop, the same with Mobile textures on, and exported for a device. Full CTest: 342 tests,
+68 fail, the same as before (no clean Android 1.1.9 files here).
+FFOracle reads `GAME` and `.ffgame` files; its Save Editor edits such saves
+with the names, records and maps of the game.
+Next in this line, not started: content in FFSeraph's own formats, own rules.
 
 On `main` after 0.3.7, not released yet: **Wii U** (owner decision
 2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when
