@@ -15,6 +15,7 @@ inline constexpr std::uint64_t storyFixedWidth10Layout=10;
 inline constexpr std::uint64_t storyWindows16Layout=3088041598417776957ULL;
 void configureStoryWindows16(FieldStoryRuntime&);
 void configureStoryFixedWidth10(FieldStoryRuntime&);
+int ownGameTextWidth(const std::string& text); // for games with a card (docs/GAME_LIBRARY.md)
 bool storyCheckpointRuntimeSupported(const std::string& runtime);
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly

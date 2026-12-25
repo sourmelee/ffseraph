@@ -37,9 +37,10 @@ if magic != b"NRO0" or size < 128 or size > len(data):
     raise SystemExit("Invalid Switch NRO header")
 PY
 cp "$repo/LICENSE" "$repo/NOTICE.md" "$device/"
-cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$device/"
+cp "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$repo/third_party/fusionpixel/FusionPixel12-Subset.ttf" "$device/"
 cp "$repo/third_party/pixelmplus/LICENSE_E" "$device/notices/PixelMplus.txt"
 cp "$repo/third_party/pressstart2p/OFL.txt" "$device/notices/PressStart2P.txt"
+cp "$repo/third_party/fusionpixel/OFL.txt" "$device/notices/FusionPixel.txt"
 curl -fsSL --retry 2 --max-time 30 \
     https://raw.githubusercontent.com/libsdl-org/SDL/release-2.32.10/LICENSE.txt \
     -o "$device/notices/SDL2.txt"

@@ -10,10 +10,12 @@
 //   base=ffd  ruleset=ffd  the game's files and rules it stands on
 //   needs=...             a feature the player must have, one per line
 //   title-picture=...     a PNG beside the card, else the title is written
+//   own-picture=...       a picture of the data folder that is the maker's
 #include "native_save.h"
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
 
 namespace seraph {
@@ -21,6 +23,7 @@ inline constexpr char gameCardName[]="ffseraph-game.txt";
 struct GameCard {
     NativeSaveGame game; // what saves record: id, saves, ruleset, title, version
     std::string author,base="ffd",titlePicture;
+    std::set<std::filesystem::path> ownPictures; // the maker's: a Mobile texture never covers them
 };
 // Throws with a sentence for the player: a damaged card, or one that asks
 // for something this build does not have.

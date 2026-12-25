@@ -102,9 +102,10 @@ mkdir -p -- "$output/Licenses"
 install -m 755 -- "$work/build/ffseraph_desktop" "$output/FFSeraphGame"
 install -m 755 -- "$repo/packaging/linux-device/FFSeraph.sh" "$output"
 install -m 644 -- "$repo/packaging/freebsd/README-FREEBSD.txt" "$repo/LICENSE" "$repo/NOTICE.md" "$repo/CHANGELOG.md" \
-    "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$output"
+    "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$repo/third_party/fusionpixel/FusionPixel12-Subset.ttf" "$output"
 install -m 644 -- "$repo/third_party/pixelmplus/LICENSE_E" "$output/Licenses/PixelMplus.txt"
 install -m 644 -- "$repo/third_party/pressstart2p/OFL.txt" "$output/Licenses/PressStart2P.txt"
+install -m 644 -- "$repo/third_party/fusionpixel/OFL.txt" "$output/Licenses/FusionPixel.txt"
 for file in stb_image.h stb_vorbis.c; do
     sed -n '/This software is available under 2 licenses/,$p' "$repo/third_party/stb/$file" > "$output/Licenses/$file.txt"
 done

@@ -13,8 +13,9 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ffseraph_launcher as launcher
-from game_library import CARD, GameFile, Library
-from profile_store import MUSIC_LOOPS, REQUIRED
+from game_library import CARD, GameFile, Library, data_stamp
+from png_pixels import png_file, png_pixels
+from profile_store import MUSIC_LOOPS, REQUIRED, write_json
 
 MAPS, TEXT = bytes(range(200)), b"The original text of the game."
 PICTURE = b"\x89PNG\r\n\x1a\n and so on"
@@ -76,6 +77,45 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual([(item.id, item.label()) for item in self.library.games()],
                          [("my-game-0001", "My Game · Someone · 1.0")])
 
+    def test_pictures_and_sounds_of_the_maker(self):
+        original = bytes(range(64)) * 4                     # 8 x 8 pixels
+        changed = original[:100] + b"\1\2\3\4" + original[104:]
+        (self.base / "mc0_0.png").write_bytes(png_file(8, 8, original))
+        for name in ("snd0_1.ogg", "sndc0_1.ogg", "sndc0_2.ogg", "snd2_1.ogg", "mc1_0.dat"):
+            (self.base / name).write_bytes(b"the original's")
+        base = {"game": "ffd", "edition": "", "files": {"maps.dat": facts(MAPS), "system_message.msd": facts(TEXT)},
+                "pictures": {"mc0_0.png": {"size": [8, 8], "sha256": hashlib.sha256(original).hexdigest()}}}
+        parts = {"base": base, "own": {"snd0_1.ogg": facts(b"my song"), "snd2_1.ogg": facts(b"my sound"),
+                                       "MC1_0.png": facts(b"mine")},
+                 "pictures": {"mc0_0.png": {"size": [8, 8], "sha256": hashlib.sha256(changed).hexdigest(), "from": "mc0_0.png"}}}
+        entries = [("files/snd0_1.ogg", b"my song"), ("files/snd2_1.ogg", b"my sound"), ("files/MC1_0.png", b"mine"),
+                   ("pictures/mc0_0.png", copy(0, 0, 100) + new(b"\1\2\3\4") + copy(0, 104, 152))]
+        game = self.library.add(self.file(more=entries, **parts), [self.base])
+        self.assertEqual(png_pixels((game.data / "mc0_0.png").read_bytes()), (8, 8, changed))
+        self.assertEqual([(game.data / name).read_bytes() for name in ("snd0_1.ogg", "snd2_1.ogg", "MC1_0.png", "sndc0_2.ogg")],
+                         [b"my song", b"my sound", b"mine", b"the original's"])
+        self.assertFalse((game.data / "sndc0_1.ogg").exists() or (game.data / "mc1_0.dat").exists())
+        self.assertEqual([line for line in (game.folder / CARD).read_text(encoding="utf-8").splitlines() if "own" in line],
+                         ["own-picture=MC1_0.png", "own-picture=mc0_0.png"])
+        self.assertEqual((self.base / "snd0_1.ogg").read_bytes(), b"the original's")
+        self.assertEqual(png_pixels((self.base / "mc0_0.png").read_bytes())[2], original)
+        (self.base / "mc0_0.png").write_bytes(png_file(8, 8, changed))
+        with self.assertRaisesRegex(ValueError, r"mc0_0\.png\.$"):
+            self.library.add(self.file(more=entries, **parts), [self.base])
+        for name, wrong in (("a program", {"own": {"run.exe": facts(b"")}}), ("a path", {"own": {"../x.png": facts(b"")}}),
+                            ("twice", {"own": {"mc0_0.png": facts(b"")}}), ("no source", {"base": {**base, "pictures": {}}}),
+                            ("size", {"pictures": {"mc0_0.png": {"size": [8, 0], "sha256": "0" * 64, "from": "mc0_0.png"}}})):
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "damaged or not a game file"):
+                GameFile(self.file(more=entries + [("files/mc0_0.png", b""), ("files/run.exe", b"")], **{**parts, **wrong}))
+
+    def test_the_players_own_files_are_never_written_over(self):
+        (self.base / "PICTURE.png").touch()
+        path = self.file(more=[("files/Picture.png", b"mine")], own={"Picture.png": facts(b"mine")})
+        game = self.library.add(path, [self.base])
+        self.assertEqual({(game.data / "Picture.png").read_bytes(), (self.base / "picture.png").read_bytes()}, {b"mine", b"pixels"})
+        with self.assertRaises(FileExistsError):
+            GameFile._write_new(self.base / "picture.png", b"mine")
+
     def test_a_drive_without_links_gets_copies(self):
         with patch("game_library.os.link", side_effect=OSError):
             game = self.library.add(self.file(), [self.base])
@@ -131,6 +171,17 @@ class LibraryTests(unittest.TestCase):
         self.assertTrue((made.data / "picture.png").is_file())
         with patch.object(Path, "rename", side_effect=PermissionError), self.assertRaisesRegex(ValueError, "is running"):
             self.library.add(self.file(), [self.base])
+
+    def test_what_an_older_launcher_left_out_comes_in(self):
+        game = self.library.add(self.file(needs=["own pictures and sounds"]), [self.base])
+        self.assertNotIn("needs", (game.folder / CARD).read_text(encoding="utf-8"))     # done by the launcher
+        (game.data / "maps.dat").unlink()
+        (game.data / "maps.dat").write_bytes(MAPS)              # as that launcher made it, and wrote it down
+        del game.entry["features"]
+        game.entry["stamp"] = data_stamp(game.data)
+        write_json(game.folder / "entry.json", game.entry)
+        game = self.library.prepare(self.library.current(game.id), [self.base])
+        self.assertNotEqual((game.data / "maps.dat").read_bytes(), MAPS)
 
     def test_damaged_files_are_refused(self):
         self.root.joinpath("text.ffgame").write_text("not a zip", encoding="ascii")

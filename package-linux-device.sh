@@ -37,11 +37,12 @@ install -m 644 -- "$repo/LICENSE" "$repo/NOTICE.md" "$output"
 install -m 755 -- "$game" "$output/FFSeraphGame"
 install -m 644 -- "$sdl2" "$output/lib/libSDL2-2.0.so.0"
 install -m 644 -- "$ttf" "$output/lib/libSDL2_ttf-2.0.so.0"
-install -m 644 -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$repo/CHANGELOG.md" "$output"
+install -m 644 -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$repo/third_party/fusionpixel/FusionPixel12-Subset.ttf" "$repo/CHANGELOG.md" "$output"
 install -m 755 -- "$repo/packaging/linux-device/FFSeraph.sh" "$output"
 install -m 644 -- "$repo/packaging/linux-device/README-DEVICE.txt" "$output"
 install -m 644 -- "$repo/third_party/pixelmplus/LICENSE_E" "$output/Licenses/PixelMplus.txt"
 install -m 644 -- "$repo/third_party/pressstart2p/OFL.txt" "$output/Licenses/PressStart2P.txt"
+install -m 644 -- "$repo/third_party/fusionpixel/OFL.txt" "$output/Licenses/FusionPixel.txt"
 for file in stb_image.h stb_vorbis.c; do
     sed -n '/This software is available under 2 licenses/,$p' "$repo/third_party/stb/$file" > "$output/Licenses/$file.txt"
 done
