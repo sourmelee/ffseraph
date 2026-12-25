@@ -10,6 +10,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT PS3) # newlib 1.20 hides C99 functions from strict ISO modes
   set(CMAKE_CXX_EXTENSIONS OFF)
 endif()
+# Never merge a multiplication and an addition into one step with one rounding:
+# every platform must calculate the same.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  add_compile_options(-ffp-contract=off)
+endif()
 
 set(SERAPH_ANDROID_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" CACHE PATH "Extracted Android game-data folder for tests")
 set(SERAPH_MOBILE_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb_mobile" CACHE PATH "Extracted Mobile artwork game-data folder for tests")

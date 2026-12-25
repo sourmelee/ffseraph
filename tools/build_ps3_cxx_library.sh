@@ -9,6 +9,7 @@ prefix=$(cd "$2" && pwd)
 threads=$(cd "$(dirname -- "${BASH_SOURCE[0]}")/../ports/ps3/threads" && pwd)
 : "${PS3DEV:?Set PS3DEV to the PS3 toolchain}"
 target=powerpc64-ps3-elf
+export PSL1GHT="${PSL1GHT:-$PS3DEV}" # the compiler links with this folder
 export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PATH"
 
 stamp=$(cat "$threads"/* "${BASH_SOURCE[0]}" | sha256sum | cut -d ' ' -f1)
@@ -32,6 +33,12 @@ WRAPPER
     chmod +x "$prefix/bin/$program"
 done
 cp "$threads/gthr-ps3.h" "$source/libgcc/gthr-posix.h"
+# The library's own start-up (the text streams, the default memory resource)
+# needs locks and memory. PSL1GHT connects those at priorities 103 to 106.
+for file in c++98/ios_base_init.h c++17/default_resource.h; do
+    sed -i -E 's/init_priority ?\((90|100)\)/init_priority (1001)/' "$source/libstdc++-v3/src/$file"
+    grep -q 'init_priority (1001)' "$source/libstdc++-v3/src/$file"
+done
 
 cd "$prefix/build"
 flags="-O2 -ffunction-sections -fdata-sections -mcpu=cell -U__STRICT_ANSI__ -include $threads/ps3_libc.h"

@@ -32,7 +32,7 @@ foreach(shader vertex color texture)
   set_source_files_properties("${binary}.s" PROPERTIES LANGUAGE ASM)
   list(APPEND sdl_sources "${binary}.s")
 endforeach()
-add_library(SDL2 STATIC ${sdl_sources})
+add_library(SDL2 STATIC ${sdl_sources} "${CMAKE_CURRENT_SOURCE_DIR}/math/ps3_math.c")
 target_include_directories(SDL2 PUBLIC "${SDL_SOURCE}/include"
   PRIVATE "${SDL_SOURCE}/src/video/khronos" "${CMAKE_CURRENT_SOURCE_DIR}/threads")
 target_compile_definitions(SDL2 PUBLIC SDL_BYTEORDER=4321)
