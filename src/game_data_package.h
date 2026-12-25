@@ -5,6 +5,7 @@
 //
 //   <package>/game/...                    the prepared game data (flat files)
 //   <package>/ffseraph-music-loops.txt    retained loop points, when present
+//   <package>/ffseraph-game.txt           a custom game's card (game_card.h)
 //   <package>/ffseraph-data.txt           this manifest, written last
 //
 // The manifest records every file's size and both identities of the data
@@ -26,6 +27,7 @@ struct GameDataPackage {
     std::uint64_t replay=0,content=0;
     std::string runtime;                    // FFSeraph build that wrote it (information only).
     bool musicLoops=false;
+    bool gameCard=false;                    // A custom game: ffseraph-game.txt and its title picture travel along.
     std::vector<GameDataPackageFile> files; // Sorted by name.
     // Optional Mobile textures in mobile/ beside game/ (mobile-file lines;
     // older builds ignore them). Sorted by name.
@@ -66,5 +68,6 @@ GameDataCheck verifyGameDataPackage(const std::filesystem::path& package,const G
 //   --export-game-data GAME_DATA DESTINATION [MOBILE]   prints the package as JSON
 //   --verify-game-data PACKAGE                 prints {"ok":...,"problems":[...]}
 // Returns the exit code when args name one of these commands, else nothing.
+std::string jsonText(const std::string&); // quoted and escaped
 std::optional<int> runGameDataPackageCommand(const std::vector<std::filesystem::path>& args,const std::string& runtime);
 }

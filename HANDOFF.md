@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+On `main` after 0.3.7, not released yet: **the library of games** (owner
+decisions 2026-12-25: saves survive updates until the maker raises the save
+number, settings are shared, game files can be given to others).
+[Formats, rules and limits](docs/GAME_LIBRARY.md). `launcher/game_library.py`
+reads `.ffgame` files and keeps `library/`; `src/game_card.*` reads the card;
+`native_save` has the chunk `GAME` and the rule for changed data
+(`nativeSaveGameDataProblem`, `adoptNativeSaveGameData`); FFArchitect writes
+the files. Played on Linux: add, play once, update, continue on a blocked
+tile, refused save numbers, the launcher packaged with PyInstaller, and an exported
+package started without the launcher. Not run: Windows, macOS, a device.
+Next in this line, not started: own pictures and music in a game file, FFOracle reading `GAME`, content in FFSeraph's own formats, own rules.
+
 On `main` after 0.3.7, not released yet: **Wii U** (owner decision
 2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when
 it works, 0.4.0 when all three are out). `build-wiiu.sh`, a `Wii-U` row in

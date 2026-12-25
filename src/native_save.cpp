@@ -52,6 +52,15 @@ struct NativeSaveAccess {
         return id>=r.constants_.sbe16(0x89)&&id<=r.constants_.sbe16(0x8b)&&
             std::any_of(r.index_.begin(),r.index_.end(),[&](const MapPackEntry& e){return e.mapId==id;});
     }
+    // Whether the party can stand on a cell, as far as the map itself says.
+    static bool standable(const FieldStoryRuntime& r,int id,int layer,int x,int y) {
+        const auto map=fieldTileMap(r.readMap(id));
+        if(layer<0||std::size_t(layer)>=map.layers.size()||x<0||y<0||x>=map.start.width||y>=map.start.height)return false;
+        std::array<std::vector<FieldChip>,2> chips;
+        const auto attributes=Bytes::shared(r.root_/"capk.dat");
+        for(unsigned i=0;i<2;++i)if(map.images.ids[i]>=0)chips[i]=fieldChipAttributes(*attributes,unsigned(map.images.ids[i]));
+        return (fieldCellCollision(map,chips,unsigned(layer),x,y).effects&3)!=1;
+    }
     static void initFieldScene(FieldStoryRuntime& r) {
         // GameClass enters the field scene from the title with FieldSceneInit,
         // as the battle return does. Field UI owners are never saved.
@@ -83,6 +92,7 @@ constexpr char suspendChunk[]="SUSP";
 constexpr char entryChunk[]="ENTR"; // Required when present: op 0x14 entry bits, GameClass+0x2172c.
 constexpr char fieldResumeChunk[]="ACTR"; // Required when present: idle field actor resume.
 constexpr char gameDataChunk[]="GDID"; // Optional: content identity version 2 (GameDataIdentity).
+constexpr char gameChunk[]="GAME"; // Required when present: version 1, the custom game of the save.
 constexpr char assistChunk[]="ASST"; // Required when present: version 1, encounters, text.
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
@@ -215,6 +225,12 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
         // Optional: an identity version this build does not know is ignored.
         if(in.u32()==2)s.gameDataContent=in.u64();
         else in.at=in.n;
+    } else if(id==gameChunk) {
+        require(in.u32()==1,"This save needs a newer FFSeraph (custom game)");
+        auto& game=s.game.emplace();
+        game.id=in.text(64);game.saves=in.u32();game.ruleset=in.text(NativeSaveGame::textLimit);
+        game.title=in.text(NativeSaveGame::textLimit);game.version=in.text(NativeSaveGame::textLimit);
+        require(!game.id.empty()&&game.saves>0,"Save game card is invalid");
     } else if(id==mapNameChunk) {
         const auto name=in.i32();require(name>=-32768&&name<=32767,"Save map name id is invalid");s.mapNameId=name;
     } else if(id==mapEntryChunk) {
@@ -288,7 +304,8 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         if(id==thirdBagChunk){
             require(flags==requiredChunk,"Third bag must be required data");
             out.thirdBag=data;
-        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk||id==fieldResumeChunk||id==gameDataChunk||id==assistChunk){
+        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk||id==entryChunk||id==fieldResumeChunk||id==gameDataChunk||id==assistChunk||id==gameChunk){
+            if(id==gameChunk)require(flags==requiredChunk,"The game of a save must be required data");
             if(id==assistChunk)require(flags==requiredChunk,"Assist settings must be required data");
             if(id==suspendChunk)require(flags==requiredChunk,"Session continuation must be required data");
             if(id==entryChunk)require(flags==requiredChunk,"Party entry list must be required data");
@@ -389,7 +406,7 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
 }
 NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,const GameDataIdentity& gameData,std::uint64_t artwork,std::uint64_t savedAt) {
     const auto why=nativeSaveBlocker(r);if(!why.empty())throw std::runtime_error(why);
-    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData.replayFingerprint();s.gameDataContent=gameData.content;s.artwork=artwork;s.savedAt=savedAt;
+    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData.replayFingerprint();s.gameDataContent=gameData.content;s.game=gameData.game;s.artwork=artwork;s.savedAt=savedAt;
     if(epilogueCompletionSave(r))s.story=*r.banks.messageBank; // Original SetGameData byte 0x13.
     s.mapNameId=r.work.mapNameId;
     return s;
@@ -434,6 +451,11 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     if(s.entryMembers){Out entry;entry.u32(s.entryMembers);chunk(body,entryChunk,entry);++count;}
     if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
     if(s.gameDataContent){Out identity;identity.u32(2);identity.u64(*s.gameDataContent);chunk(body,gameDataChunk,identity,0);++count;}
+    if(s.game){
+        const auto& g=*s.game;require(!g.id.empty()&&g.id.size()<=64&&g.saves>0,"Save game card is invalid");
+        Out game;game.u32(1);game.text(g.id);game.u32(g.saves);game.text(g.ruleset);game.text(g.title);game.text(g.version);
+        chunk(body,gameChunk,game);++count;
+    }
     if(s.assists){require((*s.assists)[0]>=0&&(*s.assists)[0]<=2&&(*s.assists)[1]>=0&&(*s.assists)[1]<=2,"Assist settings are invalid");
         const bool boosted=!s.boosts.original(); // Version 1 without boosts, so older builds still open it.
         Out a;a.u32(boosted?2:1);a.u8(unsigned((*s.assists)[0]));a.u8(unsigned((*s.assists)[1]));a.u16(boosted?s.boosts.flags():0);
@@ -463,7 +485,7 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk&&id!=fieldResumeChunk&&id!=gameDataChunk&&id!=assistChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk&&id!=entryChunk&&id!=fieldResumeChunk&&id!=gameDataChunk&&id!=assistChunk&&id!=gameChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -485,11 +507,11 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
 }
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
-    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id==gameDataChunk||id==assistChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
+    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id==gameDataChunk||id==gameChunk||id==assistChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
     if(parsed.thirdBag)decodeChunk(s,thirdBagChunk,*parsed.thirdBag);
     else require(s.walletSide!=2,"Save is missing third-bag data");
     NativeSaveSummary out;out.suspended=std::any_of(parsed.known.begin(),parsed.known.end(),[](const auto& c){return c.first==suspendChunk;});
-    out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.gameDataContent=s.gameDataContent;out.savedAt=s.savedAt;
+    out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.gameDataContent=s.gameDataContent;out.game=s.game;out.savedAt=s.savedAt;
     out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;out.assisted=s.assists.has_value();
     out.gil=s.wallets.at(s.walletSide);out.story=s.story;
     const auto& group=s.groups.at(s.activeParty);
@@ -628,16 +650,51 @@ bool compatibleIdentity(std::uint64_t replay,const std::optional<std::uint64_t>&
     return nativeSaveGameDataCompatible(replay,selected.replayFingerprint());
 }
 }
+namespace {
+template<class Saved> std::string gameDataProblem(const Saved& saved,bool session,const GameDataIdentity& selected) {
+    const auto name=[](const std::optional<NativeSaveGame>& g){return !g?std::string("Final Fantasy Dimensions"):g->title.empty()?std::string("another game"):g->title;};
+    if(saved.game.has_value()!=selected.game.has_value()||(saved.game&&saved.game->id!=selected.game->id))
+        return "This save belongs to "+name(saved.game)+".";
+    if(saved.game&&(saved.game->saves!=selected.game->saves||saved.game->ruleset!=selected.game->ruleset))
+        return "This save is from version "+(saved.game->version.empty()?std::string("before"):saved.game->version)+
+            " of the game. This version cannot continue it.";
+    if(saved.game&&!session)return {};
+    if(compatibleIdentity(saved.gameData,saved.gameDataContent,selected))return {};
+    return saved.game?"This session was made with another version of the game.":"This save needs different game data.";
+}
+}
+std::string nativeSaveGameDataProblem(const NativeSaveState& saved,const GameDataIdentity& selected) {
+    return gameDataProblem(saved,saved.suspend.has_value(),selected);
+}
+std::string nativeSaveGameDataProblem(const NativeSaveSummary& saved,const GameDataIdentity& selected) {
+    return gameDataProblem(saved,saved.suspended,selected);
+}
 bool nativeSaveGameDataCompatible(const NativeSaveState& saved,const GameDataIdentity& selected) {
-    return compatibleIdentity(saved.gameData,saved.gameDataContent,selected);
+    return nativeSaveGameDataProblem(saved,selected).empty();
 }
 bool nativeSaveGameDataCompatible(const NativeSaveSummary& saved,const GameDataIdentity& selected) {
+    return nativeSaveGameDataProblem(saved,selected).empty();
+}
+bool nativeSaveSameGameData(const NativeSaveState& saved,const GameDataIdentity& selected) {
     return compatibleIdentity(saved.gameData,saved.gameDataContent,selected);
 }
-std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
+void adoptNativeSaveGameData(NativeSaveState& saved,const FieldStoryRuntime& loaded,const GameDataIdentity& selected) {
+    if(!saved.game||nativeSaveSameGameData(saved,selected))return;
+    const auto& at=loaded.actors->at(0);
+    if(saved.mapEntry)saved.mapEntry->request={loaded.mapId,at[A::layer],at[A::x],at[A::y],at[A::moveDirection],0};
+    else {saved.layer=at[A::layer];saved.x=at[A::x];saved.y=at[A::y];saved.direction=at[A::moveDirection];saved.facing=at[A::facing];}
+    saved.fieldResume.reset();
+    saved.gameData=selected.replayFingerprint();saved.gameDataContent=selected.content;saved.game=selected.game;
+}
+std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& given,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,const GameDataIdentity& gameData) {
-    require(!s.suspend,"This file is a suspended session; restore its verified continuation instead of loading only its anchor.");
-    require(nativeSaveGameDataCompatible(s,gameData),"This save needs compatible game data.");
+    require(!given.suspend,"This file is a suspended session; restore its verified continuation instead of loading only its anchor.");
+    if(const auto why=nativeSaveGameDataProblem(given,gameData);!why.empty())throw std::runtime_error(why);
+    auto s=given;
+    // The maker changed the game since: figures on the map start where the map
+    // puts them, and the party moves if its place is no longer there.
+    const bool changed=s.game&&!nativeSaveSameGameData(s,gameData);
+    if(changed)s.fieldResume.reset();
     auto r=std::make_unique<FieldStoryRuntime>(root);
     if(configure)configure(*r);
     NativeSaveAccess::selectStory(*r,s);
@@ -674,14 +731,18 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
         "Save could not be applied consistently.");
     NativeSaveAccess::initFieldScene(*r);
     if(s.mapEntry) {
-        const auto& entry=*s.mapEntry;
+        auto& entry=*s.mapEntry;
         require(NativeSaveAccess::mapExists(*r,entry.request[0]),"Recovery destination is not in the game data.");
+        if(changed&&entry.request[1]!=-1&&!NativeSaveAccess::standable(*r,entry.request[0],entry.request[1],entry.request[2],entry.request[3]))
+            entry.request[1]=-1; // The map's own starting place.
         NativeSaveAccess::applyMapEntry(*r,entry);
         require(r->tick().outcome==FieldOutcome::transition&&r->mapId==entry.request[0]&&
             r->mapGeneration==entry.generation+1,"Recovery failed to complete its map transition.");
         return r;
     }
-    r->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0},s.fieldResume.has_value());
+    const bool moved=changed&&!NativeSaveAccess::standable(*r,s.map,s.layer,s.x,s.y);
+    r->enterLoadedGame({s.map,moved?-1:s.layer,s.x,s.y,s.direction,0},s.fieldResume.has_value());
+    if(moved){const auto& at=r->actors->at(0);s.layer=at[A::layer];s.x=at[A::x];s.y=at[A::y];s.direction=at[A::moveDirection];s.facing=at[A::facing];}
     if(s.fieldResume)NativeSaveAccess::applyFieldResume(*r,*s.fieldResume);
     // init_load: the saved map at the saved spot, with every persistent owner intact.
     const auto& player=r->actors->at(0);

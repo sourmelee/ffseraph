@@ -2,6 +2,20 @@
 
 ## Unreleased (0.3.8)
 
+- A library of games in the launcher. **Add game…** takes an `.ffgame` file,
+  made with FFArchitect, and keeps it in the library or plays it once. The file
+  holds only what its maker changed; the launcher makes the game from your own
+  Final Fantasy Dimensions files. Final Fantasy Dimensions is always first in
+  the list and selected at every start. You can also drop a game file on the
+  launcher. [Guide](launcher/README.md#library-of-games)
+- Each game has its own save folder, and all games share your settings. Saves
+  go on working after an update of a game until its maker says otherwise; the
+  save list says why a save does not load.
+- A game of one's own shows its name or its title picture on the title screen,
+  in the window title and over the save files, and goes to devices with
+  **Export for device…** as well.
+- New options for the game program: `--settings-dir DIR` keeps the settings
+  apart from the saves.
 - Wii U: a homebrew preview for the SD card (Aroma). The TV shows the game;
   the GamePad shows the party, gil and map, the party menu and shops, and the
   battle windows and commands, all by touch too. **Second screen: Off** makes

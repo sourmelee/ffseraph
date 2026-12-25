@@ -45,6 +45,13 @@ struct NativeFieldResume {
     int lookActorSlot=0,controlMember=-1;
     std::vector<NativeFieldActorResume> actors;
 };
+// The custom game a save belongs to (required GAME chunk; game_card.h). Saves
+// of Final Fantasy Dimensions have none and stay as they always were.
+struct NativeSaveGame {
+    static constexpr std::size_t textLimit=200;
+    std::string id,ruleset="ffd",title,version; // title and version are for display
+    std::uint32_t saves=1;                      // the maker raises it when old saves cannot go on
+};
 // The game data a save was made with, or that is selected now.
 // replayFingerprint(): storyReplayDataFingerprint, the byte-level identity (META).
 // content: storyGameDataContent, the layout- and audio-encoding-independent
@@ -55,6 +62,7 @@ private:
     mutable std::function<std::uint64_t()> readReplay_;
 public:
     std::optional<std::uint64_t> content;
+    std::optional<NativeSaveGame> game; // the custom game this data belongs to
     GameDataIdentity()=default;
     GameDataIdentity(std::uint64_t replayFingerprint):replay_(replayFingerprint){}
     GameDataIdentity(std::uint64_t replayFingerprint,std::uint64_t contentIdentity):replay_(replayFingerprint),content(contentIdentity){}
@@ -74,6 +82,7 @@ struct NativeSaveState {
     std::string engine;                      // Creating FFSeraph version (informational).
     std::uint64_t gameData=0;                // storyReplayDataFingerprint: gameplay-data compatibility.
     std::optional<std::uint64_t> gameDataContent; // Optional GDID: content identity (GameDataIdentity).
+    std::optional<NativeSaveGame> game;      // GAME (required when present): a custom game's save.
     std::uint64_t artwork=0;                 // storyAssetFingerprint: informational artwork identity.
     std::uint64_t savedAt=0;                 // Unix seconds.
     std::uint32_t frames=0;                  // FieldStoryRuntime::frame (30 Hz play counter).
@@ -137,6 +146,7 @@ struct NativeSaveSummary {
     std::string engine,leader;
     std::uint64_t gameData=0,savedAt=0;
     std::optional<std::uint64_t> gameDataContent;
+    std::optional<NativeSaveGame> game;
     std::uint32_t frames=0,debugProfile=0;
     bool assisted=false; // ASST present: shown on save cards.
     int map=-1;
@@ -166,8 +176,20 @@ bool nativeSaveExists(const std::filesystem::path&);
 bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected);
 // A save loads when its content identity equals the selected one (both new
 // builds), or its byte-level identity is compatible (older saves and builds).
+// That is Final Fantasy Dimensions' rule. A custom game's save loads in its own
+// game whatever its maker changed since, as long as the saves number is the
+// same; it never loads elsewhere, and no other save loads there. A suspended
+// session replays input, so it needs the very same data in both cases.
 bool nativeSaveGameDataCompatible(const NativeSaveState& saved,const GameDataIdentity& selected);
 bool nativeSaveGameDataCompatible(const NativeSaveSummary& saved,const GameDataIdentity& selected);
+// Why a save does not load, for the player; empty when it does.
+std::string nativeSaveGameDataProblem(const NativeSaveState& saved,const GameDataIdentity& selected);
+std::string nativeSaveGameDataProblem(const NativeSaveSummary& saved,const GameDataIdentity& selected);
+// Whether the data is the very data of the save (the rule above without the game).
+bool nativeSaveSameGameData(const NativeSaveState& saved,const GameDataIdentity& selected);
+// Makes a custom game's save from an earlier version the anchor of what is
+// played now: `loaded` is the runtime loadNativeSave has just built from it.
+void adoptNativeSaveGameData(NativeSaveState& saved,const FieldStoryRuntime& loaded,const GameDataIdentity& selected);
 // "Resume on launch": the most recently saved file among the candidates that
 // reads intact, belongs to the selected game data and is not a debug save.
 // Missing or unreadable candidates are skipped. Ties keep the earlier path.
