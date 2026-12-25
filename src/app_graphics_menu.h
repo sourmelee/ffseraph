@@ -54,8 +54,8 @@ struct GraphicsPreferences {
     // secondSleep blanks the status page after a minute without input.
     bool statusScreen=true,swapScreens=false,secondSleep=true;
     // The menu look (0 FFD, 1 Classic (Advance), 2 Pixel Remaster style; see
-    // ui_look.h) and the menu font (0 PixelMplus12, 1 Press Start 2P, 2 the
-    // player's own font file), the same in every look.
+    // ui_look.h) and the menu font (0 PixelMplus12, 1 Press Start 2P, 2
+    // Fusion Pixel 12, 3 the player's own font file), the same in every look.
     int look=0,font=0;
     bool animations=true; // menu motion: pages fade, windows open and close
     // What the renderer replaces right now.
@@ -145,7 +145,7 @@ inline void toggleMobileAssets(GraphicsPreferences& p) {
 inline std::string serializeGraphicsPreferences(const GraphicsPreferences& p) {
     std::string out="FFSeraph graphics 1\nmobile="+std::string(p.mobile?"1":"0")+"\noverlay="+std::to_string(p.overlay)+
         "\nstatus-screen="+(p.statusScreen?"1":"0")+"\nswap-screens="+(p.swapScreens?"1":"0")+
-        "\nsecond-sleep="+(p.secondSleep?"1":"0")+"\nlook="+std::to_string(p.look)+"\nfont="+std::to_string(p.font)+"\nanimations="+(p.animations?"1":"0")+"\n";
+        "\nsecond-sleep="+(p.secondSleep?"1":"0")+"\nlook="+std::to_string(p.look)+"\ntypeface="+std::to_string(p.font)+"\nanimations="+(p.animations?"1":"0")+"\n";
     for(std::size_t i=0;i<mobileCategoryCount;++i)
         out+=std::string("mobile-")+mobileCategories[i].key+"="+((p.categories>>i)&1U?"1":"0")+"\n";
     return out;
@@ -160,7 +160,10 @@ inline GraphicsPreferences parseGraphicsPreferences(const std::string& text) {
         const auto equals=line.find('=');if(equals==std::string::npos)continue;
         const auto key=line.substr(0,equals),value=line.substr(equals+1);
         if(key=="overlay"&&(value=="0"||value=="1"||value=="2")){p.overlay=value[0]-'0';continue;}
-        if((key=="look"||key=="font")&&value.size()==1&&value[0]>='0'&&value[0]<='2'){(key=="look"?p.look:p.font)=value[0]-'0';continue;}
+        if(key=="look"&&value.size()==1&&value[0]>='0'&&value[0]<='2'){p.look=value[0]-'0';continue;}
+        if(key=="typeface"&&value.size()==1&&value[0]>='0'&&value[0]<='3'){p.font=value[0]-'0';continue;}
+        // Until 0.3.7: 0 PixelMplus12, 1 Press Start 2P, 2 the player's own.
+        if(key=="font"&&value.size()==1&&value[0]>='0'&&value[0]<='2'){p.font=value[0]=='2'?3:value[0]-'0';continue;}
         if(value!="0"&&value!="1")continue;
         if(key=="mobile")p.mobile=value=="1";
         else if(key=="animations")p.animations=value=="1";

@@ -1,6 +1,6 @@
 """The launcher's library of games: .ffgame files, made playable from the player's own Final Fantasy Dimensions files.
 
-A game file holds only what its maker changed (docs/GAME_LIBRARY.md has the format). Each game has one folder:
+A game file holds what its maker changed and made (docs/GAME_LIBRARY.md has the format). Each game has one folder:
 
     library/<id>/game.ffgame              the file it was added from
     library/<id>/entry.json               kept or play once, when added and last played, what data/ was made from
@@ -18,19 +18,24 @@ import re
 import shutil
 import struct
 import zipfile
+import zlib
 
+from png_pixels import png_file, png_pixels
 from profile_store import MUSIC_LOOPS, sha256, write_json
 
 
 SUFFIX = ".ffgame"
 FORMAT = "ffgame/1"
 CARD = "ffseraph-game.txt"
-FEATURES = frozenset()      # what a game may ask for under "needs", beyond this format
+# What a game may ask for under "needs". The launcher does these by itself; what the game must do goes on the card.
+FEATURES = frozenset({"own pictures and sounds"})
 KINDS = {"base": {"ffd"}, "content": {"ffd-files"}, "ruleset": {"ffd"}}
-FILE_LIMIT, PICTURE_LIMIT, CARD_LIMIT = 64 << 20, 4 << 20, 1 << 20
+FILE_LIMIT, PICTURE_LIMIT, CARD_LIMIT, ENTRY_LIMIT = 64 << 20, 4 << 20, 4 << 20, 20000
 ID = re.compile(r"[a-z0-9][a-z0-9-]{7,63}")
 NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}")
 SHA = re.compile(r"[0-9a-f]{64}")
+OWN = (".png", ".ogg")      # what a maker can add as whole files
+SONG = re.compile(r"snd([01]_\d+\.ogg)")
 DAMAGED = "This game file is damaged or not a game file. Get it again from its maker."
 
 
@@ -53,6 +58,22 @@ def file_facts(facts):
     require(isinstance(facts, dict) and type(facts.get("size")) is int and 0 <= facts["size"] <= FILE_LIMIT
             and isinstance(facts.get("sha256"), str) and SHA.fullmatch(facts["sha256"]))
     return facts
+
+
+def picture_facts(facts):
+    size = facts.get("size") if isinstance(facts, dict) else None
+    require(isinstance(size, list) and len(size) == 2 and all(type(side) is int and 0 < side <= 4096 for side in size)
+            and isinstance(facts.get("sha256"), str) and SHA.fullmatch(facts["sha256"]))
+    return facts
+
+
+def pixels(path):
+    """[width, height] and the RGBA bytes of a picture; (None, b"") when it is none."""
+    try:
+        width, height, data = png_pixels(path.read_bytes())
+    except (OSError, ValueError, KeyError, struct.error, zlib.error, IndexError):
+        return None, b""
+    return [width, height], data
 
 
 def rebuild(changes, sources, size):
@@ -86,14 +107,15 @@ class GameFile:
         try:
             with zipfile.ZipFile(self.path) as archive:
                 names = archive.namelist()
-                require(len(names) == len(set(names)) and "game.json" in names)
+                require(len(names) == len(set(names)) <= ENTRY_LIMIT and "game.json" in names)
                 self.info = info = json.loads(self._read(archive, "game.json", CARD_LIMIT).decode("utf-8"))
                 self._check(info, names)
                 self.changes = {name: self._read(archive, f"changes/{name}", FILE_LIMIT) for name in info["changes"]}
+                self.own, self.pictures = info.get("own", {}), info.get("pictures", {})
                 picture = info.get("title_picture")
                 self.picture = self._read(archive, picture, PICTURE_LIMIT) if picture else None
         except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, NotImplementedError, RuntimeError,
-                KeyError, TypeError, AttributeError, RecursionError):
+                KeyError, TypeError, AttributeError, RecursionError, zlib.error, EOFError):
             raise ValueError(DAMAGED) from None
         require(self.picture is None or self.picture.startswith(b"\x89PNG\r\n\x1a\n"))
         self.id, self.title, self.version, self.saves = info["id"], info["title"], info["version"], info["saves"]
@@ -133,6 +155,17 @@ class GameFile:
         for name, facts in info["changes"].items():
             require(NAME.fullmatch(name) and f"changes/{name}" in names)
             require(isinstance(file_facts(facts).get("from"), list) and all(source in files for source in facts["from"]))
+        own, pictures, known = info.get("own", {}), info.get("pictures", {}), info["base"].get("pictures", {})
+        require(all(isinstance(part, dict) for part in (own, pictures, known)) and not own.keys() & pictures.keys())
+        for name, facts in own.items():
+            require(NAME.fullmatch(name) and name.endswith(OWN) and f"files/{name}" in names)
+            file_facts(facts)
+        for name, facts in known.items():
+            require(NAME.fullmatch(name) and name.endswith(".png"))
+            picture_facts(facts)
+        for name, facts in pictures.items():
+            require(NAME.fullmatch(name) and name.endswith(".png") and f"pictures/{name}" in names)
+            require(picture_facts(facts).get("from") in known)
         picture = info.get("title_picture")
         require(picture is None or picture == "own/title.png" and picture in names)
 
@@ -140,7 +173,15 @@ class GameFile:
         """The player's files under ``root`` that are not the ones this game stands on."""
         return [name for name, facts in self.info["base"]["files"].items()
                 if not (root / name).is_file() or (root / name).stat().st_size != facts["size"]
-                or sha256(root / name) != facts["sha256"]]
+                or sha256(root / name) != facts["sha256"]] + [
+                    name for name, facts in self.info["base"].get("pictures", {}).items()
+                    if not self._same_picture(root / name, facts)]
+
+    @staticmethod
+    def _same_picture(path, facts):
+        """By its pixels: the same picture is packed in another way by every tool that takes it out of the game."""
+        size, data = pixels(path)
+        return size == facts["size"] and hashlib.sha256(data).hexdigest() == facts["sha256"]
 
     def base_folder(self, folders):
         """The first of the player's folders that this game can be made from."""
@@ -160,17 +201,25 @@ class GameFile:
     def card(self):
         lines = ["FFSeraph game card 1", f"id={self.id}", f"saves={self.saves}", f"title={self.title}",
                  f"author={self.author}", f"version={self.version}", f"base={self.info['base']['game']}",
-                 f"ruleset={self.info['ruleset']}", *(f"needs={name}" for name in self.info["needs"])]
+                 f"ruleset={self.info['ruleset']}", *(f"needs={name}" for name in self.info["needs"] if name not in FEATURES)]
         if self.picture:
             lines.append("title-picture=title.png")
+        # The player's Mobile textures must not cover these.
+        lines += [f"own-picture={name}" for name in sorted({*self.own, *self.pictures}) if name.endswith(".png")]
         return "\n".join(lines) + "\n"
 
     def write_data(self, root, folder):
-        """The playable folder: links to the player's files (copies where the drive has no links), then the changes."""
+        """The playable folder: links to the player's files (copies where the drive has no links), then the changes.
+        A file is only ever made, never written over: behind a link is the player's own."""
         folder.mkdir(parents=True)
         links = True
+        made = {*self.info["changes"], *self.own, *self.pictures}
+        # A picture can also lie there in the original's own form; a song of the maker has no chiptune of the original.
+        hidden = {name.casefold() for name in made} | {
+            f"{Path(name).stem}.dat".casefold() for name in made if name.endswith(OWN)} | {
+            f"sndc{match[1]}" for name in self.own if (match := SONG.fullmatch(name))}
         for source in sorted(root.iterdir()):
-            if not source.is_file() or source.name in self.info["changes"]:
+            if not source.is_file() or source.name.casefold() in hidden:
                 continue
             if links:
                 try:
@@ -183,7 +232,26 @@ class GameFile:
             data = rebuild(self.changes[name], [(root / source).read_bytes() for source in facts["from"]], facts["size"])
             require(len(data) == facts["size"] and hashlib.sha256(data).hexdigest() == facts["sha256"],
                     f"{name} did not come out as its maker made it. Get the game file again.")
-            (folder / name).write_bytes(data)
+            self._write_new(folder / name, data)
+        if not self.own and not self.pictures:
+            return
+        with zipfile.ZipFile(self.path) as archive:
+            for name, facts in self.own.items():
+                data = self._read(archive, f"files/{name}", FILE_LIMIT)
+                require(len(data) == facts["size"] and hashlib.sha256(data).hexdigest() == facts["sha256"])
+                self._write_new(folder / name, data)
+            for name, facts in self.pictures.items():
+                width, height = facts["size"]
+                data = rebuild(self._read(archive, f"pictures/{name}", FILE_LIMIT), [pixels(root / facts["from"])[1]],
+                               4 * width * height)
+                require(len(data) == 4 * width * height and hashlib.sha256(data).hexdigest() == facts["sha256"],
+                        f"{name} did not come out as its maker made it. Get the game file again.")
+                self._write_new(folder / name, png_file(width, height, data))
+
+    @staticmethod
+    def _write_new(path, data):
+        with path.open("xb") as out:
+            out.write(data)
 
 
 def data_stamp(folder):
@@ -269,7 +337,10 @@ class Library:
         fresh = target / "data.new"
         shutil.rmtree(fresh, ignore_errors=True)
         try:
-            game.write_data(root, fresh)
+            try:
+                game.write_data(root, fresh)
+            except (zipfile.BadZipFile, zlib.error, EOFError, KeyError):
+                raise ValueError(DAMAGED) from None
             if game.path.resolve() != (target / "game.ffgame").resolve():
                 shutil.copyfile(game.path, target / "game.new")
             require(clear_data(target), f"“{game.title}” is running. Close it first.")
@@ -289,12 +360,14 @@ class Library:
         write_json(target / "entry.json", {
             "format": 1, "id": game.id, "title": game.title, "author": game.author, "version": game.version,
             "description": game.description, "saves": game.saves, **entry, "base": str(root),
-            "stamp": data_stamp(target / "data")})
+            "features": sorted(FEATURES), "stamp": data_stamp(target / "data")})
 
     def prepare(self, game, folders):
         """The game ready to start: made anew when its files changed or are gone."""
         try:
-            sound = data_stamp(game.data) == game.entry["stamp"] and (game.folder / CARD).is_file()
+            # A launcher that could do less may have left something out.
+            sound = (data_stamp(game.data) == game.entry["stamp"] and (game.folder / CARD).is_file()
+                     and game.entry.get("features") == sorted(FEATURES))
         except OSError:
             sound = False
         if not sound:

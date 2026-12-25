@@ -3,7 +3,7 @@
 Status: **implemented** on `main` after 0.3.7 (owner decisions 2026-12-25).
 Final Fantasy Dimensions stays the default game. Other games, made with
 FFArchitect, travel as one `.ffgame` file that holds only what their maker
-changed. The launcher makes them playable from the player's own files.
+changed and made. The launcher makes them playable from the player's own files.
 
 ## Decisions
 
@@ -24,6 +24,8 @@ A ZIP with these entries. Names are flat; readers refuse anything else.
 | --- | --- |
 | `game.json` | What the game is and what it needs (below) |
 | `changes/<file>` | One changed file of the game data, as pieces |
+| `files/<file>` | A picture (PNG) or sound (Ogg Vorbis) of the maker's own, whole |
+| `pictures/<file>` | A picture drawn over one of the original's, as pieces |
 | `own/title.png` | Optional picture for the title screen |
 
 `game.json`:
@@ -38,8 +40,10 @@ A ZIP with these entries. Names are flat; readers refuse anything else.
 | `base` | `game` (`ffd`), `edition` (`1.2.0`, for messages only) and `files`: size and SHA-256 of every file of the player that is changed or copied from |
 | `content` | `ffd-files`: the changes are files in the original's formats |
 | `ruleset` | `ffd`: the rules built into FFSeraph |
-| `needs` | Names of features the player must have. This format defines none |
+| `needs` | Names of features the player must have. `own pictures and sounds` stands there when `own` or `pictures` does: the first launcher with a library (tag `v0.3.8`) does not know these keys and refuses the game, instead of leaving the files out |
 | `changes` | For each changed file: size and SHA-256 of the result, and `from`, the files its pieces come from |
+| `own` | For each file under `files/`: size and SHA-256. Its name is one of the game's, or a new look or sound: `mc80_0.png`, `snd0_90.ogg` |
+| `pictures` | For each file under `pictures/`: `size` (width and height), the SHA-256 of its RGBA pixels, and `from`, the picture it was drawn over |
 | `title_picture` | `own/title.png`, when there is one |
 
 A file under `changes/` is a row of operations (little endian):
@@ -48,6 +52,12 @@ A file under `changes/` is a row of operations (little endian):
 | --- | --- | --- |
 | 1 | u16 source, u32 offset, u32 length | Copy from the player's file `from[source]` |
 | 2 | u32 length, bytes | New bytes |
+
+A file under `pictures/` has the same operations over the RGBA pixels, row by
+row from the top, of the picture `from`. `base.pictures` holds the size and the
+SHA-256 of the pixels of each such picture. Pixels are compared, not files:
+every tool that takes the pictures out of the game packs them in its own way.
+`own`, `pictures` and `base.pictures` are missing when a game has none.
 
 An unknown `format`, `base.game`, `content`, `ruleset` or entry of `needs` is
 answered with "needs a newer FFSeraph". That is where later systems attach:
@@ -58,12 +68,17 @@ FFArchitect writes these files (`ffarchitect/games/ffd/game_file.py`). It looks
 for every piece of 12 bytes or more in the changed file's original and then in
 all other data files, so that text, scripts and map parts of the original are
 copied from the player's files, not carried along. It leaves alone runs with
-four or fewer different values, such as a row of grass.
+four or fewer different values, such as a row of grass. A picture that shares
+at least 5 % of its visible pixels with an original of its size counts as drawn
+over it, and only its other pixels are carried. All other pictures and sounds of
+the maker go in whole. The maker can also leave the own pictures and sounds out.
 
 **Limits.** The base files must match exactly. Android 1.1.9 and 1.2.0 differ
 only in `system_message.msd`; a game that changes names or descriptions there
-works with the edition it was made from. Pictures and music of one's own are
-not part of this format yet.
+works with the edition it was made from. A game still stands on the player's
+Final Fantasy Dimensions files: the rules tables are the original's, and
+everything the maker did not replace is too. A file can be up to 64 MB and a
+picture 4,096 pixels a side.
 
 ## The library
 
@@ -80,8 +95,10 @@ library/<id>/ffseraph-music-loops.txt loop points of the player's music
 library/<id>/saves/                   the saves
 ```
 
-`data/` has hard links to the player's files and the changed files written
-anew. A drive without hard links gets copies (about 190 MB a game). The
+`data/` has hard links to the player's files, and the changed files and the
+maker's own written anew; what is behind a link is never written to. The
+original's other forms of a replaced file stay out: the `.dat` of a picture,
+and the chiptune version (`sndc…`) of a song unless the maker has one too. A drive without hard links gets copies (about 190 MB a game). The
 launcher takes the first of these folders whose files match: the selected game
 data, the imported data, the packaged `obb_data`. Before each start it compares
 names, sizes and times with what it made, and makes the folder again from
@@ -92,7 +109,13 @@ later if the launcher was closed first. Its saves stay. Removing a game keeps
 its saves too; they work again when the game is added again.
 
 The Mobile look is a choice of the player, not a part of a game: the launcher
-passes the same imported textures to every game.
+passes the same imported textures to every game. They never cover a picture of
+the maker's own (`own-picture` on the card).
+
+Songs of one's own repeat between the Vorbis comments `LOOPSTART` and
+`LOOPLENGTH`, both in samples; without them a song starts again from its
+beginning. The table with the loops of the player's music counts only for the
+very file it was made from.
 
 ## The card
 
@@ -109,13 +132,18 @@ version=1.0
 base=ffd
 ruleset=ffd
 title-picture=title.png
+own-picture=mc80_0.png
 ```
 
 Unknown keys are ignored. A `needs=` line, or another base or ruleset, stops
 the start with a message (`src/game_card.cpp`). The title stands in the window
 title, on the title screen (or the picture, at whole-pixel scale where it fits),
-and over the save files. PixelMplus12 has no accented Greek letters; Press
-Start 2P has.
+and over the save files.
+
+Texts of a game with a card are measured by their letters (`ownGameTextWidth`
+in `src/story_save.cpp`): 10 units each, 20 for letters as wide as high. The
+original's texts keep the measure by bytes that recorded sessions rely on;
+with it, a Greek line would break at half its width.
 
 `--save-dir` names the save folder and `--settings-dir` the folder for the
 settings. Without `--settings-dir` settings stay beside the save folder, as
@@ -142,7 +170,9 @@ puts them. If the party's tile is gone or blocked, the party starts at the
 map's own starting place. A map that no longer exists refuses the save. The
 save list says why a save does not load. [Save format](NATIVE_SAVES.md)
 
-FFOracle's save reader does not know `GAME` yet and refuses such saves.
+FFOracle reads `GAME` and keeps it. Its Save Editor takes the names, records
+and maps of the game from its `.ffgame`: the one loaded in Sources, or
+`library/<id>/game.ffgame` beside the save, or the one the user opens.
 
 ## Checks
 
@@ -150,3 +180,4 @@ FFOracle's save reader does not know `GAME` yet and refuses such saves.
 `launcher/tests/test_game_library.py`. Run with the maker's test game
 (December 2026, local only): made in FFArchitect, added, played, saved, updated with
 the party's tile blocked, continued; then with a raised save number, refused.
+A second one with own pictures and a song: see HANDOFF.

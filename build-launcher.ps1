@@ -69,7 +69,7 @@ if ($GdiGame) {
     # The SDL game needs its DLLs and pixel font beside it.
     $gameDir = Join-Path $buildRoot 'sdl/Release'
     $game = Join-Path $gameDir 'ffseraph_desktop.exe'
-    $gameFiles = @('SDL2.dll', 'SDL2_ttf.dll', 'PixelMplus12-Regular.ttf', 'PressStart2P-Regular.ttf') | ForEach-Object { Join-Path $gameDir $_ }
+    $gameFiles = @('SDL2.dll', 'SDL2_ttf.dll', 'PixelMplus12-Regular.ttf', 'PressStart2P-Regular.ttf', 'FusionPixel12-Subset.ttf') | ForEach-Object { Join-Path $gameDir $_ }
 }
 
 if ($GameOnly) {
@@ -116,5 +116,6 @@ if ($gameFiles) {
     $licenses = Join-Path $Output 'Licenses'
     New-Item -ItemType Directory -Force -Path $licenses | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'third_party/pressstart2p/OFL.txt') -Destination (Join-Path $licenses 'PressStart2P.txt')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'third_party/fusionpixel/OFL.txt') -Destination (Join-Path $licenses 'FusionPixel.txt')
 }
 Write-Host "Open $(Join-Path $Output $launcherName) to play."

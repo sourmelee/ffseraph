@@ -27,6 +27,15 @@ copyright 2012 The Press Start 2P Project Authors, bundled unmodified under
 the SIL Open Font License 1.1. The source distribution includes the
 [complete licence](third_party/pressstart2p/OFL.txt).
 
+## Fusion Pixel 12
+
+The third menu font is a subset of
+[Fusion Pixel Font](https://github.com/TakWolf/fusion-pixel-font), copyright
+2022 TakWolf, with parts of Ark Pixel Font, Cubic 11 and Galmuri, under the
+SIL Open Font License 1.1. The source distribution includes the
+[complete licences](third_party/fusionpixel/OFL.txt) and
+[what was changed](third_party/fusionpixel/README.md).
+
 ## Monocypher
 
 Local save transfer uses [Monocypher 4.0.3](https://monocypher.org/), released

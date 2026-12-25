@@ -382,8 +382,21 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     return h.value;
 }
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
+int ownGameTextWidth(const std::string& text) {
+    int width=0;
+    for(const char byte:text){
+        const auto c=static_cast<unsigned char>(byte);
+        if((c&0xc0U)==0x80U)continue;                 // the rest of a letter
+        width+=c>=0xe3U?20:10;                        // from U+3000: letters as wide as high
+    }
+    return width;
+}
 void configureStoryFixedWidth10(FieldStoryRuntime& runtime) {
-    runtime.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});
+    // The original's texts are measured by their bytes, which every recorded
+    // session relies on. A game of one's own counts letters: with bytes a
+    // Greek line would break at half its width.
+    if(gameCardBeside(runtime.assetsRoot()))runtime.setFieldTextLayout(ownGameTextWidth);
+    else runtime.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});
 }
 namespace {
 // Historical GDI+ MeasureString, one UTF-16 unit at a time, Segoe UI 16 px,

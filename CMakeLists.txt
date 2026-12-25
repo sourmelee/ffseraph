@@ -377,6 +377,10 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pressstart2p/PressStart2P-Regular.ttf"
       "$<TARGET_FILE_DIR:ffseraph_desktop>/PressStart2P-Regular.ttf")
+  add_custom_command(TARGET ffseraph_desktop POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fusionpixel/FusionPixel12-Subset.ttf"
+      "$<TARGET_FILE_DIR:ffseraph_desktop>/FusionPixel12-Subset.ttf")
   # CafeOS is the Wii U's system in devkitPro's CMake files.
   if(CMAKE_SYSTEM_NAME MATCHES "^(Nintendo3DS|NintendoSwitch|CafeOS)$")
     target_sources(ffseraph_desktop PRIVATE src/console_threads.cpp src/console_crash.cpp)

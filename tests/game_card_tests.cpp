@@ -79,6 +79,10 @@ int main() {
         check(summary.game&&summary.game->id==save.game->id&&nativeSaveGameDataCompatible(summary,changed),"the save list knows the game");
         check(nativePersistentFingerprint(again)==nativePersistentFingerprint([&]{auto s=save;s.game.reset();return s;}()),"the game part is no gameplay state");
 
+        check(ownGameTextWidth("Lamp")==40&&ownGameTextWidth("Λύχνος")==60&&ownGameTextWidth("“é”…")==40&&ownGameTextWidth("灯り")==40,"a line of a game of one's own is measured by its letters");
+
+        check(parseGameCard(card+"own-picture=mc5_0.png\nown-picture=mon1_0.png\n").ownPictures==std::set<fs::path>{"mc5_0.png","mon1_0.png"},"the maker's pictures are listed");
+
         // The folder: found beside the data, exported with it.
         const auto work=fs::temp_directory_path()/("ffseraph-card-"+std::to_string(std::random_device{}()));
         const auto data=work/"library"/"data";fs::create_directories(data);

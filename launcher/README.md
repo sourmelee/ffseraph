@@ -87,7 +87,7 @@ Enter starts the selected game.
 **Add game…** takes a game made with FFArchitect, a file that ends in
 `.ffgame`. You can also drop such a file on `FFSeraphLauncher.exe`. Choose
 **Keep in library** or **Play once**. The file holds only what its maker
-changed, so import your own Final Fantasy Dimensions files first. If they are
+changed and made, so import your own Final Fantasy Dimensions files first. If they are
 from another edition than the maker's, the launcher names the file that
 differs. Adding a newer version of a game updates it.
 
