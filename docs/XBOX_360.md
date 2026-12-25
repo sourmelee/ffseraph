@@ -21,6 +21,7 @@ build has not run anywhere yet.** Keep a separate copy of your saves.
    ├─ default.xex
    ├─ PixelMplus12-Regular.ttf
    ├─ PressStart2P-Regular.ttf
+   ├─ FusionPixel12-Subset.ttf
    └─ FFSeraph-data/
       ├─ ffseraph-data.txt
       └─ game/
