@@ -147,6 +147,10 @@ void utf8Sentences() {
         bool stopped=false;try{sentenceLines(bad,100,glyphs);}catch(const Unsupported&){stopped=true;}
         require(stopped,"Malformed UTF-8, DEL and unparsed tags stay explicit");
     }
+    // A blank line is a line of its own that draws nothing: 115 story texts have one.
+    const auto blank=sentenceLines("One\n\nTwo",200,glyphs);
+    require(blank==std::vector<std::string>{"One","\n","Two"},"A blank line keeps its place");
+    require(drawnText(blank[1]).empty()&&drawnText("One")=="One"&&drawnText("a\nb\a")=="ab","Line breaks draw no glyph");
     require(sentenceLines("plain ASCII text here",100,glyphs)==sentenceLines("plain ASCII text here",100,glyphs,true),"ASCII layout is unchanged");
     // Windows text path: UTF-16 conversion, ASCII byte-identical to the old widening.
     std::string ascii;for(int c=1;c<128;++c)ascii.push_back(char(c));
