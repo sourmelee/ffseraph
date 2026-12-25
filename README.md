@@ -82,7 +82,7 @@ be copied. Debug saves, recovery sessions and replay files are excluded.
 If the sender does not appear, check local-network permission, your firewall
 and whether the Wi-Fi network allows devices to see each other. Transfer uses
 authenticated encryption, runs only while the transfer is open and needs no
-account or internet connection. Every build has it, PS3, PS4 and PS Vita included
+account or internet connection. Every build has it, PS3, PS4, PS Vita and Xbox 360 included
 from 0.3.2.
 
 ### Windows x64
@@ -301,6 +301,10 @@ devkitPro's Wii U SDK. [Install and build guide](docs/WIIU.md)
 PS3, PS4 and PS Vita previews install as homebrew packages. `bash
 build-ps3.sh` and `bash build-ps4.sh` build the PKGs and `bash build-vita.sh`
 builds the VPK, using open-source SDKs. [Install and build guide](docs/PLAYSTATION.md)
+
+The Xbox 360 preview is a folder for RGH and JTAG consoles. `bash
+build-xbox360.sh` builds it with the open xsdk.
+[Install and build guide](docs/XBOX_360.md)
 
 For Android, `bash build-android.sh` builds `build/android/FFSeraph.apk`
 (NDK r27c, SDK platform 34, a JDK). [Android build](docs/ANDROID_BUILD.md)

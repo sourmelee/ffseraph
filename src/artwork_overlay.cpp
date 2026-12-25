@@ -92,7 +92,7 @@ std::size_t artworkCacheBudget() {
     return 12u<<20;
 #elif defined(__vita__) || defined(__PS3__) // both leave a program little more than 200 MiB
     return 48u<<20;
-#elif defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__)
+#elif defined(__SWITCH__) || defined(__PS4__) || defined(__WIIU__) || defined(__XSDK__)
     return 128u<<20;
 #else
     return 512u<<20;

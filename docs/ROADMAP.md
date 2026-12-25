@@ -32,7 +32,8 @@ Agreed after 0.3.1, in this order (fixes first):
    three are big-endian PowerPC machines. **Wii U** is on `main` and played
    in Cemu; a console run has to confirm it. [Wii U](WIIU.md) **PS3** builds
    to a complete package on branch `ps3`; it has not run in RPCS3 or on a
-   console yet. [PlayStation](PLAYSTATION.md)
+   console yet. [PlayStation](PLAYSTATION.md) **Xbox 360** builds on branch
+   `xbox360` and has not run either. [Xbox 360](XBOX_360.md)
 
 ## Current agreed direction: corpus-driven capability batches — 2026-10-30
 

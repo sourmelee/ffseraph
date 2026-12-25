@@ -7,7 +7,7 @@
 #include <unistd.h>
 #endif
 #include "story_capture.h"
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__) || defined(__XSDK__)
 #include "device_layout.h"
 #endif
 #include "file_replace.h"
@@ -40,7 +40,7 @@ constexpr const char* stopLogName="stop-history.log";
 constexpr const char* magic="FFSERAPH_AUTO_CAPTURE_V1";
 void require(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 bool fixedDeviceCapture(const StoryCaptureConfig& config) {
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__) || defined(__XSDK__)
     // These SDKs accept absolute paths that std::filesystem treats as relative
     // (sdmc:, ux0:) or that their realpath cannot resolve. The standard export and
     // reports use distinct directory trees.

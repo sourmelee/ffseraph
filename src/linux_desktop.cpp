@@ -918,7 +918,7 @@ buttons::Family padFamily=buttons::Family::nintendo;
 buttons::Family padFamily=buttons::Family::xbox;
 #endif
 bool nintendoLayout(SDL_JoystickID id){
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__) || defined(__WIIU__) || defined(__PS3__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__) || defined(__WIIU__) || defined(__PS3__) || defined(__XSDK__)
     (void)id;return false;
 #else
     auto* pad=SDL_GameControllerFromInstanceID(id);
@@ -931,7 +931,7 @@ bool nintendoLayout(SDL_JoystickID id){
 #endif
 }
 buttons::Family controllerFamily(SDL_JoystickID id){
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__) || defined(__WIIU__) || defined(__PS3__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__PS4__) || defined(__vita__) || defined(__WIIU__) || defined(__PS3__) || defined(__XSDK__)
     (void)id;return padFamily;
 #else
     if(nintendoLayout(id))return buttons::Family::nintendo;
@@ -3574,7 +3574,7 @@ class Desktop {
     // ---- Name screen (app_name_screen.h)
     NameScreen nameScreen_;
     static bool systemKeyboard(){
-#if defined(__ANDROID__) || defined(__SWITCH__) || defined(__3DS__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__)
+#if defined(__ANDROID__) || defined(__SWITCH__) || defined(__3DS__) || defined(__vita__) || defined(__PS4__) || defined(__WIIU__) || defined(__PS3__) || defined(__XSDK__)
         return SDL_HasScreenKeyboardSupport()==SDL_TRUE;
 #else
         return false; // a computer types directly
@@ -7427,7 +7427,8 @@ static int runGame(int argc,char** argv){
             (driver&&std::string_view(driver)=="software");
         // These flip at the next picture of the TV instead of within one.
         const Uint32 accelerated=SDL_RENDERER_ACCELERATED|
-            (consolePlatform()==ConsolePlatform::wiiu||consolePlatform()==ConsolePlatform::ps3?SDL_RENDERER_PRESENTVSYNC:0);
+            (consolePlatform()==ConsolePlatform::wiiu||consolePlatform()==ConsolePlatform::ps3||
+             consolePlatform()==ConsolePlatform::xbox360?SDL_RENDERER_PRESENTVSYNC:0);
         auto* renderer=SDL_CreateRenderer(window.get(),-1,software?SDL_RENDERER_SOFTWARE:accelerated);
         if(!renderer&&!software){
             std::cerr<<"Accelerated renderer unavailable: "<<SDL_GetError()<<'\n';

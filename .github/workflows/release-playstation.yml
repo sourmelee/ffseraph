@@ -1,4 +1,4 @@
-name: PlayStation packages
+name: PlayStation and Xbox packages
 on:
   workflow_dispatch:
     inputs:
@@ -21,7 +21,7 @@ jobs:
   playstation:
     name: ${{ matrix.package }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +32,11 @@ jobs:
           - target: ps4
             package: PS4
             tools: clang-18 lld-18 llvm-18
+          # Its first step builds a complete GCC, which the cache keeps.
+          - target: xbox360
+            package: Xbox-360
+            tools: build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev glslang-tools
+            cache: build/sdk/toolchain
           - target: vita
             package: PSVita
             tools: pkg-config
@@ -52,7 +57,7 @@ jobs:
       # Every download is checked against its pinned SHA-256 or commit, cached or not.
       - uses: actions/cache@v5
         with:
-          path: build/sdk/downloads
+          path: ${{ matrix.cache || 'build/sdk/downloads' }}
           key: playstation-sdk-${{ matrix.target }}-${{ hashFiles('tools/fetch_console_sdk.sh') }}
       - name: Unpack the pinned open-source SDK
         run: bash tools/fetch_console_sdk.sh "$TARGET" build/sdk > "$RUNNER_TEMP/sdk.env"

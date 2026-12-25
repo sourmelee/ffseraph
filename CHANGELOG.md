@@ -9,6 +9,9 @@
   has Save Transfer and the console's keyboard for names, and its saves are
   the same files as everywhere else. Played in the Cemu emulator; not yet on
   a console. [Guide](docs/WIIU.md)
+- Xbox 360: a homebrew folder for RGH and JTAG consoles, with its own drawing
+  for the console's graphics chip, sound, controller and Save Transfer.
+  [Guide](docs/XBOX_360.md)
 - PS3: a homebrew package for custom firmware or PS3HEN, with its own drawing
   for the console's graphics chip, sound, controller, Save Transfer and crash
   report. Game data may stay on a USB drive. [Guide](docs/PLAYSTATION.md)

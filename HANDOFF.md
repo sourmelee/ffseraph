@@ -14,8 +14,12 @@ On branch `ps3`, not merged: the **PS3** build (`build-ps3.sh`,
 `docs/PLAYSTATION.md`). It compiles, links and packs, and nothing has run yet.
 Next: RPCS3 with the owner's firmware, on a local machine only (firmware, saves
 and game data never go to the build jobs), then the same checks as the PS4.
-Merge when it plays; `tools/assemble_release.py` on this branch already
-expects the PS3 file.
+On branch `xbox360`, based on `ps3`: the **Xbox 360** build
+(`build-xbox360.sh`, `tools/fetch_console_sdk.sh xbox360`, `ports/xbox360/`,
+`docs/XBOX_360.md`), at the same stage. Its hard disk takes file names of 42
+characters at most (`temporaryStamp()`).
+Merge each when it plays; `tools/assemble_release.py` on those branches
+already expects their files.
 
 On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`

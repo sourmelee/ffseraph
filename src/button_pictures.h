@@ -164,6 +164,8 @@ inline Picture picture(char32_t code){
     switch(bit){
 #if defined(__PS4__)
     case 4:return pill("OPTIONS");case 5:return pill("TOUCH");
+#elif defined(__XSDK__)
+    case 4:return pill("START");case 5:return pill("BACK");
 #elif defined(__3DS__) || defined(__vita__)
     case 4:return pill("START");case 5:return pill("SELECT");
 #else

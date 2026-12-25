@@ -10,6 +10,7 @@
 // rename over an existing file. There the target is first renamed to
 // "<name>.old"; a stop before the new file is installed leaves that copy,
 // which restoreInterruptedReplace() moves back into place.
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -18,6 +19,16 @@
 #include <vector>
 
 namespace seraph {
+// The time in a temporary file's name, in digits. The Xbox 360's hard disk
+// takes names of 42 characters at most, so it gets three digits there; one
+// program writes at a time, and a number that counts up follows the time.
+inline std::string temporaryStamp() {
+    auto time=std::chrono::steady_clock::now().time_since_epoch().count();
+#ifdef __XSDK__
+    time=time/1000000%1000;
+#endif
+    return std::to_string(time);
+}
 struct ReplaceOptions {
     bool keepBackup=false;
 };

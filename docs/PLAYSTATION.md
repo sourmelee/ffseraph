@@ -185,8 +185,8 @@ folder.
 | Drawing | Our SDL render driver for the RSX | SDL software renderer into two display buffers | SDL's GXM renderer |
 | Text | SDL2_ttf 2.24.0 | SDL2_ttf 2.24.0 | SDL2_ttf 2.24.0 |
 
-GitHub Actions builds the same packages. Run **PlayStation packages** by
-hand for any branch. The [full release](RELEASE_AUTOMATION.md) includes them.
+GitHub Actions builds the same packages. Run **PlayStation and Xbox
+packages** by hand for any branch. The [full release](RELEASE_AUTOMATION.md) includes them.
 
 ## Notes for developers
 

@@ -27,20 +27,20 @@ Leave off `-F publish=false` to publish a new tag after its checks pass. The
 separate **Complete release for Android and Nintendo** workflow remains
 available to add those five files to an existing release that lacks them.
 
-## Build only PS3, PS4 and PS Vita
+## Build only PS3, PS4, PS Vita and Xbox 360
 
-**PlayStation packages** (`release-playstation.yml`) is the part of the
-release that builds the PKGs and the VPK. Run it by hand to test a branch,
+**PlayStation and Xbox packages** (`release-playstation.yml`) is the part of the
+release that builds the PKGs, the VPK and the Xbox 360 folder. Run it by hand to test a branch,
 tag or commit. It keeps the ZIPs as Actions artifacts and publishes nothing:
 
 ```sh
 gh workflow run release-playstation.yml --repo sourmelee/ffseraph --ref main -f ref=main
 ```
 
-The job downloads PSL1GHT, OpenOrbis or VitaSDK with
+The job downloads PSL1GHT, OpenOrbis, VitaSDK or xsdk with
 `tools/fetch_console_sdk.sh`, which pins every file by SHA-256 or commit. It
-then runs `build-ps3.sh`, `build-ps4.sh` or `build-vita.sh`. To update an SDK, change its address and digest in that
-script. The jobs use no secrets and no Sony software. PSL1GHT's own tools sign the
+then runs the target's build script, such as `build-ps3.sh`. To update an SDK, change its address and digest in that
+script. The jobs use no secrets and no Sony or Microsoft software. PSL1GHT's own tools sign the
 PS3 package the way they sign all PS3 homebrew.
 [PlayStation guide](PLAYSTATION.md)
 

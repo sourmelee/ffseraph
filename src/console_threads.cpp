@@ -100,4 +100,32 @@ extern "C" int __wrap___syscall_thread_create(struct __pthread_t** thread,void*(
     if(result)delete start;
     return result;
 }
+#elif defined(__XSDK__)
+// The Xbox 360 starts a new thread on its creator's hardware thread, so sound
+// and loading would take turns with the game. Threads go to the other cores
+// first; the game keeps hardware thread 0. The link wraps pthread_create,
+// which std::thread and SDL both use.
+#include "xsdk/thread.h"
+#include <atomic>
+#include <cerrno>
+#include <new>
+extern "C" int __real_pthread_create(pthread_t*,const pthread_attr_t*,void*(*)(void*),void*);
+namespace {
+struct Start {void*(*entry)(void*);void* argument;unsigned place;};
+void* placed(void* value) {
+    const Start start=*static_cast<Start*>(value);
+    delete static_cast<Start*>(value);
+    xsdk_thread_move(start.place);
+    return start.entry(start.argument);
+}
+}
+extern "C" int __wrap_pthread_create(pthread_t* thread,const pthread_attr_t* attributes,void*(*entry)(void*),void* argument) {
+    static std::atomic<unsigned> count{0};
+    constexpr unsigned places[]{2,4,3,5,1};
+    auto* start=new(std::nothrow) Start{entry,argument,places[count++%5]};
+    if(!start)return EAGAIN;
+    const int result=__real_pthread_create(thread,attributes,placed,start);
+    if(result)delete start;
+    return result;
+}
 #endif

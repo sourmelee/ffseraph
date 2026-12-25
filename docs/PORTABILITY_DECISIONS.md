@@ -47,6 +47,9 @@ platform behaviour.
   so GCC's C++ library is built again on a thread layer of our own, and SDL
   gets drivers of our own because the existing PS3 ports of SDL neither blend
   nor clip. [PlayStation](PLAYSTATION.md) (HIGH for the build, LOW for
+  everything that needs a run) The Xbox 360 is built with xsdk, which has
+  threads, sockets and a graphics layer but SDL 3 only, so SDL 2 gets drivers
+  of our own there too. [Xbox 360](XBOX_360.md) (HIGH for the build, LOW for
   everything that needs a run)
 - Stack budget (15 December): the game's main loop must fit in 192 KiB of
   stack (`linux_desktop_stack_budget`); measured peak in the smoke run is

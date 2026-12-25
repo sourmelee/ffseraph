@@ -83,6 +83,15 @@ and use the same license. Portions of this software are copyright © The FreeTyp
 ([freetype.org](https://freetype.org/)). All rights reserved. Each package has the
 license texts for its main libraries in a `notices` folder.
 
+## Xbox 360 package
+
+The Xbox 360 package is built with [xsdk](https://github.com/xenosworks/xsdk)
+under the MIT License, newlib, and GCC's C++ library under the GNU General
+Public License version 3 with the GCC Runtime Library Exception. It uses SDL,
+SDL_ttf and FreeType as above, and the drivers in `ports/xbox360/sdl/` are
+FFSeraph code for SDL under SDL's license. The `notices` folder has xsdk's own
+third-party notices.
+
 ## Images
 
 Images in this repository show only this project's own interface. Captures with

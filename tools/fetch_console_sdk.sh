@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Download the pinned open-source SDK for the PS3, PS4 or PS Vita build.
+# Download the pinned open-source SDK for the PS3, PS4, PS Vita or Xbox 360 build.
 set -euo pipefail
 
 target=${1:-}
 folder=${2:-}
-if [[ ! "$target" =~ ^(ps3|ps4|vita)$ || -z "$folder" ]]; then
-    echo "Usage: bash tools/fetch_console_sdk.sh ps3|ps4|vita DIRECTORY" >&2
+if [[ ! "$target" =~ ^(ps3|ps4|vita|xbox360)$ || -z "$folder" ]]; then
+    echo "Usage: bash tools/fetch_console_sdk.sh ps3|ps4|vita|xbox360 DIRECTORY" >&2
     exit 2
 fi
 mkdir -p "$folder/downloads"
@@ -68,6 +68,28 @@ export PS3DEV='$PS3DEV'
 export PS3_CXX_LIBRARY='$folder/cxx'
 export PS3_SDL_SOURCE='$folder/SDL2-2.32.10'
 export PS3_TTF_SOURCE='$folder/SDL2_ttf-2.24.0'
+NOTE
+elif [[ "$target" == xbox360 ]]; then
+    # xsdk brings a script that builds GCC, binutils and newlib from pinned
+    # releases, checked by SHA-256, and patches them for the console.
+    xsdk=9e6de98f6b5d737bce0fecd2864edae94bdd2637
+    log="$folder/build.log"
+    fetch_commit https://github.com/xenosworks/xsdk "$xsdk" "$folder/xsdk"
+    if [[ ! -f "$folder/toolchain/.xsdk-$xsdk" ]]; then
+        rm -rf -- "$folder/toolchain" "$folder/toolchain-build"
+        PREFIX="$folder/toolchain" WORK="$folder/toolchain-build" JOBS="${BUILD_JOBS:-$(nproc)}" \
+            bash "$folder/xsdk/tools/toolchain/build.sh" > "$log" 2>&1 || { tail -n 40 "$log" >&2; exit 1; }
+        rm -rf -- "$folder/toolchain-build"
+        touch "$folder/toolchain/.xsdk-$xsdk"
+    fi
+    make -C "$folder/xsdk" -j"${BUILD_JOBS:-$(nproc)}" TOOLCHAIN="$folder/toolchain/bin/powerpc-xsdk-elf-" \
+        build/libxsdk.a build/host/libxsc.so > "$log" 2>&1 || { tail -n 40 "$log" >&2; exit 1; }
+    fetch_sdl
+    cat <<NOTE
+export XSDK_FOLDER='$folder/xsdk'
+export XSDK_TOOLCHAIN='$folder/toolchain'
+export XBOX360_SDL_SOURCE='$folder/SDL2-2.32.10'
+export XBOX360_TTF_SOURCE='$folder/SDL2_ttf-2.24.0'
 NOTE
 elif [[ "$target" == ps4 ]]; then
     fetch https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz \

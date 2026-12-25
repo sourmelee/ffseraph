@@ -71,6 +71,7 @@ def assemble(tag, staging, output):
         *(f"Android-{arch}.apk" for arch in ANDROID),
         "ROCKNIX-R36S-arm64.zip", "Switch-preview.zip", "New-3DS-preview.zip",
         "Wii-U-preview.zip", "PS3-preview.zip", "PS4-preview.zip", "PSVita-preview.zip",
+        "Xbox-360-preview.zip",
     }
     updates = {
         f"Windows-{arch}-game-update.exe" for arch in WINDOWS
@@ -142,6 +143,9 @@ def assemble(tag, staging, output):
             data = zip_member(source, "FFSeraph-PS4/FFSeraph.pkg")
             if data[:4] != b"\x7fCNT" or data[0x40:0x64] != PS4_CONTENT:
                 raise ValueError("Invalid PS4 package")
+        elif suffix == "Xbox-360-preview.zip":
+            if zip_member(source, "FFSeraph/default.xex")[:4] != b"XEX2":
+                raise ValueError("Invalid Xbox 360 executable")
         elif suffix == "PSVita-preview.zip":
             package = io.BytesIO(zip_member(source, "FFSeraph-PSVita/FFSeraph.vpk"))
             if (zip_member(package, "eboot.bin")[:4] != b"SCE\0" or

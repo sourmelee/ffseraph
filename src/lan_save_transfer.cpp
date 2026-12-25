@@ -84,7 +84,9 @@ void closeSocket(Handle fd){close(fd);}
 #endif
 void check(bool good,const char* message){if(!good)throw std::runtime_error(message);}
 constexpr std::uint8_t deviceType(){
-#if defined(__PS3__)
+#if defined(__XSDK__)
+    return 11;
+#elif defined(__PS3__)
     return 10;
 #elif defined(__WIIU__)
     return 9;
@@ -151,8 +153,8 @@ void randomBytes(std::uint8_t* bytes,std::size_t size) {
     // The system's generator gives at most 4 KiB at a time.
     for(std::size_t done=0;done<size;done+=4096)
         check(sysGetRandomNumber(bytes+done,std::min<std::size_t>(4096,size-done))==0,"Could not initialize secure pairing.");
-#elif defined(__vita__)
-    // VitaSDK's getentropy reads sceKernelGetRandomNumber.
+#elif defined(__vita__) || defined(__XSDK__)
+    // The systems' own random numbers, by way of the SDKs' getentropy.
     for(std::size_t done=0;done<size;done+=256)
         check(getentropy(bytes+done,std::min<std::size_t>(256,size-done))==0,"Could not initialize secure pairing.");
 #elif defined(__PS4__)
@@ -280,7 +282,7 @@ void bindPort(const Socket& socket,std::uint16_t port){
           "Could not listen on the local network. Close other transfer screens and try again.");
 }
 std::string peerLabel(unsigned device,std::uint32_t address,std::uint16_t port) {
-    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita","Wii U","PS3"};
+    constexpr const char* names[]{"FFSeraph","Linux","Windows","Mac","Android","Switch","New 3DS","PS4","PS Vita","Wii U","PS3","Xbox 360"};
     std::string result=names[device<std::size(names)?device:0];
     auto digits=ntohl(address);
     result+="  ";

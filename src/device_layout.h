@@ -21,7 +21,7 @@ struct DeviceLayout {
 };
 inline constexpr const char* devicePackageFolder="FFSeraph-data";
 
-enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4, wiiu, ps3};
+enum class ConsolePlatform {none, switchHomebrew, nintendo3ds, vita, ps4, wiiu, ps3, xbox360};
 inline constexpr ConsolePlatform consolePlatform() {
 #if defined(__SWITCH__)
     return ConsolePlatform::switchHomebrew;
@@ -35,6 +35,8 @@ inline constexpr ConsolePlatform consolePlatform() {
     return ConsolePlatform::wiiu;
 #elif defined(__PS3__)
     return ConsolePlatform::ps3;
+#elif defined(__XSDK__)
+    return ConsolePlatform::xbox360;
 #else
     return ConsolePlatform::none;
 #endif
@@ -53,6 +55,8 @@ inline std::filesystem::path platformDataFolder() {
     case ConsolePlatform::wiiu:return "/vol/external01/wiiu/apps/FFSeraph";
     // The installed package's own folder (its title ID is in build-ps3.sh).
     case ConsolePlatform::ps3:return "/dev_hdd0/game/FFSE00001/USRDIR";
+    // The folder that holds the game's .xex, on the hard disk or a USB drive.
+    case ConsolePlatform::xbox360:return "game:";
     default:break;
     }
 #if defined(__APPLE__) && !defined(SERAPH_PORTABLE_MAC)

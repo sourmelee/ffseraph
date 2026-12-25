@@ -33,7 +33,7 @@ fs::path temporaryFor(const fs::path& target) {
     auto temporary=target;
     // Digits only after ".tmp-": automatic capture removes exactly that shape.
     const auto unique=std::to_string(sequence++%10000U);
-    temporary+=".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+std::string(4-unique.size(),'0')+unique;
+    temporary+=".tmp-"+temporaryStamp()+std::string(4-unique.size(),'0')+unique;
     return temporary;
 }
 // Write the complete contents and ask the OS to put them on storage.
