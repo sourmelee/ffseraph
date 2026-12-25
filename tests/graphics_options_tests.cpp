@@ -71,6 +71,8 @@ int main() {
               graphicsMenuLabels(p,true)[std::size_t(GraphicsMenuRow::font)].find("PixelMplus12")!=std::string::npos&&
               graphicsMenuLabels(p,true)[std::size_t(GraphicsMenuRow::look)].find("Pixel Remaster style")!=std::string::npos,"look and font labels");
         check(parseGraphicsPreferences("FFSeraph graphics 1\nlook=7\nfont=x\n")==GraphicsPreferences{},"bad look and font values fall back");
+        check(parseGraphicsPreferences("FFSeraph graphics 1\nfont=1\n").font==1&&parseGraphicsPreferences("FFSeraph graphics 1\nfont=2\n").font==3&&
+              parseGraphicsPreferences("FFSeraph graphics 1\ntypeface=2\n").font==2,"the player's own font of an older file stays chosen");
         p.look=0;p.font=0;
         check(graphicsMenuLabels(p,true).size()==std::size_t(GraphicsMenuRow::count)&&
               graphicsMenuLabels(p,false)[std::size_t(GraphicsMenuRow::mobile)].find("Not found")!=std::string::npos,"labels");

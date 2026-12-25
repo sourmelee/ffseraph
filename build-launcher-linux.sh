@@ -32,7 +32,7 @@ bundle=(--noconfirm --onefile --distpath "$work/dist" --workpath "$work/build" -
 mkdir -p -- "$output"
 install -m 755 -- "$build/ffseraph_desktop" "$output/FFSeraphGame"
 install -m 755 -- "$work/dist/FFSeraphLauncher" "$work/dist/FFOracleConverter" "$output"
-install -m 644 -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" \
+install -m 644 -- "$repo/third_party/pixelmplus/PixelMplus12-Regular.ttf" "$repo/third_party/pressstart2p/PressStart2P-Regular.ttf" "$repo/third_party/fusionpixel/FusionPixel12-Subset.ttf" \
     "$repo/README.md" "$repo/CHANGELOG.md" "$output"
 mkdir -p -- "$output/Licenses"
 install -m 644 -- "$repo/LICENSE" "$repo/NOTICE.md" "$output"
@@ -48,6 +48,7 @@ for soname in libSDL2-2.0.so.0 libSDL2_ttf-2.0.so.0; do
 done
 install -m 644 -- "$repo/third_party/pixelmplus/LICENSE_E" "$output/Licenses/PixelMplus.txt"
 install -m 644 -- "$repo/third_party/pressstart2p/OFL.txt" "$output/Licenses/PressStart2P.txt"
+install -m 644 -- "$repo/third_party/fusionpixel/OFL.txt" "$output/Licenses/FusionPixel.txt"
 for file in stb_image.h stb_vorbis.c; do
     sed -n '/This software is available under 2 licenses/,$p' "$repo/third_party/stb/$file" > "$output/Licenses/$file.txt"
 done

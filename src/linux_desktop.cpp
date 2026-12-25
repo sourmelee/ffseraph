@@ -299,11 +299,11 @@ class Canvas {
         return font_.get();
     }
     TTF_Font* font(int face){return face>0&&face<int(faces_.size())?faces_[std::size_t(face)].font.get():font();}
-    // The chosen font when it has every character of `value`, else the
-    // reference font, so no text ever shows missing-glyph boxes.
-    int faceFor(const std::string& value){
-        if(face_<=0||face_>=int(faces_.size()))return 0;
-        auto* chosen=faces_[std::size_t(face_)].font.get();
+    // Whether a font has every character of `value`. The Greek letters of
+    // PixelMplus12 are the slanted ones of formulas, without accents, so they
+    // do not count.
+    bool covers(int face,const std::string& value){
+        auto* with=font(face);
         for(std::size_t i=0;i<value.size();){
             const auto lead=static_cast<unsigned char>(value[i]);
             const int length=lead<0x80?1:lead<0xe0?2:lead<0xf0?3:4;
@@ -311,9 +311,24 @@ class Canvas {
             for(int k=1;k<length&&i+std::size_t(k)<value.size();++k)code=(code<<6)|(static_cast<unsigned char>(value[i+std::size_t(k)])&0x3fU);
             i+=std::size_t(length);
             if(code>=buttons::padFirst&&code<buttons::keyFirst+0x100U)continue; // a button's picture
-            if(code>0xffffU||!TTF_GlyphIsProvided(chosen,Uint16(code)))return 0;
+            if(code>0xffffU||!TTF_GlyphIsProvided(with,Uint16(code))||(face==0&&code>=0x370U&&code<0x400U))return false;
         }
-        return face_;
+        return true;
+    }
+    // The font a text is drawn with: the chosen one when it has every
+    // character, else the reference, else another, of the same design size
+    // first. No text shows missing-glyph boxes while a font here can write it.
+    int faceFor(const std::string& value){
+        const int chosen=face_>0&&face_<int(faces_.size())?face_:0;
+        const bool plain=std::all_of(value.begin(),value.end(),[](char c){return static_cast<unsigned char>(c)<0x80;});
+        if(chosen==0&&(plain||faces_.empty()))return 0;
+        if(covers(chosen,value))return chosen;
+        if(plain)return 0;
+        if(chosen!=0&&covers(0,value))return 0;
+        const int design=faces_[std::size_t(chosen)].pixels;
+        for(const bool alike:{true,false})for(int face=1;face<int(faces_.size());++face)
+            if(face!=chosen&&(faces_[std::size_t(face)].pixels==design)==alike&&covers(face,value))return face;
+        return 0;
     }
     // Screen pixels per font pixel for a requested logical size. The
     // reference rule (pixel_text.h) holds for fonts of 12 pixels or fewer,
@@ -1070,7 +1085,7 @@ Options parse(int argc,char** argv){
             const auto name=take();
             for(std::size_t i=0;i<uiLookKeys.size();++i)if(name==uiLookKeys[i])options.shotLook=int(i);
         }
-        else if(arg=="--shot-font")options.shotFont=std::atoi(take().c_str()); // 0 PixelMplus12, 1 Press Start 2P, 2 the player's font
+        else if(arg=="--shot-font")options.shotFont=std::atoi(take().c_str()); // 0 PixelMplus12, 1 Press Start 2P, 2 Fusion Pixel 12, 3 the player's font
         else if(arg=="--shot-items")options.shotItems=true;           // full item lists in battle pictures
         else if(arg=="--shot-magic"){options.shotItems=true;options.shotMagic=take();} // and this command first, e.g. "White Magic"
         else if(arg=="--shot-tap")options.shotTap=std::atoi(take().c_str()); // tap this battle list row on a portrait phone
@@ -4010,13 +4025,14 @@ class Desktop {
         canvas_.useFace(graphics_.font);
         if(second_)second_->canvas.useFace(graphics_.font);
     }
-    // The fonts beside PixelMplus12: Press Start 2P from the package, and a
-    // player's own font.ttf (or font-<pixels>.ttf, such as font-8.ttf for an
+    // The fonts beside PixelMplus12: Press Start 2P and Fusion Pixel 12 (which
+    // has Greek and Cyrillic) from the package, and a player's own font.ttf (or font-<pixels>.ttf, such as font-8.ttf for an
     // 8 px design) in the folder that holds the saves folder.
     void findFonts(){findFonts(canvas_);}
     void findFonts(Canvas& canvas){
-        const auto bundled=canvas.fontFile().parent_path()/"PressStart2P-Regular.ttf";
-        canvas.addFace(bundled,8,"Press Start 2P");
+        const auto package=canvas.fontFile().parent_path();
+        canvas.addFace(package/"PressStart2P-Regular.ttf",8,"Press Start 2P");
+        canvas.addFace(package/"FusionPixel12-Subset.ttf",12,"Fusion Pixel 12");
         std::error_code error;
         for(fs::directory_iterator at(settingsHome(),error),end;!error&&at!=end;at.increment(error)){
             const auto name=at->path().filename().u8string();
@@ -5687,6 +5703,7 @@ public:
         }
         graphics_=loadGraphicsPreferences(graphicsFile());
         findFonts();
+        if(graphics_.font>=int(canvas_.faceNames().size()))graphics_.font=0; // the player's own font is gone
         if(settings_.shotLook>=0)graphics_.look=settings_.shotLook;
         if(settings_.shotFont>=0)graphics_.font=settings_.shotFont;
         applyLook();

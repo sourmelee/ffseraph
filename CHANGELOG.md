@@ -14,6 +14,11 @@
 - A game of one's own shows its name or its title picture on the title screen,
   in the window title and over the save files, and goes to devices with
   **Export for device…** as well.
+- A third font, **Fusion Pixel 12** (Options → Graphics → Font), close to
+  PixelMplus12, with Greek, Cyrillic and many accents. Texts that the chosen
+  font cannot write, such as Greek names or dialogue in a game of one's own,
+  use it by themselves in every setting. Lines of such games now break by
+  their letters, so Greek dialogue fills the window. No polytonic Greek.
 - New options for the game program: `--settings-dir DIR` keeps the settings
   apart from the saves.
 - Wii U: a homebrew preview for the SD card (Aroma). The TV shows the game;

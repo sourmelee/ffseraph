@@ -114,8 +114,12 @@ title-picture=title.png
 Unknown keys are ignored. A `needs=` line, or another base or ruleset, stops
 the start with a message (`src/game_card.cpp`). The title stands in the window
 title, on the title screen (or the picture, at whole-pixel scale where it fits),
-and over the save files. PixelMplus12 has no accented Greek letters; Press
-Start 2P has.
+and over the save files.
+
+Texts of a game with a card are measured by their letters (`ownGameTextWidth`
+in `src/story_save.cpp`): 10 units each, 20 for letters as wide as high. The
+original's texts keep the measure by bytes that recorded sessions rely on;
+with it, a Greek line would break at half its width.
 
 `--save-dir` names the save folder and `--settings-dir` the folder for the
 settings. Without `--settings-dir` settings stay beside the save folder, as

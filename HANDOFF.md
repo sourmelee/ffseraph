@@ -54,7 +54,7 @@ branch `looks`, merged into `main` for this release.
   their rows in `app_graphics_menu.h`, `Desktop::applyLook` and
   `findFonts`. `Canvas` holds the fonts as faces: 0 is PixelMplus12, the
   reference for sizes; a font of 12 pixels or fewer keeps the reference
-  pixel multiple, `faceFor` falls back to the reference for missing glyphs,
+  pixel multiple, `faceFor` falls back to the reference, then to another font, for missing glyphs,
   and a second screen's canvas gets the same faces.
 - **Battle windows.** `battle_strip.h` measures the enemy, command and
   party windows per look from text widths (`battle_strip_contracts`); the
