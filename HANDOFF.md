@@ -1,6 +1,24 @@
 # FFSeraph next-session handoff
 
-On `main` after 0.3.7, not released yet: **the library of games** (owner
+After 0.3.9, for the next release: **PS3** (`build-ps3.sh`,
+`tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
+`ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of
+`docs/PLAYSTATION.md` with the test table). Played in RPCS3 on a local
+machine only: firmware, saves and game data never go to the build jobs. Not
+run: a console, the crash report, speed. Notes for the next change there:
+- Constructor order matters. `prepareThreadStorage` (1), PSL1GHT (103 to
+  106), `prepareStandardFiles` (1000), the C++ library (1001), the rest.
+- The linker gets `--no-multi-toc`. If it says that the TOC overflows, add
+  `-mminimal-toc` to the C files too; do not remove the option.
+- `ports/ps3/math/ps3_math.c` replaces newlib's inaccurate functions. A new
+  one that the game uses (`asin`, `cbrt`…) has to be added and measured.
+- RPCS3's debugging port (127.0.0.1:2345) answers with registers and memory
+  in the usual GDB protocol, which names a hang or crash in minutes.
+
+0.3.9 (25 December 2026, owner's word) holds everything below since 0.3.7. The versions are set on `main`; the owner pushes the
+tag `v0.3.9`, which starts the release. There is no 0.3.8: the owner keeps its tag on `11c86fb`, where the source says 0.3.7.
+
+In 0.3.9: **the library of games** (owner
 decisions 2026-12-25: saves survive updates until the maker raises the save
 number, settings are shared, game files can be given to others).
 [Formats, rules and limits](docs/GAME_LIBRARY.md). `launcher/game_library.py`
@@ -26,7 +44,7 @@ could do less is made again. The tag's source says 0.3.7, so the release workflo
 was not published (2026-12-25).
 Next in this line, not started: several games on devices, content in FFSeraph's own formats, own rules.
 
-On `main` after 0.3.7, not released yet: **Wii U** (owner decision
+In 0.3.9: **Wii U** (owner decision
 2026-12-25: Wii U, PS3, Xbox 360 in this order, each in the next 0.3.x when
 it works, 0.4.0 when all three are out). `build-wiiu.sh`, a `Wii-U` row in
 `release-android-nintendo.yml`, and `docs/WIIU.md`, which has the test table
@@ -34,22 +52,7 @@ and the notes on byte order, screens, stack, threads and log. Not run on a
 console: HOME Menu and return, crash report, controllers other than the
 GamePad, speed, and Save Transfer's broadcast.
 
-On `main` after 0.3.7, not released yet: **PS3** (`build-ps3.sh`,
-`tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
-`ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of
-`docs/PLAYSTATION.md` with the test table). Played in RPCS3 on a local
-machine only: firmware, saves and game data never go to the build jobs. Not
-run: a console, the crash report, speed. Notes for the next change there:
-- Constructor order matters. `prepareThreadStorage` (1), PSL1GHT (103 to
-  106), `prepareStandardFiles` (1000), the C++ library (1001), the rest.
-- The linker gets `--no-multi-toc`. If it says that the TOC overflows, add
-  `-mminimal-toc` to the C files too; do not remove the option.
-- `ports/ps3/math/ps3_math.c` replaces newlib's inaccurate functions. A new
-  one that the game uses (`asin`, `cbrt`…) has to be added and measured.
-- RPCS3's debugging port (127.0.0.1:2345) answers with registers and memory
-  in the usual GDB protocol, which names a hang or crash in minutes.
-
-On `main` after 0.3.7, not released yet: **phone-style stand-ins** (owner decision 2026-12-24:
+In 0.3.9: **phone-style stand-ins** (owner decision 2026-12-24:
 keep F1 as it is, improve the conversion). `launcher/asset_import.py`
 `style_rest` calls FFOracle's `ffd/ports/phone_style.py` after the approved
 recipes; `inputs.style` in `active.json` and `--style on|off` carry the

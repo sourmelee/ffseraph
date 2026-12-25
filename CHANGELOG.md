@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased (0.3.8)
+## Unreleased (0.3.10)
+
+- PS3: a homebrew package for custom firmware or PS3HEN, with its own drawing
+  for the console's graphics chip, sound, controller, Save Transfer and crash
+  report. Game data may stay on a USB drive. Played in the RPCS3 emulator;
+  not yet on a console. [Guide](docs/PLAYSTATION.md)
+- Every platform now rounds each multiplication and addition by itself, so
+  battles, effects and positions are calculated the same on all of them.
+- Packages for PS3, PS4 and PS Vita: 0.3.10 counts as newer than 0.3.9 for the
+  console. The number the system shows is now 03.10 instead of 00.39.
+
+## 0.3.9
+
+There is no 0.3.8: its tag was one step too early, and nothing was published from it.
 
 - A library of games in the launcher. **Add game…** takes an `.ffgame` file,
   made with FFArchitect, and keeps it in the library or plays it once. The file
@@ -32,12 +45,6 @@
   has Save Transfer and the console's keyboard for names, and its saves are
   the same files as everywhere else. Played in the Cemu emulator; not yet on
   a console. [Guide](docs/WIIU.md)
-- PS3: a homebrew package for custom firmware or PS3HEN, with its own drawing
-  for the console's graphics chip, sound, controller, Save Transfer and crash
-  report. Game data may stay on a USB drive. Played in the RPCS3 emulator;
-  not yet on a console. [Guide](docs/PLAYSTATION.md)
-- Every platform now rounds each multiplication and addition by itself, so
-  battles, effects and positions are calculated the same on all of them.
 - Fixed: with **Swap screens** on, taps on a New 3DS landed beside the place
   that was touched. On-screen buttons no longer appear on the New 3DS touch
   screen; a touch is a click there.

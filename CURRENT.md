@@ -2,6 +2,15 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.9** adds games of one's own: the launcher keeps a
+  [library](docs/GAME_LIBRARY.md) of `.ffgame` files made with FFArchitect,
+  each with its own name, saves, pictures and music, beside Final Fantasy
+  Dimensions. It adds a font with Greek and Cyrillic, the
+  [Wii U](docs/WIIU.md) preview (played in Cemu, not on a console), and
+  stand-ins in the phone's style for textures that no scratchpad has. A menu
+  opened before the first battle and blank lines in messages work. Played on
+  Linux; the library was not run on Windows, macOS or a device. There is no
+  0.3.8.
 - FFSeraph **0.3.7** polishes the menus: classic menu motion, button
   pictures for the controller in use, touch lists that follow the finger, and
   no cut names. The name screen, World Map, Help and battle results follow the

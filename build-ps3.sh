@@ -37,8 +37,9 @@ cmake --build "$work/player" --parallel "$jobs" --target ffseraph_desktop
 
 version=$(sed -nE 's/^project\(FFSeraph VERSION ([0-9.]+) LANGUAGES CXX\)[[:space:]]*$/\1/p' "$repo/CMakeLists.txt")
 IFS=. read -r major minor patch <<< "$version"
-# System versions have two digits on each side: 0.3.0 becomes 00.30.
-system_version=$(printf '%02d.%d%d' "$major" "$((minor % 10))" "$((patch > 9 ? 9 : patch))")
+# System versions have two digits on each side: 0.3.10 becomes 03.10. It is
+# above the 00.30 to 00.39 of the packages up to 0.3.9.
+system_version=$(printf '%02d.%02d' "$((major * 10 + minor))" "$patch")
 # The title ID is also in src/device_layout.h and packaging/ps3/PARAM.xml.
 content=UP0001-FFSE00001_00-FFSERAPH00000000
 
