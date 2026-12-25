@@ -113,7 +113,7 @@ jobs:
           - target: New-3DS
             sdk: devkitpro/devkitarm@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b
           - target: Wii-U
-            sdk: devkitpro/devkitppc:latest
+            sdk: devkitpro/devkitppc@sha256:04bab308c032848c1ca5a09c02b4aaa4d505efd7996aab05b9a4eb15231b2868
     steps:
       - uses: actions/checkout@v5
         with:
@@ -138,7 +138,6 @@ jobs:
                   SERAPH_SOURCE_DIR=/workspace/game WORK_DIR=/workspace/product bash recipes/build-switch.sh
                   cp "product/dist/FFSeraph-$TAG-Switch-preview.zip" dist/
               elif [[ "$TARGET" == Wii-U ]]; then
-                  dkp-pacman -Q | grep -E "wut|wiiu|devkitPPC|ppc-" || true
                   WORK_DIR=/workspace/product bash game/build-wiiu.sh
                   cp "product/dist/FFSeraph-$TAG-Wii-U-preview.zip" dist/
               else
@@ -150,7 +149,6 @@ jobs:
               find product -name "ffseraph_desktop.elf" -exec cp {} "symbols/FFSeraph-$TAG-$TARGET.elf" \;
               test -s "symbols/FFSeraph-$TAG-$TARGET.elf"
             '
-          docker image inspect --format '{{index .RepoDigests 0}}' "$SDK"
       - uses: actions/upload-artifact@v6
         with:
           name: package-${{ matrix.target }}

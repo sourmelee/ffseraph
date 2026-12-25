@@ -54,7 +54,7 @@ curl -fsSL --retry 2 --max-time 30 \
     -o "$device/notices/wut.txt"
 cp "$repo/packaging/vita/FreeType.txt" "$device/notices/FreeType.txt"
 curl -fsSL --retry 2 --max-time 30 \
-    https://raw.githubusercontent.com/libsdl-org/SDL_ttf/release-2.24.0/LICENSE.txt \
+    https://raw.githubusercontent.com/libsdl-org/SDL_ttf/release-2.20.2/LICENSE.txt \
     -o "$device/notices/SDL2_ttf.txt"
 name="FFSeraph-v$version-Wii-U-preview.zip"
 (cd "$stage" && zip -qr "$name" wiiu)
