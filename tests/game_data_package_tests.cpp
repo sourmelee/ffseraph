@@ -53,10 +53,17 @@ int main(int argc,char** argv) {
             GameDataCheckOptions options;
             options.record=work/"records"/"game-data-check.txt";
             std::size_t calls=0,last=0,total=0;
-            options.progress=[&](std::size_t done,std::size_t all){++calls;last=done;total=all;};
+            bool sizes=false;
+            options.progress=[&](std::size_t done,std::size_t all){
+                if(all&&done&&done*4<=all)sizes=true;
+                ++calls;last=done;total=all;
+            };
             auto first=verifyGameDataPackage(package,options);
             check(first.ok&&!first.remembered&&fs::exists(options.record)&&calls>2&&last==total,"the first check measures, reports progress and is recorded");
+            check(sizes,"report progress while checking sizes");
+            sizes=false;
             auto second=verifyGameDataPackage(package,options);
+            check(sizes&&last==total,"cached checks still report file sizes and finish");
             check(second.ok&&second.remembered,"a recorded check is not measured again");
             write(package/"game"/"msg0.msd","DIALOGUE");
             second=verifyGameDataPackage(package,options);

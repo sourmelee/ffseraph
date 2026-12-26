@@ -503,7 +503,7 @@ std::uint64_t gameDataContent(const std::filesystem::path& root,const ContentPro
         for(auto& c:name)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
         present.emplace(std::move(name),path);
     };
-#ifdef __3DS__
+#if defined(__3DS__) || defined(__vita__)
     if(const auto entries=sdAssetDirectory(root)){
         for(const auto& entry:*entries)if(!entry.directory)add(entry.path);
     }else

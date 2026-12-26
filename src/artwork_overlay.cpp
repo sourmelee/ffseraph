@@ -1,4 +1,5 @@
 #include "artwork_overlay.h"
+#include "sd_asset_directory.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -41,16 +42,22 @@ std::set<std::filesystem::path> excludedArtwork(const std::filesystem::path& opt
     return out;
 }
 ArtworkOverlay::ArtworkOverlay(const std::filesystem::path& directory,const std::set<std::filesystem::path>& excluded) {
-    for(const auto& file:std::filesystem::directory_iterator(directory)) {
-        const auto path=file.path();
+    const auto add=[&](const std::filesystem::path& path){
         const auto name=path.filename().string();
-        if(!std::filesystem::is_regular_file(file.symlink_status())||excluded.count(path.filename())||
-            !std::regex_match(name,eligibleArtwork))continue;
+        if(excluded.count(path.filename())||!std::regex_match(name,eligibleArtwork))return;
         const auto stem=path.stem().string();
         files_.emplace(stem,path);
         const auto category=mobileCategoryOf(stem);
         if(category!=MobileCategory::count)categories_|=mobileCategoryBit(category);
+    };
+#if defined(__3DS__) || defined(__vita__)
+    if(const auto files=sdAssetDirectory(directory)){
+        for(const auto& file:*files)if(!file.directory)add(file.path);
+        return;
     }
+#endif
+    for(const auto& file:std::filesystem::directory_iterator(directory))
+        if(std::filesystem::is_regular_file(file.symlink_status()))add(file.path());
 }
 const ImagePixels& ArtworkOverlay::pixels(const FieldImage& image,MobileCategoryMask mask) const {
     if(image.source.empty())return image.pixels;

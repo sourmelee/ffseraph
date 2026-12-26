@@ -58,7 +58,7 @@ struct GameDataCheckOptions {
     // (same text and modification time) then compare only the file sizes.
     // Copying the folder again rewrites the manifest and repeats the full check.
     std::filesystem::path record;
-    // Called before each content file and at the end: (done, total).
+    // Fraction (done, total). Sizes occupy the first quarter, content the rest.
     std::function<void(std::size_t,std::size_t)> progress;
 };
 // On the device: check the listed file sizes and recompute the gameplay

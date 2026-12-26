@@ -135,7 +135,14 @@ GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckO
         check.manifest=parseGameDataPackage(text);
         const auto key=recordKey(package/gameDataManifestName,text);
         const auto game=package/"game";
-#ifdef __3DS__
+        const auto count=check.manifest.files.size()+check.manifest.mobile.size();
+        std::size_t done=0;
+        auto advance=[&]{
+            ++done;
+            if(options.progress)options.progress(done,4*count);
+        };
+        if(options.progress)options.progress(0,4*count);
+#if defined(__3DS__) || defined(__vita__)
         std::map<std::string,std::uintmax_t> sizes;
         if(const auto directory=sdAssetDirectory(game))
             for(const auto& entry:*directory)
@@ -143,27 +150,31 @@ GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckO
 #endif
         for(const auto& f:check.manifest.files){
             std::error_code error;
-#ifdef __3DS__
+#if defined(__3DS__) || defined(__vita__)
             const auto listed=sizes.find(f.name);
             const auto size=listed!=sizes.end()?listed->second:fs::file_size(named(game,f.name),error);
 #else
             const auto size=fs::file_size(named(game,f.name),error);
 #endif
+            advance();
             if(error)check.problems.push_back("Missing file: game/"+f.name);
             else if(size!=f.size)check.problems.push_back("Incomplete file: game/"+f.name+" ("+std::to_string(size)+" of "+std::to_string(f.size)+" bytes)");
             if(check.problems.size()>=20){check.problems.push_back("More files are missing or incomplete; copy the folder again.");return check;}
         }
         if(!check.manifest.mobile.empty()){
             std::map<std::string,std::uintmax_t> present;
-#ifdef __3DS__
-            if(const auto directory=sdAssetDirectory(package/"mobile"))
+#if defined(__3DS__) || defined(__vita__)
+            if(const auto directory=sdAssetDirectory(package/"mobile")){
                 for(const auto& entry:*directory)if(!entry.directory)present.emplace(entry.path.filename().string(),entry.size);
-#else
+            }else
+#endif
+            {
             std::error_code error;
             for(fs::directory_iterator i(package/"mobile",error),end;!error&&i!=end;i.increment(error))
                 if(i->is_regular_file())present.emplace(i->path().filename().string(),i->file_size());
-#endif
+            }
             for(const auto& f:check.manifest.mobile){
+                advance();
                 const auto found=present.find(f.name);
                 if(found==present.end())check.mobileProblems.push_back("Missing file: mobile/"+f.name);
                 else if(found->second!=f.size)check.mobileProblems.push_back("Incomplete file: mobile/"+f.name);
@@ -188,7 +199,10 @@ GameDataCheck verifyGameDataPackage(const fs::path& package,const GameDataCheckO
         }
         // Content decides compatibility. The legacy replay fingerprint also
         // reads art-adjacent files such as audio, but this check never compares it.
-        if(storyGameDataContent(game,options.progress)!=check.manifest.content)
+        const auto progress=[&](std::size_t current,std::size_t total){
+            if(options.progress)options.progress(total+3*current,4*total);
+        };
+        if(storyGameDataContent(game,progress)!=check.manifest.content)
             check.problems.push_back("The game data differs from the exported data (content identity).");
         else if(!options.record.empty()){
             // A record that cannot be written only means the next start checks again.

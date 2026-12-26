@@ -1,7 +1,11 @@
 #pragma once
 
+#if defined(__3DS__) || defined(__vita__)
 #ifdef __3DS__
 #include <3ds.h>
+#else
+#include <psp2/io/dirent.h>
+#endif
 #include <array>
 #include <filesystem>
 #include <optional>
@@ -17,6 +21,26 @@ struct SdAssetEntry {
 // libctru's stat opens a file just to get its size. Read the same SD
 // metadata in batches. Other mounts and paths use the ordinary filesystem.
 inline std::optional<std::vector<SdAssetEntry>> sdAssetDirectory(const std::filesystem::path& root) {
+#ifdef __vita__
+    // Vita's directory entries already include size and mode. Avoid opening
+    // thousands of files separately on memory cards and SD adapters.
+    struct Directory {
+        SceUID handle;
+        ~Directory(){if(handle>=0)sceIoDclose(handle);}
+    } directory{sceIoDopen(root.string().c_str())};
+    if(directory.handle<0)return std::nullopt;
+    std::vector<SdAssetEntry> result;
+    for(;;){
+        SceIoDirent entry{};
+        const int status=sceIoDread(directory.handle,&entry);
+        if(status<0)return std::nullopt;
+        if(!status)return result;
+        const std::string file(entry.d_name);
+        if(file=="."||file=="..")continue;
+        result.push_back({root/file,static_cast<std::uint64_t>(entry.d_stat.st_size),
+                          SCE_S_ISDIR(entry.d_stat.st_mode)});
+    }
+#else
     const auto name=root.generic_string();
     if(name.compare(0,6,"sdmc:/")!=0 || name.find_first_not_of(
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 /:._-")!=std::string::npos)
@@ -51,6 +75,7 @@ inline std::optional<std::vector<SdAssetEntry>> sdAssetDirectory(const std::file
                               (entry.attributes&FS_ATTRIBUTE_DIRECTORY)!=0});
         }
     }
+#endif
 }
 }
 #endif

@@ -1,4 +1,5 @@
 #include "field_story_render.h"
+#include "tile_palette.h"
 #include "artwork_overlay.h"
 #include <algorithm>
 #include <cmath>
@@ -101,7 +102,7 @@ std::array<int,2> spriteSample(int u,int v,int w,int h,int flip) {
 }
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
           int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255,
-          bool clampTexture=false,double waterline=INFINITY,bool opaque=false) {
+          bool clampTexture=false,double waterline=INFINITY,bool opaque=false,const TilePalette* palette=nullptr) {
     if(src.width==0 || src.height==0) return; // Original absent texture draws nothing.
     const bool outside=sx<0||sy<0||sx>src.width-w||sy>src.height-h;
     if(flip<0||flip>7)flip=0; // DrawImageEx uses identity geometry outside its eight cases.
@@ -113,6 +114,14 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
     const int left=std::max(0,-x),right=std::min(destWidth,dst.width-x);
     const int top=std::max(0,-y),bottom=std::min(destHeight,dst.height-y);
     if(left>=right || top>=bottom)return;
+    if(palette&&!outside&&flip==0&&tint==0xffffffffU&&opacity==255&&y+bottom<=waterline){
+        for(int j=top;j<bottom;++j){
+            const auto* row=src.rgba.data()+(std::size_t(sy+j)*src.width+sx+left)*4;
+            auto* out=dst.rgba.data()+(std::size_t(y+j)*dst.width+x+left)*4;
+            for(int i=left;i<right;++i,out+=4,row+=4)palette->blend(out,row);
+        }
+        return;
+    }
     // Ordinary map tiles need no palette arithmetic. Preserve the general
     // blend below for fades/tints, and copy opaque pixels without float work.
     if(flip<4 && !outside && tint==0xffffffffU && opacity==255 && y+bottom<=waterline &&
@@ -331,6 +340,7 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
     // (const[0xa6], const[0xa7], 255); SetFogColor scripts (op 0x6e) write 0x??RRGGBB.
     const auto word=s.work.selection[0];
     const auto fog=((word&0xffffffU)<<8)|255U;
+    std::array<const ImagePixels*,2> resolved{};
     for(std::size_t y=0;y<rows.size();++y) {
         const auto& row=rows[y];if(!row.visible)continue;
         const int wy=int(std::floor(row.mapY))+scroll[1];
@@ -350,7 +360,9 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
                     const auto& chip=s.chipAttributes.at(tile>>8).at(tile&255);
                     const int frame=fieldChipFrame(chip,int(tile),s.modeWork.mainFrames,c);
                     if(frame<0||unsigned(frame)>>8!=tile>>8)throw Unsupported("Live field animated chip crossed its sheet");
-                    image=texture(s,108+(frame>>8));
+                    auto& cached=resolved.at(unsigned(frame)>>8);
+                    if(!cached)cached=texture(s,108+(frame>>8));
+                    image=cached;
                     color=&s.resources.palette.controllers.texture(108+(frame>>8)).color;
                     plain=identityColor(*color);
                     sourceX=(frame&15)*32;sourceY=((frame&255)>>4)*32+repeat(wy,32);
@@ -366,6 +378,10 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
 }
 void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned index,FieldRenderArea area) {
     const auto& plane=s.map.layers.at(index);const auto& scroll=s.scroll.at(index).presented;
+    // A wide field may reference the same texture hundreds of times. Resolve
+    // its optional Mobile artwork once per layer. Do not retain it across frames.
+    std::array<const ImagePixels*,2> resolved{};
+    std::array<std::optional<TilePalette>,2> palettes;
     for(int y=floorTile(scroll[1]+area.y);y<=floorTile(scroll[1]+area.y+area.height-1);++y)
         for(int x=floorTile(scroll[0]+area.x);x<=floorTile(scroll[0]+area.x+area.width-1);++x) {
             const int tx=plane.wrapX?repeat(x,s.map.start.width):x,ty=plane.wrapY?repeat(y,s.map.start.height):y;
@@ -377,14 +393,21 @@ void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
             if(frame<0 || unsigned(frame)>>8!=tile>>8) throw Unsupported("Live field animated chip crossed its sheet");
             const auto sheet=unsigned(frame)>>8;
             const auto& asset=s.resources.chips().at(sheet);if(!asset) continue;
-            const auto& image=artworkPixels(*asset);
+            auto& cached=resolved.at(sheet);
+            const auto& color=s.resources.palette.controllers.texture(108+sheet).color;
+            if(!cached){
+                cached=&artworkPixels(*asset);
+                if(!identityColor(color))palettes[sheet].emplace(color);
+            }
+            const auto& image=*cached;
             const int dx=x*32-scroll[0],dy=y*32-scroll[1];
             // The map's outside tile also fills an expanded view beyond the
             // 640x384 frame, as the original draws it around a small map
             // (the opening narration's blue). The frame itself is unchanged.
             blit(out.pixels,image,(frame&15)*32,((frame&255)>>4)*32,32,32,dx-area.x,dy-area.y,0,
-                 s.resources.palette.controllers.texture(108+sheet).color,0xffffffffU,255,false,INFINITY,
-                 &image==&asset->pixels&&s.resources.opaqueChip(sheet,unsigned(frame)&255));
+                 color,0xffffffffU,255,false,INFINITY,
+                 &image==&asset->pixels&&s.resources.opaqueChip(sheet,unsigned(frame)&255),
+                 palettes[sheet]?&*palettes[sheet]:nullptr);
         }
     out.layers.push_back(index);
 }

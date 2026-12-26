@@ -300,6 +300,17 @@ void compose() {
 }
 }
 int main() {
+    {
+        SceneTransform t;
+        t.clip={0,0,400,240};t.logical={0,0,640,384};
+        t.scale=0.75;t.originX=-40;t.originY=-24;
+        const auto crop=visibleSceneArea(t);
+        check(crop.x==53&&crop.y==32&&crop.width==534&&crop.height==320,
+              "New 2DS fractional crop includes both edge samples");
+        t.scale=0.625;t.originX=t.originY=0;
+        const auto fit=visibleSceneArea(t);
+        check(fit.width==640&&fit.height==384,"New 2DS full view keeps all source pixels");
+    }
     compose();
     controls();battleCover();battleFitManualFractional();viewports();field();ui();menuPanels();visibility();settingsFile();pixelBlocks();
     std::cout<<checks-failures<<'/'<<checks<<" presentation geometry checks passed\n";

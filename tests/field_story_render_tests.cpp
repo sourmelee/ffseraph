@@ -1,4 +1,5 @@
 #include "field_story_render.h"
+#include "tile_palette.h"
 #include "field_minimap.h"
 #include <algorithm>
 #include <cmath>
@@ -10,6 +11,25 @@
 using namespace seraph;
 namespace {
 void require(bool ok,const char* message) {if(!ok) throw std::runtime_error(message);}
+void tilePalette(){
+    PaletteColor c;
+    c.multiply={1.4f,0.65f,0.9f,1.25f};
+    c.add={-0.1f,0.5f,0.3f,1.f};
+    const TilePalette table(c);
+    for(unsigned a=0;a<256;++a)for(unsigned i=0;i<256;++i){
+        using Byte=std::uint8_t;
+        const Byte src[]{Byte(i),Byte(255-i),Byte(i^85),Byte(a)};
+        Byte dst[]{113,220,1,77};
+        const auto alpha=unsigned(std::clamp(a*c.multiply[3],0.f,255.f))*255*255/65025;
+        table.blend(dst,src);
+        const Byte initial[]{113,220,1};
+        for(int k=0;k<3;++k){
+            const auto ink=unsigned(std::clamp(src[k]*c.multiply[k]+255*c.add[k],0.f,255.f));
+            require(dst[k]==(ink*alpha+initial[k]*(255-alpha)+127)/255,"Tinted tile blend");
+        }
+        require(dst[3]==77,"Tile changed destination alpha");
+    }
+}
 void filterPackets(std::istream& row) {
     std::string hex;row>>hex;
     require(hex.size()==44,"Screen-filter packet length");
@@ -304,6 +324,7 @@ void minimapGeometry() {
 }
 int main(int argc,char** argv) {
     try {
+        tilePalette();
         if(argc==3 && std::string(argv[1])=="--filter") {filterFixture(argv[2]);filterPixels();return 0;}
         require(argc==2,"Expected original assets");fade();background(argv[1]);spriteOrientations(argv[1]);minimapGeometry();perspectiveCamera();live(argv[1]);
         std::cout<<"6 grouped presentation/live corridor cases, 0 failures\n";return 0;

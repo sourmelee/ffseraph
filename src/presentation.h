@@ -302,6 +302,15 @@ struct SceneTransform {
     std::array<double,4> physicalRect(const PixelRect& r)const{return {physicalX(r.x),physicalY(r.y),r.width*scale,r.height*scale};}
     bool cropped()const{return crop[0]>0||crop[1]>0||crop[2]>0||crop[3]>0;}
 };
+// Physical crop in scene coordinates, including partial edge pixels at
+// fractional scales. Keep the existing transform for all UI and camera math.
+inline PixelRect visibleSceneArea(const SceneTransform& t) {
+    if(t.clip.empty()||t.scale<=0)return {};
+    const auto first=t.toScene(t.clip.x,t.clip.y);
+    const auto end=t.toScene(t.clip.right(),t.clip.bottom());
+    const int x=int(std::floor(first[0])),y=int(std::floor(first[1]));
+    return intersectRect(t.logical,{x,y,int(std::ceil(end[0]))-x,int(std::ceil(end[1]))-y});
+}
 namespace presentation_detail {
 inline void finishFrameCrop(SceneTransform& t) {
     const double l=t.physicalX(0),tp=t.physicalY(0),r=t.physicalX(presentationNativeWidth),b=t.physicalY(presentationNativeHeight);

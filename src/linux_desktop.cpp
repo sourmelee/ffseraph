@@ -91,6 +91,7 @@
 // battle and save paths use larger automatic state images.
 extern "C" {
 unsigned int __stacksize__=1024*1024;
+void osSetSpeedupEnable(bool enable);
 // libctru's gsp::Lcd calls, declared here to keep <3ds.h> out of this file.
 int gspLcdInit(void);
 int GSPLCD_PowerOnBacklight(unsigned screen);
@@ -212,14 +213,14 @@ class Canvas {
     }
 #ifdef __3DS__
     bool drawCompactScene(const ImagePixels& pixels,SDL_FRect physical){
-        const SDL_Rect dest{int(physical.x),int(physical.y),int(physical.w),int(physical.h)};
-        if(dest.w<=0||dest.h<=0||dest.w>400||dest.h>240||pixels.width<=dest.w||pixels.height<=dest.h||
+        const SDL_Rect frame{int(physical.x),int(physical.y),int(physical.w),int(physical.h)};
+        if(frame.w<=0||frame.h<=0||pixels.width<frame.w||pixels.height<frame.h||
            pixels.rgba.empty())
             return false;
-        SDL_Rect clip{};
+        SDL_Rect clip{},dest{};
         SDL_RenderGetClipRect(renderer_,&clip);
-        if(dest.x<clip.x||dest.y<clip.y||dest.x+dest.w>clip.x+clip.w||dest.y+dest.h>clip.y+clip.h||
-           SDL_GetWindowPixelFormat(SDL_RenderGetWindow(renderer_))!=SDL_PIXELFORMAT_RGBA8888)
+        if(!SDL_IntersectRect(&frame,&clip,&dest)||dest.w>400||dest.h>240||
+           windowFormat_!=SDL_PIXELFORMAT_RGBA8888)
             return false;
         if(!compactScene_||compactWidth_!=dest.w||compactHeight_!=dest.h){
             compactScene_.reset(checked(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_STREAMING,dest.w,dest.h)));
@@ -228,17 +229,17 @@ class Canvas {
         }
         // Match SDL's 16.16 pixel-center sampler. Shrink and convert to
         // framebuffer byte order in one pass so SDL can copy opaque rows.
-        const auto stepX=(std::uint32_t(pixels.width)<<16)/dest.w;
-        const auto stepY=(std::uint32_t(pixels.height)<<16)/dest.h;
+        const auto stepX=(std::uint32_t(pixels.width)<<16)/frame.w;
+        const auto stepY=(std::uint32_t(pixels.height)<<16)/frame.h;
         std::array<std::size_t,400> columns;
-        for(int x=0;x<dest.w;++x)columns[x]=4*((stepX/2+x*stepX)>>16);
+        for(int x=0;x<dest.w;++x)columns[x]=4*((stepX/2+(x+dest.x-frame.x)*stepX)>>16);
         void* buffer=nullptr;
         int pitch=0;
         check(SDL_LockTexture(compactScene_.get(),nullptr,&buffer,&pitch));
         auto* output=static_cast<std::uint8_t*>(buffer);
         unsigned alpha=255;
         for(int y=0;y<dest.h;++y){
-            const auto row=(stepY/2+y*stepY)>>16;
+            const auto row=(stepY/2+(y+dest.y-frame.y)*stepY)>>16;
             const auto* source=pixels.rgba.data()+std::size_t(row)*pixels.width*4;
             for(int x=0;x<dest.w;++x){
                 std::uint32_t word;
@@ -5036,13 +5037,9 @@ class Desktop {
         auto area=transform.logical;
         const bool plain=!s.fieldSceneReleased&&!s.battleOpeningStage&&s.effectPlayer.runtime->active.empty();
 #ifdef __3DS__
-        // The small screen sees only the center of the native field frame
-        // at whole-pixel scales. Render the visible intersection in place.
-        if(plain && transform.integer && !transform.clip.empty()){
-            const auto first=transform.toScene(transform.clip.x,transform.clip.y);
-            const auto end=transform.toScene(transform.clip.right(),transform.clip.bottom());
-            const int x=int(std::floor(first[0])),y=int(std::floor(first[1]));
-            area=intersectRect(area,{x,y,int(std::ceil(end[0]))-x,int(std::ceil(end[1]))-y});
+        if(plain){
+            const auto visible=visibleSceneArea(transform);
+            if(!visible.empty())area=visible;
         }
 #endif
         const bool counter=!sceneOnly_&&std::any_of(s.effectPlayer.runtime->active.begin(),s.effectPlayer.runtime->active.end(),
@@ -7348,6 +7345,9 @@ bool androidImportGameData(std::string& why){
 }
 #endif
 static int runGame(int argc,char** argv){
+#ifdef __3DS__
+    osSetSpeedupEnable(true);
+#endif
     using namespace seraph;
     if(consoleFullscreen){
         // Retain startup and frame diagnostics in the game's folder even when

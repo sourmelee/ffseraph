@@ -1,0 +1,44 @@
+name: Handheld performance test packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/handheld-check.yml
+      - src/sd_asset_directory.h
+      - src/tile_palette.h
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [vita, new-3ds]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - if: matrix.device == 'vita'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ninja-build pkg-config zstd
+          bash tools/fetch_console_sdk.sh vita build/sdk > "$RUNNER_TEMP/sdk.env"
+          source "$RUNNER_TEMP/sdk.env"
+          WORK_DIR="$PWD/build/check" bash build-vita.sh
+      - if: matrix.device == 'new-3ds'
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace \
+            devkitpro/devkitarm@sha256:15b79ce75822c289538d8153da5fa7aafe5e6adc32ad8a575a197beca0f0761b bash -ec '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends ninja-build zip unzip python3
+              DEVKITPRO=/opt/devkitpro WORK_DIR=/workspace/build/check bash build-new-3ds.sh
+            '
+      - uses: actions/upload-artifact@v6
+        with:
+          name: check-${{ matrix.device }}
+          path: build/check/dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
