@@ -157,6 +157,19 @@ same matrix. The retail ailment raster contract checks the icon pixels from
 both actor facings. The matrix follows `BattleDraw` and `StatusDispDraw` in
 the original ARM disassembly.
 
+For effect sprites covering at least 4096 pixels in the clipped bounding
+box, blend modes 1 and 2 use four local 256-entry tables. These store the
+same palette and opacity conversions used by smaller sprites. The tables
+last for one draw so animated tint and palette changes apply immediately.
+`battle_effects_contracts` compares a 64 by 64 sprite with two half-height
+draws across both texture environments and blend modes.
+
+On the archived formation 13 route, all 203 frames sampled every 89 ticks
+matched the previous renderer byte for byte. The first 200 samples averaged
+55.1 ms before and 30.9 ms after in an instrumented Windows Release build.
+These measurements cover `renderBattleStory` alone and exclude the HUD,
+display and simulation. Console frame rates still require hardware testing.
+
 `drawBattleRectangle` is a headless flat CPU seam with clipping, pixel-center
 nearest sampling, palette multiply/add, part tint and alpha composition. It
 returns an RGBA640x384 raster for the Windows adapter to enlarge uniformly1.5x.

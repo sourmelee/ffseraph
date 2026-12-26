@@ -377,15 +377,41 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
     for(double n:py) if(!std::isfinite(n) || std::abs(n)>1000000) throw Unsupported("Effect transform is not finite/bounded");
     const int left=std::max(0,int(std::floor(*std::min_element(px.begin(),px.end())))),right=std::min(dst.width,int(std::ceil(*std::max_element(px.begin(),px.end()))));
     const int top=std::max(0,int(std::floor(*std::min_element(py.begin(),py.end())))),bottom=std::min(dst.height,int(std::ceil(*std::max_element(py.begin(),py.end()))));
+    if(left>=right || top>=bottom)return;
+    const auto channel=[&](unsigned k,float tex){
+        const float primary=std::clamp(colors.primary[k],0.f,1.f);
+        const float env=std::clamp(colors.environment[k],0.f,1.f);
+        return unsigned(std::clamp(colors.blend==0xbe2?(255-tex)*primary+tex*env:tex*primary,0.f,255.f));
+    };
+    // Large effects repeat the same palette conversion for many pixels.
+    // Modes 1 and 2 use source alpha with either inverse alpha or one.
+    const bool cached=(blend==1 || blend==2) && std::size_t(right-left)*(bottom-top)>=4096;
+    std::uint8_t channels[4][256];
+    if(cached)for(unsigned i=0;i<256;++i){
+        for(unsigned k=0;k<3;++k)channels[k][i]=std::uint8_t(channel(k,float(i)));
+        channels[3][i]=std::uint8_t(std::clamp(float(i)*colors.primary[3],0.f,255.f));
+    }
     for(int row=top;row<bottom;++row) for(int col=left;col<right;++col) {
         const double dx=col+.5-m.x,dy=row+.5-m.y,u=(m.d*dx-m.c*dy)/det,v=(-m.b*dx+m.a*dy)/det;
         if(u<0 || v<0 || u>=width || v>=height) continue;
         const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(v):int(v))),sx=std::min(src.width-1,x+((flip&1)?width-1-int(u):int(u)));
         const auto si=(std::size_t(sy)*src.width+sx)*4,di=(std::size_t(row)*dst.width+col)*4;
+        if(cached){
+            const auto* sample=src.rgba.data()+si;
+            const unsigned alpha=channels[3][sample[3]];
+            if(!alpha)continue;
+            const unsigned weight=blend==2?255:255-alpha;
+            auto* pixel=dst.rgba.data()+di;
+            for(unsigned k=0;k<3;++k)
+                pixel[k]=std::uint8_t(std::min(255U,(channels[k][sample[k]]*alpha+pixel[k]*weight+127)/255));
+            pixel[3]=std::uint8_t(std::min(255U,alpha+(pixel[3]*weight+127)/255));
+            continue;
+        }
         const auto opacity=std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f);
         if((blend==0||blend>=3)&&opacity<=2.55f)continue;
         const auto alpha=unsigned(opacity);
-        for(unsigned k=0;k<3;++k) {const float tex=float(src.rgba[si+k]),primary=std::clamp(colors.primary[k],0.f,1.f),env=std::clamp(colors.environment[k],0.f,1.f);const auto ink=unsigned(std::clamp(colors.blend==0xbe2?(255-tex)*primary+tex*env:tex*primary,0.f,255.f));
+        for(unsigned k=0;k<3;++k) {
+            const auto ink=channel(k,float(src.rgba[si+k]));
             const unsigned base=dst.rgba[di+k];
             const auto factor=[&](unsigned gl) {
                 switch(gl) {
