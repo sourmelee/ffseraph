@@ -7,6 +7,7 @@ on:
       - .github/workflows/handheld-check.yml
       - src/sd_asset_directory.h
       - src/tile_palette.h
+      - src/battle_render.cpp
 permissions:
   contents: read
 jobs:
@@ -16,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [vita, new-3ds]
+        device: [vita, new-3ds, switch]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,6 +29,14 @@ jobs:
           bash tools/fetch_console_sdk.sh vita build/sdk > "$RUNNER_TEMP/sdk.env"
           source "$RUNNER_TEMP/sdk.env"
           WORK_DIR="$PWD/build/check" bash build-vita.sh
+      - if: matrix.device == 'switch'
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace \
+            devkitpro/devkita64@sha256:82575ea78651b530b2e232bb3799cfd1fe331514e053d5f724bb4b28191fb79d bash -ec '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends ninja-build zip unzip python3
+              DEVKITPRO=/opt/devkitpro WORK_DIR=/workspace/build/check bash build-switch.sh
+            '
       - if: matrix.device == 'new-3ds'
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace \

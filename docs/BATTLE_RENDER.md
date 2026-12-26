@@ -120,6 +120,15 @@ draw nothing like the original guards. Unsupported rotations/bindings/flips
 remain explicit. The static path uses the controller box centered on the anchor.
 Drawing does not require the Exec flag or tick the controller.
 
+A Switch report during the Elgo fight showed “Battle actor affine transform
+is singular”. An effect can leave a visible model with a collapsed XY basis.
+For a finite transform below the previous inverse-sampling threshold
+(`abs(determinant) < 1e-12`), skip that pose without changing the model.
+This keeps the underlying pixels intact and permits a later mirrored or
+expanded pose. Nonfinite inputs and unsupported Z scaling still fail.
+`actor_rotation_contracts` covers the collapse and recovery synthetically.
+The exact fight frame has not been captured.
+
 The scene renderer visits the actual object-pool list, binds present actors by
 their portable object handles and stable-sorts by ascending priority. The
 original strict-less-than sort preserves equal-priority insertion order. It

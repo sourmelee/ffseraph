@@ -24,7 +24,25 @@ int main(int argc,char** argv){try{check(argc==3,"Expected unit-scale and scale 
   model.presentation.scale={2,1,1};model.presentation.rotation=20;commands=battleModelDraw(model,{2,2});check(commands.size()==1&&commands[0].transform.has_value(),"Native XY actor scale produces affine command");
   check(*commands[0].transform==battleActorTransform(20,0,{2,2},{2,1,1}),"Native XY actor scale composes with rotation");
   model.presentation.scale={1,1,1};check(battleActorTransform(20,0,{2,2},{1,1,1})==battleActorTransform(20,0,{2,2}),"Identity scale retains exact rotation/translation output");
- model.presentation.scale={0,1,1};bool singular=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){singular=true;}check(singular,"Zero-axis scale remains an explicit singular boundary");
+ // An effect can shrink through zero while the actor remains alive. Do
+ // not invert that frame or let it suppress the next drawable pose.
+ for(const auto scaleXY:{std::array<float,3>{0,1,1},{1,0,1},{0,0,1},{1e-8f,1e-8f,1}}) {
+     model.presentation.scale=scaleXY;
+     check(battleModelDraw(model,{2,2},4).empty(),"Collapsed actor draws no commands");
+     check(model.visible&&model.presentation.scale==scaleXY,"Skipping a pose preserves the actor");
+     c.transform=battleActorTransform(20,4,{2,2},scaleXY);
+     auto untouched=flat;
+     drawBattleRectangle(untouched,source,c);
+     check(untouched.rgba==flat.rgba,"Collapsed pose leaves previous layers intact");
+ }
+ model.presentation.scale={-1,1,1};model.presentation.rotation=0;
+ commands=battleModelDraw(model,{2,2});
+ check(commands.size()==1&&commands.front().transform,"Actor returns after crossing zero");
+ turn=canvas();drawBattleRectangle(turn,source,commands.front());
+ check(turn.rgba[(1*4+1)*4+1]==255&&turn.rgba[(1*4+2)*4]==255,"Negative scale still mirrors the actor");
+ model.presentation.scale={0,1,1};bool invalid=false;
+ try{battleModelDraw(model,{NAN,2});}catch(const Unsupported&){invalid=true;}
+ check(invalid,"Collapsed poses still validate the anchor");
  model.presentation.scale={1,1,2};bool zScale=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){zScale=true;}check(zScale,"Z-axis scale remains unsupported");
  model.presentation.scale={NAN,1,1};bool nonfinite=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){nonfinite=true;}check(nonfinite,"Nonfinite scale remains unsupported");
  model.presentation.scale={2,1,1};model.presentation.rotation=0;commands=battleModelDraw(model,{2,2});

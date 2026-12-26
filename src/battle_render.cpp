@@ -8,6 +8,15 @@
 #include <cstring>
 
 namespace seraph {
+namespace {
+// An effect can shrink a visible actor through zero. Such a frame has
+// no drawable area at our inverse sampler's precision. Leave the effect
+// state alone so the actor can expand again on a later tick.
+double drawableDeterminant(const std::array<float,6>& m) {
+    const double det=double(m[0])*m[3]-double(m[1])*m[2];
+    return std::abs(det)<1e-12?0.0:det;
+}
+}
 std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor) {
     if(!std::isfinite(degrees)||std::abs(degrees)>1000000)throw Unsupported("Battle actor rotation outside supported source range");
     if(facing>7)facing=0;
@@ -26,7 +35,6 @@ std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::arra
     for(float value:scale) if(!std::isfinite(value)||std::abs(value)>1000000)
         throw Unsupported("Battle actor scale outside supported source range");
     if(scale[2]!=1)throw Unsupported("Battle actor Z-axis scale is not a supported native 2D transform");
-    if(scale[0]==0||scale[1]==0)throw Unsupported("Battle actor affine transform is singular");
     if(!std::isfinite(anchor[0])||!std::isfinite(anchor[1])||
        std::abs(anchor[0])>1000000||std::abs(anchor[1])>1000000)
         throw Unsupported("Battle actor anchor outside supported source range");
@@ -37,10 +45,9 @@ std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::arra
     const double sx=scale[0],sy=scale[1];
     transform[0]=float(double(transform[0])*sx);transform[1]=float(double(transform[1])*sx);
     transform[2]=float(double(transform[2])*sy);transform[3]=float(double(transform[3])*sy);
-    const double det=double(transform[0])*transform[3]-double(transform[1])*transform[2];
-    if(std::abs(det)<1e-12||!std::isfinite(transform[0])||!std::isfinite(transform[1])||
+    if(!std::isfinite(transform[0])||!std::isfinite(transform[1])||
        !std::isfinite(transform[2])||!std::isfinite(transform[3]))
-        throw Unsupported("Battle actor affine transform is singular");
+        throw Unsupported("Battle actor affine transform is nonfinite");
     return transform;
 }
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,std::array<int,2> shake) {
@@ -76,7 +83,8 @@ static void rasterBattleRectangle(ImagePixels& dst,const ImagePixels& src,const 
     if(palette.blend!=0x2100 && !flash && !disappearance) throw Unsupported("Battle raster requires an unported palette blend mode");
     double minx=x,miny=y,maxx=x+w,maxy=y+h,det=1;
     if(c.transform){const auto& m=*c.transform;for(float n:m)if(!std::isfinite(n)||std::abs(n)>1000000)throw Unsupported("Battle actor affine transform outside supported range");
-        det=double(m[0])*m[3]-double(m[1])*m[2];if(std::abs(det)<1e-12)throw Unsupported("Battle actor affine transform is singular");
+        det=drawableDeterminant(m);
+        if(!det)return;
         minx=miny=1e30;maxx=maxy=-1e30;
         for(float px:{x,x+w})for(float py:{y,y+h}){const double xx=double(m[0])*px+double(m[2])*py+m[4],yy=double(m[1])*px+double(m[3])*py+m[5];minx=std::min(minx,xx);maxx=std::max(maxx,xx);miny=std::min(miny,yy);maxy=std::max(maxy,yy);}}
     const int left=int(std::clamp(std::ceil(minx-0.5),0.,double(dst.width))),top=int(std::clamp(std::ceil(miny-0.5),0.,double(dst.height)));
@@ -175,6 +183,7 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
     // Original Flip transforms only1..7. Effect-facing8/9 are identity.
     if(facing>7) facing=0;
     const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor,model.presentation.scale);
+    if(!drawableDeterminant(transform))return out;
     const bool transformed=transform[0]!=(facing&1?-1.f:1.f)||transform[1]!=0||transform[2]!=0||transform[3]!=(facing&2?-1.f:1.f);
     const auto multiply=[&](std::uint32_t color) {
         std::uint32_t result=0;
