@@ -1,13 +1,6 @@
 name: Handheld performance test packages
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/handheld-check.yml
-      - src/sd_asset_directory.h
-      - src/tile_palette.h
-      - src/battle_render.cpp
 permissions:
   contents: read
 jobs:

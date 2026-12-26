@@ -127,7 +127,15 @@ For a finite transform below the previous inverse-sampling threshold
 This keeps the underlying pixels intact and permits a later mirrored or
 expanded pose. Nonfinite inputs and unsupported Z scaling still fail.
 `actor_rotation_contracts` covers the collapse and recovery synthetically.
-The exact fight frame has not been captured.
+
+The archived Elgo/Diana replay on Windows reproduced the reported error
+with the old renderer at frame 2725689 in formation 11. Actor 6 was still
+visible with both scale axes at zero. With the fix, the replay rendered
+through the collapse and exited formations 11 and 12 at frames 2725855
+and 2734631. At the next saveable field frame (2735668, map 1699), the
+state fingerprint (9764224926813926901) and RNG count (618386) matched
+the archived route. The replay used the Switch frontend's battle draw
+mode selection. On-device confirmation remains open.
 
 The scene renderer visits the actual object-pool list, binds present actors by
 their portable object handles and stable-sorts by ascending priority. The
