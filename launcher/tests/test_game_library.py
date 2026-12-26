@@ -34,6 +34,41 @@ def new(data):
 
 
 class LibraryTests(unittest.TestCase):
+    def test_refused_update_cannot_be_promoted_by_a_repair(self):
+        game = self.library.add(self.file(version="1"), [self.base])
+        game.saves.mkdir()
+        save = game.saves / "slot"
+        save.write_bytes(b"save")
+        installed = game.folder / "game.ffgame"
+        archive, card = installed.read_bytes(), (game.folder / CARD).read_bytes()
+        update = self.file("update.ffgame", version="2", raw=new(b"updated"), changed=b"updated")
+        with patch("game_library.clear_data", return_value=False):
+            with self.assertRaisesRegex(ValueError, "running"):
+                self.library.add(update, [self.base])
+        self.assertFalse((game.folder / "game.new").exists())
+        # Also cover a stale file left by the old launcher.
+        (game.folder / "game.new").write_bytes(update.read_bytes())
+        for _ in range(2):
+            (game.data / "maps.dat").unlink()
+            game = self.library.prepare(game, [self.base])
+            self.assertEqual(installed.read_bytes(), archive)
+            self.assertEqual((game.folder / CARD).read_bytes(), card)
+            self.assertEqual(game.version, "1")
+            self.assertEqual((game.data / "maps.dat").read_bytes(), b"NEW" + MAPS[50:150] + b"original")
+            self.assertEqual(save.read_bytes(), b"save")
+
+    def test_partial_archive_copy_is_discarded(self):
+        game = self.library.add(self.file(version="1"), [self.base])
+        def partial(source, dest):
+            Path(dest).write_bytes(b"partial")
+            raise OSError("out of space")
+        with patch("game_library.shutil.copyfile", side_effect=partial):
+            with self.assertRaises(OSError):
+                self.library.add(self.file("other.ffgame", version="2"), [self.base])
+        self.assertEqual(GameFile(game.folder / "game.ffgame").version, "1")
+        self.assertFalse((game.folder / "game.new").exists())
+        self.assertFalse(list(game.folder.glob(".update-*")))
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import tempfile
 import zipfile
 import zlib
 
@@ -336,20 +337,26 @@ class Library:
         target.mkdir(parents=True, exist_ok=True)
         fresh = target / "data.new"
         shutil.rmtree(fresh, ignore_errors=True)
+        staged = None
         try:
             try:
                 game.write_data(root, fresh)
             except (zipfile.BadZipFile, zlib.error, EOFError, KeyError):
                 raise ValueError(DAMAGED) from None
             if game.path.resolve() != (target / "game.ffgame").resolve():
-                shutil.copyfile(game.path, target / "game.new")
+                # Never adopt a stale game.new during repair.
+                with tempfile.NamedTemporaryFile(dir=target, prefix=".update-", delete=False) as stream:
+                    staged = Path(stream.name)
+                shutil.copyfile(game.path, staged)
             require(clear_data(target), f"“{game.title}” is running. Close it first.")
             (target / "entry.json").unlink(missing_ok=True)     # until everything below is in place
             fresh.rename(target / "data")
+            if staged is not None:
+                staged.replace(target / "game.ffgame")
         finally:
             shutil.rmtree(fresh, ignore_errors=True)
-        if (target / "game.new").exists():
-            (target / "game.new").replace(target / "game.ffgame")
+            if staged is not None:
+                staged.unlink(missing_ok=True)
         for name, data in (("title.png", game.picture), (CARD, game.card().encode("utf-8")),
                            (MUSIC_LOOPS, (root.parent / MUSIC_LOOPS).read_bytes()
                             if (root.parent / MUSIC_LOOPS).is_file() else None)):
