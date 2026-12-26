@@ -17,6 +17,9 @@
 #include "game_data_package.h"
 #include "console_runtime.h"
 #include "device_layout.h"
+#ifdef CONSOLE_UPDATES
+#include "update.h"
+#endif
 #include "file_replace.h"
 #include "pixel_text.h"
 #include "button_pictures.h"
@@ -1407,12 +1410,18 @@ class Desktop {
     // Boosts is the third tab of the party menu's Config, or a page of Options.
     bool boostTab()const{return page_==FrontPage::boosts&&settingsParent_==FrontPage::partyConfig;}
     bool configTab()const{return page_==FrontPage::partyConfig||boostTab();}
-    enum OptionRow {soundtrackRow,volumeRow,soundRow,displayRow,controlsRow,colorsRow,gameplayRow,boostsRow,graphicsRow,gameDataRow,optionsBackRow};
+#ifdef CONSOLE_UPDATES
+    console_update::Updater updates_;
+#endif
+    enum OptionRow {soundtrackRow,volumeRow,soundRow,displayRow,controlsRow,colorsRow,gameplayRow,boostsRow,graphicsRow,gameDataRow,optionsBackRow,updatesRow};
     // The rows of Options; Config leaves out Boosts (its own tab) and Back.
     std::vector<int> optionRows()const{
         std::vector<int> rows;
         for(int i=soundtrackRow;i<=optionsBackRow;++i)
             if(page_!=FrontPage::partyConfig||(i!=boostsRow&&i!=optionsBackRow))rows.push_back(i);
+#ifdef CONSOLE_UPDATES
+        if(page_==FrontPage::options)rows.insert(rows.end()-1,updatesRow);
+#endif
         return rows;
     }
     int optionRow()const{const auto rows=optionRows();return rows[std::size_t(std::clamp(cursor_,0,int(rows.size())-1))];}
@@ -1641,6 +1650,9 @@ class Desktop {
     }
     void lanStart(std::vector<std::uint8_t> bytes={}){
         lanSending_=!bytes.empty();lanConfirmed_=false;lanStatus_={};
+#ifdef CONSOLE_UPDATES
+        updates_.suspend();
+#endif
         lan_=std::make_unique<LanSaveTransfer>(std::move(bytes));
         lanPage(LanPage::network);
     }
@@ -1776,7 +1788,7 @@ class Desktop {
 #endif
         if(page_==FrontPage::options||page_==FrontPage::partyConfig){
             static constexpr const char* names[]{"Soundtrack","Master volume","Sound","Display","Controls","Window colors","Gameplay","Boosts",
-                "Graphics","Game data","Back"};
+                "Graphics","Game data","Back","Updates"};
             std::vector<std::string> rows;
             for(const int row:optionRows())rows.push_back(names[row]);
             return rows;
@@ -2222,6 +2234,9 @@ class Desktop {
             case boostsRow:openSettings(FrontPage::boosts);break;
             case graphicsRow:openSettings(FrontPage::graphics);break;
             case gameDataRow:openSettings(FrontPage::gameData);break;
+#ifdef CONSOLE_UPDATES
+            case updatesRow:updates_.open();break;
+#endif
             default:option(1);
             }
         }else if(page_==FrontPage::overwrite&&action==Action::confirm){
@@ -2364,6 +2379,14 @@ class Desktop {
         pending_.insert(action);
     }
     void input(Action action){
+#ifdef CONSOLE_UPDATES
+        if(updates_.visible()){
+            updates_.input(action==Action::left?-1:action==Action::right?1:0,
+                           action==Action::confirm,action==Action::cancel||action==Action::menu);
+            pending_.clear();
+            return;
+        }
+#endif
         const bool turns=action==Action::confirm||action==Action::cancel;
         if(action==Action::menu||action==Action::pause||(turns&&(page_!=FrontPage::game||(story_&&(story_->fieldMenu.active()||story_->fieldShopOpen()||map_||story_->scene.nameInput.active||story_->scene.helpInput.active)))))keepPicture();
         try{
@@ -3486,6 +3509,11 @@ class Desktop {
     }
     void event(const SDL_Event& e){
         if(e.type==SDL_QUIT||e.type==SDL_APP_TERMINATING){live_=false;return;}
+#ifdef CONSOLE_UPDATES
+        if(updates_.visible()&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||
+            e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL||e.type==SDL_FINGERDOWN||
+            e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP))return;
+#endif
 #ifdef SERAPH_ROCKNIX_R36S
         if(updatePrompt_&&(e.type==SDL_MOUSEMOTION||e.type==SDL_MOUSEBUTTONDOWN||
             e.type==SDL_MOUSEBUTTONUP||e.type==SDL_MOUSEWHEEL))return;
@@ -5766,6 +5794,9 @@ public:
             catch(const std::exception& e){std::cerr<<"Automatic recovery unavailable. "<<e.what()<<'\n';}
         }
         if(!settings_.smoke.empty())return smoke();
+#ifdef CONSOLE_UPDATES
+        updates_.start(platformDataFolder(),console_update::device("FFSeraph"),UPDATE_VERSION);
+#endif
 #ifdef SERAPH_ROCKNIX_R36S
         updater_=PlayerUpdate(true);
 #else
@@ -5809,6 +5840,10 @@ public:
             pollAndroidSecond();
 #endif
             bool simulate=true;
+#ifdef CONSOLE_UPDATES
+            updates_.poll(page_==FrontPage::title||(intro_&&intro_->waitingForStart()));
+            simulate=!updates_.visible();
+#endif
 #ifdef SERAPH_ROCKNIX_R36S
             if(!updatePrompt_&&!capturingBinding_&&!nameEditing_){
                 updatePrompt_=updater_.nextPrompt();
@@ -5858,6 +5893,16 @@ public:
                 if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
                 if(gameOnSecondScreen())exchangeScreens();
                 draw();
+#ifdef CONSOLE_UPDATES
+                if(updates_.visible()){
+                    ui();
+                    canvas_.panel({48,96,544,192});
+                    canvas_.text(updates_.heading(),{68,113,504,28},18,accent,18);
+                    canvas_.text(updates_.detail(),{68,158,504,26},16,ink,18);
+                    canvas_.text(updates_.hint(),{68,200,504,26},14,ink,18);
+                    canvas_.text(prompts("{confirm} OK    {cancel} Back"),{68,242,504,24},14,muted,18);
+                }
+#endif
 #ifdef SERAPH_ROCKNIX_R36S
                 drawUpdatePrompt();
 #endif
