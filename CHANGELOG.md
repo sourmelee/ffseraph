@@ -7,6 +7,24 @@
   builds it as a test build with every release; it has not run on a console
   and is not among the downloads. [Guide](docs/XBOX_360.md)
 
+## 0.3.10
+
+- Dialogue now appears at the bottom center of the field. The window fits
+  the longest line of the page, with left-aligned text and a separate
+  speaker box just above its left edge. Battle dialogue uses the same layout.
+- Faster world-map drawing, cached battle effects and more consistent
+  30 Hz game timing. The handheld previews approached 30 FPS in emulator
+  tests after loading. Battle entry can still pause on New 3DS.
+- Fixed a battle rendering error that could stop the Elgo fight when an
+  actor shrank to zero size. Fixed dialogue panels restarting their opening
+  animation.
+- Faster repeat data checks on Vita and a fix for text appearing as
+  empty boxes in Vita3K.
+- Console builds can check for stable or preview updates and stage verified
+  packages. Installation steps depend on the platform.
+- A failed game update no longer leaves staging files behind during repair.
+  Checkpoints from 0.3.9 remain supported.
+
 ## 0.3.9
 
 There is no 0.3.8: its tag was one step too early, and nothing was published from it.

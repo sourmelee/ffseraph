@@ -2,6 +2,10 @@
 
 ## Repository baseline
 
+- FFSeraph **0.3.10** updates dialogue layout, handheld frame timing,
+  battle rendering, Vita text and console updates. See the
+  [changelog](CHANGELOG.md#0310) and [performance notes](docs/PLATFORM_PERFORMANCE.md).
+
 - FFSeraph **0.3.9** adds games of one's own: the launcher keeps a
   [library](docs/GAME_LIBRARY.md) of `.ffgame` files made with FFArchitect,
   each with its own name, saves, pictures and music, beside Final Fantasy
