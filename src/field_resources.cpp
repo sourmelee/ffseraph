@@ -1,6 +1,8 @@
 #include "field_resources.h"
 #include "field_walk.h"
 #include "field_effect.h"
+#include "effect_image_cache.h"
+#include <mutex>
 #include <algorithm>
 
 namespace seraph {
@@ -19,7 +21,17 @@ int FieldResources::acquireEffectImage(const std::filesystem::path& root,int ban
         if(slot<0 && !t.references) slot=i;
     }
     if(slot<0) return -1;
-    auto image=loadEffectImage(root,{bank,entry,variant},minimumCanvas);
+    const EffectImageKey imageKey{bank,entry,variant};
+    const auto read=[&]{return loadEffectImage(root,imageKey,minimumCanvas);};
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__vita__)
+    // Console exports are fixed during play. Bound extra memory on handhelds.
+    static EffectImageCache cache(2*1024*1024);
+    static std::mutex mutex;
+    std::lock_guard<std::mutex> lock(mutex);
+    auto image=cache.get(root,imageKey,minimumCanvas,read);
+#else
+    auto image=read();
+#endif
     auto& t=effectTextures_[slot];t.key=key;t.references=1;t.image=std::move(image);
     palette.controllers.disposeImage(slot);palette.controllers.loadImage(slot,true,1);return slot;
 }

@@ -193,6 +193,31 @@ void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t ce
     const int right=std::min(out.width,640-originX),bottom=std::min(out.height,384-originY);
     if(left>=right||top>=bottom)return;
     const FanColor color(rim,centre);
+    // Black vignettes only attenuate existing RGB. One shared multiplier
+    // replaces three double-precision blends on small CPUs. Keep the original
+    // double path near rounding ties (the fixed product errs by <256 units).
+    if(((centre|rim)>>8)==0){
+        constexpr unsigned unit=1U<<23,half=unit/2;
+        for(int y=top;y<bottom;++y){
+            const auto* weight=weights.data()+(y+originY)*640+left+originX;
+            auto* p=out.rgba.data()+(std::size_t(y)*out.width+left)*4;
+            for(int x=left;x<right;++x,++weight,p+=4){
+                if(*weight<0)continue;
+                const double alpha=color.outer[3]+color.delta[3]* *weight;
+                if(alpha<=0.01)continue;
+                const unsigned mul=unsigned(std::max(0.,1-alpha)*unit);
+                const unsigned r=p[0]*mul,g=p[1]*mul,b=p[2]*mul;
+                const auto nearHalf=[](unsigned product){return ((product+half+256)&(unit-1))<=512;};
+                if(nearHalf(r)||nearHalf(g)||nearHalf(b))color.draw(p,*weight,1);
+                else{
+                    p[0]=std::uint8_t((r+half)/unit);
+                    p[1]=std::uint8_t((g+half)/unit);
+                    p[2]=std::uint8_t((b+half)/unit);
+                }
+            }
+        }
+        return;
+    }
     for(int y=top;y<bottom;++y){
         const auto* weight=weights.data()+(y+originY)*640+left+originX;
         auto* pixel=out.rgba.data()+(std::size_t(y)*out.width+left)*4;

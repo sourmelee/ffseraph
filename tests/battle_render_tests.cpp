@@ -43,6 +43,29 @@ void raster() {
         drawBattleRectangle(slow,mixed,reference);
         require(fast.rgba==slow.rgba,"Untinted draw must equal the general raster with scaling, clipping, flips and alpha");
     }
+    for(unsigned tint:{0x000000ffU,0x96481292U,0xffcccc00U}){
+        BattleDrawCommand solid{12,-1,0,0,{1,0,1,1},{-1,2,18,11},tint};
+        auto reference=solid;reference.transform=std::array<float,6>{1,0,0,1,0,0};
+        for(const auto* src:{&colors,static_cast<const ImagePixels*>(&mixed)}){
+            ImagePixels fast{19,17,std::vector<std::uint8_t>(19*17*4,93)},slow=fast;
+            drawBattleRectangle(fast,*src,solid);
+            drawBattleRectangle(slow,*src,reference);
+            require(fast.rgba==slow.rgba,"Solid tint, destination alpha and clip match the inverse sampler");
+        }
+    }
+    for(int flip=0;flip<4;++flip){
+        BattleDrawCommand actor{19,5,0,flip,{0,0,2,2},{0,0,2,2},0x968721cdU};
+        actor.transform=std::array<float,6>{-32,0,0,32,63.75f,-.5f};
+        ImagePixels whole{64,64,std::vector<std::uint8_t>(64*64*4,133)};
+        drawBattleRectangle(whole,mixed,actor,pal);
+        // Strips are small enough to use the original general path.
+        for(int y=0;y<64;y+=8){
+            ImagePixels strip{64,8,std::vector<std::uint8_t>(64*8*4,133)};
+            auto part=actor;(*part.transform)[5]-=y;
+            drawBattleRectangle(strip,mixed,part,pal);
+            require(std::equal(strip.rgba.begin(),strip.rgba.end(),whole.rgba.begin()+y*64*4),"Scaled actor palette and alpha");
+        }
+    }
     c.source[2]=3;unsupported([&]{drawBattleRectangle(dst,colors,c);});c.source[2]=1;c.flip=4;unsupported([&]{drawBattleRectangle(dst,colors,c);});
     c.flip=0;pal.blend=0;unsupported([&]{drawBattleRectangle(dst,colors,c,pal);});
 }
@@ -105,6 +128,13 @@ void live(const std::filesystem::path& root) {
             const auto words=s.battle.words;const auto phases=s.lifecycle.size();const auto groups=s.battleFade.groupPreparations;
             const auto assets=prepareBattleRenderAssets(s);
             const auto plain=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+            auto dirty=plain;
+            std::fill(dirty.pixels.rgba.begin(),dirty.pixels.rgba.end(),77);
+            auto* storage=dirty.pixels.rgba.data();
+            const auto reused=renderBattleStory(s,BattleRenderMode::setupInspection,std::move(dirty));
+            require(reused.pixels.rgba.data()==storage&&reused.pixels.rgba==plain.pixels.rgba&&
+                    reused.actors==plain.actors&&reused.commands.size()==plain.commands.size(),
+                    "Reused frame storage leaked pixels or actor commands during a fade");
             const auto startup=renderBattleStory(s,assets,BattleRenderMode::startupInspection);
             const unsigned alpha=battleFadeWhiteAlpha(s.battle);
             require(startup.actors==std::vector<unsigned>{5,0} && startup.commands.size()==(alpha?4U:3U),"Startup inspection must preserve real actors and append only the original white overlay");

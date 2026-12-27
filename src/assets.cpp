@@ -50,6 +50,24 @@ std::shared_ptr<const Bytes> Bytes::shared(const std::filesystem::path& path) {
     struct Entry {std::uintmax_t size=0;std::filesystem::file_time_type modified{};std::shared_ptr<const Bytes> bytes;};
     static std::mutex mutex;
     static std::map<std::filesystem::path,Entry> files;
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__vita__)
+    // Installed game tables stay fixed until restart. A pair of SD-card
+    // metadata calls for every nested animation can stall an entire turn.
+    // Keep observer notifications on hits, just like the desktop cache.
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        const auto found=files.find(path);
+        if(found!=files.end()){
+            std::lock_guard<std::mutex> reads(assetReadMutex);
+            if(assetReadObserver)assetReadObserver(path);
+            return found->second.bytes;
+        }
+    }
+    auto bytes=std::make_shared<const Bytes>(load(path));
+    std::lock_guard<std::mutex> lock(mutex);
+    files[path].bytes=bytes;
+    return bytes;
+#else
     std::error_code sizeError,timeError;
     const auto size=std::filesystem::file_size(path,sizeError);
     const auto modified=std::filesystem::last_write_time(path,timeError);
@@ -68,6 +86,7 @@ std::shared_ptr<const Bytes> Bytes::shared(const std::filesystem::path& path) {
         files[path]=Entry{size,timeError?std::filesystem::file_time_type{}:modified,bytes};
     }
     return bytes;
+#endif
 }
 void Bytes::require(std::size_t at, std::size_t count) const {
     if (at > data.size() || count > data.size() - at)

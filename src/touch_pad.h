@@ -57,6 +57,21 @@ inline TouchPadLayout touchPadLayout(int width,int height,const PixelRect& game=
     if(height>width)l.pause={l.cancel.x,l.dpad.y,c,c*2/3};
     return l;
 }
+// In a narrow landscape viewport the message can span both bottom corners.
+// Keep the full-size targets together above it for both drawing and input.
+inline TouchPadLayout aboveDialogue(TouchPadLayout pad,int top){
+    const int shift=std::clamp(pad.dpad.y+pad.dpad.height+4-top,0,std::max(0,pad.dpad.y));
+    if(!shift)return pad;
+    pad.dpad.y-=shift;
+    pad.confirm.y-=shift;
+    pad.cancel.y-=shift;
+    pad.menu.y-=shift;
+    if(pad.pause.y+pad.pause.height>pad.dpad.y){
+        pad.pause.y=0;
+        if(pad.pause.height>pad.dpad.y)pad.pause.x=pad.dpad.x+pad.dpad.width+4;
+    }
+    return pad;
+}
 // The first screen row the pad uses.
 inline int touchPadTop(const TouchPadLayout& l) {
     return std::min({l.dpad.y,l.confirm.y,l.cancel.y,l.menu.y,l.pause.y});

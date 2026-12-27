@@ -90,6 +90,36 @@ static void rasterBattleRectangle(ImagePixels& dst,const ImagePixels& src,const 
     const int left=int(std::clamp(std::ceil(minx-0.5),0.,double(dst.width))),top=int(std::clamp(std::ceil(miny-0.5),0.,double(dst.height)));
     const int right=int(std::clamp(std::ceil(maxx-0.5),0.,double(dst.width))),bottom=int(std::clamp(std::ceil(maxy-0.5),0.,double(dst.height)));
     if(left>=right||top>=bottom)return;
+    if(!(c.color&255U))return;
+    // The battlefield tint is one white texel over the complete image.
+    // Avoid re-sampling it and repeating three floating point operations
+    // per component. Preserve the integer rounding and destination alpha.
+    if(!c.transform&&!c.sourceUV&&sw==1&&sh==1&&palette.blend==0x2100&&
+       palette.multiply==std::array<float,4>{1,1,1,1}&&
+       palette.add[0]==0&&palette.add[1]==0&&palette.add[2]==0){
+        const auto* sample=src.rgba.data()+(std::size_t(sy)*src.width+sx)*4;
+        const unsigned a=sample[3]*(c.color&255U)/255;
+        if(!a)return;
+        std::uint8_t ink[4]={0,0,0,255};
+        for(unsigned k=0;k<3;++k)ink[k]=std::uint8_t(sample[k]*((c.color>>(24-8*k))&255U)/255);
+        auto* first=dst.rgba.data()+(std::size_t(top)*dst.width+left)*4;
+        const std::size_t pitch=std::size_t(dst.width)*4,bytes=std::size_t(right-left)*4;
+        if(a==255){
+            std::memcpy(first,ink,4);
+            for(std::size_t filled=4;filled<bytes;filled*=2)
+                std::memcpy(first+filled,first,std::min(filled,bytes-filled));
+            for(int j=1;j<bottom-top;++j)std::memcpy(first+j*pitch,first,bytes);
+        }else{
+            unsigned base[4];
+            for(unsigned k=0;k<4;++k)base[k]=ink[k]*a+127;
+            for(int j=0;j<bottom-top;++j){
+                auto* p=first+j*pitch;
+                for(std::size_t i=0;i<bytes;i+=4)
+                    for(unsigned k=0;k<4;++k)p[i+k]=std::uint8_t((base[k]+p[i+k]*(255-a))/255);
+            }
+        }
+        return;
+    }
     // Axis-aligned, untinted draws (including ordinary battle backgrounds)
     // reuse the same horizontal samples on every row.
     if(!c.transform&&!c.sourceUV&&(c.color>>8)==0xffffffU&&palette.blend==0x2100&&
@@ -141,6 +171,63 @@ static void rasterBattleRectangle(ImagePixels& dst,const ImagePixels& src,const 
         }
         return;
     }
+    const auto inkFor=[&](unsigned value,unsigned k){
+        const unsigned tint=(c.color>>(24-8*k))&255U;
+        // BindTexture puts multiply*tint in the GL_BLEND environment color
+        // and add in the primary color: add*(1-texel)+multiply*tint*texel.
+        return disappearance?unsigned(std::clamp(float(255-value)*palette.add[k]+float(value)*palette.multiply[k]*(float(tint)/255.f),0.f,255.f))
+            : flash ? unsigned((255-value)*palette.add[k])+unsigned(value)*tint/255
+            : unsigned(std::clamp(float(value)*palette.multiply[k]+255*palette.add[k],0.0f,255.0f))*tint/255;
+    };
+    // Large scaled enemies and palette effects. Keep the original operation
+    // order even for inverse sampling at fractional pixel boundaries.
+    if(!c.sourceUV&&(!c.transform||((*c.transform)[1]==0&&(*c.transform)[2]==0))&&
+       std::size_t(right-left)*(bottom-top)>=1024){
+        std::uint16_t table[4][256];
+        for(unsigned i=0;i<256;++i){
+            table[3][i]=std::uint16_t(unsigned(std::clamp(float(i)*palette.multiply[3],0.f,255.f))*(c.color&255U)/255);
+            for(unsigned k=0;k<3;++k)table[k][i]=std::uint16_t(inkFor(i,k));
+        }
+        const auto sample=[&](int p,int axis){
+            float local=float(p)+0.5f;
+            const float start=c.destination[axis],extent=c.destination[axis+2];
+            if(c.transform){
+                const auto& m=*c.transform;
+                local=float(m[axis?0:3]*double(local-m[4+axis])/det);
+                if(local<start||local>=start+extent)return -1;
+            }
+            const int length=c.source[axis+2];
+            const int index=std::clamp(int((local-start)*float(length)/extent),0,length-1);
+            return c.source[axis]+((c.flip&(1<<axis))?length-1-index:index);
+        };
+        std::vector<int> columns(right-left);
+        for(int i=left;i<right;++i)columns[i-left]=sample(i,0);
+        for(int j=top;j<bottom;++j){
+            const int v=sample(j,1);if(v<0)continue;
+            const auto* row=src.rgba.data()+std::size_t(v)*src.width*4;
+            auto* p=dst.rgba.data()+(std::size_t(j)*dst.width+left)*4;
+            if(opaqueSource&&!c.transform&&table[3][255]==255){
+                for(int u:columns){
+                    const auto* t=row+std::size_t(u)*4;
+                    for(unsigned k=0;k<3;++k)p[k]=std::uint8_t(table[k][t[k]]);
+                    p[3]=255;p+=4;
+                }
+                continue;
+            }
+            for(int u:columns){
+                if(u>=0){
+                    const auto* t=row+std::size_t(u)*4;
+                    const unsigned a=table[3][t[3]];
+                    if(a){
+                        for(unsigned k=0;k<3;++k)p[k]=std::uint8_t((table[k][t[k]]*a+p[k]*(255-a)+127)/255);
+                        p[3]=std::uint8_t(a+(p[3]*(255-a)+127)/255);
+                    }
+                }
+                p+=4;
+            }
+        }
+        return;
+    }
     for(int row=top;row<bottom;++row) for(int column=left;column<right;++column) {
         float localx=float(column)+0.5f,localy=float(row)+0.5f;
         if(c.transform){const auto& m=*c.transform;const double dx=localx-m[4],dy=localy-m[5];localx=float((m[3]*dx-m[2]*dy)/det);localy=float((-m[1]*dx+m[0]*dy)/det);
@@ -154,12 +241,7 @@ static void rasterBattleRectangle(ImagePixels& dst,const ImagePixels& src,const 
         const auto from=(std::size_t(v)*src.width+u)*4,to=(std::size_t(row)*dst.width+column)*4;
         const unsigned alpha=unsigned(std::clamp(float(src.rgba[from+3])*palette.multiply[3],0.0f,255.0f))*(c.color&255U)/255;
         for(unsigned k=0;k<3;++k) {
-            const unsigned tint=(c.color>>(24-8*k))&255U;
-            // BindTexture puts multiply*tint in the GL_BLEND environment color
-            // and add in the primary color: add*(1-texel)+multiply*tint*texel.
-            const unsigned ink=disappearance?unsigned(std::clamp(float(255-src.rgba[from+k])*palette.add[k]+float(src.rgba[from+k])*palette.multiply[k]*(float(tint)/255.f),0.f,255.f))
-                : flash ? unsigned((255-src.rgba[from+k])*palette.add[k])+unsigned(src.rgba[from+k])*tint/255
-                : unsigned(std::clamp(float(src.rgba[from+k])*palette.multiply[k]+255*palette.add[k],0.0f,255.0f))*tint/255;
+            const auto ink=inkFor(src.rgba[from+k],k);
             dst.rgba[to+k]=std::uint8_t((ink*alpha+dst.rgba[to+k]*(255-alpha)+127)/255);
         }
         dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);
@@ -234,25 +316,29 @@ BattleRenderAssets prepareBattleRenderAssets(const FieldStoryRuntime& s) {
         throw Unsupported("Battle art needs the installed native background owner");
     return {key[0],key[1],*s.resources.battleBackground()};
 }
-static BattleRenderImage renderBattleScene(const FieldStoryRuntime& s,const BattleRenderAssets* assets,BattleRenderMode mode) {
+static BattleRenderImage renderBattleScene(const FieldStoryRuntime& s,const BattleRenderAssets* assets,BattleRenderMode mode,
+                                          BattleRenderImage out={}) {
     const std::array<int,2> key{s.battle.view().i32(0x7dc8),s.battle.view().i32(0x7dcc)};
     if(s.battleGame.current!=4 || !s.battleScene.initialized || !s.scene.effects
        || (assets && key!=std::array<int,2>{assets->background,assets->palette}))
         throw Unsupported("Battle drawing requires the real matching encounter owners");
+    out.actors.clear();
+    out.commands.clear();
+    out.pixels.width=640;
+    out.pixels.height=384;
+    out.pixels.rgba.resize(640*384*4);
     if(s.battleEnd.completed) {
         // The frame is retained after disposal, before ChangeMainFunc/MainDraw.
         // Preserve the completed opaque ending layer without borrowing freed
         // images or claiming that a destination field has already been drawn.
         const auto color=battleScreenColor(s.battle,0xa8);
         if(!color || (*color&255U)!=255U) throw Unsupported("Retained battle ending requires its previous presentation frame");
-        BattleRenderImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
         for(std::size_t i=0;i<out.pixels.rgba.size();i+=4) {
             out.pixels.rgba[i]=std::uint8_t(*color>>24);out.pixels.rgba[i+1]=std::uint8_t(*color>>16);
             out.pixels.rgba[i+2]=std::uint8_t(*color>>8);out.pixels.rgba[i+3]=255;
         }
         return out;
     }
-    BattleRenderImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
     if(mode==BattleRenderMode::sceneVisibility && s.battle.view().i32(0x6de8)==0) {
         // Original BattleSceneDraw state0 only fills white. Setup inspection is
         // separately labelled and may inspect the already active model owners.
@@ -268,14 +354,24 @@ static BattleRenderImage renderBattleScene(const FieldStoryRuntime& s,const Batt
         background=&*s.resources.battleBackground();
     }
     if(!background)throw Unsupported("Battle drawing requires the installed native background");
-    for(std::size_t i=3;i<out.pixels.rgba.size();i+=4) out.pixels.rgba[i]=255;
     const auto size=background->logicalSize.value_or(std::array<int,2>{background->pixels.width,background->pixels.height});
     // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
     auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
     const auto& pixels=artworkPixels(*background);
     const bool opaque=s.battleInit.backgroundCompleted&&s.resources.battleBackgroundOpaque()&&(&pixels==&background->pixels);
-    rasterBattleRectangle(out.pixels,pixels,bg,s.resources.palette.controllers.texture(12).color,opaque);
+    const auto& palette=s.resources.palette.controllers.texture(12).color;
+    const auto& bounds=bg.destination;
+    // The usual full-coverage background overwrites the entire canvas.
+    // Shakes, translucent entrances and alternate art still need opaque black.
+    if(!opaque||palette.multiply[3]!=1||(bg.color&255U)!=255||
+       bounds[0]>0||bounds[1]>0||bounds[0]+bounds[2]<640||bounds[1]+bounds[3]<384){
+        auto& bytes=out.pixels.rgba;
+        bytes[0]=bytes[1]=bytes[2]=0;bytes[3]=255;
+        for(std::size_t n=4;n<bytes.size();n*=2)
+            std::memcpy(bytes.data()+n,bytes.data(),std::min(n,bytes.size()-n));
+    }
+    rasterBattleRectangle(out.pixels,pixels,bg,palette,opaque);
     out.commands.push_back(bg);
     // DrawBtlBg draws both direct controllers in slot order, before its tint
     // and before BattleDraw installs the back-attack matrix.
@@ -384,5 +480,8 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
 }
 BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,BattleRenderMode mode) {
     return renderBattleScene(s,nullptr,mode);
+}
+BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,BattleRenderMode mode,BattleRenderImage previous) {
+    return renderBattleScene(s,nullptr,mode,std::move(previous));
 }
 }

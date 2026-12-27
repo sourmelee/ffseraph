@@ -1,4 +1,5 @@
 #include "field_story_render.h"
+#include "field_frame.h"
 #include "tile_palette.h"
 #include "field_minimap.h"
 #include <algorithm>
@@ -81,6 +82,18 @@ void filterFixture(const char* path) {
     std::cout<<packets<<" ARM packet writes and "<<draws<<" ARM draw cases passed, including 16 exact rim vertices\n";
 }
 void filterPixels() {
+    // Non-black endpoints use the reference double-precision raster.
+    // Their zero green and blue components have exactly the black shading.
+    for(unsigned alpha:{3U,63U,127U,191U,255U}){
+        ImagePixels black{640,384,std::vector<std::uint8_t>(640*384*4)};
+        for(std::size_t i=0;i<black.rgba.size();++i)black.rgba[i]=std::uint8_t(i*43+i/4);
+        auto tinted=black;
+        drawFieldVignette(black,0,0,0,alpha);
+        drawFieldVignette(tinted,0,0,0xff000000,0xff000000|alpha);
+        for(std::size_t i=0;i<black.rgba.size();i+=4)
+            require(black.rgba[i+1]==tinted.rgba[i+1]&&black.rgba[i+2]==tinted.rgba[i+2]&&black.rgba[i+3]==tinted.rgba[i+3],
+                    "Black vignette preserves reference rounding and alpha");
+    }
     const auto canvas=[](int width,int height){return ImagePixels{width,height,std::vector<std::uint8_t>(std::size_t(width)*height*4,255)};};
     const auto shade=[](const ImagePixels& p,int x,int y){return p.rgba[(std::size_t(y)*p.width+x)*4];};
     auto image=canvas(640,384);
@@ -250,6 +263,22 @@ void live(const std::filesystem::path& root) {
                 const auto mode=s.work.miniMapMode;const auto zoom=s.work.selection[17];
                 s.work.miniMapMode=1;s.work.selection[17]=3000;
                 require(renderFieldView(s,c).pixels.rgba==image.pixels.rgba,"Fractional world zoom did not snap to 1x");
+                auto scratch=image;
+                std::fill(scratch.pixels.rgba.begin(),scratch.pixels.rgba.end(),77);
+                auto* allocation=scratch.pixels.rgba.data();
+                scratch=renderFieldFrame(s,c,{120,72,400,240},std::move(scratch));
+                require(scratch.pixels.rgba.data()==allocation,"Reused field frame storage");
+                const unsigned step=(640U<<16)/400;
+                for(int p=0;p<400;++p){
+                    const int sampled=int((step/2+p*step)>>16);
+                    require(sampled==p/5*8+compactSamples[p%5],"Compact nearest sample");
+                    if(p>=240)continue;
+                    const auto first=image.pixels.rgba.begin()+((p+72)*640+120)*4;
+                    require(std::equal(first,first+400*4,scratch.pixels.rgba.begin()+p*400*4),"Cropped world field row");
+                }
+                scratch=renderFieldFrame(s,c,{},std::move(scratch));
+                require(scratch.pixels.rgba==image.pixels.rgba&&scratch.actors==image.actors&&scratch.layers==image.layers,
+                        "Full field after compact draw");
                 s.work.selection[17]=1800;const auto enlarged=renderFieldView(s,c).pixels;
                 for(int y=0;y<384;++y)for(int x=0;x<640;++x)for(int k=0;k<4;++k)
                     require(enlarged.rgba[(y*640+x)*4+k]==image.pixels.rgba[((y/2+96)*640+x/2+160)*4+k],"World pixels are not exact 2x blocks");

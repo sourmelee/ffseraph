@@ -391,22 +391,76 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
         for(unsigned k=0;k<3;++k)channels[k][i]=std::uint8_t(channel(k,float(i)));
         channels[3][i]=std::uint8_t(std::clamp(float(i)*colors.primary[3],0.f,255.f));
     }
+    const auto composite=[&](std::size_t si,std::size_t di){
+        const auto* sample=src.rgba.data()+si;
+        const unsigned alpha=channels[3][sample[3]];
+        if(!alpha)return;
+        const unsigned weight=blend==2?255:255-alpha;
+        auto* pixel=dst.rgba.data()+di;
+        for(unsigned k=0;k<3;++k)
+            pixel[k]=std::uint8_t(std::min(255U,(channels[k][sample[k]]*alpha+pixel[k]*weight+127)/255));
+        pixel[3]=std::uint8_t(std::min(255U,alpha+(pixel[3]*weight+127)/255));
+    };
+    // For ordinary scaled particle sheets, preserve the inverse transform
+    // exactly but resolve each axis only once.
+    if(cached&&m.b==0&&m.c==0){
+        if(!channels[3][255])return;
+        std::vector<int> columns(right-left);
+        for(int col=left;col<right;++col){
+            const double u=m.d*(col+.5-m.x)/det;
+            columns[col-left]=u<0||u>=width?-1:std::min(src.width-1,x+((flip&1)?width-1-int(u):int(u)));
+        }
+        for(int row=top;row<bottom;++row){
+            const double v=m.a*(row+.5-m.y)/det;
+            if(v<0||v>=height)continue;
+            const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(v):int(v)));
+            const auto base=std::size_t(sy)*src.width;
+            auto di=(std::size_t(row)*dst.width+left)*4;
+            for(int sx:columns){
+                if(sx>=0)composite((base+sx)*4,di);
+                di+=4;
+            }
+        }
+        return;
+    }
+    // Rotated spell layers can cover the screen many times per frame.
+    // Advance 32.32 texture coordinates across each scanline. At most 2048
+    // truncated steps plus the row start lose <2049 fractional units.
+    // Bound the inverse terms to keep double error well inside the remaining
+    // margin. Re-evaluate texel boundaries with the original operation order.
+    const double extent=std::max({std::abs(left+.5-m.x),std::abs(right+.5-m.x),
+                                  std::abs(top+.5-m.y),std::abs(bottom+.5-m.y),1.});
+    if(cached&&right-left<=2048&&std::isfinite(det)&&
+       extent*std::max({std::abs(m.a),std::abs(m.b),std::abs(m.c),std::abs(m.d)})<1e6*std::abs(det)){
+        constexpr double unit=4294967296.;
+        const auto du=std::int64_t(m.d/det*unit),dv=std::int64_t(-m.b/det*unit);
+        const auto boundary=[](std::int64_t n){return std::uint32_t(n)+4096U<=8192U;};
+        for(int row=top;row<bottom;++row){
+            const double dx=left+.5-m.x,dy=row+.5-m.y;
+            auto u=std::int64_t((m.d*dx-m.c*dy)/det*unit);
+            auto v=std::int64_t((-m.b*dx+m.a*dy)/det*unit);
+            auto di=(std::size_t(row)*dst.width+left)*4;
+            for(int col=left;col<right;++col,u+=du,v+=dv,di+=4){
+                unsigned i=unsigned(std::uint64_t(u)>>32),j=unsigned(std::uint64_t(v)>>32);
+                if(boundary(u)||boundary(v)){
+                    const double columnX=col+.5-m.x;
+                    const double a=(m.d*columnX-m.c*dy)/det,b=(-m.b*columnX+m.a*dy)/det;
+                    if(a<0||b<0||a>=width||b>=height)continue;
+                    i=unsigned(a);j=unsigned(b);
+                }else if(i>=unsigned(width)||j>=unsigned(height))continue;
+                const int sx=std::min(src.width-1,x+((flip&1)?width-1-int(i):int(i)));
+                const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(j):int(j)));
+                composite((std::size_t(sy)*src.width+sx)*4,di);
+            }
+        }
+        return;
+    }
     for(int row=top;row<bottom;++row) for(int col=left;col<right;++col) {
         const double dx=col+.5-m.x,dy=row+.5-m.y,u=(m.d*dx-m.c*dy)/det,v=(-m.b*dx+m.a*dy)/det;
         if(u<0 || v<0 || u>=width || v>=height) continue;
         const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(v):int(v))),sx=std::min(src.width-1,x+((flip&1)?width-1-int(u):int(u)));
         const auto si=(std::size_t(sy)*src.width+sx)*4,di=(std::size_t(row)*dst.width+col)*4;
-        if(cached){
-            const auto* sample=src.rgba.data()+si;
-            const unsigned alpha=channels[3][sample[3]];
-            if(!alpha)continue;
-            const unsigned weight=blend==2?255:255-alpha;
-            auto* pixel=dst.rgba.data()+di;
-            for(unsigned k=0;k<3;++k)
-                pixel[k]=std::uint8_t(std::min(255U,(channels[k][sample[k]]*alpha+pixel[k]*weight+127)/255));
-            pixel[3]=std::uint8_t(std::min(255U,alpha+(pixel[3]*weight+127)/255));
-            continue;
-        }
+        if(cached){composite(si,di);continue;}
         const auto opacity=std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f);
         if((blend==0||blend>=3)&&opacity<=2.55f)continue;
         const auto alpha=unsigned(opacity);

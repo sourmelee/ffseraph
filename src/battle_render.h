@@ -41,4 +41,6 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime&,const BattleRenderA
     BattleRenderMode mode=BattleRenderMode::sceneVisibility);
 // Live scenes borrow the current native texture only after the white entry frame.
 BattleRenderImage renderBattleStory(const FieldStoryRuntime&,BattleRenderMode);
+// Reuse a previous frame's storage. No input pixel survives the new frame.
+BattleRenderImage renderBattleStory(const FieldStoryRuntime&,BattleRenderMode,BattleRenderImage previous);
 }

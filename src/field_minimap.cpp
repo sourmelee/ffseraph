@@ -2,6 +2,7 @@
 #include "field_story.h"
 #include "field_motor.h"
 #include <algorithm>
+#include <cstring>
 
 namespace seraph {
 namespace {
@@ -88,6 +89,13 @@ ImagePixels drawFieldMiniMap(const FieldMiniMapImage& image,const FieldMiniMapVi
                      std::uint8_t((rgba[1]*foreground+combined/2)/combined),
                      std::uint8_t((rgba[2]*foreground+combined/2)/combined),
                      std::uint8_t((combined+127)/255)};
+            }
+            if(dx>=0&&dx+2<=pixels&&dy>=0&&dy+2<=pixels){
+                auto* to=out.rgba.data()+(dy*pixels+dx)*4;
+                std::memcpy(to,dot.data(),4);
+                std::memcpy(to+4,dot.data(),4);
+                std::memcpy(to+pixels*4,to,8);
+                continue;
             }
             for(int j=std::max(0,dy);j<std::min(pixels,dy+2);++j)
                 for(int i=std::max(0,dx);i<std::min(pixels,dx+2);++i)

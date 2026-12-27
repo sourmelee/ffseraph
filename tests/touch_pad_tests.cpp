@@ -52,6 +52,17 @@ int main(){
             check(!touchPadBeside(narrow,{0,0,1280,768}),"Without bars the pad falls back to the corners");
             check(narrow.pause.x<640&&narrow.pause.y<384,"Over the game, II takes the top-left corner (the minimap keeps the top-right)");
         }
+        for(int width:{320,400}){
+            for(int top:{135,158,165}){
+                const auto pad=aboveDialogue(touchPadLayout(width,240),top);
+                for(auto r:{pad.dpad,pad.confirm,pad.cancel,pad.menu,pad.pause})
+                    check(r.y>=0&&r.y+r.height<top,"Dialogue stays clear of landscape controls");
+                check(touchHit(pad,pad.pause.x+1,pad.pause.y+1)==TouchControl::pause&&
+                    touchHit(pad,pad.confirm.x+1,pad.confirm.y+1)==TouchControl::confirm&&
+                    touchHit(pad,pad.cancel.x+1,pad.cancel.y+1)==TouchControl::cancel,
+                    "Raised controls still accept touches");
+            }
+        }
         std::cout<<"touch_pad_tests passed\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"touch_pad_tests failed: "<<error.what()<<'\n';return 1;}

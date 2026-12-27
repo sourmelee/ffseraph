@@ -13,6 +13,7 @@
 #include "field_minimap.h"
 #include "field_dialog_control.h"
 #include "battle_render.h"
+#include "dialogue_layout.h"
 #include "battle_hud.h"
 #include "battle_ailment_draw.h"
 #include "battle_equipment.h"
@@ -2634,6 +2635,30 @@ Gdiplus::Color presentationColor(std::uint32_t rgba){return Gdiplus::Color(BYTE(
 // effects keep their original position between groups.
 void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     const bool classic=showingBattleArt&&classicBattleUi();
+    const auto dialogue=[&](const std::string& speaker,const std::vector<std::string>& lines,bool arrow){
+        auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottom);
+        Gdiplus::Font speakerFont(pixelFamily.get(),11,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        const auto d=dialogueLayout(320,376,620,20,16,speaker,lines,[&](const std::string& text,int size){
+            if(text.empty())return 0;
+            Gdiplus::RectF bounds;
+            g.MeasureString(wide(text).c_str(),-1,size==11?&speakerFont:font.get(),Gdiplus::PointF(0,0),format.get(),&bounds);
+            return int(std::ceil(bounds.Width));
+        });
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
+        const auto& n=d.name;
+        if(!speaker.empty()){
+            previewWindow(g,n[0],n[1],n[2],n[3]);
+            g.DrawString(wide(speaker).c_str(),-1,&speakerFont,Gdiplus::PointF(float(n[0]+d.namePad),float(n[1]+5)),format.get(),&ink);
+        }
+        const auto& b=d.message;
+        previewWindow(g,b[0],b[1],b[2],b[3]);
+        int y=b[1]+d.padY;
+        for(const auto& line:d.lines){
+            g.DrawString(wide(line).c_str(),-1,font.get(),Gdiplus::PointF(float(b[0]+d.padX),float(y)),format.get(),&ink);
+            y+=d.pitch;
+        }
+        if(arrow)previewContinue(g,b[0]+b[2]-10,b[1]+b[3]-7);
+    };
     const auto drawIcon=[&](Gdiplus::Graphics& g,int icon,int x,int y){
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
         BattleHudDraw d;d.kind=BattleHudKind::icon;d.value=icon;d.rect={x,y,0,0};auto cmd=battleHudIcon(*battleHudAssets,d);const auto position=cmd.destination;cmd.destination[0]=cmd.destination[1]=0;
@@ -2830,19 +2855,12 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         if(icon>=1){const int textWidth=measure(*text);drawIcon(g,icon,320-textWidth/2-22,8);}
     }
     if(showingBattleArt && !story->battleEnd.completed && story->battle.view().u8(0x7d78)) {
-        constexpr int y=276;
-        auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottom);
-        previewWindow(g,10,y,620,100);
-        const auto clip=g.Save();
-        g.SetClip(Gdiplus::Rect(20,y+4,600,88),Gdiplus::CombineModeIntersect);
-        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
         const auto first=story->battle.view().u32(0x7d8c);
         const auto& lines=story->battleScene.bottomMessageLines;
-        for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)
-            g.DrawString(wide(lines[first+i]).c_str(),-1,font.get(),
-                Gdiplus::PointF(20,float(y+4+i*22)),format.get(),&ink);
-        g.Restore(clip);
-        if(battleBottomMessageArrow(story->battle))previewContinue(g,614,y+89);
+        std::vector<std::string> page;
+        for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
+        const auto speaker=battleSpeaker(page);
+        dialogue(speaker,page,battleBottomMessageArrow(story->battle).has_value());
     }
     // ScreenEffectDraw B layer: after HUD/menus/results, before item results.
     if(showingBattleArt && !story->battleEnd.completed) if(const auto rgba=battleScreenColor(story->battle,0xa8)) layers.fullscreen(presentationColor(*rgba));
@@ -2950,22 +2968,14 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         const auto& m=scene->message;const auto& state=m.words;
         if(!scene->messageConstants || state[FieldMessage::style]!=scene->messageConstants->u8(0x6e)) throw Unsupported("Inspection message drawing requires the retail paged style");
         const int pageSize=scene->messageConstants->u8(0x70);
-        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
-        // The original layout wraps to 600 pixels. The former 400-pixel skin
-        // drew those longer lines outside its right edge.
-        // Keep the historical PC skin; apply the adopted position/gate separately.
-        const int messageY=story->work.dialogueControlsScripted?(fieldMessageWindowY(m)==292?276:0):276;
-        auto& g=layers.ui(UiFamily::overlay,verticalAnchor(messageY,100));
-        previewWindow(g,10,messageY,620,100);
-        const auto messageClip=g.Save();g.SetClip(Gdiplus::Rect(20,messageY+4,600,84),Gdiplus::CombineModeIntersect);
-        if(story->work.dialogueControlsScripted?fieldMessageSpeakerVisible(story->work.messageSkipMode,m):(m.nameShown && !m.speaker.empty())) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(20,float(messageY+4)),format.get(),&ink);
+        const bool speaker=story->work.dialogueControlsScripted?fieldMessageSpeakerVisible(story->work.messageSkipMode,m):m.nameShown;
         const auto first=state[FieldMessage::page]*pageSize;
-        for(int i=0;i<std::min(pageSize,state[FieldMessage::shown]);++i) {
-            const auto index=first+i;if(index<0 || std::size_t(index)>=m.lines.size()) continue;
-            g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(20,float(messageY+22+i*22)),format.get(),&ink);
+        std::vector<std::string> page;
+        for(int i=0;i<std::min(pageSize,state[FieldMessage::shown]);++i){
+            const auto index=first+i;
+            if(index>=0&&std::size_t(index)<m.lines.size())page.push_back(m.lines[std::size_t(index)]);
         }
-        g.Restore(messageClip);
-        if(!scene->yesNo.active||state[FieldMessage::mode]==3)previewContinue(g,614,messageY+89);
+        dialogue(speaker?m.speaker:std::string{},page,!scene->yesNo.active||state[FieldMessage::mode]==3);
     }
     if(story->work.dialogueControlsScripted && story->work.messageSkipMode) {
         if(!scene->money)throw Unsupported("Message money drawing requires its persistent wallet");

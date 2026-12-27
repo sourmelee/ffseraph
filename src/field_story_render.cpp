@@ -1,4 +1,5 @@
 #include "field_story_render.h"
+#include "field_frame.h"
 #include "tile_palette.h"
 #include "artwork_overlay.h"
 #include <algorithm>
@@ -34,6 +35,7 @@ int repeat(int n,int period) {const int r=n%period;return r<0?r+period:r;}
 void mixPixel(std::uint8_t* dst,const std::uint8_t* src,const PaletteColor& color,std::uint32_t tint,
               unsigned opacity,std::uint32_t fog=0,unsigned fogWeight=0) {
     const unsigned alpha=unsigned(std::clamp(float(src[3])*color.multiply[3],0.0f,255.0f))*(tint&255U)*opacity/65025;
+    if(!alpha)return;
     for(unsigned k=0;k<3;++k) {
         const auto base=unsigned(std::clamp(float(src[k])*color.multiply[k]+255*color.add[k],0.0f,255.0f))*
             ((tint>>(24-8*k))&255U)/255;
@@ -224,6 +226,19 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
                         for(auto& u:columns) if(u>=0)
                             u=std::clamp(int(rect.x)+((flip&1)?int(rect.width)-1-u:u),0,image->width-1);
                         const bool simple=plain && part.color==0xffffffffU;
+                        // Background animation stretches a tile by just one
+                        // pixel. Resolve contiguous runs once for all its rows.
+                        struct Run{int start,source,count;};
+                        std::vector<Run> runs;
+                        if(simple&&opacity==255&&flip==0&&x1-x0>=32&&y1-y0>=4){
+                            for(int i=x0;i<x1;++i){
+                                const int u=columns[std::size_t(i-x0)];
+                                if(u<0)continue;
+                                if(!runs.empty()&&runs.back().start+runs.back().count==i&&
+                                   runs.back().source+runs.back().count==u)++runs.back().count;
+                                else runs.push_back({i,u,1});
+                            }
+                        }
                         for(int j=y0;j<y1;++j) {
                             const double v=(j+0.5-anchorY)/syScale;
                             if(v<0||v>=destHeight)continue;
@@ -231,7 +246,9 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
                             const auto* row=image->rgba.data()+std::size_t(texelRow)*image->width*4;
                             auto* out=dst.rgba.data()+std::size_t(j)*dst.width*4;
                             const unsigned rowOpacity=j+0.5>=waterline?opacity/2:opacity;
-                            if(simple && rowOpacity==255) {
+                            if(!runs.empty()&&rowOpacity==255){
+                                for(const auto& run:runs)blendRow(out+run.start*4,row+run.source*4,run.count);
+                            }else if(simple && rowOpacity==255) {
                                 for(int i=x0;i<x1;++i) if(const int u=columns[std::size_t(i-x0)];u>=0)
                                     blendOver(out+std::size_t(i)*4,row+std::size_t(u)*4);
                             } else for(int i=x0;i<x1;++i) if(const int u=columns[std::size_t(i-x0)];u>=0)
@@ -451,7 +468,7 @@ void overlay(ImagePixels& dst,std::uint32_t rgba,unsigned alpha) {
 }
 }
 static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area,
-                                     const FieldPerspective* camera=nullptr) {
+                                     const FieldPerspective* camera=nullptr,FieldStoryImage previous={}) {
     if(area.width<1 || area.height<1 || area.width>16384 || area.height>16384)throw Unsupported("Invalid field presentation area");
     if(s.fieldSceneReleased && s.battleGame.current==3) {
         FieldStoryImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
@@ -460,7 +477,10 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     }
     if(s.battleOpeningStage) return *s.battleOpeningStage;
     try {
-    FieldStoryImage out;out.pixels={area.width,area.height,std::vector<std::uint8_t>(std::size_t(area.width)*area.height*4)};
+    FieldStoryImage out=std::move(previous);
+    out.layers.clear();out.actors.clear();out.farBindings=0;
+    out.pixels.width=area.width;out.pixels.height=area.height;
+    out.pixels.rgba.resize(std::size_t(area.width)*area.height*4);
     // LoadMapInfo converts serialized ARGB through GameClass::GetColor.
     // Composite its fill over the PC viewport's black clear colour.
     const unsigned alpha=s.map.images.farEnabled?0U:s.map.color>>24;
@@ -605,6 +625,10 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c) {
     return renderFieldView(s,c,{});
 }
 FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+    return renderFieldFrame(s,c,area,{});
+}
+FieldStoryImage renderFieldFrame(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area,
+                                 FieldStoryImage previousFrame) {
     auto sourceArea=area;
     int scale=1;
     const auto sample=[](int pixel,int center,int zoom){
@@ -615,8 +639,7 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldR
         // Desktop world-map presentation uses the closest whole-pixel zoom.
         // Preserve the original controller/camera values in the live owners.
         const int zoom=int(s.work.selection[17]);
-        if(zoom<=0)throw Unsupported("World-map zoom must be positive");
-        scale=std::max(1,int(std::lround(4096.0/zoom)));
+        scale=fieldViewZoom(zoom);
         if(scale>1 && area.width>0 && area.height>0 && area.width<=16384 && area.height<=16384 &&
            !s.map.images.farEnabled && !s.map.images.backgroundAnimationEnabled && s.effectPlayer.runtime->active.empty()){
             const int left=sample(area.x,320,scale),right=sample(area.x+area.width-1,320,scale);
@@ -625,7 +648,7 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldR
                 sourceArea={left,top,right-left+1,bottom-top+1,area.screenCounterOnUi};
         }
     }
-    auto out=renderFieldMap(s,c,sourceArea);
+    auto out=renderFieldMap(s,c,sourceArea,nullptr,std::move(previousFrame));
     if(scale>1){
         const auto source=std::move(out.pixels);
         const bool cropped=sourceArea.width!=area.width || sourceArea.height!=area.height;

@@ -11,7 +11,26 @@ work=${WORK_DIR:-"$repo/build/vita-preview"}
 mkdir -p "$work/dist"
 work=$(cd "$work" && pwd)
 
+# The prebuilt VitaSDK FreeType can open PixelMplus12 but report zero
+# character maps in Vita3K. Compile the same upstream version with the
+# player's toolchain. These TrueType fonts need no external codecs.
+ft=VER-2-14-3
+archive="$work/$ft.tar.gz"
+digest=dc49de6b01a266eef4876a4dd34d9842c475d3e28ff2eff63bd2fb760ab56261
+if [[ ! -f "$archive" ]]; then
+    curl -fsSL --retry 2 --max-time 120 "https://github.com/freetype/freetype/archive/refs/tags/$ft.tar.gz" -o "$archive.part"
+    printf '%s  %s\n' "$digest" "$archive.part" | sha256sum --check
+    mv "$archive.part" "$archive"
+fi
+printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
+if [[ ! -d "$work/freetype-$ft" ]]; then tar -xzf "$archive" -C "$work"; fi
+cmake -S "$work/freetype-$ft" -B "$work/ft-pinned-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DBUILD_SHARED_LIBS=OFF \
+    -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_ZLIB=ON
+cmake --build "$work/ft-pinned-build" --parallel "${BUILD_JOBS:-4}"
+
 cmake -S "$repo" -B "$work/player" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DFREETYPE_LIBRARY="$work/ft-pinned-build/libfreetype.a" -DFREETYPE_LIBRARY_RELEASE="$work/ft-pinned-build/libfreetype.a" \
     -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DPKG_CONFIG_ARGN=--static \
     '-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG' -DSERAPH_SDL_FRONTEND=ON \
     -DSERAPH_FORCE_NO_FLOCK=ON -DSERAPH_ORACLE_TESTS=OFF -DSERAPH_PLAYER_UPDATE=OFF

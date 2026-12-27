@@ -41,4 +41,21 @@ int main(){
     measure("field_vignette",[](auto& frame,int){
         seraph::drawFieldVignette(frame,0,0,0x00000000,0x000000bf);
     });
+    const seraph::ImagePixels white{1,1,{255,255,255,255}};
+    measure("battle_tint",[&](auto& frame,int i){
+        seraph::BattleDrawCommand tint{-1,-1,0,0,{0,0,1,1},{0,0,640,384},0xbb361800U|unsigned(64+i)};
+        seraph::drawBattleRectangle(frame,white,tint);
+    });
+    measure("scaled_actor",[&](auto& frame,int i){
+        seraph::BattleDrawCommand actor{19,5,0,0,{0,0,300,280},{0,0,300,280},0xff52173eU};
+        actor.transform=std::array<float,6>{1.2f,0,0,1.3f,float(i),7};
+        seraph::drawBattleRectangle(frame,background,actor);
+    });
+    measure("scaled_effect",[&](auto& frame,int i){
+        seraph::drawAffineEffectSprite(frame,background,{2,0,0,2,double(i),0},{0,0,256,160},0,0x90ad56a9U,0xffffffffU,2);
+    });
+    measure("rotated_effect",[&](auto& frame,int i){
+        seraph::drawAffineEffectSprite(frame,background,{1.7,.825,-.825,1.7,155.,double(i)-90},
+            {0,0,256,160},0,0x90ad56a9U,0xffffffffU,2);
+    });
 }

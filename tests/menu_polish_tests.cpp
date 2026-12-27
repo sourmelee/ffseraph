@@ -1,6 +1,8 @@
 // Menu motion, long texts, button pictures and rolling lists. No game data.
 #include "button_pictures.h"
 #include "menu_motion.h"
+#include "dialogue_layout.h"
+#include "frame_pacing.h"
 #include "text_fit.h"
 #include <iostream>
 #include <set>
@@ -8,6 +10,30 @@
 using namespace seraph;
 void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 int main(){try{
+    {
+        const auto measure=[](const std::string& line,int size){return TypedText::letters(line)*(size==11?5:6);};
+        for(int width:{320,400,640,960,1280}){
+            const auto page=dialogueLayout(width/2,232,width-16,20,16,"Sol",{"Where is he?","Here."},measure);
+            check(page.message==DialogueLayout::Box{width/2-48,178,96,54},"Width follows the longest line and the bottom edge stays put");
+            check(page.name==DialogueLayout::Box{page.message[0],150,33,26},"Speaker has a separate upper-left window");
+            const auto answer=dialogueLayout(width/2,232,width-16,20,16,"",{"!"},measure);
+            check(answer.message[2]==30&&answer.name[2]==0,"A short reply has no vacant name row");
+        }
+        const auto wrapped=dialogueLayout(100,160,60,20,16,"",{"one two","","123456\xc3\xa9"},measure);
+        check(wrapped.lines==std::vector<std::string>{"one","two","","123456","\xc3\xa9"},"Words, authored blanks and whole UTF-8 letters");
+        std::vector<std::string> speech{"Elgo:","A sentence."},system{"Level: 42","HP"};
+        check(battleSpeaker(speech)=="Elgo"&&speech.size()==1&&battleSpeaker(system).empty(),"Only a dedicated speaker label is extracted");
+    }
+    {
+        using Time=std::chrono::steady_clock::time_point;
+        Time next{};
+        check(scheduleFrame(Time{},next,true,1)==1&&scheduleFrame(Time{},next,true,1)==0,"No early frame");
+        check(scheduleFrame(Time{}+gameTick*7,next,true,1)==7&&next==Time{}+gameTick*8,"Short delays preserve all game ticks");
+        const auto suspended=Time{}+gameTick*600;
+        check(scheduleFrame(suspended,next,true,1)==8&&next==suspended+gameTick,"Bound resume catch-up");
+        check(scheduleFrame(next+gameTick*7,next,true,4)==2,"Fast-forward remains bounded");
+        check(scheduleFrame(next+gameTick*7,next,false,1)==1,"Paused input never catches up");
+    }
     {   // Long texts: whole letters before the dots, and a scroll that shows every pixel.
         const auto width=[](const std::string& t){int n=0;for(char c:t)n+=(c&0xc0)!=0x80;return n*6;};
         check(ellipsisLength("Yggdrasil: Middle Level",120,width)==19,"Letters before the dots");
@@ -31,6 +57,16 @@ int main(){try{
         f.page(5,3500,pace,true,false);f.wait(3700);check(f.dark(3700)==1&&f.dark(3700+pace.fadeIn/2)<0.6,"It waits in black for a page that is not there yet");
         f.page(4,4000,pace,false,true);check(!f.running(4000),"Off means off");
         f.page(0,5000,pace,true,true);f.page(4,5000,pace,true,true);check(!f.running(5000),"The game's own scenes are left alone");
+        for(double gap:{121.,138.,150.,500.,1000.}){
+            WindowMotion slow;const std::array<int,4> box{10,276,620,100};
+            slow.beginFrame();slow.opened(1,box,0,pace,true);
+            for(int frame=1;frame<=6;++frame){
+                slow.beginFrame();
+                check(slow.opened(1,box,gap*frame,pace,true)==box,"An uninterrupted slow dialogue opens fully");
+            }
+            slow.beginFrame();slow.beginFrame();
+            check(slow.opened(1,box,gap*6+500,pace,true)[3]==25,"Actual absence allows a fresh opening");
+        }
         WindowMotion w;const std::array<int,4> r{10,20,200,80};
         auto now=w.opened(1,r,0,pace,true);check(now[3]>0&&now[3]<r[3]&&now[1]>r[1]&&now[2]==r[2]&&!w.whole(1),"A window opens from its middle line");
         int height=now[3];for(double t=8;t<pace.open+8;t+=8){now=w.opened(1,r,t,pace,true);check(now[3]>=height,"It only grows");height=now[3];}

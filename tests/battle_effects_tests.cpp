@@ -1,4 +1,5 @@
 #include "battle_effects.h"
+#include "effect_image_cache.h"
 #include "battle_main.h"
 #include "effect_sine_table.h"
 #include "field_effect_player.h"
@@ -17,6 +18,20 @@ void unblendedSprite() {
         "Blend disabled replaces the fragment while retaining the alpha test");
 }
 void largeEffectPalette() {
+    {
+        EffectImageCache cache(8);
+        int loads=0;
+        const auto read=[&]{++loads;return FieldImage{{1,1,{1,2,3,4}}};};
+        auto first=cache.get("one",{1,2,3},{},read);
+        first.pixels.rgba[0]=42;
+        require(cache.get("one",{1,2,3},{},read).pixels.rgba[0]==1&&loads==1,"Effect source retained independently");
+        cache.get("one",{1,2,3},{2,2},read);
+        cache.get("one",{1,2,3},{},read);
+        cache.get("two",{1,2,3},{},read);
+        cache.get("one",{1,2,3},{2,2},read);
+        cache.get("one",{1,2,4},{2,2},read);
+        require(loads==5,"Atlas size, export, variant and LRU eviction must be respected");
+    }
     ImagePixels image{64,64,std::vector<std::uint8_t>(64*64*4)};
     ImagePixels canvas=image;
     for(unsigned i=0;i<64*64;++i)for(unsigned k=0;k<4;++k){
@@ -35,6 +50,20 @@ void largeEffectPalette() {
         for(int y:{0,32})
             drawAffineEffectSprite(halves,image,{1,0,0,1,0,double(y)},{0,y,64,32},0,0xffbc92d7U,0xffffffffU,blend,&palette);
         require(whole.rgba==halves.rgba,"Large effect palette changed RGB or alpha coverage");
+        using Matrix=std::array<double,6>;
+        for(auto matrix:{Matrix{-1.25,0,0,1.5,65.25,-2.5},Matrix{1.25,.625,-.625,1.25,12.5,-28.5},
+                         Matrix{.125,-1.7,-1.42,.25,74.125,79.25},Matrix{0,1,-1,0,64.5,.5}})
+        for(int flip=0;flip<4;++flip){
+            auto big=canvas;
+            drawAffineEffectSprite(big,image,matrix,{0,0,64,64},flip,0xffbc92d7U,0xffffffffU,blend,&palette);
+            for(int y:{0,32}){
+                const auto start=canvas.rgba.begin()+y*64*4;
+                ImagePixels strip{64,32,{start,start+32*64*4}};
+                auto shifted=matrix;shifted[5]-=y;
+                drawAffineEffectSprite(strip,image,shifted,{0,0,64,64},flip,0xffbc92d7U,0xffffffffU,blend,&palette);
+                require(std::equal(strip.rgba.begin(),strip.rgba.end(),big.rgba.begin()+y*64*4),"Transformed particle sampling changed");
+            }
+        }
     }
 }
 void colorBlendSprites() {

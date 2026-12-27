@@ -48,11 +48,15 @@ private:
 class WindowMotion {
 public:
     using Rect=std::array<int,4>;
+    // Count actual presentations. A slow draw alone never dismisses a window.
+    void beginFrame(){++frame_;}
     // A window that is drawn now: what shows of it, all of it once open.
     Rect opened(int id,Rect r,double now,const MotionPace& pace,bool on){
         auto& w=windows_[id];
-        if(!on){w={r,1,now,now};return r;}
-        if(w.seen<0||now-w.seen>motionHold+pace.close)w.part=0,w.moved=now-pace.open/4; // the first frame shows a quarter
+        if(!on){w={r,1,now,now,frame_};return r;}
+        if(w.seen<0||(frame_-w.frame>1&&now-w.seen>motionHold+pace.close))
+            w.part=0,w.moved=now-pace.open/4;
+        w.frame=frame_;
         w.part=std::min(1.0,w.part+(now-w.moved)/pace.open);
         w.rect=r;w.seen=w.moved=now;
         return part(r,w.part);
@@ -69,10 +73,11 @@ public:
     }
     void forget(int id){windows_.erase(id);}
     bool running(double now)const{
-        return std::any_of(windows_.begin(),windows_.end(),[&](const auto& w){return w.second.part<1||(w.second.seen<now&&now-w.second.seen<400);});
+        return std::any_of(windows_.begin(),windows_.end(),[&](const auto& w){return (w.second.part<1||w.second.seen<now)&&now-w.second.seen<400;});
     }
 private:
-    struct Window {Rect rect{};double part=0,seen=-1,moved=0;};
+    std::uint64_t frame_=0;
+    struct Window {Rect rect{};double part=0,seen=-1,moved=0;std::uint64_t frame=0;};
     static Rect part(Rect r,double p){
         const int h=std::clamp(int(std::lround(r[3]*p)),std::min(r[3],6),r[3]);
         return {r[0],r[1]+(r[3]-h)/2,r[2],h};

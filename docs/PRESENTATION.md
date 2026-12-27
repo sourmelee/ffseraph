@@ -163,12 +163,15 @@ Two UI spaces share the settings:
   Place names on the World Map come from `fieldEventDestinations`, because
   every retail place names the empty message 0 (HIGH, checked on seven saves). Help keeps its
   own reading position, which is not part of the game's state.
-* **Battle and dialogue text on small screens**: the band under a portrait
-  picture uses the menus' scale (`partyPageScale`). In landscape below
-  640x384 a text line is taller than the design's rows, so
-  `battle_strip.h` takes its row pitch from the line, and `textWindow`
-  replaces the original 620x100 message window (`smallTextWindow`).
-  `--shot-page dialogue` and `battle-message` show the longest retail pages.
+* **Field and battle dialogue** uses the bottom centre of the visible game
+  picture, including in portrait and on dual screens. `dialogue_layout.h`
+  measures a complete page before typing starts. It keeps authored line
+  breaks, wraps at words or UTF-8 character boundaries and sizes the panel
+  to the widest line plus 12 UI pixels on each side. The lines align left.
+  A speaker gets a separate label above the left edge. In narrow landscape
+  views the touch controls move above the text if it cannot fit between them.
+  Use `--shot-page dialogue` and `--shot-page battle-message` to inspect long
+  pages. Battle status rows still use the line pitch in `battle_strip.h`.
 * **Long texts** (`src/text_fit.h`, `Canvas::place`): a text wider than its
   place ends in an ellipsis; in the row under the cursor, and outside lists,
   it scrolls instead. Widths leave out the last column of a letter, which is
@@ -215,7 +218,8 @@ Adaptive anchoring (`UiSpace::offset`) places each original design group:
 | Victory and item results | centre (panel) |
 | Map-name banner | top, full-width band |
 | Story sentences | centre (composed against the original frame) |
-| Dialogue, money, Yes/No | bottom (or top when the script places the message at the top) |
+| Field and battle dialogue | bottom centre of the picture |
+| Money, Yes/No | scripted anchor |
 | Shops, Help, game files | the panels, rows and labels use the available canvas |
 | Name entry and chapter prompt | centre (panel) |
 

@@ -11,7 +11,8 @@ presentation and which change the game.
 
 1. Build the `seraph_render_workload` target in Release mode and run the
    executable. It emits elapsed time and a pixel fingerprint for a 640×384
-   vignette and battle background. Use the same host and compiler when
+   vignette, battle background, tint, scaled actor and scaled or rotated
+   spell layers. Use the same host and compiler when
    comparing code changes. A cross-build under emulation checks execution
    and pixel agreement during development. Device timings require hardware.
 2. On the device, keep the same asset export and copy an ordinary save into
@@ -20,7 +21,10 @@ presentation and which change the game.
    graphics backend, aspect ratio, soundtrack and package version in the log.
 3. Use `FFSERAPH_PROFILE=1` on SDL platforms with a shell. ROCKNIX and New 3DS
    enable logs by default. Compare achieved FPS, milliseconds in simulation,
-   drawing and present, and over-budget frames. Measure peak resident memory
+   audio, drawing and present, and over-budget frames. The combined
+   `draw_audio_ms` includes both `audio_ms` and `draw_ms`. A late frame
+   can run several game ticks before the next presentation, so check both
+   `fps` and `updates_hz` against 30. Measure peak resident memory
    where the OS exposes it. On small consoles record free heap at title,
    field entry, battle entry and after repeat field returns.
 4. Run the existing field and battle render contracts and the opening
@@ -37,6 +41,35 @@ A physical frame rate for any console still needs a device run.
 Device export validation now reads the gameplay content identity once and
 continues checking the manifest's file sizes and loop file. Replays still
 compute their own fingerprint when needed.
+
+### Handheld field and battle rendering
+
+The flat world view at 1× draws only the visible crop at integer display
+scales. The original camera, map coordinates, zoom controls and minimap
+remain in effect. At 400×240 this avoids rasterizing 149,760 off-screen
+pixels per layer of a 640×384 view. Perspective, scripted zoom and active
+effects keep their existing sampling rules.
+
+The SDL player reuses the field and battle image buffers. Large enemy and
+spell draws resolve the palette once per draw. Rotated spell layers step
+through source coordinates across a row and repeat the original inverse
+calculation near texel boundaries. The software renderer keeps full effect
+coverage and the original draw order.
+
+New 3DS, Vita and Switch keep shared game tables in memory for the process
+lifetime. These builds also retain up to 16 recently decoded effect images
+within a 2 MiB pixel budget. Restart the application after replacing a
+game export. Desktop builds still check the timestamps and sizes of shared
+tables. These caches do not contain saves.
+
+For comparison, a Windows Release replay of the Elgo and airship encounters
+matched all 13,603 battle raster hashes, draw command counts and the ending
+game state against revision `1746f01`. This comparison excludes the SDL
+dialogue and HUD. The presentation changes can be checked separately with
+`--device-shots`, `--shot-page dialogue` and `--shot-page battle-message`.
+The timing log reports 120 presented frames per sample on 3DS and Switch,
+and 30 on Vita. Compare steady play separately from the first sample after
+loading a save or changing scenes.
 
 On the 2,533-file export, Azahar measured 85 seconds for file-size checks
 and 87 seconds for the content scan before the 0.2.24 changes. The packaged

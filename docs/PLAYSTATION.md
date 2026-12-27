@@ -194,6 +194,13 @@ eval "$(bash tools/fetch_console_sdk.sh vita build/sdk-vita)"
 bash build-vita.sh
 ```
 
+The Vita build downloads and checks the FreeType 2.14.3 source archive on
+the first run and caches it in the build folder. Both prebuilt VitaSDK
+libraries tested (2.14.3 and 2.15.0) opened PixelMplus12 with zero character
+maps under Vita3K. Building 2.14.3 with the player's compiler restored all
+three maps. The device check reports `Font mapping: OK` when the reference
+font provides basic letters, spaces, digits and punctuation.
+
 The ZIPs are written to `build/ps3-preview/dist/`, `build/ps4-preview/dist/`
 and `build/vita-preview/dist/`. `WORK_DIR` changes the build folder,
 `BUILD_JOBS` the number of parallel jobs, and `OO_LLVM_BIN` the LLVM 18

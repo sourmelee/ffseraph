@@ -9,6 +9,9 @@
 #include "party_pages.h"
 #include "app_boost_menu.h"
 #include "typed_text.h"
+#include "dialogue_layout.h"
+#include "frame_pacing.h"
+#include "field_frame.h"
 #include "menu_pages.h"
 #include "scene_pages.h"
 #include "app_title_menu.h"
@@ -149,6 +152,11 @@ class Canvas {
     // The fonts: 0 is PixelMplus12, the reference every layout is measured
     // for; the others are the player's choices (Options, Graphics, Font).
     struct Face {fs::path path;int pixels;std::string name;Font font{nullptr,TTF_CloseFont};};
+#ifdef __vita__
+    // FreeType seeks repeatedly when the HUD or a dialogue adds a glyph.
+    // Keep the backing buffers alive until all the faces have closed.
+    std::map<fs::path,Bytes> fontData_;
+#endif
     std::vector<Face> faces_;
     int face_=0,referenceHeight_=0;
     SDL_Renderer* renderer_;
@@ -244,6 +252,24 @@ class Canvas {
         for(int y=0;y<dest.h;++y){
             const auto row=(stepY/2+(y+dest.y-frame.y)*stepY)>>16;
             const auto* source=pixels.rgba.data()+std::size_t(row)*pixels.width*4;
+            if(dest.w==400&&frame.w==400&&pixels.width==640&&
+               ((reinterpret_cast<std::uintptr_t>(source)|reinterpret_cast<std::uintptr_t>(output))&3)==0){
+                // Five contiguous stores per eight source pixels. Tell the
+                // ARM compiler these copies are aligned word transfers.
+                const auto* in=static_cast<const std::uint8_t*>(__builtin_assume_aligned(source,4));
+                auto* to=static_cast<std::uint8_t*>(__builtin_assume_aligned(output,4));
+                for(int block=0;block<80;++block,in+=32){
+                    for(int offset:compactSamples){
+                        std::uint32_t word;
+                        std::memcpy(&word,in+offset*4,4);
+                        alpha&=word>>24;
+                        word=__builtin_bswap32(word);
+                        std::memcpy(to,&word,4);to+=4;
+                    }
+                }
+                output+=pitch;
+                continue;
+            }
             for(int x=0;x<dest.w;++x){
                 std::uint32_t word;
                 std::memcpy(&word,source+columns[x],4);
@@ -289,8 +315,18 @@ class Canvas {
     // the size closest to the one asked for, so every glyph keeps its shape
     // at any window size (integer nearest-neighbour, like the game art).
     static constexpr int fontPixels=pixelFontPixels;
-    static TTF_Font* openFace(const fs::path& path,int pixels){
+    TTF_Font* openFace(const fs::path& path,int pixels){
+#ifdef __vita__
+        auto& bytes=fontData_[path];
+        if(bytes.data.empty()){
+            try{bytes=Bytes::load(path);}
+            catch(const std::runtime_error& e){SDL_SetError("%s",e.what());return nullptr;}
+        }
+        auto* stream=SDL_RWFromConstMem(bytes.data.data(),int(bytes.data.size()));
+        auto* font=stream?TTF_OpenFontRW(stream,1,pixels):nullptr;
+#else
         auto* font=TTF_OpenFont(path.u8string().c_str(),pixels); // SDL takes UTF-8 paths on every platform
+#endif
         if(font)TTF_SetFontHinting(font,TTF_HINTING_MONO);
         return font;
     }
@@ -410,6 +446,8 @@ class Canvas {
     }
 public:
     const fs::path& fontFile()const{return fontPath_;}
+    // A font can open and draw .notdef boxes even with no Unicode map.
+    bool hasBasicText(){return covers(0,"ABC abc 0123456789.!?");}
     // The hand in the current space: how far its fingertip reaches right of
     // a selection's left edge, and how far its body extends left of it.
     std::array<int,2> handRoom()const{
@@ -418,6 +456,7 @@ public:
         return {int(std::ceil(handTip*s/scale_)),int(std::ceil((width-handTip)*s/scale_))};
     }
     double unit()const{return scale_;}
+    int currentFace()const{return face_;}
     int linePitch(int size){return lineStep(size);}
     int lineHeight(int size){font();return int(std::ceil(referenceHeight_*glyphScale(size)/scale_));}
     // Logical width of `value` at `size` in the current space.
@@ -767,24 +806,6 @@ public:
             line+=word;
         }
         text(line,{r[0],r[1],r[2],step},size,rgb);
-    }
-    // Lines of `value` that fit `width` at `size`, breaking at spaces (or
-    // anywhere in a word too long for a line). Used to re-wrap dialogue.
-    std::vector<std::string> wrap(const std::string& value,int width,int size){
-        std::vector<std::string> lines;std::istringstream words(value);std::string word,line;
-        while(words>>word){
-            while(textWidth(word,size)>width&&word.size()>1){
-                std::size_t cut=word.size()-1;
-                while(cut>1&&textWidth(word.substr(0,cut),size)>width)--cut;
-                if(!line.empty()){lines.push_back(line);line.clear();}
-                lines.push_back(word.substr(0,cut));word.erase(0,cut);
-            }
-            if(!line.empty()&&textWidth(line+' '+word,size)>width){lines.push_back(line);line.clear();}
-            if(!line.empty())line+=' ';
-            line+=word;
-        }
-        if(!line.empty())lines.push_back(line);
-        return lines;
     }
     void image(const ImagePixels& image,Rect dest,bool scene=false,bool opaque=false){
         if(image.rgba.empty())return;
@@ -1211,7 +1232,7 @@ class Desktop {
     // while set, ui() ignores anchors and uses this origin.
     struct Placement{double x=0,y=0,scale=1;PixelRect clip;double kx=1,ky=1;};
     std::optional<Placement> place_;
-    int bandBelow_=8; // portrait battle: band row under the party window
+
     std::optional<Placement> secondListPlace_; // the battle list as drawn on the second screen
     std::optional<UiSpace> hudOverlay_; // classic battle windows, squeezed clear of the lowest fighter
     GameplayPreferences gameplay_;
@@ -1221,6 +1242,8 @@ class Desktop {
     PixelRect region_;
     bool sceneOnly_=false;
     std::vector<std::pair<unsigned,SceneBox>> drawnBattleActors_;
+    BattleRenderImage battleFrame_;
+    FieldStoryImage fieldFrame_;
     Bytes constants_;
     std::optional<ArtworkOverlay> overlay_;
     // Artwork switch, as on Windows: the launcher-imported overlay loads in the
@@ -4016,6 +4039,7 @@ class Desktop {
             if(!v.u8(0x7d78))return page;
             const auto first=v.u32(0x7d8c);const auto& lines=s.battleScene.bottomMessageLines;
             for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.lines.push_back(lines[first+i]);
+            battleSpeaker(page.lines);
             place=2+std::uint64_t(first)*4;page.waits=true;
         }else if(message.active()&&scene.messageConstants){
             const int size=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*size;
@@ -4482,9 +4506,11 @@ class Desktop {
         }
     }
     void drawBattle(){
+        if(!fieldFrame_.pixels.rgba.empty())fieldFrame_={};
         const auto& s=*story_;
         const auto mode=s.battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection;
-        auto scene=renderBattleStory(s,mode);
+        battleFrame_=renderBattleStory(s,mode,std::move(battleFrame_));
+        auto& scene=battleFrame_;
         if(!s.battleEnd.completed&&mode!=BattleRenderMode::sceneVisibility){
             if(!hud_)hud_=prepareBattleHudAssets(settings_.root);
             const bool mirrored=(s.battle.view().u32(0x7de8)&4U)!=0;
@@ -4584,8 +4610,6 @@ class Desktop {
                 // With no enemy left, FFD's row under the party is free for results.
                 const bool empty=uiLook==UiLook::ffd&&enemies.size()<=1;
                 if(!(targets&&drawingSecond_)&&!empty)hud(enemies);
-                bandBelow_=std::max(strip_->party[1]+strip_->party[3],strip_->enemy[1]+strip_->enemy[3])+8;
-                if(uiLook==UiLook::ffd)bandBelow_=strip_->party[1]+strip_->party[3]+4;
             }else{
                 if(!enemies.empty()){
                     ui(UiFamily::overlay,UiAnchor::bottomLeft);
@@ -4648,23 +4672,13 @@ class Desktop {
             canvas_.panel(band(0,32,UiAnchor::top));canvas_.text(*caption,{10,0,width-20,32},12,ink,18);
         }
         const auto v=s.battle.view();
-        if(v.u8(0x7d78)&&portrait_){
-            std::vector<std::string> page;
+        if(v.u8(0x7d78)){
             const auto first=v.u32(0x7d8c);
             const auto& lines=s.battleScene.bottomMessageLines;
-            for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
-            bandWindow({},page,bandBelow_,typed_.limit(),battleWindow);
-        }else if(v.u8(0x7d78)){
-            ui(UiFamily::overlay,UiAnchor::bottom);
-            const auto first=v.u32(0x7d8c);
-            const auto& lines=s.battleScene.bottomMessageLines;
-            int letters=typed_.limit();
             std::vector<std::string> page;
             for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)page.push_back(lines[first+i]);
-            if(smallTextWindow(page))textWindow(10,376,620,{},page,true,letters,battleWindow);
-            else openingWindow(battleWindow,{10,276,620,100},[&]{
-                for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)canvas_.text(TypedText::take(lines[first+i],letters),{20,280+22*int(i),600,22},12);
-            });
+            const auto speaker=battleSpeaker(page);
+            drawDialoguePage(speaker,page,battleWindow);
         }
         if(const auto rgba=battleScreenColor(s.battle,0xa8))canvas_.screen(layout_.effects,*rgba);
         ui();
@@ -4904,49 +4918,13 @@ class Desktop {
             text.replace(at,std::strlen(entry.first),entry.second);
         return text;
     }
-    std::function<void()> dialogueSpace_; // where the last dialogue window stood, for its closing
     void dialogue(){
         auto& s=*story_;const auto& scene=s.scene;
         const auto& message=scene.message;
-        if(message.active()&&scene.messageConstants&&portrait_){
-            // Portrait: the window fills the band's width and the page re-wraps to it.
+        if(message.active()&&scene.messageConstants){
             const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
-            const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
-            std::vector<std::string> page;
-            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
-                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
-            bandWindow(speaker?message.speaker:std::string{},page,8,typed_.limit(),dialogueWindow);
-            dialogueSpace_=[this]{bandUi();};
-        }else if(message.active()&&scene.messageConstants&&dialogueGap()){
-            // Between the pads: narrower, re-wrapped, on the screen's bottom edge.
-            const auto gap=*dialogueGap();
-            const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
-            const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
-            std::vector<std::string> page;
-            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
-                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
-            const auto& u=layout_.overlay;
-            canvas_.space(u.originX,u.originY,u.scale,u.clip);
-            textWindow(gap[0],u.height-8,gap[1],speaker?message.speaker:std::string{},page,true,typed_.limit(),dialogueWindow);
-            dialogueSpace_=[this]{const auto& o=layout_.overlay;canvas_.space(o.originX,o.originY,o.scale,o.clip);};
-        }else if(message.active()&&scene.messageConstants){
-            const int y=s.work.dialogueControlsScripted&&fieldMessageWindowY(message)!=292?0:276;
-            ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);
-            dialogueSpace_=[this,y]{ui(UiFamily::overlay,y==0?UiAnchor::top:UiAnchor::bottom);};
-            const bool speaker=s.work.dialogueControlsScripted?fieldMessageSpeakerVisible(s.work.messageSkipMode,message):message.nameShown;
-            const int pageSize=scene.messageConstants->u8(0x70),first=message.words[FieldMessage::page]*pageSize;
-            std::vector<std::string> page;
-            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
-                if(first+i>=0&&std::size_t(first+i)<message.lines.size())page.push_back(message.lines[first+i]);
-            if(smallTextWindow(page))textWindow(10,y?376:0,620,speaker?message.speaker:std::string{},page,y!=0,typed_.limit(),dialogueWindow);
-            else openingWindow(dialogueWindow,{10,y,620,100},[&]{
-            if(speaker)canvas_.text(message.speaker,{20,y+4,600,18},12);
-            int letters=typed_.limit();
-            for(int i=0;i<std::min<int>(pageSize,message.words[FieldMessage::shown]);++i)
-                if(first+i>=0&&std::size_t(first+i)<message.lines.size())
-                    canvas_.text(TypedText::take(message.lines[first+i],letters),{20,y+22+i*22,600,22},12);
-            });
-        }else if(dialogueSpace_){dialogueSpace_();closeWindow(dialogueWindow);}
+            drawDialoguePage(speaker?message.speaker:std::string{},textPage().lines,dialogueWindow);
+        }
         const auto& choice=scene.yesNo;
         if(choice.active&&!typed_.typing()){
             ui(UiFamily::overlay,corner(choice.rect));
@@ -4996,66 +4974,65 @@ class Desktop {
         canvas_.panel({8,8,width,height});
         for(std::size_t i=0;i<lines.size();++i)canvas_.text(lines[i],{20,14+int(i)*row,width-24,row},12,i?ink:accent,16);
     }
-    // A text window across the top of the portrait band: an optional title
-    // line, then `lines` re-wrapped to the band's width (original line breaks
-    // are kept). Returns the window's bottom in band UI pixels.
-    int bandWindow(const std::string& title,const std::vector<std::string>& lines,int top=8,int letters=INT_MAX,int id=0){
-        bandUi();
-        // Where the room under `top` is too small, over what stands there.
-        const int height=textWindowHeight(textWindowLines(band_.width-16,lines).size(),!title.empty());
-        return textWindow(8,std::clamp(band_.height-height,0,top),band_.width-16,title,lines,false,letters,id);
-    }
-    // A line of text is taller than the design's 22 units on a small screen.
-    int textWindowPitch(){return std::max(22,canvas_.lineHeight(12)+1);}
-    int textWindowHead(bool title){return title?std::max(22,canvas_.lineHeight(12)+5):4;}
-    int textWindowHeight(std::size_t lines,bool title){return std::max(textWindowHead(title)+int(lines)*textWindowPitch()+8,100);}
-    std::vector<std::string> textWindowLines(int width,const std::vector<std::string>& lines){
-        std::vector<std::string> wrapped;std::string rest;
-        for(std::size_t i=0;i<lines.size();++i){
-            auto parts=canvas_.wrap(rest.empty()?lines[i]:rest+' '+lines[i],width-24,12);rest.clear();
-            if(parts.empty())parts.emplace_back();
-            // Words that do not fit go in front of the next line, where that
-            // one goes on with the sentence.
-            if(parts.size()>1&&i+1<lines.size()&&!lines[i+1].empty()&&lines[i+1][0]>='a'&&lines[i+1][0]<='z'){rest=parts.back();parts.pop_back();}
-            wrapped.insert(wrapped.end(),parts.begin(),parts.end());
-        }
-        return wrapped;
-    }
-    // The original's 620x100 message window has no room for this text.
-    bool smallTextWindow(const std::vector<std::string>& lines){
-        return canvas_.lineHeight(12)>18||std::any_of(lines.begin(),lines.end(),[&](const auto& line){return canvas_.measure(line,12)>596;});
-    }
-    // A dialogue-style window at UI (x, y) in the current space, `width`
-    // wide, its lines re-wrapped; `up` grows it upward from y. Returns the
-    // edge away from y.
-    int textWindow(int x,int y,int width,const std::string& title,const std::vector<std::string>& lines,bool up,int letters=INT_MAX,int id=0){
-        const auto wrapped=textWindowLines(width,lines);
-        const int pitch=textWindowPitch(),head=textWindowHead(!title.empty()),height=textWindowHeight(wrapped.size(),!title.empty());
-        const int top=up?y-height:y;
-        const auto words=[&]{
-            if(!title.empty())canvas_.text(title,{x+12,top+4,width-24,head-4},12);
-            for(std::size_t i=0;i<wrapped.size();++i)canvas_.text(TypedText::take(wrapped[i],letters),{x+12,top+head+int(i)*pitch,width-24,pitch},12);
-        };
-        if(id)openingWindow(id,{x,top,width,height},words);
-        else{canvas_.panel({x,top,width,height});words();}
-        return up?top:top+height;
-    }
-    // Landscape with the pad over the game: the free width between the D-pad
-    // and the buttons at the bottom, in overlay canvas pixels, when the usual
-    // 620-wide dialogue window would touch the pad.
-    std::optional<std::array<int,2>> dialogueGap()const{
-        if(portrait_||!touchPad_)return {};
-        const auto l=touchPadLayout(region_.width,region_.height,picture());
-        if(touchPadBeside(l,picture()))return {};
+    // Text measurement and UTF-8 wrapping can be expensive on handhelds.
+    // Reuse the whole page while its typed prefix changes.
+    struct DialogueCache {
+        std::vector<std::string> page;
+        std::array<int,6> metrics{};
+        double scale=0;
+        DialogueLayout layout;
+    } dialogueCache_;
+    std::optional<int> touchDialogueTop_;
+    // Position in the visible picture, independent of the menu's 640-wide
+    // design block and of the lower status screen on dual-screen devices.
+    void drawDialoguePage(const std::string& speaker,const std::vector<std::string>& lines,int id){
         const auto& u=layout_.overlay;
-        const double left=l.dpad.x+l.dpad.width+8,right=std::min(l.cancel.x,l.confirm.x)-8;
-        const double windowLeft=u.originX+(u.width-620)/2.0*u.scale,windowRight=windowLeft+620*u.scale;
-        if(left<=windowLeft&&right>=windowRight)return {};
-        const int x=int(std::ceil((left-u.originX)/u.scale)),w=int(std::floor((right-u.originX)/u.scale))-x;
-        if(w<200)return {};
-        return std::array<int,2>{x,w};
+        const auto frame=intersectRect(u.clip,layout_.viewport);
+        if(frame.empty())return;
+        const double scale=u.scale;
+        canvas_.space(frame.x,frame.y,scale,frame);
+        const int center=int(frame.width/scale)/2;
+        const int bottom=int(frame.height/scale)-std::max(6,u.marginY);
+        int room=2*(center-std::max(8,u.marginX));
+        bool raisePad=false;
+        if(touchPad_&&!portrait_){
+            const auto pad=touchPadLayout(region_.width,region_.height,picture());
+            if(!touchPadBeside(pad,picture())){
+                const int mid=frame.x+frame.width/2;
+                const int gap=std::min(mid-pad.dpad.x-pad.dpad.width,std::min(pad.cancel.x,pad.confirm.x)-mid);
+                const int safe=int(2*(gap-8)/scale);
+                if(safe>=200)room=std::min(room,safe);
+                else raisePad=true;
+            }
+        }
+        const int pitch=std::max(20,canvas_.lineHeight(12)+2);
+        const int namePitch=std::max(16,canvas_.lineHeight(11));
+        auto& cache=dialogueCache_;
+        const std::array<int,6> metrics{center,bottom,room,pitch,namePitch,canvas_.currentFace()};
+        if(cache.scale!=scale||cache.metrics!=metrics||cache.page!=lines||cache.layout.speaker!=speaker){
+            cache.layout=dialogueLayout(center,bottom,std::max(32,room),pitch,namePitch,speaker,lines,
+                [&](const std::string& line,int size){return canvas_.measure(line,size);});
+            cache.scale=scale;cache.metrics=metrics;cache.page=lines;
+        }
+        const auto& d=cache.layout;
+        const auto& box=d.message;
+        if(raisePad)touchDialogueTop_=frame.y+int((speaker.empty()?box[1]:d.name[1])*scale);
+        if(!speaker.empty()){
+            const auto& name=d.name;
+            canvas_.panel(name);
+            canvas_.text(speaker,{name[0]+d.namePad,name[1]+5,name[2]-2*d.namePad,namePitch},11,accent,16);
+        }
+        openingWindow(id,box,[&]{
+            int letters=typed_.limit();
+            int y=box[1]+d.padY;
+            for(const auto& line:d.lines){
+                canvas_.text(TypedText::take(line,letters),{box[0]+d.padX,y,box[2]-2*d.padX,pitch},12,ink,16);
+                y+=pitch;
+            }
+        });
     }
     void drawField(){
+        if(!battleFrame_.pixels.rgba.empty())battleFrame_={};
         auto& s=*story_;const auto& scene=s.scene;
         if(!sceneOnly_&&(map_||s.worldMap)){world(map_?*map_:*s.worldMap);return;}
         if(!sceneOnly_&&scene.nameInput.active){drawPage(nameView(),pageFrame());return;}
@@ -5064,17 +5041,19 @@ class Desktop {
         const auto& transform=layout_.field;
         auto area=transform.logical;
         const bool plain=!s.fieldSceneReleased&&!s.battleOpeningStage&&s.effectPlayer.runtime->active.empty();
-#ifdef __3DS__
-        if(plain){
+        // At integer zoom, source pixels outside the clip cannot affect the
+        // visible crop. Perspective, effects and world zoom depend on the full area.
+        if(plain&&transform.integer&&!display_.presentation.fieldPerspective&&
+           (s.work.miniMapMode!=1||fieldViewZoom(int(s.work.selection[17]))==1)){
             const auto visible=visibleSceneArea(transform);
             if(!visible.empty())area=visible;
         }
-#endif
         const bool counter=!sceneOnly_&&std::any_of(s.effectPlayer.runtime->active.begin(),s.effectPlayer.runtime->active.end(),
             [&](int id){return s.effectPlayer.isScreenCounter(id);});
         const FieldRenderArea renderArea{area.x,area.y,area.width,area.height,counter};
-        const auto image=display_.presentation.fieldPerspective?renderFieldPerspective(s,constants_,renderArea):renderFieldView(s,constants_,renderArea);
-        const auto& pixels=image.pixels;
+        fieldFrame_=display_.presentation.fieldPerspective?renderFieldPerspective(s,constants_,renderArea):
+            renderFieldFrame(s,constants_,renderArea,std::move(fieldFrame_));
+        const auto& pixels=fieldFrame_.pixels;
         canvas_.scene(pixels,transform,pixels.width==area.width&&pixels.height==area.height?area:PixelRect{0,0,pixels.width,pixels.height},plain);
         if(sceneOnly_)return;
         ui(UiFamily::overlay,UiAnchor::topRight);
@@ -5215,6 +5194,7 @@ class Desktop {
     void draw(){
         if(keeping_){drawFrame();return;}
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
+        windows_.beginFrame();
         motionNow_=menuClock();canvas_.clock(motionNow_);
         fade_.page(pageKey(),motionNow_,pace(),motionOn(),keptPicture());
         if(story_&&!story_->fieldMenu.active()&&story_->fieldMenuRequested())fade_.wait(motionNow_);
@@ -5230,6 +5210,7 @@ class Desktop {
         }
     }
     void drawFrame(){
+        touchDialogueTop_.reset();
         canvas_.clear();
         armCursor();
         check(SDL_GetRendererOutputSize(renderer_,&region_.width,&region_.height));
@@ -5313,7 +5294,7 @@ class Desktop {
         if(type==SDL_FINGERDOWN)touchPad_=true;
         if(type==SDL_FINGERUP){touchRelease(f.fingerId);return;}
         if(!touchPad_)return;
-        const auto layout=touchPadLayout(region_.width,region_.height,picture());
+        const auto layout=currentTouchPad();
         auto hit=touchHit(layout,int(f.x*region_.width),int(f.y*region_.height));
         // Menus show the D-pad, A and B; taps elsewhere act as clicks.
         if(page_!=FrontPage::game&&(hit==TouchControl::menu||hit==TouchControl::pause))hit=TouchControl::none;
@@ -5339,9 +5320,13 @@ class Desktop {
             int(std::lround(u.originY+(u.height-presentationNativeHeight)/2*u.scale)),
             int(std::lround(presentationNativeWidth*u.scale)),int(std::lround(presentationNativeHeight*u.scale))};
     }
+    TouchPadLayout currentTouchPad()const{
+        const auto pad=touchPadLayout(region_.width,region_.height,picture());
+        return page_==FrontPage::game&&touchDialogueTop_?aboveDialogue(pad,*touchDialogueTop_):pad;
+    }
     void drawTouchPad(){
         if(!touchPad_||sceneOnly_||region_.empty())return;
-        const auto l=touchPadLayout(region_.width,region_.height,picture());
+        const auto l=currentTouchPad();
         const bool game=page_==FrontPage::game;
         canvas_.space(0,0,1,{0,0,region_.width,region_.height});
         const auto held=[&](TouchControl c){
@@ -5806,13 +5791,13 @@ public:
         else if(gameplay_.resumeOnLaunch)resumeLatest();
         if(!story_&&!intro_)open(FrontPage::title);
         using Clock=std::chrono::steady_clock;
-        constexpr auto tickLength=std::chrono::nanoseconds(1000000000/30);
+        constexpr auto tickLength=gameTick;
         auto next=Clock::now(),shown=next;
         const auto* profileSetting=SDL_getenv("FFSERAPH_PROFILE");
         const bool profile=profileSetting?std::string_view(profileSetting)=="1":pacedDevice;
         auto profileStart=next;
         unsigned frames=0,updates=0,late=0;
-        double tickMs=0,drawMs=0,presentMs=0,peakMs=0;
+        double tickMs=0,drawMs=0,audioMs=0,presentMs=0,peakMs=0;
         auto overlayStart=next;unsigned overlayFrames=0;double overlayTick=0,overlayDraw=0,overlayPresent=0;
         const auto millis=[](Clock::duration elapsed){return std::chrono::duration<double,std::milli>(elapsed).count();};
         const auto report=[&](Clock::time_point end){
@@ -5822,10 +5807,11 @@ public:
             line<<std::fixed<<std::setprecision(1)<<"Frame timing: frames="<<frames
                 <<" fps="<<(1000.0*frames/elapsed)<<" updates_hz="<<(1000.0*updates/elapsed)
                 <<" tick_ms="<<tickMs/frames<<" draw_audio_ms="<<drawMs/frames
+                <<" audio_ms="<<audioMs/frames<<" draw_ms="<<(drawMs-audioMs)/frames
                 <<" present_ms="<<presentMs/frames<<" peak_work_ms="<<peakMs<<" over_budget="<<late
                 <<" view="<<(page_!=FrontPage::game?"title":battle()?"battle":"field");
             std::cerr<<line.str()<<'\n';
-            profileStart=end;frames=updates=late=0;tickMs=drawMs=presentMs=peakMs=0;
+            profileStart=end;frames=updates=late=0;tickMs=drawMs=audioMs=presentMs=peakMs=0;
         };
         auto logKept=next;
         while(live_){
@@ -5864,15 +5850,11 @@ public:
                 continue;
             }
             shown=start;
-            int due=1;
-            // Drop old drawing deadlines before dropping simulation time.
-            // Limit catch-up so an I/O stall cannot monopolize input polling.
-            if(pacedDevice&&story_&&page_==FrontPage::game&&!paused_&&!stopped_)
-                due=1+int(std::min<std::int64_t>(3,(start-next)/tickLength));
-            if(start-next>4*tickLength)next=start-(due-1)*tickLength;
-            next+=due*tickLength;
+            const auto speed=[&]{return fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed;};
+            const bool playing=simulate&&story_&&page_==FrontPage::game&&!paused_&&!stopped_;
+            const int due=scheduleFrame(start,next,playing,speed());
             // Game speed: extra simulation steps, each with its own recorded input.
-            for(int step=0;simulate&&step<due*(fastForward_.active()?std::max(SceneFastForward::speed,gameplay_.gameSpeed):gameplay_.gameSpeed);++step){
+            for(int step=0;simulate&&step<due*speed();++step){
                 tick();
                 if(profile)++updates;
                 if(!story_||page_!=FrontPage::game||paused_||stopped_)break;
@@ -5891,6 +5873,7 @@ public:
             try{
                 if(titleAudio_)titleAudio_->pump();
                 if(audio_&&!intro_)audio_->pump(story_?&story_->scene:nullptr);
+                if(profile)audioMs+=millis(Clock::now()-beforeDraw);
                 if(gameOnSecondScreen())exchangeScreens();
                 draw();
 #ifdef CONSOLE_UPDATES
@@ -5939,7 +5922,7 @@ public:
                 peakMs=std::max(peakMs,millis(end-start));
                 ++frames;
                 late+=end-start>tickLength;
-                if(frames==120)report(end);
+                if(frames==(consolePlatform()==ConsolePlatform::vita?30U:120U))report(end);
             }
         }
         if(profile)report(Clock::now());
@@ -6088,6 +6071,9 @@ int Desktop::deviceShots(){
         while(!replay.step()){}
         game(replay.take());
     }else load(settings_.load);
+    // A resumed battle starts paused. A scripted screenshot needs to see
+    // the battle itself when advancing ticks or testing a message page.
+    if(settings_.shotTicks>0||settings_.shotPage=="battle-message")paused_=false;
     for(int i=0;i<settings_.shotTicks;++i)tick();
     touchPad_=settings_.touchPad;
     display_.expanded=true;display_.debug=false; // Player defaults (the constructor skips preferences here).
@@ -7302,8 +7288,10 @@ int deviceCheck(SDL_Renderer* renderer,const fs::path& font,const fs::path& fold
     SDL_RendererInfo info{};
     check(SDL_GetRendererInfo(renderer,&info));
     const auto video=std::string(info.name?info.name:"SDL")+" "+std::to_string(w)+" x "+std::to_string(h);
+    const bool textReady=canvas.hasBasicText();
     const auto report=[&]{
         const auto text="Video: "+video+"\nStorage: "+storage+"\nAudio callback: "+audio+
+            "\nFont mapping: "+(textReady?"OK":"Failed")+
             "\nMapped controllers: "+std::to_string(pads.size())+"\nInput: "+input+"\n";
         std::cout<<text;
         try{replaceFileContents(folder/"report.txt",text,{},"Device report");}
@@ -7332,7 +7320,7 @@ int deviceCheck(SDL_Renderer* renderer,const fs::path& font,const fs::path& fold
     }
     SDL_RenderPresent(renderer);
     report();
-    if(automatic)return storage=="OK"&&audio=="OK"?0:1;
+    if(automatic)return storage=="OK"&&audio=="OK"&&textReady?0:1;
 
     SDL_Event event{};
     while(SDL_WaitEvent(&event)){
