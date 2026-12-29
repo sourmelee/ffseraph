@@ -1,0 +1,92 @@
+#pragma once
+// The ways between a module's maps (docs/MODULES.md, "Ways between maps"): its
+// doors, stairs and gates, read from the table `exits`, and who walks through
+// them. Nothing in it belongs to one game: every game's builder writes its
+// ways with the same columns (FFSentinel docs/modules/format.md), and a module
+// without them is walked on one map as before.
+//
+// The rule is FFSentinel's tools/module_ways.py, which walks the same routes
+// (tests/fixtures/module_ways_route.txt; a module of the owner in a private
+// run): both must stand on the same square of the same map after every step.
+#include "walk.h"
+#include <deque>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace seraph::neutral {
+// A way: a rectangle of squares of a map, and where it leads.
+struct Way {
+    enum class Kind {to,back,out}; // to a square; back to where one came from; out to a square, with everything before it forgotten
+    int map=0,x=0,y=0,wide=1,high=1; // on this row of the table `maps`
+    int toMap=-1,toX=0,toY=0;        // -1: the module does not say, or has no such map
+    Kind kind=Kind::to;
+    bool remembers=true;             // the square one leaves is one to come back to
+    bool asked=false;                // taken only when the player asks for it
+    int facing=4;                    // where one looks then: a direction, or 4 as before
+    bool holds(int px,int py) const {return px>=x&&py>=y&&px<x+wide&&py<y+high;}
+};
+
+// The ways of a module, and what its maps are called.
+class Ways {
+public:
+    Ways()=default;
+    // Throws with a sentence when the table's columns or rows are not what the format says. A module without the table, or
+    // with one from before the ways had common columns, has none.
+    explicit Ways(const Tables&);
+    std::size_t size() const {return ways_.size();}
+    int row(const std::string& map) const;           // the row of `maps` with this file; -1 none
+    const std::string& file(int row) const;          // maps/NAME.map; empty: the module has no such map
+    const std::string& place(int row) const;         // what the place is called; empty: it has no name
+    const Way* at(int row,int x,int y,bool asked) const; // the first way of the table on this square
+    const Way* into(int row) const;                  // the first way of the table that leads here from another map and is remembered
+private:
+    std::vector<Way> ways_;                          // those that are there in a new game, in the order of the table
+    std::vector<std::vector<std::size_t>> on_;       // of each map
+    std::vector<std::string> files_,places_;
+};
+
+// Who walks a module's maps and through its doors.
+class Traveller {
+public:
+    static constexpr std::size_t kept=64;            // so many squares to come back to
+    static constexpr int fade=6;                     // steps of the game the picture takes to go dark, and as many to come back
+    // The module must outlive the traveller. Throws as Walker does.
+    explicit Traveller(const Module&);
+
+    // One step of the game, as Walker::tick. While the picture is dark nobody walks.
+    void tick(std::optional<unsigned> direction);
+    // The player asks (Enter, A): a way under one's feet or before one that waits for it. True: it is taken.
+    bool ask();
+    ImagePixels render(int width,int height) const;
+
+    // Walls stop nobody (a cheat, for looking at maps one cannot reach on foot yet). The map's edge still does.
+    void setThroughWalls(bool on);
+    bool throughWalls() const {return walker_->throughWalls();}
+
+    const Walker& walker() const {return *walker_;}
+    int map() const {return map_;}                   // the row of `maps`; -1: the module has no table of them
+    const std::string& place() const;                // what the place is called; may be empty
+    bool changing() const {return dark_!=0;}         // on the way through a door
+    std::size_t remembered() const {return behind_.size();}
+    int arrivals() const {return arrivals_;}         // how often a way was taken
+    // Why the last way was not taken; empty when there is nothing to say.
+    const std::string& said() const {return said_;}
+private:
+    struct Spot {int map=0,x=0,y=0;};
+    bool take(const Way&);                           // false: it leads nowhere this module has; said() tells
+    void change();                                   // in the dark: the next map
+    std::unique_ptr<Walker> open(int row) const;
+    const Module& module_;
+    Ways ways_;
+    Figure figure_;
+    std::unique_ptr<Walker> walker_;
+    std::deque<Spot> behind_;
+    std::string said_;
+    std::optional<Way> taken_;
+    std::unique_ptr<Walker> next_;                   // read before the picture goes dark, so that a damaged map changes nothing
+    Spot arrival_;
+    int map_=-1,dark_=0,arrivals_=0;                 // dark_: steps into the change, 1 to 2 * fade
+};
+}

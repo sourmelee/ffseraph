@@ -1,6 +1,7 @@
 #include "walk.h"
 #include "../field_camera.h"
 #include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace seraph::neutral {
@@ -61,13 +62,31 @@ Walker::Walker(const fs::path& folder,const ModuleMap& map,const Figure& figure)
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
+void Walker::stand(int x,int y,unsigned facing){
+    if(facing>3)throw std::runtime_error("A direction is 0 to 3.");
+    if(map_.blocked(x,y)){
+        // Steps across and down counted together; of equally near squares the upper, of those the left one.
+        long best=-1;int freeX=x,freeY=y;
+        for(int row=0;row<map_.height;++row)for(int column=0;column<map_.width;++column){
+            if(map_.blocked(column,row))continue;
+            const long far=std::labs(long(column)-x)+std::labs(long(row)-y);
+            if(best<0||far<best){best=far;freeX=column;freeY=row;}
+        }
+        x=freeX;y=freeY;
+    }
+    if(!map_.inside(x,y))throw std::runtime_error("The module's map has no square to stand on.");
+    x_=x;y_=y;facing_=facing;walking_=blocked_=false;elapsed_=walked_=0;
+    px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
+}
+
 void Walker::tick(std::optional<unsigned> direction){
     if(direction&&*direction>3)throw std::runtime_error("A direction is 0 to 3.");
     if(!walking_){
         blocked_=false;
         if(direction){
             facing_=*direction; // a figure turns before it walks, also towards a wall
-            if(mayStep(field_,x_,y_,facing_)){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
+            constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
+            if(through_?map_.inside(x_+stepX[facing_],y_+stepY[facing_]):mayStep(field_,x_,y_,facing_)){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
             else blocked_=true;
         }
         if(!walking_)walked_=0;

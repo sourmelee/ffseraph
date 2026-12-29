@@ -7,8 +7,8 @@
 //                           list of them, to choose one (shelf.h); without
 //                           any, no answer
 //   --modules FOLDER        the same list of another folder
-//   --module FOLDER         play a game module: walk its first map; Tab opens
-//                           its menu (menu.h)
+//   --module FOLDER         play a game module: walk its maps, through the ways
+//                           between them (travel.h); Tab opens its menu (menu.h)
 //   --list-providers        (command_line.h)
 //   --check-module FOLDER   (command_line.h)
 #include <optional>

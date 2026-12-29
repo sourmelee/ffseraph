@@ -184,7 +184,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff8-levels/levels.cpp src/neutral/providers/ff8-weapons/weapons.cpp src/neutral/providers/ff8-gf/gf.cpp
     src/neutral/providers/ff8-junction/junction.cpp src/neutral/providers/ff8-stocks/stocks.cpp src/neutral/providers/ff8-use/use.cpp
     src/neutral/providers/ff8-look/look.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
@@ -754,6 +754,12 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_ffd_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ffd_rules COMMAND seraph_neutral_ffd_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs_vectors.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs_program.txt")
+
+  # The ways between a module's maps against FFSentinel's rule (tools/module_ways.py), on its made-up module of four maps.
+  add_executable(seraph_neutral_ways_tests tests/neutral_ways_tests.cpp)
+  target_link_libraries(seraph_neutral_ways_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ways_contracts COMMAND seraph_neutral_ways_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways_route.txt")
 
   add_executable(seraph_neutral_pages_tests tests/neutral_pages_tests.cpp)
   target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)

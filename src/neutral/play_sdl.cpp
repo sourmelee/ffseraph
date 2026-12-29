@@ -18,6 +18,7 @@
 #include "paint_sdl.h"
 #include "portraits.h"
 #include "shelf.h"
+#include "travel.h"
 #include "walk.h"
 #include "../device_layout.h"
 #include "../frame_pacing.h"
@@ -472,9 +473,11 @@ private:
 
 enum class Left {closed,back}; // the window was closed, or the player only left the module
 
+constexpr int placeShown=75; // steps of the game the name of a place stands over the map
+
 Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     const auto module=loadModule(folder);
-    Walker walker(module);
+    Traveller traveller(module);
     auto& renderer=stage.renderer;
     SDL_SetWindowTitle(stage.window.get(),(module.title+" - FFSeraph modules test").c_str());
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
@@ -486,6 +489,11 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
     Words words(renderer.get()); // the hint over the map
     Painter painter(renderer.get(),module,nullptr);
+    // What the place is called, for a moment after one has come there; and the cheat that lets one look at maps no way leads to on foot.
+    std::string shownPlace=traveller.place();
+    int placeSteps=shownPlace.empty()?0:placeShown;
+    const auto& cheats=module.ruleset.cheats;
+    const bool mayPassWalls=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
     bool menuOpen=false;
     const auto act=[&](int key,bool pad=false){ // what a key or a button does in the open menu
         Menu::Key pressed;
@@ -529,6 +537,10 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
             }
             else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it leaves the module
             else if(stage.padEvent(e))continue;
+            else if(!menuOpen&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&(e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER||e.key.keysym.sym==SDLK_SPACE))||
+                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_A)))traveller.ask();
+            else if(!menuOpen&&mayPassWalls&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_g)||
+                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_Y)))traveller.setThroughWalls(!traveller.throughWalls());
             else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
             else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
                 case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP,true);break;
@@ -554,7 +566,11 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         int due=0;
         while(next<=now&&due<4){next+=gameTick;++due;}
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
-        for(int step=0;step<due;++step)walker.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get())); // nobody walks while the menu is open
+        for(int step=0;step<due;++step){
+            traveller.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get())); // nobody walks while the menu is open
+            if(traveller.place()!=shownPlace){shownPlace=traveller.place();placeSteps=shownPlace.empty()?0:placeShown;}
+            else if(placeSteps>0&&!menuOpen)--placeSteps;
+        }
 
         const auto [width,height,scale]=stage.size(); // a larger window shows more of the map
         if(width>0&&height>0){
@@ -570,15 +586,21 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                     if(!texture)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
                     textureWidth=width;textureHeight=height;
                 }
-                const auto frame=walker.render(width,height);
+                const auto frame=traveller.render(width,height);
                 SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
                 const SDL_Rect to{0,0,width*scale,height*scale};
                 SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
                 if(words.ready()&&(menu||fromList)){ // say what is there
-                    const std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
+                    std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
+                    if(mayPassWalls)hint+=traveller.throughWalls()?"   G: walls stop you again":"   G: walk through walls";
                     const int high=words.lineHeight()+10,wide=words.width(hint)+18;
                     painter.box(2,height-high-2,wide,high,scale);
                     painter.words(words,hint,11,height-high+3,scale);
+                }
+                if(const auto& text=traveller.said().empty()?shownPlace:traveller.said();words.ready()&&(placeSteps>0||!traveller.said().empty())){ // where one is, or why a way was not taken
+                    const int high=words.lineHeight()+10,wide=words.width(text)+18;
+                    painter.box((width-wide)/2,6,wide,high,scale);
+                    painter.words(words,text,(width-wide)/2+9,11,scale);
                 }
             }
             SDL_RenderPresent(renderer.get());

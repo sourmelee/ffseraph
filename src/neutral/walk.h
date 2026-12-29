@@ -32,6 +32,12 @@ public:
     // map's edges allow.
     ImagePixels render(int width,int height) const;
 
+    // Stands on a square of the map, or on the free one nearest to it when that one is blocked or outside (travel.h).
+    void stand(int x,int y,unsigned facing);
+    // Walls stop nobody; the map's edge still does.
+    void setThroughWalls(bool on) {through_=on;}
+    bool throughWalls() const {return through_;}
+
     int x() const {return x_;}
     int y() const {return y_;}
     int pixelX() const {return px_;}
@@ -49,6 +55,6 @@ private:
     ImagePixels figureSheet_;
     int x_=0,y_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
     unsigned facing_=1;
-    bool walking_=false,blocked_=false;
+    bool walking_=false,blocked_=false,through_=false;
 };
 }
