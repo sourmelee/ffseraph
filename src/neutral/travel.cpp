@@ -133,6 +133,29 @@ bool Traveller::ask(){
     if(!way)way=ways_.at(map_,walker_->x()+stepX[walker_->facing()],walker_->y()+stepY[walker_->facing()],true);
     return way&&take(*way);
 }
+Whereabouts Traveller::whereabouts() const {
+    Whereabouts out{map_<0?module_.startMap:ways_.file(map_),walker_->x(),walker_->y(),walker_->facing(),{}};
+    for(const auto& square:behind_)out.behind.push_back({ways_.file(square.map),square.x,square.y});
+    return out;
+}
+void Traveller::goOn(const Whereabouts& there){
+    const int row=ways_.row(there.map);
+    std::unique_ptr<Walker> walker;
+    if(row>=0||there.map==module_.startMap)try{
+        walker=row>=0?open(row):std::make_unique<Walker>(module_);
+        walker->stand(there.x,there.y,there.facing);
+    }catch(const std::exception&){walker.reset();}
+    const bool found=bool(walker);
+    if(!found)walker=std::make_unique<Walker>(module_);
+    walker->setThroughWalls(walker_->throughWalls());
+    walker_=std::move(walker);
+    map_=found?row:ways_.row(module_.startMap);
+    next_.reset();taken_.reset();behind_.clear();said_.clear();dark_=0;
+    if(found)for(const auto& square:there.behind)if(const int from=ways_.row(square.map);from>=0){
+        behind_.push_back({from,square.x,square.y});
+        if(behind_.size()>kept)behind_.pop_front();
+    }
+}
 ImagePixels Traveller::render(int width,int height) const {
     auto out=walker_->render(width,height);
     if(!dark_)return out;

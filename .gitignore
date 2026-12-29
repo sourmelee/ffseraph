@@ -5,3 +5,4 @@ Run FFSeraph.cmd
 /launcher-data/
 __pycache__/
 /library/
+*.ffmsave

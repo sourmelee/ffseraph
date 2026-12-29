@@ -179,6 +179,40 @@ The `GAME` chunk names the module's id, its `saves` number and its ruleset. A
 save of a module never loads as Dimensions, nor the other way. Dimensions'
 saves stay byte for byte what they are.
 
+A module's saved game is a file of its own kind (`*.ffmsave`, letters `FFMS`;
+`src/neutral/save.h` has the layout), so nothing of Dimensions' container had
+to change. It lies in `library/ID/saves/`, where the shell's custom games keep
+theirs, thirty places a module.
+
+- **By name.** Values and places of equipment stand in the file under their
+  names. A module or an FFSeraph that has one more, or another order, goes on
+  with an older save: what the file does not say begins as in a new game.
+- **Whatever the core holds is saved.** `sameGame` in `save.cpp` names every
+  member of `Character`, `Game` and what is in them; a new one does not
+  compile until it is compared there. **For whoever adds one:** compare it,
+  and add an `Extra`, a chunk of its own with a version, written only where
+  there is any of it: saves of every other module stay as they are. There are
+  six: stones (`STON`), jobs (`JOBS`), spells held by number with what is
+  set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
+  is learned from what is worn (`LRND`). Give `played()` in the test something to
+  put there. A member that changes how old saves are read raises the version
+  of its chunk, not of the file.
+- **Nothing is half taken.** Any damage, a newer kind of file, another
+  module's, Dimensions', a thing the tables do not have: each is refused with
+  a sentence, and the game that is played stays as it was. Every file is read
+  back before it replaces one; the one before it is kept as `.bak` and stands
+  in for a damaged or missing file (`file_replace.h`, shared with Dimensions).
+- **Where the party stands** is the traveller's to say and to take up again
+  (`Traveller::whereabouts`, `goOn`): the map by its name, the square, the way
+  one looks, and the squares one can come back to. A map that is gone costs no
+  game: where the module no longer has it, one stands where the module begins;
+  on a square that is a wall by now, on the free one nearest to it.
+- **Saving works everywhere for now**, because the maps have no save points
+  yet. Whether a module keeps to its game's save points is the owner's to say
+  once they are there.
+- **Config** is kept for all modules in `library/module-settings.txt`, by name
+  as well; a look of a module's own is chosen for that module alone.
+
 ### 7. What FFSeraph reads
 
 The card as text, tables as one packed file (`FFMD`), maps and scenes as
@@ -492,7 +526,9 @@ it always did.
 | `src/neutral/providers/ff7-limits/` | Final Fantasy VII: the limit breaks (door `limit`; BATTLE.X 800AD0FC, BATRES.X 801B17CC, LIMTMENU.MNU 801D042C, ITEMMENU.MNU 801D0D24): the gauge that an enemy's blow fills, the four levels, what is learned by beating enemies, by using a level's first break and from a book |
 | `src/neutral/providers/ff7-shops/` | Final Fantasy VII: its shops (door `shops`; SHOPMENU.MNU 801D1CC4): what each sells, how many can be bought beside what the bag holds and the known characters wear, what is paid for a thing and for a Materia. Buying and selling themselves are the core's (`Rules::buy`, `sell`, `sellStone`), so another game brings only its goods and prices |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
-| `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
+| `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `save` (the places for saved games, when the window gives them: an empty one is saved to at once, a full one asks what to do), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
+| `src/neutral/save.*` | A module's saved games (rule 6): the file, `SaveFolder` with its thirty places, and `Saves`, what the menu's page `save` asks. A window without such a place has no such page |
+| `src/neutral/settings.*` | What Config chooses, by name in a text file, for the next run |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/travel.*` | **The ways between maps** (29 December): `Ways` reads the table `exits` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Ways between maps"), `Traveller` walks a module's maps with a `Walker` for each: which way a step takes, the squares one can come back to (64), the next map read before the picture goes dark, six steps of the game down and six up. A way into a map the module does not have, or whose file is damaged, is told and not taken. It names no game; a module without these columns is walked on one map as before. The window shows what a place is called (`maps.title`) for two and a half seconds, takes Enter or A as the player's question, and, where the card has the cheat `everything`, G (Y on a controller) lets one walk through walls to look at places no way leads to on foot yet |
@@ -507,6 +543,7 @@ it always did.
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
+| `tests/neutral_save_tests.cpp` | `neutral_saves`: saved games of every made-up module among the fixtures, damaged and foreign files, the folder with its copies, the page, Config's file. With a folder of modules as a second argument the round trips are made with those as well |
 | `tests/fixtures/module_example_vectors.txt` | 3,004 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
 | `tests/neutral_ff9_tests.cpp`, `tests/fixtures/module_example_ff9*` | `neutral_ff9_rules`: 1,193 cases of FFSentinel's reference rules for Final Fantasy IX on made-up tables (its `tools/ff9_module_vectors.py`), and a game played with them: what is worn, set and paid for adds up. `--vectors MODULE VECTORS` runs any module's |
 | `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 625 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 2,680 cases of FFOracle's reference asked through the doors on a made-up module with jobs, changing a job, raising its cap, mastering all, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
@@ -621,10 +658,10 @@ of M3:
   free square exactly where no wall stands (84 steps tried: 56 pass, 28 are
   stopped).
 
-Known and left for M4: `game_card.h` reaches `field_story.h` through
-`native_save.h`, because a save's state is Dimensions' own. The neutral core
-uses the card only in `module.cpp`; its saves need the container of a save
-without that state, which is a platform door of its own.
+Known and left: `game_card.h` reaches `field_story.h` through `native_save.h`,
+because a save's state is Dimensions' own. The neutral core uses the card only
+in `module.cpp`; its saves have a file of their own kind (rule 6) and need
+neither.
 
 - **M4c, fourth part** (29 December): items and spells used from the menu,
   MP, who joins later, the menu's sounds. `mp`, `ff7-use` and the joining
@@ -693,6 +730,24 @@ without that state, which is a platform door of its own.
   looks for nine screens, with two fonts and for buttons, mouse and finger. With
   `SERAPH_MODULES` off the build is the same to the letter (sources, commands
   and order), as nothing outside `src/neutral` is touched. There is no battle, no Draw and no shop yet.
+- **Saved games** (29 December, for all modules): the file, its folder, the
+  page `save` (save, load, delete, which is asked twice) and what Config
+  chooses. The test `neutral_saves` makes 400 games of each made-up
+  module in which everything that can change has changed (stones, jobs, held
+  spells, guardians and what is learned among it), and each comes back as it was and is the
+  same file again; every bit of a file turned over and every length it can be
+  cut to is refused; 60,000 files changed with a check that fits are refused
+  or are a game the rules can reckon, also with the compiler's checks for
+  memory and numbers on. Three members left out on purpose were each noticed.
+  From a hundred points of a walk through the made-up maps a second traveller
+  goes on where the first one stood and walks alike from there. A private run did the same round trips with three
+  modules of the owner's. Played on Linux in a window with keys sent to it, in
+  Castle Baron of the Pixel Remaster: up the stairs, saved, the program closed
+  and started again, loaded; the picture of the map is the same to the dot,
+  the stairs lead back down, and the chosen look was still chosen. The page is in
+  the pages test, on every screen. **Not played on Windows yet.**
+  The gate: left out, the files the build is made from are the same, so the
+  game is.
 
 - **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,
@@ -725,7 +780,8 @@ the test room (M6).
 | M4c, first part | Each character as they join (`begin`, `starting_characters`); the doors' answers for a menu; the test bench in the module's window (Tab) | Equal to the reference rules on every vector; every character, piece of equipment and Materia can be tried on the bench | done 29 December 2026 |
 | M4c, second part | `items` (the bag); the stock; a game with its party; wearing from the bag, stones from the stock; the menu's pages as plain text, both cheats as entries | Equal to the rule on every vector; a party is equipped and given Materia from bag and stock; nothing is lost or made | done 29 December 2026 |
 | M4c, third part | A module's own look as data (`look`, `icons/`), read by `ff7-look`; the module's menu drawn by it | The fixture's made-up look and VII's are drawn; a missing picture falls back to plain windows | done 29 December 2026 |
-| M4c, the rest | Saves; the module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
+| M4c, saves | The file of a saved game for every module, its page, what Config chooses kept between runs | Everything a game holds comes back; no damaged or foreign file is taken | done 29 December 2026 |
+| M4c, the rest | The module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
 | M5, first part | `ff7-limits` and `ff7-shops`, the pages Limit and a shop; monsters, attacks, battles and scripts as tables of the module | Equal to the reference rules on every vector; a level is set, things are bought and sold | done 29 December 2026 |
 | M5, the battle (next) | The core's part of a battle; `ff7-atb`, `ff7-battle`, `ff7-ai`; the battle screen; rewards | Equal to the game's own program on the bench; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |

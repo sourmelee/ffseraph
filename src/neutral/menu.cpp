@@ -1,5 +1,6 @@
 #include "menu.h"
 #include <algorithm>
+#include <ctime>
 #include <stdexcept>
 
 namespace seraph::neutral {
@@ -177,6 +178,7 @@ std::size_t Menu::rows() const {
     if(page_=="shops")return rules_.shops()->count();
     if(page_=="shop")return wares().size();
     if(page_=="abilities")return learnables().size();
+    if(page_=="save")return slots_.size();
     return 0;
 }
 int Menu::columns() const {
@@ -196,7 +198,7 @@ bool Menu::stand(std::size_t line){
 bool Menu::built(std::string_view page) const {
     return page=="status"||page=="order"||page=="cheats"||(page=="equipment"&&rules_.equipment())||
         (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="jobs"&&rules_.jobs())||(page=="config"&&!options.empty())||(page=="abilities"&&rules_.abilities())||
-        (page=="limit"&&rules_.limit())||(page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.guardians()&&rules_.stocks());
+        (page=="limit"&&rules_.limit())||(page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.guardians()&&rules_.stocks())||(page=="save"&&saves);
 }
 int Menu::leaves() const {return page_=="junction"||(page_=="status"&&rules_.junction())?3:page_=="status"?2:1;}
 std::vector<int> Menu::guardians() const {
@@ -246,6 +248,63 @@ void Menu::enter(const std::string& page){
     page_=page;cursor_=0;leaf_=0;list_=choosing_=false;
     if(page_=="junction")before_=game_.characters[std::size_t(character())];
     if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
+    if(page_=="save"){
+        readSlots();
+        // On the place used last; else on the newest save.
+        std::uint64_t newest=0;
+        if(slot_>=slots_.size()||!slots_[slot_].there)for(std::size_t i=0;i<slots_.size();++i)
+            if(slots_[i].card&&slots_[i].card->savedAt>newest){newest=slots_[i].card->savedAt;slot_=i;}
+        cursor_=slot_<slots_.size()?slot_:0;
+    }
+}
+void Menu::readSlots(){slots_=saves->slots();}
+std::string Menu::deed(int offered) const {
+    switch(Deed(offered)){
+    case Deed::save:return "Save over it";
+    case Deed::load:return "Load";
+    case Deed::erase:return "Delete";
+    case Deed::keep:return "Keep it";
+    case Deed::sure:return "Delete it for good";
+    }
+    return {};
+}
+std::string Menu::clock(std::uint32_t seconds){
+    const auto minutes=seconds/60;
+    return std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
+}
+std::string Menu::date(std::uint64_t savedAt){
+    const auto at=std::time_t(savedAt);
+    std::tm there{};
+#ifdef _WIN32
+    if(localtime_s(&there,&at)!=0)return {};
+#else
+    if(!localtime_r(&at,&there))return {};
+#endif
+    char text[32];
+    return std::strftime(text,sizeof text,"%Y-%m-%d %H:%M",&there)?text:"";
+}
+void Menu::store(Deed deed){
+    event_=Event::refused;
+    if(deed==Deed::keep){list_=false;event_=Event::back;return;}
+    if(deed==Deed::erase){ // it cannot be undone, so it is asked again
+        offered_={int(Deed::keep),int(Deed::sure)};
+        listCursor_=0;event_=Event::ok;
+        return;
+    }
+    const auto number=std::to_string(cursor_+1);
+    said_=deed==Deed::save?saves->save(cursor_,rules_,game_):deed==Deed::load?saves->load(cursor_,rules_,game_):saves->erase(cursor_);
+    const bool done=said_.empty();
+    if(done&&deed==Deed::load){ // the game goes on from there
+        slot_=cursor_;list_=false;left_=true;page_.clear();cursor_=0;who_=0;leaf_=0;bar_=false;asks_=Asks::nothing;partner_=-1;
+        event_=Event::used;
+        return;
+    }
+    readSlots();
+    list_=false;
+    if(!done)return;
+    slot_=cursor_;
+    said_=deed==Deed::save?"Saved in slot "+number+".":"Deleted.";
+    event_=Event::used;
 }
 std::vector<std::pair<int,OwnAbility>> Menu::learnables() const {
     const int who=page_=="abilities"&&rules_.abilities()?character():-1;
@@ -435,6 +494,13 @@ void Menu::open(){
         said_=rules_.turn(game_,character(),place);
         if(said_.empty())event_=Event::worn;
         return;
+    }else if(page_=="save"){
+        if(slots_.empty())return;
+        const auto& slot=slots_[cursor_];
+        if(!slot.there){store(Deed::save);return;}
+        offered_={int(Deed::save)};
+        if(slot.card)offered_.push_back(int(Deed::load));
+        offered_.push_back(int(Deed::erase));
     }else if(page_=="cheats"){
         const auto all=cheats();
         if(all.empty())return;
@@ -471,6 +537,7 @@ void Menu::open(){
     list_=true;listCursor_=0;
 }
 void Menu::choose(){
+    if(page_=="save"){store(Deed(offered_[listCursor_]));return;}
     const int who=character(),what=offered_[listCursor_];
     if(asks_==Asks::whom){
         partner_=what;asks_=Asks::where;event_=Event::ok;
@@ -684,7 +751,7 @@ bool Menu::trade(Key key){
     return true;
 }
 bool Menu::press(Key key){
-    said_.clear();event_=Event::none;
+    said_.clear();event_=Event::none;left_=false;
     if(page_=="shop")return trade(key);
     if(list_){
         if(key==Key::up||key==Key::down)event_=Event::move;
@@ -701,7 +768,7 @@ bool Menu::press(Key key){
             if(jobAct_==JobAct::change)leaf_=1-leaf_;else listCursor_=1-listCursor_;
             event_=Event::move;
         }
-        return true;
+        return !left_;
     }
     if(bar_&&page_=="jobs"&&key!=Key::previous&&key!=Key::next){
         if(key==Key::back){event_=Event::back;page_.clear();cursor_=0;bar_=false;}
@@ -1113,6 +1180,18 @@ Menu::Screen Menu::screen() const {
         if(s.asking)R.push_back({std::string(s.selling?"Sell ":"Buy ")+std::to_string(s.quantity)+" for "+std::to_string(warePrice(all[cursor_])*s.quantity)+" gil"});
         else party(R);
         out.keys=s.asking?"Left Right: one   Up Down: ten   Enter: do it   Backspace: back":s.bar>=0?"Left Right: choose   Enter: do it"+back:"Up Down: choose   Enter: how many   O: buy or sell"+back;
+    }else if(page_=="save"){
+        L.push_back({"Saved games",false,true});
+        for(std::size_t i=0;i<slots_.size();++i){
+            const auto& slot=slots_[i];
+            L.push_back({padded(std::to_string(i+1),4)+(!slot.there?"-":!slot.card?"cannot be loaded":
+                padded(slot.card->leader.empty()?"Somebody":slot.card->leader,12)+padded(slot.card->level?"Lv "+std::to_string(slot.card->level):"",7)+padded(clock(slot.card->seconds),8)+date(slot.card->savedAt)),
+                i==cursor_,false,!slot.there});
+        }
+        if(cursor_<slots_.size())out.note=slots_[cursor_].problem;
+        if(list_)for(std::size_t i=0;i<offered_.size();++i)R.push_back({deed(offered_[i]),i==listCursor_});
+        else party(R);
+        out.keys=list_?"Up Down: choose   Enter: do it   Backspace: close the list":"Up Down: choose   Enter: save, load or delete"+back;
     }else if(page_=="cheats"){
         L.push_back({"Cheats",false,true});
         const auto all=cheats();

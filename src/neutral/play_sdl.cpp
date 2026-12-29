@@ -17,6 +17,8 @@
 #include "pages.h"
 #include "paint_sdl.h"
 #include "portraits.h"
+#include "save.h"
+#include "settings.h"
 #include "shelf.h"
 #include "travel.h"
 #include "walk.h"
@@ -354,11 +356,15 @@ std::filesystem::path programFolder(){
     return base?std::filesystem::u8path(base.get()):std::filesystem::path(".");
 }
 
+// What modules keep between two runs lies where the custom games of the shell
+// keep theirs: library/, with a folder for each game by its id.
+std::filesystem::path keepFolder(){return programFolder()/"library";}
+
 // The menu of a module as the window shows it: its pages, the look, the font
 // and the size the player chose, and what the hand and a pointer do.
 class MenuWindow {
 public:
-    MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,std::uint32_t chance=1):renderer_(renderer),menu_(module,chance),
+    MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,Settings& settings,std::uint32_t chance=1):renderer_(renderer),settings_(settings),menu_(module,chance),
         painter_(renderer,program),portraits_(module),opened_(std::chrono::steady_clock::now()),used_(opened_){
         if(!painter_.ready())throw std::runtime_error("PixelMplus12-Regular.ttf is not beside the program.");
         // The hand is the game's own in every look: the module's, else that of an imported Dimensions, else a bar marks the line.
@@ -382,15 +388,17 @@ public:
         Menu::Option font{"Font",painter_.fonts(),0,"The letters of the menu. A name the font cannot write is drawn in another."};
         Menu::Option size{"Menu size",{"Smaller","Normal","Larger"},1,"How large the menu is drawn. Always whole dots."};
         menu_.options={std::move(look),std::move(font),std::move(size)};
-        // What the player chose before in this run. A module with a look of its own begins with that one, whatever
-        // was chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
-        if(!own_.empty()){if(const auto chosen=kept().own.find(module.module);chosen!=kept().own.end())menu_.options[0].at=std::min(chosen->second,menu_.options[0].values.size()-1);}
-        else menu_.options[0].at=kept().look;
-        menu_.options[1].at=std::min(kept().font,menu_.options[1].values.size()-1);menu_.options[2].at=kept().size;
+        // What the player chose before. A module with a look of its own begins with that one, whatever was
+        // chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
+        for(std::size_t i=0;i<menu_.options.size();++i)menu_.options[i].at=settings_.chosen(kept(i),menu_.options[i].values,menu_.options[i].at);
         art_.picture=[this](int character,int job,int width,int height,Condition condition){return portraits_.of(character,job,width,height,condition);};
         settle();
     }
+    ~MenuWindow(){settings_.write();}
     Menu& menu(){return menu_;}
+    // How long the game has been played, and that one of so many seconds goes on now.
+    std::uint32_t seconds()const{return before_+std::uint32_t(since(opened_)/1000);}
+    void goOn(std::uint32_t seconds){before_=seconds;opened_=Clock::now();}
     // Shows the page in an output of so many dots.
     void draw(int width,int height){
         width_=width;height_=height;
@@ -432,17 +440,17 @@ public:
 private:
     using Clock=std::chrono::steady_clock;
     static double since(Clock::time_point then){return std::chrono::duration<double,std::milli>(Clock::now()-then).count();}
-    struct Kept {std::size_t look=0,font=0,size=1;std::map<std::string,std::size_t> own;}; // own: by module, for those with a look of their own
-    static Kept& kept(){static Kept all;return all;} // as long as the program runs: the save of a module's settings is not there yet
+    // The name a setting is kept under; a look of a module's own is chosen for that module alone.
+    std::string kept(std::size_t option)const{return option==1?"font":option==2?"size":!own_.empty()?"look:"+menu_.module().module:"look";}
     bool ownLook()const{return menu_.options[0].at<own_.size();}
     int look()const{return ownLook()?1:int(menu_.options[0].at-own_.size());} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
     void settle(){menu_.entryColumns=menuEntryColumns(look());}
     template<class What> bool act(What key){ // a key, or an entry of the bar
         used_=Clock::now();
-        const bool open=menu_.press(key);
-        if(menu_.page()=="config"){
-            if(!own_.empty())kept().own[menu_.module().module]=menu_.options[0].at;else kept().look=menu_.options[0].at;
-            kept().font=menu_.options[1].at;kept().size=menu_.options[2].at;
+        const bool chooses=menu_.page()=="config",open=menu_.press(key);
+        if(chooses){
+            for(std::size_t i=0;i<menu_.options.size();++i)settings_.choose(kept(i),menu_.options[i].values[menu_.options[i].at]);
+            if(menu_.page()!="config")settings_.write();
         }
         settle();
         return open;
@@ -455,11 +463,11 @@ private:
         setting.hand=&hand_;setting.pointer=pointer_;setting.pad=pad_;setting.clock=since(used_);
         auto style=painter_.begin(width_,height_,setting);
         style.location=menu_.module().title;
-        const auto minutes=int(since(opened_)/60000);
-        style.time=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
+        style.time=Menu::clock(seconds());
         return menuPage(menu_,style,art_);
     }
     SDL_Renderer* renderer_;
+    Settings& settings_;
     Menu menu_;
     PagePainter painter_;
     struct Dress {Painter frame;PagePainter::Own own;}; // one of the module's own looks
@@ -469,6 +477,7 @@ private:
     ImagePixels hand_;
     bool pointer_=false,pad_=false;
     int width_=0,height_=0;
+    std::uint32_t before_=0; // seconds played before opened_
     Clock::time_point opened_,used_;
 };
 
@@ -484,15 +493,22 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
     int textureWidth=0,textureHeight=0;
     // The menu: there when the module's rules can be run and the font lies beside the program.
+    Settings settings(keepFolder()/"module-settings.txt");
     std::unique_ptr<MenuWindow> menu;
-    try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
+    std::string shownPlace;
+    int placeSteps=0;
+    const auto arrive=[&]{shownPlace=traveller.place();placeSteps=shownPlace.empty()?0:placeShown;};
+    SaveFolder saves(module,keepFolder()/module.id/"saves",
+        [&]{return SaveFolder::Now{traveller.whereabouts(),menu->seconds(),traveller.place()};},
+        [&](const SaveFolder::Now& now){traveller.goOn(now.spot);menu->goOn(now.seconds);arrive();});
+    try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
+    if(menu)menu->menu().saves=&saves;
     Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
     Words words(renderer.get()); // the hint over the map
     Painter painter(renderer.get(),module,nullptr);
     // What the place is called, for a moment after one has come there; and the cheat that lets one look at maps no way leads to on foot.
-    std::string shownPlace=traveller.place();
-    int placeSteps=shownPlace.empty()?0:placeShown;
+    arrive();
     const auto& cheats=module.ruleset.cheats;
     const bool mayPassWalls=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
     bool menuOpen=false;
@@ -569,7 +585,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
         for(int step=0;step<due;++step){
             traveller.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get())); // nobody walks while the menu is open
-            if(traveller.place()!=shownPlace){shownPlace=traveller.place();placeSteps=shownPlace.empty()?0:placeShown;}
+            if(traveller.place()!=shownPlace)arrive();
             else if(placeSteps>0&&!menuOpen)--placeSteps;
         }
 
@@ -611,6 +627,21 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     return Left::back;
 }
 
+// Places for saved games that are not kept: the list shows them, no file is written.
+struct ShownSaves final:Saves {
+    std::vector<Slot> all=std::vector<Slot>(std::size_t(savedGameSlots));
+    std::vector<Slot> slots() override {return all;}
+    std::string save(std::size_t at,const Rules& rules,const Game& game) override {
+        SaveCard card;card.savedAt=1700000000;card.seconds=std::uint32_t(4000*(at+1));
+        for(const int who:game.party)if(who>=0){card.party.push_back(who);card.jobs.push_back(game.characters[std::size_t(who)].job);}
+        if(!card.party.empty()){card.leader=rules.name("characters",card.party[0]);card.level=rules.levels()?game.characters[std::size_t(card.party[0])].level:0;}
+        all.at(at)={true,std::move(card),""};
+        return {};
+    }
+    std::string load(std::size_t,const Rules&,Game&) override {return "These are only shown.";}
+    std::string erase(std::size_t at) override {all.at(at)={};return {};}
+};
+
 // For whoever builds a module or a page: every page of its menu, in every
 // look, as pictures in a folder, without a window. They show the module's
 // own pictures and names, so they stay on the machine they are made on.
@@ -622,8 +653,11 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
     if(!renderer)throw std::runtime_error(SDL_GetError());
     std::filesystem::create_directories(out);
     int drawn=0;
-    MenuWindow window(renderer.get(),module,programFolder());
+    Settings nowhere;
+    MenuWindow window(renderer.get(),module,programFolder(),nowhere);
     auto& menu=window.menu();
+    ShownSaves places;
+    menu.saves=&places;
     using Key=Menu::Key;
     for(std::size_t look=0;look<menu.options[0].values.size();++look){
         const auto home=[&]{while(!menu.page().empty()||menu.choosing())window.press(Key::back,false);};
@@ -706,6 +740,8 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             while(menu.page()=="shop")window.press(Key::back,false);
         }
         if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}
+        places=ShownSaves();
+        if(to("save")){shot("save");for(const std::size_t place:{0,1,3}){menu.stand(place);window.press(Key::ok,false);}shot("saves");menu.stand(0);window.press(Key::ok,false);shot("save-what");window.press(Key::back,false);}
         for(const auto& page:menu.entries())if(!menu.built(page)){to(page);shot("not-built");break;}
         home();
     }

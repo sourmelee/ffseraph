@@ -1,0 +1,573 @@
+#include "save.h"
+#include "../file_replace.h"
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <set>
+#include <stdexcept>
+
+namespace seraph::neutral {
+namespace {
+constexpr std::size_t headerSize=16,textMost=200;
+constexpr std::uint32_t required=1;
+constexpr int valueMost=9999999; // no game's; the rules reckon with these numbers and must not run over
+constexpr std::array<const char*,7> known{"GAME","META","CARD","SPOT","RULE","CHAR","GAMS"};
+[[noreturn]] void refuse(const std::string& why){throw std::runtime_error(why);}
+void require(bool ok,const char* why){if(!ok)refuse(why);}
+
+std::uint32_t crc32(const std::uint8_t* bytes,std::size_t count){
+    static const auto table=[]{
+        std::array<std::uint32_t,256> t{};
+        for(std::uint32_t i=0;i<256;++i){std::uint32_t c=i;for(int k=0;k<8;++k)c=c&1?0xEDB88320u^(c>>1):c>>1;t[i]=c;}
+        return t;
+    }();
+    std::uint32_t c=0xFFFFFFFFu;
+    for(std::size_t i=0;i<count;++i)c=table[(c^bytes[i])&0xFF]^(c>>8);
+    return ~c;
+}
+struct Out {
+    std::vector<std::uint8_t> b;
+    void u8(unsigned v){b.push_back(std::uint8_t(v));}
+    void u16(unsigned v){u8(v&0xFF);u8(v>>8&0xFF);}
+    void u32(std::uint32_t v){u16(v&0xFFFF);u16(v>>16);}
+    void u64(std::uint64_t v){u32(std::uint32_t(v));u32(std::uint32_t(v>>32));}
+    void i32(int v){u32(std::uint32_t(v));}
+    void text(std::string v){
+        if(v.size()>textMost){ // cut before a letter, not within one
+            std::size_t n=textMost;
+            while(n&&(std::uint8_t(v[n])&0xC0)==0x80)--n;
+            v.resize(n);
+        }
+        u16(unsigned(v.size()));b.insert(b.end(),v.begin(),v.end());
+    }
+    void row(const std::vector<int>& v){u32(std::uint32_t(v.size()));for(const int x:v)i32(x);}
+};
+struct In {
+    const std::uint8_t* at=nullptr;
+    std::size_t left=0;
+    const std::uint8_t* take(std::size_t n){require(n<=left,"The saved game is damaged: a part of it ends too early.");const auto* p=at;at+=n;left-=n;return p;}
+    unsigned u8(){return *take(1);}
+    unsigned u16(){const auto* p=take(2);return p[0]|unsigned(p[1])<<8;}
+    std::uint32_t u32(){const auto* p=take(4);return p[0]|std::uint32_t(p[1])<<8|std::uint32_t(p[2])<<16|std::uint32_t(p[3])<<24;}
+    std::uint64_t u64(){const std::uint64_t low=u32();return low|std::uint64_t(u32())<<32;}
+    int i32(){return int(std::int32_t(u32()));}
+    bool flag(){const auto v=u8();require(v<=1,"The saved game is damaged: a yes or no is neither.");return v!=0;}
+    std::string text(){const auto n=u16();require(n<=textMost,"The saved game is damaged: a text is too long.");const auto* p=take(n);return {p,p+n};}
+    // How many follow, each at least so many bytes: no more than the part can hold.
+    std::size_t many(std::size_t each){const auto n=std::size_t(u32());require(n<=left/each,"The saved game is damaged: a list is longer than its part.");return n;}
+    std::vector<int> row(){std::vector<int> v;v.resize(many(4));for(int& x:v)x=i32();return v;}
+    void end()const{require(left==0,"The saved game is damaged: a part of it has more than belongs there.");}
+};
+
+// What only some rules keep has a chunk of its own, with a version, written
+// only where there is any of it: so a new one leaves every other module's
+// saves as they are. This is how a member that a provider adds to
+// core/character.h or core/game.h is saved: a line here.
+struct Extra {
+    const char* id;
+    unsigned version;
+    bool (*has)(const Game&);
+    void (*write)(Out&,const Game&);
+    void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
+};
+extern const std::array<Extra,6> extras;
+
+struct Parts {std::map<std::string,In> of;};
+Parts parts(const std::vector<std::uint8_t>& file){
+    require(file.size()>=4&&(std::memcmp(file.data(),"FFMS",4)==0||std::memcmp(file.data(),"FFSV",4)==0),"This is no saved game of a module.");
+    require(std::memcmp(file.data(),"FFMS",4)==0,"This is a saved game of Final Fantasy Dimensions, not of a module.");
+    require(file.size()>=headerSize&&file.size()<=savedGameMostBytes,"The saved game is damaged: its size cannot be right.");
+    In in{file.data()+4,file.size()-4};
+    const auto version=in.u16(),count=in.u16();
+    const auto size=in.u32(),sum=in.u32();
+    require(version>=1,"The saved game is damaged: it names no version.");
+    require(version<=savedGameFormat,"This saved game needs a newer FFSeraph.");
+    require(size==file.size(),"The saved game is damaged: it is not as long as it says.");
+    require(crc32(in.at,in.left)==sum,"The saved game is damaged: its contents do not match their check.");
+    Parts out;
+    for(unsigned k=0;k<count;++k){
+        const auto* id=in.take(4);
+        const std::string name(id,id+4);
+        const auto flags=in.u32();
+        const auto bytes=std::size_t(in.u32());
+        const auto* data=in.take(bytes);
+        const bool ours=std::find(known.begin(),known.end(),name)!=known.end()||
+            std::any_of(extras.begin(),extras.end(),[&](const Extra& extra){return name==extra.id;});
+        require(ours||!(flags&required),"This saved game needs a newer FFSeraph.");
+        require(out.of.emplace(name,In{data,bytes}).second,"The saved game is damaged: a part is there twice.");
+    }
+    in.end();
+    for(const char* name:known)require(out.of.count(name)!=0,"The saved game is damaged: a part of it is missing.");
+    return out;
+}
+// Whose it is. Throws when it is another module's, or an older kind of save of this one.
+void whose(const Module& module,In in){
+    const auto id=in.text();
+    const auto saves=in.u32();
+    const auto ruleset=in.text(),title=in.text();
+    in.text();in.end(); // the module's version, to be shown
+    if(id!=module.id)refuse("This saved game belongs to \""+(title.empty()?id:title)+"\".");
+    if(saves!=module.saves||ruleset!=module.ruleset.name)refuse("This saved game is from a version of \""+module.title+"\" whose saves this one cannot take.");
+}
+
+void put(Out& out,const std::vector<Stone>& stones){
+    std::uint32_t count=0;
+    for(const auto& s:stones)count+=s.kind>=0;
+    out.u32(count);
+    for(std::size_t i=0;i<stones.size();++i)if(stones[i].kind>=0){out.u32(std::uint32_t(i));out.i32(stones[i].kind);out.u32(stones[i].points);}
+}
+void take(In& in,std::vector<Stone>& stones,const StonesDoor* door){
+    std::fill(stones.begin(),stones.end(),Stone{});
+    for(auto n=in.many(12);n--;){
+        const auto at=std::size_t(in.u32());
+        const int kind=in.i32();
+        const auto points=in.u32();
+        require(at<stones.size()&&door&&kind>=0&&std::size_t(kind)<door->count()&&stones[at].kind<0,"The saved game holds a stone these rules do not have.");
+        stones[at]={kind,points};
+    }
+}
+void put(Out& out,const std::vector<bool>& flags){out.u32(std::uint32_t(flags.size()));for(const bool flag:flags)out.u8(flag);}
+// By the rows of a table, which may have grown since: what is new stays as in a new game.
+void take(In& in,std::vector<bool>& flags){
+    const auto n=in.many(1);
+    require(n<=flags.size(),"The saved game knows more than this version of the module has.");
+    for(std::size_t i=0;i<n;++i)flags[i]=in.flag();
+}
+std::size_t rowsOf(const Tables& tables,std::string_view name){const auto* table=tables.find(name);return table?table->rows:0;}
+// Numbers from -1 (none) to below `count`, as many as there are places for them.
+void take(In& in,std::vector<int>& places,std::size_t count){
+    const auto saved=in.row();
+    require(saved.size()==places.size()&&std::all_of(saved.begin(),saved.end(),[&](int v){return v>=-1&&(v<0||std::size_t(v)<count);}),
+        "The saved game has something that this version of the module does not have.");
+    places=saved;
+}
+std::size_t charactersIn(In& in,const Game& g){
+    const auto n=in.many(4);
+    require(n<=g.characters.size(),"The saved game has characters this version of the module does not have.");
+    return n;
+}
+template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
+const std::array<Extra,6> extras{{
+    // The stones in the sockets of every character, and the stock.
+    {"STON",1,
+     [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
+     [](Out& o,const Game& g){o.u32(std::uint32_t(g.characters.size()));for(const auto& c:g.characters)put(o,c.stones);put(o,g.stock);},
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables&){
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i)take(in,g.characters[i].stones,rules.stones());
+         take(in,g.stock,rules.stones());
+     }},
+    // Jobs: those the party can choose from; by character the job, the levels of each, the points to raise one, what is learned for good.
+    {"JOBS",1,
+     [](const Game& g){return !g.jobs.empty()||anybody(g,[](const Character& c){return c.job>=0||!c.jobs.empty()||!c.abilities.empty()||!c.spells.empty();});},
+     [](Out& o,const Game& g){
+         put(o,g.jobs);
+         o.u32(std::uint32_t(g.characters.size()));
+         for(const auto& c:g.characters){
+             o.i32(c.job);o.i32(c.jobPoints);
+             o.u32(std::uint32_t(c.jobs.size()));for(const auto& state:c.jobs){o.i32(state.level);o.i32(state.most);o.i32(state.points);}
+             put(o,c.abilities);put(o,c.spells);
+         }
+     },
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables& tables){
+         const auto* door=rules.jobs();
+         require(door!=nullptr,"The saved game has jobs, which these rules do not have.");
+         const auto rows=rowsOf(tables,door->table());
+         take(in,g.jobs);
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i){
+             auto& c=g.characters[i];
+             c.job=in.i32();c.jobPoints=in.i32();
+             require(c.job>=-1&&(c.job<0||std::size_t(c.job)<rows)&&c.jobPoints>=0,"The saved game has a job that this version of the module does not have.");
+             const auto many=in.many(12);
+             require(many<=c.jobs.size(),"The saved game has jobs that this version of the module does not have.");
+             for(std::size_t k=0;k<many;++k){
+                 auto& state=c.jobs[k];
+                 const int most=std::max(door->topLevel(),std::max(state.level,state.most));
+                 state.level=in.i32();state.most=in.i32();state.points=in.i32();
+                 require(state.level>=0&&state.level<=most&&state.most>=0&&state.most<=most&&state.points>=0,"The saved game is damaged: the level of a job cannot be right.");
+             }
+             take(in,c.abilities);take(in,c.spells);
+         }
+     }},
+    // Spells held by number, where they stand, and what the player has set.
+    {"HELD",1,
+     [](const Game& g){return anybody(g,[](const Character& c){return !c.heldSpells.empty()||!c.junctions.empty()||!c.setCommands.empty()||!c.setAbilities.empty();});},
+     [](Out& o,const Game& g){
+         o.u32(std::uint32_t(g.characters.size()));
+         for(const auto& c:g.characters){
+             o.u32(std::uint32_t(c.heldSpells.size()));for(const auto& held:c.heldSpells){o.i32(held.spell);o.i32(held.count);}
+             o.row(c.junctions);o.row(c.setCommands);o.row(c.setAbilities);
+         }
+     },
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables& tables){
+         const auto* stocks=rules.stocks();
+         const auto spells=stocks?rowsOf(tables,stocks->table()):0,learned=rules.guardians()?rowsOf(tables,rules.guardians()->abilities()):0;
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i){
+             auto& c=g.characters[i];
+             require(in.many(8)==c.heldSpells.size(),"The saved game is damaged: a character does not fit its rules.");
+             for(auto& held:c.heldSpells){
+                 held.spell=in.i32();held.count=in.i32();
+                 require(held.spell>=-1&&(held.spell<0||std::size_t(held.spell)<spells)&&held.count>=0&&held.count<=stocks->most(),"The saved game holds a spell that this version of the module does not have.");
+             }
+             take(in,c.junctions,spells);take(in,c.setCommands,learned);take(in,c.setAbilities,learned);
+         }
+     }},
+    // Guardians: what each is and knows; by character which go with them, and how the two stand to each other.
+    {"GRDN",1,
+     [](const Game& g){return !g.guardians.empty();},
+     [](Out& o,const Game& g){
+         o.u32(std::uint32_t(g.guardians.size()));
+         for(const auto& one:g.guardians){
+             o.u8(one.here);o.u32(one.experience);o.i32(one.hp);
+             for(std::size_t word=0;word<one.knows.size();word+=32){std::uint32_t bits=0;for(std::size_t k=0;k<32;++k)bits|=std::uint32_t(one.knows[word+k])<<k;o.u32(bits);}
+             o.row(one.points);o.i32(one.learning);o.u32(one.forgotten);
+         }
+         o.u32(std::uint32_t(g.characters.size()));
+         for(const auto& c:g.characters){o.u32(c.guardians);o.row(c.bonds);}
+     },
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables& tables){
+         const auto* door=rules.guardians();
+         require(door&&in.many(29)==g.guardians.size(),"The saved game has guardians that this version of the module does not have.");
+         const auto learned=rowsOf(tables,door->abilities());
+         for(auto& one:g.guardians){
+             one.here=in.flag();one.experience=in.u32();one.hp=in.i32();
+             for(std::size_t word=0;word<one.knows.size();word+=32){
+                 const auto bits=in.u32();
+                 for(std::size_t k=0;k<32;++k){const bool on=bits>>k&1;require(!on||word+k<learned,"The saved game has an ability that this version of the module does not have.");one.knows[word+k]=on;}
+             }
+             const auto points=in.row();
+             one.learning=in.i32();one.forgotten=in.u32();
+             require(one.hp>=0&&points.size()==one.points.size()&&std::all_of(points.begin(),points.end(),[](int v){return v>=0;})&&
+                 one.learning>=-1&&(one.learning<0||std::size_t(one.learning)<learned),"The saved game is damaged: a guardian does not fit its rules.");
+             one.points=points;
+         }
+         std::uint32_t taken=0;
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i){
+             auto& c=g.characters[i];
+             c.guardians=in.u32();
+             require((g.guardians.size()>=32||c.guardians>>g.guardians.size()==0)&&!(c.guardians&taken),"The saved game is damaged: a guardian goes with two, or is none.");
+             taken|=c.guardians;
+             const auto bonds=in.row();
+             require(bonds.size()==c.bonds.size(),"The saved game is damaged: a character does not fit its rules.");
+             c.bonds=bonds;
+         }
+     }},
+    // Limit breaks.
+    {"LIMT",1,
+     [](const Game& g){return anybody(g,[](const Character& c){return !c.limits.used.empty();});},
+     [](Out& o,const Game& g){
+         o.u32(std::uint32_t(g.characters.size()));
+         for(const auto& c:g.characters){o.i32(c.limits.level);o.i32(c.limits.gauge);o.u32(c.limits.known);o.i32(c.limits.beaten);o.row(c.limits.used);}
+     },
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables&){
+         const auto* door=rules.limit();
+         require(door!=nullptr,"The saved game has limit breaks, which these rules do not have.");
+         const int places=door->tiers()*door->places();
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i){
+             auto& limits=g.characters[i].limits;
+             limits.level=in.i32();limits.gauge=in.i32();limits.known=in.u32();limits.beaten=in.i32();
+             const auto used=in.row();
+             require(limits.level>=1&&limits.level<=door->tiers()&&limits.gauge>=0&&limits.gauge<=door->full()&&limits.beaten>=0&&(places>=32||limits.known>>places==0)&&
+                 used.size()==limits.used.size()&&std::all_of(used.begin(),used.end(),[](int v){return v>=0;}),"The saved game is damaged: a limit break cannot be right.");
+             limits.used=used;
+         }
+     }},
+    // What a character learns from what is worn, and what of it is set.
+    {"LRND",1,
+     [](const Game& g){return anybody(g,[](const Character& c){return !c.learned.empty();});},
+     [](Out& o,const Game& g){o.u32(std::uint32_t(g.characters.size()));for(const auto& c:g.characters){o.row(c.learned);put(o,c.chosen);}},
+     [](In& in,unsigned,Game& g,const Rules&,const Tables&){
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i){
+             auto& c=g.characters[i];
+             const auto points=in.row();
+             require(points.size()==c.learned.size()&&std::all_of(points.begin(),points.end(),[](int v){return v>=0&&v<=valueMost;}),"The saved game has something learnt that this version of the module does not have.");
+             c.learned=points;
+             take(in,c.chosen);
+         }
+     }},
+}};
+// For each name of the file its place in `now`, -1 where these rules have none of that name.
+std::vector<int> matched(const std::vector<std::string>& names,const std::vector<std::string>& now){
+    std::vector<int> out;
+    for(const auto& name:names){
+        const auto found=std::find(now.begin(),now.end(),name);
+        out.push_back(found==now.end()?-1:int(found-now.begin()));
+    }
+    return out;
+}
+std::vector<std::string> valueNames(const Rules& rules){
+    std::vector<std::string> out;
+    for(std::size_t i=0;i<rules.values().size();++i)out.push_back(rules.values()[i].name);
+    return out;
+}
+std::vector<std::string> placeNames(const Rules& rules){
+    std::vector<std::string> out;
+    if(rules.equipment())for(const auto& place:rules.equipment()->places())out.push_back(place.name);
+    return out;
+}
+}
+
+bool operator==(const Whereabouts& a,const Whereabouts& b){
+    const auto& [map,x,y,facing,behind]=a;
+    return map==b.map&&x==b.x&&y==b.y&&facing==b.facing&&std::equal(behind.begin(),behind.end(),b.behind.begin(),b.behind.end(),
+        [](const Whereabouts::Square& p,const Whereabouts::Square& q){return p.map==q.map&&p.x==q.x&&p.y==q.y;});
+}
+// Every member of a character and of a game is named here. When one is added to
+// core/character.h or core/game.h this does not compile until it is compared,
+// and SaveFolder reads every file back and compares: so it cannot be forgotten
+// that it has to be saved as well, with an Extra of its own (above).
+namespace {
+template<class T,class F> bool alike(const std::vector<T>& a,const std::vector<T>& b,F&& same){return std::equal(a.begin(),a.end(),b.begin(),b.end(),same);}
+bool same(const Stone& a,const Stone& b){const auto& [kind,points]=a;return kind==b.kind&&(kind<0||points==b.points);}
+bool same(const BagPlace& a,const BagPlace& b){const auto& [number,count]=a;return number==b.number&&(number<0||count==b.count);}
+bool same(const HeldSpell& a,const HeldSpell& b){const auto& [spell,count]=a;return spell==b.spell&&(spell<0||count==b.count);}
+bool same(const JobState& a,const JobState& b){const auto& [level,most,points]=a;return level==b.level&&most==b.most&&points==b.points;}
+bool same(const Guardian& a,const Guardian& b){
+    const auto& [here,experience,hp,knows,points,learning,forgotten]=a;
+    return here==b.here&&experience==b.experience&&hp==b.hp&&knows==b.knows&&points==b.points&&learning==b.learning&&forgotten==b.forgotten;
+}
+bool same(const Limits& a,const Limits& b){const auto& [level,gauge,learned,beaten,used]=a;return level==b.level&&gauge==b.gauge&&learned==b.known&&beaten==b.beaten&&used==b.used;}
+bool same(const Character& a,const Character& b){
+    const auto& [row,level,experience,own,added,hp,mp,mood,worn,stones,job,jobs,jobPoints,abilities,spells,heldSpells,junctions,setCommands,setAbilities,guardians,bonds,limits,learned,chosen]=a;
+    return row==b.row&&level==b.level&&experience==b.experience&&own==b.own&&added==b.added&&hp==b.hp&&mp==b.mp&&mood==b.mood&&worn==b.worn&&
+        alike(stones,b.stones,[](const Stone& x,const Stone& y){return same(x,y);})&&job==b.job&&alike(jobs,b.jobs,[](const JobState& x,const JobState& y){return same(x,y);})&&
+        jobPoints==b.jobPoints&&abilities==b.abilities&&spells==b.spells&&alike(heldSpells,b.heldSpells,[](const HeldSpell& x,const HeldSpell& y){return same(x,y);})&&
+        junctions==b.junctions&&setCommands==b.setCommands&&setAbilities==b.setAbilities&&guardians==b.guardians&&bonds==b.bonds&&same(limits,b.limits)&&learned==b.learned&&chosen==b.chosen;
+}
+}
+bool sameGame(const Game& a,const Game& b){
+    const auto& [characters,party,bag,stock,gil,guardians,met,jobs,savePoint,chance,magicOrder]=a;
+    (void)savePoint; // is not saved: where the party stands says it
+    return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
+        alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&
+        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&chance==b.chance&&magicOrder==b.magicOrder;
+}
+
+std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,const Played& played,std::uint64_t savedAt){
+    std::map<std::string,Out> out;
+    const auto& game=played.game;
+    {auto& o=out["GAME"];o.text(module.id);o.u32(module.saves);o.text(module.ruleset.name);o.text(module.title);o.text(module.version);}
+    {auto& o=out["META"];o.u64(savedAt);o.u32(played.seconds);o.text(SERAPH_ENGINE_VERSION);}
+    {
+        auto& o=out["CARD"];
+        std::vector<int> party;
+        for(const int who:game.party)if(who>=0)party.push_back(who);
+        o.text(party.empty()?std::string():rules.name("characters",party[0]));
+        o.i32(party.empty()||!rules.levels()?0:game.characters.at(std::size_t(party[0])).level);
+        o.row(party);
+        std::vector<int> jobs;
+        for(const int who:party)jobs.push_back(game.characters[std::size_t(who)].job);
+        o.row(jobs);
+        o.text(played.place);
+    }
+    {auto& o=out["SPOT"];o.text(played.spot.map);o.i32(played.spot.x);o.i32(played.spot.y);o.u32(played.spot.facing);
+     o.u32(std::uint32_t(played.spot.behind.size()));for(const auto& square:played.spot.behind){o.text(square.map);o.i32(square.x);o.i32(square.y);}}
+    {
+        auto& o=out["RULE"];
+        for(const auto& names:{valueNames(rules),placeNames(rules)}){o.u16(unsigned(names.size()));for(const auto& name:names)o.text(name);}
+        o.u8(rules.levels()!=nullptr);
+    }
+    {
+        auto& c=out["CHAR"];
+        c.u32(std::uint32_t(game.characters.size()));
+        for(const auto& who:game.characters){
+            c.i32(who.row);c.i32(who.level);c.u32(who.experience);c.row(who.own);c.row(who.added);c.i32(who.hp);c.i32(who.mp);c.i32(who.mood);c.row(who.worn);
+        }
+        auto& g=out["GAMS"];
+        g.row(game.party);
+        put(g,game.known);
+        std::uint32_t count=0;
+        for(const auto& place:game.bag)count+=place.number>=0;
+        g.u32(count);
+        for(std::size_t i=0;i<game.bag.size();++i)if(game.bag[i].number>=0){g.u32(std::uint32_t(i));g.i32(game.bag[i].number);g.i32(game.bag[i].count);}
+        g.u32(game.gil);g.u32(game.chance);g.i32(game.magicOrder);
+    }
+    Out body;
+    unsigned chunks=0;
+    const auto chunk=[&](const char* name,const std::vector<std::uint8_t>& part){
+        body.b.insert(body.b.end(),name,name+4);body.u32(required);body.u32(std::uint32_t(part.size()));body.b.insert(body.b.end(),part.begin(),part.end());
+        ++chunks;
+    };
+    for(const char* name:known)chunk(name,out.at(name).b);
+    for(const auto& extra:extras)if(extra.has(game)){Out o;o.u16(extra.version);extra.write(o,game);chunk(extra.id,o.b);}
+    Out file;
+    for(const char letter:{'F','F','M','S'})file.u8(unsigned(letter));
+    file.u16(savedGameFormat);file.u16(chunks);file.u32(std::uint32_t(headerSize+body.b.size()));file.u32(crc32(body.b.data(),body.b.size()));
+    file.b.insert(file.b.end(),body.b.begin(),body.b.end());
+    if(file.b.size()>savedGameMostBytes)throw std::logic_error("a saved game larger than a saved game can be");
+    return std::move(file.b);
+}
+
+Played decodeSave(const Module& module,const Rules& rules,const std::vector<std::uint8_t>& bytes){
+    auto part=parts(bytes).of;
+    whose(module,part.at("GAME"));
+    Played out;
+    {auto& in=part.at("META");in.u64();out.seconds=in.u32();in.text();in.end();}
+    {auto& in=part.at("CARD");in.text();in.i32();in.row();in.row();out.place=in.text();in.end();}
+    {
+        auto& in=part.at("SPOT");
+        out.spot.map=in.text();out.spot.x=in.i32();out.spot.y=in.i32();out.spot.facing=in.u32();
+        out.spot.behind.resize(in.many(10));
+        bool named=true;
+        for(auto& square:out.spot.behind){square.map=in.text();square.x=in.i32();square.y=in.i32();named=named&&validModuleName(square.map);}
+        in.end();
+        require(named&&(out.spot.map.empty()||validModuleName(out.spot.map))&&out.spot.facing<4,"The saved game is damaged: where the party stands makes no sense.");
+    }
+    std::vector<int> values,places;
+    bool levelled=false;
+    {
+        auto& in=part.at("RULE");
+        for(const bool worn:{false,true}){
+            std::vector<std::string> names;
+            for(auto n=in.u16();n--;)names.push_back(in.text());
+            require(std::set<std::string>(names.begin(),names.end()).size()==names.size(),"The saved game is damaged: a name is there twice.");
+            (worn?places:values)=matched(names,worn?placeNames(rules):valueNames(rules));
+        }
+        levelled=in.flag();in.end();
+    }
+    // What the file does not say stays as in a new game.
+    out.game=rules.newGame();
+    {
+        auto& game=out.game;
+        auto& c=part.at("CHAR");
+        const auto count=std::size_t(c.u32());
+        require(count<=game.characters.size(),"The saved game has characters this version of the module does not have.");
+        const auto* equipment=rules.equipment();
+        for(std::size_t i=0;i<count;++i){
+            auto& who=game.characters[i];
+            require(c.i32()==who.row,"The saved game has its characters in another order than this version of the module.");
+            const int savedLevel=c.i32();
+            const auto savedExperience=c.u32();
+            const auto savedOwn=c.row(),savedAdded=c.row();
+            const int savedHp=c.i32(),savedMp=c.i32();
+            who.mood=c.i32();
+            const auto savedWorn=c.row();
+            require(savedOwn.size()==values.size()&&savedAdded.size()==values.size()&&savedWorn.size()==places.size()&&savedHp>=0&&savedMp>=0,"The saved game is damaged: a character does not fit its rules.");
+            for(const auto* all:{&savedOwn,&savedAdded})require(std::all_of(all->begin(),all->end(),[](int v){return v>=-valueMost&&v<=valueMost;}),"The saved game is damaged: a value cannot be right.");
+            for(std::size_t v=0;v<values.size();++v)if(values[v]>=0){who.own[std::size_t(values[v])]=savedOwn[v];who.added[std::size_t(values[v])]=savedAdded[v];}
+            if(levelled||!rules.levels()){ // a game from before its rules had levels goes on with those of the record
+                require(savedLevel>=1&&(!rules.levels()||savedLevel<=std::max(rules.levels()->topLevel(),who.level)),"The saved game is damaged: a level cannot be right.");
+                who.level=savedLevel;who.experience=savedExperience;who.hp=savedHp;who.mp=savedMp;
+            }
+            for(std::size_t p=0;p<places.size();++p)if(places[p]>=0){
+                const auto place=std::size_t(places[p]);
+                require(savedWorn[p]>=-1&&(savedWorn[p]<0||std::size_t(savedWorn[p])<equipment->count(place)),"The saved game has something worn that this version of the module does not have.");
+                who.worn[place]=savedWorn[p];
+            }
+        }
+        c.end();
+        auto& g=part.at("GAMS");
+        const auto savedParty=g.row();
+        require(savedParty.size()==game.party.size(),"The saved game has a party of another size than this version of the module.");
+        std::set<int> there;
+        for(const int who:savedParty)require(who>=-1&&(who<0||(std::size_t(who)<game.characters.size()&&there.insert(who).second)),"The saved game is damaged: its party cannot be right.");
+        game.party=savedParty;
+        take(g,game.known);
+        std::fill(game.bag.begin(),game.bag.end(),BagPlace{});
+        std::set<int> numbers;
+        for(auto n=g.many(12);n--;){
+            const auto at=std::size_t(g.u32());
+            const int number=g.i32(),many=g.i32();
+            const auto* kind=rules.bag()?rules.bag()->kindOf(number):nullptr;
+            require(kind&&at<game.bag.size()&&game.bag[at].number<0&&numbers.insert(number).second&&many>=1&&many<=kind->most,"The saved game has something in the bag that this version of the module does not have.");
+            game.bag[at]={number,many};
+        }
+        game.gil=g.u32();game.chance=g.u32();game.magicOrder=g.i32();
+        g.end();
+        require(game.chance!=0&&game.magicOrder>=0&&game.magicOrder<std::max(1,rules.choices().magicOrder),"The saved game is damaged: a choice cannot be right.");
+    }
+    for(const auto& extra:extras)if(const auto found=part.find(extra.id);found!=part.end()){
+        const auto version=found->second.u16();
+        require(version>=1,"The saved game is damaged: a part names no version.");
+        require(version<=extra.version,"This saved game needs a newer FFSeraph.");
+        extra.read(found->second,version,out.game,rules,module.tables);
+        found->second.end();
+    }
+    return out;
+}
+SaveCard decodeSaveCard(const Module& module,const std::vector<std::uint8_t>& bytes){
+    auto part=parts(bytes).of;
+    whose(module,part.at("GAME"));
+    SaveCard out;
+    out.title=module.title;
+    {auto& in=part.at("META");out.savedAt=in.u64();out.seconds=in.u32();in.text();in.end();}
+    {auto& in=part.at("CARD");out.leader=in.text();out.level=in.i32();out.party=in.row();out.jobs=in.row();require(out.jobs.size()==out.party.size(),"The saved game is damaged: its party cannot be right.");out.place=in.text();in.end();}
+    return out;
+}
+
+SaveFolder::SaveFolder(const Module& module,std::filesystem::path folder,std::function<Now()> where,std::function<void(const Now&)> loaded,std::function<std::uint64_t()> clock):
+    module_(module),folder_(std::move(folder)),where_(std::move(where)),loaded_(std::move(loaded)),clock_(std::move(clock)){
+    if(!clock_)clock_=[]{return std::uint64_t(std::max<std::int64_t>(0,std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count()));};
+}
+std::filesystem::path SaveFolder::file(std::size_t slot) const {
+    const auto number=std::to_string(slot+1);
+    return folder_/("save-"+std::string(number.size()<2?"0":"")+number+savedGameExtension);
+}
+namespace {
+std::vector<std::uint8_t> bytesOf(const std::filesystem::path& path){
+    std::ifstream in(path,std::ios::binary);
+    if(!in)refuse("The saved game cannot be opened.");
+    std::vector<std::uint8_t> out;
+    out.reserve(65536);
+    char piece[16384];
+    while(in.read(piece,sizeof piece)||in.gcount()){
+        out.insert(out.end(),piece,piece+in.gcount());
+        if(out.size()>savedGameMostBytes)refuse("The saved game is damaged: its size cannot be right.");
+    }
+    return out;
+}
+// The file, or the copy kept beside it when the file itself is damaged. What
+// is wrong with the file is what the player hears when neither will do.
+template<class Read> auto whole(const std::filesystem::path& path,Read&& read)->decltype(read(std::vector<std::uint8_t>())){
+    try{return read(bytesOf(path));}
+    catch(const std::runtime_error&){
+        std::error_code error;
+        const auto copy=replaceBackupPath(path);
+        if(std::filesystem::is_regular_file(copy,error))try{return read(bytesOf(copy));}catch(const std::runtime_error&){}
+        throw;
+    }
+}
+}
+std::vector<Saves::Slot> SaveFolder::slots(){
+    std::vector<Slot> out;
+    out.resize(std::size_t(savedGameSlots));
+    for(std::size_t i=0;i<out.size();++i){
+        const auto path=file(i);
+        if(!(out[i].there=restoreInterruptedReplace(path)))continue;
+        try{out[i].card=whole(path,[&](const auto& bytes){return decodeSaveCard(module_,bytes);});}
+        catch(const std::exception& e){out[i].problem=e.what();}
+    }
+    return out;
+}
+std::string SaveFolder::save(std::size_t slot,const Rules& rules,const Game& game){
+    try{
+        const auto now=where_();
+        const auto bytes=encodeSave(module_,rules,{game,now.spot,now.seconds,now.place},clock_());
+        // What was written is read back before it takes the place of anything.
+        if(!sameGame(decodeSave(module_,rules,bytes).game,game))throw std::logic_error("a saved game does not come back as it was");
+        std::filesystem::create_directories(folder_);
+        replaceFileContents(file(slot),bytes,{true},"The saved game");
+        return {};
+    }catch(const std::exception& e){return std::string("Not saved: ")+e.what();}
+}
+std::string SaveFolder::load(std::size_t slot,const Rules& rules,Game& game){
+    try{
+        auto played=whole(file(slot),[&](const auto& bytes){return decodeSave(module_,rules,bytes);});
+        played.game.savePoint=game.savePoint;
+        loaded_({played.spot,played.seconds,{}}); // may refuse; then the game stays the one it was
+        game=std::move(played.game);
+        return {};
+    }catch(const std::exception& e){return e.what();}
+}
+std::string SaveFolder::erase(std::size_t slot){
+    const auto path=file(slot);
+    std::error_code error;
+    // The copy first: a file without its copy still loads, a copy alone would come back as the file.
+    std::filesystem::remove(replaceBackupPath(path),error);
+    if(!error)std::filesystem::remove(path,error);
+    return error?"The saved game could not be deleted: "+error.message():std::string();
+}
+}

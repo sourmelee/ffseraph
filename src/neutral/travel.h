@@ -8,6 +8,7 @@
 // The rule is FFSentinel's tools/module_ways.py, which walks the same routes
 // (tests/fixtures/module_ways_route.txt; a module of the owner in a private
 // run): both must stand on the same square of the same map after every step.
+#include "core/whereabouts.h"
 #include "walk.h"
 #include <deque>
 #include <memory>
@@ -64,6 +65,11 @@ public:
     // Walls stop nobody (a cheat, for looking at maps one cannot reach on foot yet). The map's edge still does.
     void setThroughWalls(bool on);
     bool throughWalls() const {return walker_->throughWalls();}
+
+    // For a saved game: where one stands, and that a game goes on there. Where the module no longer has the
+    // map, one stands where the module begins; a square that is a wall by now gives the free one nearest to it.
+    Whereabouts whereabouts() const;
+    void goOn(const Whereabouts&);
 
     const Walker& walker() const {return *walker_;}
     int map() const {return map_;}                   // the row of `maps`; -1: the module has no table of them

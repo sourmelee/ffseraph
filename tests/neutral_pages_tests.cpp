@@ -81,10 +81,32 @@ struct Checked {
     }
     bool says(const std::string& part)const{return std::any_of(texts.begin(),texts.end(),[&](const auto& t){return t.find(part)!=std::string::npos;});}
 };
+// Places for saved games without a file: a full one, one whose names are long, one that is damaged, the rest empty.
+struct Shown final:Saves {
+    std::vector<Slot> all;
+    explicit Shown(const Module& module){
+        all.resize(std::size_t(savedGameSlots));
+        const Rules rules(module.ruleset,module.tables);
+        SaveCard card;card.savedAt=1700000000;card.seconds=99*3600;card.level=99;
+        const auto game=rules.newGame();
+        for(const int who:game.party)if(who>=0){card.party.push_back(who);card.jobs.push_back(game.characters[std::size_t(who)].job);}
+        card.leader=rules.name("characters",card.party.at(0));
+        all[0]={true,card,""};
+        all[1]={true,card,""};all[1].card->place="Castle on the hill";all[1].card->savedAt-=60;
+        card.leader="Mmmmmmmmmmmm";card.level=0;all[2]={true,card,""};
+        all[4]={true,std::nullopt,"The saved game is damaged: its contents do not match their check."};
+    }
+    std::vector<Slot> slots() override {return all;}
+    std::string save(std::size_t at,const Rules&,const Game&) override {all[at]=all[0];return {};}
+    std::string load(std::size_t,const Rules&,Game&) override {return "This saved game needs a newer FFSeraph.";}
+    std::string erase(std::size_t at) override {all[at]={};return {};}
+};
 void all(const Module& module){
     using Key=Menu::Key;
     Menu menu(module);
     menu.options={{"Menu look",{"FFD","Classic (Advance)","Pixel Remaster style"},0,"The style of every window."},{"Font",{"PixelMplus12"},0,"The letters."}};
+    Shown places(module);
+    menu.saves=&places;
     Checked checked{module};
     const auto to=[&](const std::string& page){
         while(!menu.page().empty()||menu.listOpen()||menu.choosing())menu.press(Key::back);
@@ -273,6 +295,17 @@ void all(const Module& module){
         checked.page(menu,"config");
         menu.press(Key::right);expect(menu.options[0].at==1,"a setting is changed");
         menu.press(Key::left);menu.press(Key::left);expect(menu.options[0].at==2,"and the other way round");
+    }
+    if(to("save")){
+        expect(menu.cursor()==0,"the newest save is chosen first");
+        checked.page(menu,"save");
+        menu.press(Key::ok);expect(menu.offered().size()==3,"three things can be done with a save");checked.page(menu,"save, what");
+        menu.press(Key::down);menu.press(Key::ok);checked.page(menu,"save, not loaded");expect(checked.says("newer FFSeraph")&&menu.page()=="save","why it is not loaded is said");
+        menu.press(Key::ok);menu.press(Key::up);menu.press(Key::ok);expect(menu.listOpen()&&menu.cursor()==0,"Delete asks again and keeps it unless told otherwise");
+        checked.page(menu,"save, delete");menu.press(Key::ok);expect(places.all[0].there,"kept");
+        menu.stand(4);checked.page(menu,"save, damaged");menu.press(Key::ok);expect(menu.offered().size()==2,"a damaged one cannot be loaded");checked.page(menu,"save, damaged, what");
+        menu.press(Key::down);menu.press(Key::ok);menu.press(Key::down);menu.press(Key::ok);expect(!places.all[4].there,"deleted");checked.page(menu,"save, deleted");
+        menu.stand(std::size_t(savedGameSlots)-1);checked.page(menu,"save, the last place");menu.press(Key::ok);expect(!menu.listOpen()&&places.all.back().there,"an empty place is saved to at once");checked.page(menu,"saved");
     }
     // Stepping through a page with columns comes to every cell and stays on them.
     if(to("items")){

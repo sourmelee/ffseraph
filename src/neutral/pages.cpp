@@ -210,11 +210,11 @@ struct Pages:PageFrame {
         return at+(at.empty()||mood.empty()?"":"  ")+mood;
     }
     // The lines of a list, which a tap can choose while the list is the one in use.
-    void lines(int id,Rect r,int columns,int count,int cursor,bool active,const std::function<void(int,Rect)>& cell,int rowH=0){
+    void lines(int id,Rect r,int columns,int count,int cursor,bool active,const std::function<void(int,Rect)>& cell,int rowH=0,bool smooth=true){
         list(id,r,columns,count,cursor,active,[&](int i,Rect c){
             if(active)p.members.push_back({i,{c[0]-s.handTip-2,c[1],c[2]+s.handTip+6,c[3]}});
             cell(i,c);
-        },rowH);
+        },rowH,smooth);
     }
 
     // --- The first page ----------------------------------------------------
@@ -1245,6 +1245,74 @@ struct Pages:PageFrame {
         describe(!menu.said().empty()?menu.said():open?"Who takes this place?":"Choose a place of the party to change.");
     }
 
+    // --- Saved games --------------------------------------------------------------
+    // A place in a line of two rows: its number, who leads the party and their
+    // level, the party's pictures where there is room, the time played and when.
+    void saves(){
+        const auto& slots=menu.slots();
+        const bool open=menu.listOpen();
+        const int cursor=int(menu.line());
+        const auto* chosen=cursor<int(slots.size())?&slots[std::size_t(cursor)]:nullptr;
+        const auto leader=[&](const SaveCard& card){return !card.leader.empty()?card.leader:!card.party.empty()&&std::size_t(card.party[0])<game.characters.size()?name(card.party[0]):std::string("Nobody");};
+        const auto picture=[&](const SaveCard& card,std::size_t place)->const ImagePixels*{
+            const int who=card.party[place];
+            return art.picture&&s.sprites&&who>=0&&std::size_t(who)<game.characters.size()?art.picture(who,place<card.jobs.size()?card.jobs[place]:-1,portraitMost,56,Condition::well):nullptr;
+        };
+        // At the right: the place, and below it the time played and when it was saved; without a name for the place, or the room, these two.
+        bool places=true;
+        const auto when=[&](const SaveCard& card){
+            const auto played=Menu::clock(card.seconds),at=Menu::date(card.savedAt);
+            return card.place.empty()||!places?std::pair{played,at}:std::pair{card.place,played+"   "+at};
+        };
+        int high=0,most=0,wideName=0,wideTime=0;
+        for(const auto& slot:slots)if(slot.card){
+            int across=0;
+            for(std::size_t k=0;k<slot.card->party.size();++k)if(const auto* shown=picture(*slot.card,k)){high=std::max(high,shown->height);across+=shown->width+4;}
+            most=std::max(most,across);
+            wideName=std::max({wideName,wide(leader(*slot.card)),wide("LV 99")});
+        }
+        const auto measure=[&]{
+            wideTime=0;
+            for(const auto& slot:slots)if(slot.card){const auto [above,below]=when(*slot.card);wideTime=std::max({wideTime,wide(above),wide(below)});}
+        };
+        header("Save",{},"");
+        Rect at=body;
+        const int numberW=wide("00")+10;
+        measure();
+        if(numberW+wideName+14+wideTime>cellRoom(at,1)){places=false;measure();}
+        const bool pictures=most&&numberW+wideName+14+most+10+wideTime<=cellRoom(at,1)-6;
+        if(open)parked=cursor;
+        lines(8,at,1,int(slots.size()),cursor,!open,[&](int i,Rect c){
+            const auto& slot=slots[std::size_t(i)];
+            put(std::to_string(i+1),{c[0],c[1],numberW-10,c[3]},4,detail);
+            c[0]+=numberW;c[2]-=numberW;
+            if(!slot.card){put(slot.there?"Cannot be loaded":"Empty",c,0,slot.there?danger:dim);return;}
+            const auto& card=*slot.card;
+            const int top=c[1]+(c[3]-2*s.step)/2,leftW=c[2]-wideTime-10;
+            put(leader(card),{c[0],card.level?top:c[1],pictures?wideName+4:leftW,card.level?s.step:c[3]},0,ink);
+            if(card.level)put("LV "+std::to_string(card.level),{c[0],top+s.step,leftW,s.step},0,detail);
+            const auto [above,below]=when(card);
+            put(above,{c[0]+leftW+10,top,wideTime,s.step},4,ink);
+            put(below,{c[0]+leftW+10,top+s.step,wideTime,s.step},4,detail);
+            if(!pictures)return;
+            int x=c[0]+wideName+14;
+            for(std::size_t k=0;k<card.party.size();++k)if(const auto* shown=picture(card,k)){
+                const Rect there{x,c[1]+(c[3]-shown->height)/2,shown->width,shown->height};
+                p.pictures.push_back(there);draw(*shown,there[0],there[1]);
+                x+=shown->width+4;
+            }
+        },std::max(2*s.step+8,pictures?high+8:0),false);
+        describe(!menu.said().empty()?menu.said():!chosen?"":!chosen->problem.empty()?chosen->problem:chosen->there?"Save over it, load it or delete it.":"Nothing is saved here. Choose it to save.");
+        if(!open||!chosen)return;
+        std::vector<std::string> answers;
+        for(const int offered:menu.offered())answers.push_back(menu.deed(offered));
+        const auto number="Slot "+std::to_string(cursor+1);
+        const auto before=p.answers.size();
+        confirm(!chosen->card?number:number+": "+leader(*chosen->card)+", "+(chosen->card->place.empty()?"":chosen->card->place+", ")+Menu::clock(chosen->card->seconds)+", "+Menu::date(chosen->card->savedAt),answers,int(menu.cursor()),false);
+        for(std::size_t i=before;i<p.answers.size();++i)p.members.push_back({int(i-before),p.answers[i]});
+        p.answers.resize(before); // they are lines of the menu like all others
+    }
+
     void draw(){
         const auto& page=menu.page();
         if(page.empty())first();
@@ -1254,6 +1322,7 @@ struct Pages:PageFrame {
         else if(page=="materia")stones();
         else if(page=="status")status();
         else if(page=="order")order();
+        else if(page=="save")saves();
         else if(page=="jobs")jobs();
         else if(page=="junction")junctions();
         else if(page=="gf")beings();

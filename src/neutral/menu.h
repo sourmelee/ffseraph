@@ -15,7 +15,8 @@
 // learns), `order` (who stands in the party), `jobs` (another job, and how
 // far one may be mastered), `config` (what the window offers to choose: the
 // menu look and so on), `limit` (the limit breaks of a character and the level
-// in use) and `cheats`. The two cheats do what the card switches on:
+// in use), `save` (the places for saved games, when the window gives them)
+// and `cheats`. The two cheats do what the card switches on:
 // `everything` fills the bag and the stock, lets a stone's level be set,
 // brings every guardian and all spells, can teach the guardians all they can
 // come to, can halve everybody's HP and MP so that there is something to
@@ -28,6 +29,7 @@
 #include "core/game.h"
 #include "module.h"
 #include "rules.h"
+#include "save.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -39,7 +41,7 @@ public:
     // `left` and `right` go to the next cell of a page with columns, change
     // a setting, or turn the leaves of the status.
     enum class Key {up,down,ok,back,previous,next,less,more,order,left,right};
-    // What a key does. False: the menu was left (back on its first page).
+    // What a key does. False: the menu was left (back on its first page, or a saved game goes on).
     bool press(Key);
     struct Line {std::string text;bool chosen=false;bool heading=false;bool dim=false;};
     // What the last key made happen: a look's sounds are named by it (core/look.h).
@@ -99,6 +101,14 @@ public:
     // fills this in and reads `at` after a key.
     struct Option {std::string name;std::vector<std::string> values;std::size_t at=0;std::string help;};
     std::vector<Option> options;
+    // Where the page `save` keeps games, when the window has such a place. It must outlive the menu.
+    Saves* saves=nullptr;
+    // What can be done with a place for a saved game: what offered() lists on the page `save`.
+    enum class Deed {save,load,erase,keep,sure}; // sure: erase, asked again
+    const std::vector<Saves::Slot>& slots() const {return slots_;} // as they were read when the page was opened or last changed
+    std::string deed(int offered) const;
+    static std::string clock(std::uint32_t seconds);  // time played: 12:05
+    static std::string date(std::uint64_t savedAt);   // in the player's own time: 2026-12-29 21:15
     // How many columns the first page lists its entries in: the menu look says (pages.h).
     int entryColumns=1;
 
@@ -151,6 +161,8 @@ private:
     void targets(std::vector<Line>&) const;            // whom the chosen thing is for
     bool trade(Key);                                   // a key in a shop
     int mostWares() const;                             // how many of the chosen ware can change hands
+    void readSlots();
+    void store(Deed);                                  // on the page `save`, with the slot the cursor is on
     const BagPlace* lying() const;                     // the place of the bag the cursor is on
     void look();                                       // the page about jobs is open, or shows another character
     void gain(Cheat);                                  // a level for the party
@@ -165,8 +177,10 @@ private:
     std::vector<std::string> entries_;
     std::string page_,said_;
     std::size_t entry_=0,who_=0,cursor_=0,listCursor_=0;
-    bool list_=false,everybody_=false,choosing_=false,bar_=false;
+    bool list_=false,everybody_=false,choosing_=false,bar_=false,left_=false;
     JobAct jobAct_=JobAct::change;
+    std::vector<Saves::Slot> slots_;
+    std::size_t slot_=0; // the place used last
     int leaf_=0;
     Asks asks_=Asks::nothing;
     int partner_=-1;

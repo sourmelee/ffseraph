@@ -187,7 +187,8 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
-    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
+    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/save.cpp src/neutral/settings.cpp)
+  set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
   set_property(SOURCE src/game_card.cpp APPEND PROPERTY COMPILE_DEFINITIONS SERAPH_MODULES)
@@ -767,6 +768,10 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_ways_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ways_contracts COMMAND seraph_neutral_ways_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways_route.txt")
+  # Saved games of a module; with a folder of modules as a second argument also with those.
+  add_executable(seraph_neutral_save_tests tests/neutral_save_tests.cpp)
+  target_link_libraries(seraph_neutral_save_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_saves COMMAND seraph_neutral_save_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
   add_executable(seraph_neutral_pages_tests tests/neutral_pages_tests.cpp)
   target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)
