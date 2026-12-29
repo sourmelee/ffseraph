@@ -751,7 +751,8 @@ neither.
   Castle Baron of the Pixel Remaster: up the stairs, saved, the program closed
   and started again, loaded; the picture of the map is the same to the dot,
   the stairs lead back down, and the chosen look was still chosen. The page is in
-  the pages test, on every screen. **Not played on Windows yet.**
+  the pages test, on every screen. The same with the Windows program in Wine,
+  and the test `neutral_saves` too. **Not played on a real Windows yet.**
   The gate: left out, the files the build is made from are the same, so the
   game is.
 
