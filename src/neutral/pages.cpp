@@ -897,6 +897,19 @@ struct Pages:PageFrame {
                 return;
             }
             if(growth.empty()||other.empty()){window(at);columns(in(at),growth.empty()?other:growth);return;}
+            // Beside each other each part gets its share of the width; where that would cut the names of the values, all of them share the whole page.
+            if(small){
+                const Rect right=in({0,at[1],W-W*42/100,at[3]});
+                int side=1,need=0;
+                while(side<3&&int(other.size()+std::size_t(side)-1)/side*(s.line+1)>right[3])++side;
+                for(const auto& e:other)need=std::max(need,wide(e.label)+wide(e.value)+4);
+                if(need>(right[2]-14*(side-1))/side){
+                    auto all=growth;
+                    all.insert(all.end(),other.begin(),other.end());
+                    window(at);columns(in(at),all);
+                    return;
+                }
+            }
             if(tall){Rect mid=cut(at,int(growth.size())*most+10);window(mid);columns(in(mid),growth);}
             else{Rect left=split(at,W*42/100);window(left);columns(in(left),growth);}
             window(at);columns(in(at),other);

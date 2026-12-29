@@ -759,6 +759,7 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_menu_pages COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
   seraph_test(NAME neutral_menu_pages_jobs COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs")
+  seraph_test(NAME neutral_menu_pages_pixel COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_pixel")
   seraph_test(NAME neutral_menu_pages_guardians COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff8")
   # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.

@@ -414,6 +414,11 @@ Measured on 29 December 2026 (D2, levels and jobs):
   list changed): all tests answer as before with the neutral core built in,
   the render fingerprints, their times and the opening's files are the same;
   left out, the game program is the same to the byte.
+- Drawing all sixteen modules of the owner's test folder showed one page that
+  cut its text: Status on 320 x 240 with the wide font, with the long names of
+  Final Fantasy IV's values. On a small page whose columns are too narrow for
+  the names, all values share the whole page now; `neutral_menu_pages_pixel`
+  draws that fixture.
 
 ## What is built
 
