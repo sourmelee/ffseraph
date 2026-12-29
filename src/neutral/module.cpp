@@ -28,6 +28,21 @@ template<class T> T readFile(const fs::path& path,std::uintmax_t limit,const std
 }
 }
 
+ModuleMap loadModuleMap(const fs::path& folder,const std::string& name){
+    if(!validModuleName(name))refuse("\""+name+"\" is not a name a module can give a map.");
+    const auto file="maps/"+name+".map";
+    const auto bytes=readFile<std::vector<std::uint8_t>>(folder/"maps"/(name+".map"),16u<<20,
+        "The module has no map \""+name+"\" ("+file+").","The module's map \""+name+"\" is damaged (too large).");
+    ModuleMap map;
+    try{map=ModuleMap::read(bytes);}
+    catch(const std::runtime_error& error){refuse("Map \""+name+"\": "+error.what());}
+    std::error_code error;
+    for(const auto& sheet:map.sheets)
+        if(!fs::is_regular_file(folder/"tilesets"/(sheet+".png"),error))
+            refuse("Map \""+name+"\" needs tilesets/"+sheet+".png, which is not in the module.");
+    return map;
+}
+
 Module loadModule(const fs::path& folder){
     Module m;m.folder=folder;
     const auto name=folder.filename().u8string();
@@ -49,6 +64,8 @@ Module loadModule(const fs::path& folder){
     if(const auto* characters=m.tables.find("characters"))
         for(const auto row:m.ruleset.startParty)
             if(std::size_t(row)>=characters->rows)refuse("The module begins with character "+std::to_string(row)+", who is not in its tables.");
+    m.startMap=value(text,"start.map");
+    if(!m.startMap.empty())m.start=loadModuleMap(folder,m.startMap);
     return m;
 }
 
@@ -67,6 +84,12 @@ std::string describe(const Module& m){
     out<<"Tables:";
     for(const auto& t:m.tables.all())out<<' '<<t.name<<' '<<t.rows<<" rows, "<<t.columns.size()<<" columns;";
     out<<'\n';
+    if(m.start){
+        std::size_t blocked=0;
+        for(const auto mark:m.start->walls)blocked+=mark!=0;
+        out<<"Begins on: "<<m.startMap<<", "<<m.start->width<<" x "<<m.start->height<<" squares, "<<m.start->sheets.size()
+           <<(m.start->sheets.size()==1?" sheet, ":" sheets, ")<<blocked<<" blocked, start "<<m.start->startX<<','<<m.start->startY<<'\n';
+    }
     if(!m.ruleset.cheats.empty()){
         out<<"Cheats:";
         for(const auto& cheat:m.ruleset.cheats)out<<' '<<cheat;

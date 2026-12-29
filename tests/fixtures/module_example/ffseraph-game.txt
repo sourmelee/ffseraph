@@ -33,3 +33,4 @@ slot.look=ffseraph
 cheat=everything
 cheat=party
 start.party=0 1
+start.map=room

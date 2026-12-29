@@ -173,8 +173,8 @@ target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/
 # and the game shell turns to the neutral core for it.
 option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OFF)
 if(SERAPH_MODULES)
-  add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/module.cpp
-    src/neutral/command_line.cpp)
+  add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/module.cpp
+    src/neutral/field_map.cpp src/neutral/command_line.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
   set_property(SOURCE src/game_card.cpp APPEND PROPERTY COMPILE_DEFINITIONS SERAPH_MODULES)

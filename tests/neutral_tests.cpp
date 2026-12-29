@@ -3,6 +3,7 @@
 // packed by its tools/module_check.py); no game's content is in it.
 #include "game_card.h"
 #include "neutral/command_line.h"
+#include "neutral/field_map.h"
 #include "neutral/module.h"
 #include <cstdint>
 #include <filesystem>
@@ -80,6 +81,49 @@ int main(int argc,char** argv){
             check(!refusal([&]{Tables::read(std::vector<std::uint8_t>(packed.begin(),packed.begin()+std::ptrdiff_t(size)));}).empty(),"a cut-off file is refused");
         {auto longer=packed;longer.push_back(0);check(!refusal([&]{Tables::read(longer);}).empty(),"bytes after the end are refused");}
 
+        // --- A map of the module: read as written, and walked by the field's own rule.
+        const auto packedMap=bytes(fixture/"maps"/"room.map");
+        const auto room=ModuleMap::read(packedMap);
+        check(room.width==8&&room.height==6&&room.dots==32&&room.sheets==std::vector<std::string>({"room-1"})&&room.layers.size()==2&&
+              room.under==1&&room.startX==1&&room.startY==3&&room.facing==3,"the room as it was written");
+        check(room.blocked(0,0)&&!room.blocked(1,1)&&room.blocked(2,2)&&room.blocked(4,4)&&room.blocked(-1,3)&&room.blocked(8,3)&&
+              room.layers[0][1*8+1]==1&&room.layers[1][1*8+3]==7&&room.layers[1][0]==0,"its walls and tiles");
+        const auto field=fieldMap(room);
+        check(field.map.start.width==8&&field.map.start.height==6&&field.map.start.x==1&&field.map.start.y==3&&field.map.start.direction==3&&
+              field.map.start.layer==0&&field.map.overhead==0&&field.map.layers.size()==2&&field.map.images.ids[0]==0&&field.map.images.ids[1]==-1,
+            "the field's own map, built from it");
+        // Every free square, every direction: the field lets a figure step exactly where no wall stands.
+        constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
+        int steps=0,stopped=0;
+        for(int y=0;y<room.height;++y)for(int x=0;x<room.width;++x)if(!room.blocked(x,y))for(unsigned d=0;d<4;++d){
+            const bool may=mayStep(field,x,y,d);
+            check(may==!room.blocked(x+stepX[d],y+stepY[d]),"the field stops at walls and nowhere else");
+            ++(may?steps:stopped);
+        }
+        check(steps>0&&stopped>0&&mayStep(field,1,3,3)&&!mayStep(field,1,3,2)&&!mayStep(field,1,1,0)&&!mayStep(field,3,2,2),"from the start: right is free, left is the wall");
+        std::size_t refusedMaps=0;
+        for(std::size_t at=0;at<packedMap.size();++at)for(const std::uint8_t flip:{0x01,0x80,0xFF}){
+            auto bad=packedMap;bad[at]^=flip;
+            try{ModuleMap::read(bad);}catch(const std::runtime_error& e){
+                check(has(e.what(),"The module's map is damaged"),"a damaged map has its own sentence");++refusedMaps;
+            }
+        }
+        check(refusedMaps>packedMap.size()/2,"much damage to a map is noticed");
+        for(std::size_t size=0;size<packedMap.size();++size)
+            check(!refusal([&]{ModuleMap::read(std::vector<std::uint8_t>(packedMap.begin(),packedMap.begin()+std::ptrdiff_t(size)));}).empty(),"a cut-off map is refused");
+        {auto longer=packedMap;longer.push_back(0);check(!refusal([&]{ModuleMap::read(longer);}).empty(),"bytes after a map's end are refused");}
+        { // A map of three sheets is read, and refused by the field by name: it loads two.
+            auto three=packedMap;
+            const std::string names("a\0b\0c\0\0\0",8); // three names, filled up to a multiple of 4
+            three.erase(three.begin()+28,three.begin()+28+8); // "room-1" and its zeros
+            three.insert(three.begin()+28,names.begin(),names.end());
+            three[20]=3;
+            check(ModuleMap::read(three).sheets.size()==3&&has(refusal([&]{fieldMap(ModuleMap::read(three));}),"names 3 sheets of tiles; the field holds 2"),
+                "more sheets than the field holds");
+        }
+        check(validModuleName("md1stin")&&validModuleName("nmkin_1")&&validModuleName("guard-scorpion")&&!validModuleName("Cloud")&&
+              !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
+
         // --- The list of slots, doors and providers.
         check(slots().size()==10&&doors().size()==14&&cheats().size()==2,"ten slots, fourteen doors, two cheats");
         for(const auto& p:providers()){
@@ -135,11 +179,14 @@ int main(int argc,char** argv){
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia (planned)\n")&&has(said,"Tables: characters 3 rows, 5 columns; items 3 rows, 3 columns; shops 1 rows, 3 columns;\n")&&
+              has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
+        check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
         const auto root=fs::temp_directory_path()/"seraph-neutral-tests";
         fs::remove_all(root);
         const auto make=[&](const std::string& name,const std::string& cardText,const std::vector<std::uint8_t>* tableBytes){
             const auto folder=root/name;fs::create_directories(folder);
+            fs::copy(fixture/"maps",folder/"maps",fs::copy_options::recursive);fs::copy(fixture/"tilesets",folder/"tilesets",fs::copy_options::recursive);
             if(!cardText.empty())write(folder/gameCardName,cardText);
             if(tableBytes)write(folder/moduleTablesName,*tableBytes);
             return folder;
@@ -155,6 +202,14 @@ int main(int argc,char** argv){
             "the card's id and the module's id belong together");
         check(has(refusal([&]{loadModule(make("modules/other",card,&packed));}),"must lie in a folder of its own name"),"modules/ID/ is named as the module");
         check(loadModule(make("modules/example",card,&packed)).title=="Example room","and is read from there");
+        check(has(refusal([&]{loadModule(make("no-map",swapped(card,"start.map=room","start.map=cellar"),&packed));}),"has no map \"cellar\" (maps/cellar.map)"),
+            "a map that is not there is named");
+        check(has(refusal([&]{loadModule(make("bad-name",swapped(card,"start.map=room","start.map=../room"),&packed));}),"not a name a module can give"),
+            "a map is named by a name, never by a path");
+        {const auto folder=make("no-sheet",card,&packed);fs::remove(folder/"tilesets"/"room-1.png");
+         check(has(refusal([&]{loadModule(folder);}),"needs tilesets/room-1.png, which is not in the module"),"a sheet that is not there is named");}
+        {const auto folder=make("bad-map",card,&packed);auto bad=packedMap;bad[21]=9;write(folder/"maps"/"room.map",bad);
+         check(has(refusal([&]{loadModule(folder);}),"Map \"room\": The module's map is damaged"),"a damaged map is named");}
         fs::remove_all(root);
 
         // --- The command line.
@@ -167,7 +222,8 @@ int main(int argc,char** argv){
         check(!run({"game"})&&!run({"game","data"})&&!run({"game","--version"}),"other arguments are not the neutral core's");
         check(run({"game","--list-providers"})==0&&run({"game","--check-module",fixtureText})==0&&
               run({"game","--check-module",(fixture/"nothing").u8string()})==1,"its own are answered");
-        std::cout<<"neutral core: tables, ruleset, card and module read; "<<refused<<" damaged tables refused\n";
+        std::cout<<"neutral core: tables, ruleset, card, map and module read; "<<refused<<" damaged tables and "<<refusedMaps<<" damaged maps refused; "
+                 <<steps<<" steps let pass and "<<stopped<<" stopped by the field's own rule\n";
         return 0;
     }catch(const std::exception& error){
         std::cerr<<"FAILED: "<<error.what()<<'\n';

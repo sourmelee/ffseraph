@@ -28,7 +28,7 @@ original routine by routine and are not edited on this branch.
 Includes run one way: the neutral core may include the platform and the shared
 field; it never includes a header of the FFD core, and nothing outside
 `src/neutral/` includes it except the one place in the game shell that chooses
-the core. M3 adds a test that reads the includes and fails otherwise.
+the core. The test `module_layers` reads the includes and fails otherwise.
 
 The card of a game (`ffseraph-game.txt`) decides: `ruleset=ffd`, or no card,
 runs the FFD core exactly as on `main`; any other ruleset runs the neutral
@@ -61,28 +61,37 @@ monsters by name.
 
 ### 3. The look and the sounds of the menus (owner)
 
-FFSeraph has a list of looks (FFD, Classic Advance, Pixel Remaster style): a
-look gives the frames and colours of the windows and the layouts, the frames
-being FFSeraph's own drawings; the hand, the marks and the numbers are "the
-game's own" in every look.
+A look gives the frames and colours of the windows and the layouts of the
+menus; the frames are FFSeraph's own drawings. The hand, the marks and the
+numbers are "the game's own" in every look.
 
-- **Each module adds its game's own menu style to that list** (owner, 29
-  December, "for every module"), and a new game of the module begins with it:
-  for Final Fantasy VII the provider `ff7-look` of the slot `look`. The frame
-  is drawn by FFSeraph in that game's style. The hand, marks, numbers and
-  small pictures are the module's own, in its `icons/`, built from the owner's
-  disc on his machine. Inside a module the player can still choose FFSeraph's
-  three looks.
+- **One list of looks, everywhere** (owner, 29 December): Dimensions' look,
+  FFSeraph's default styles (Classic Advance, Pixel Remaster style), **and the
+  style of every game module that is imported**. The same list is offered in
+  every game, **in Final Fantasy Dimensions too**. A module's look is listed
+  while the module is imported, and a new game of a module begins with its
+  own (for Final Fantasy VII the provider `ff7-look` of the slot `look`).
+- A module's look is code here and pictures there: the frame is drawn by
+  FFSeraph in that game's style; in the module's own games the hand, marks,
+  numbers and small pictures are the module's, in its `icons/`, built from the
+  owner's disc on his machine. In Dimensions, with a module's look chosen, the
+  hand and the marks stay Dimensions'.
 - **The menu's sounds are the donor game's** where they can be taken from it
   (owner, 29 December): they lie in the module's `sounds/`.
-- **Dimensions' interface pictures are the fallback** (owner, earlier the same
-  day): where a module has no hand, marks or numbers of its own, the neutral
-  core draws Dimensions', and then the player's Dimensions data must be
-  imported and the card says `base=ffd`. **One file of the neutral core opens
-  files of the base game** (`src/neutral/look_ffseraph.cpp`), and the list of
-  those files is written in it. Nothing else is ever taken from Dimensions.
-- The list of looks that Final Fantasy Dimensions itself offers is not changed
-  from this branch.
+- **A module that brings its own interface pictures and sounds starts without
+  Dimensions imported** (owner, 29 December). Where a module has none of its
+  own, the neutral core draws Dimensions' as the fallback, and only then must
+  Dimensions be imported (`base=ffd` on the card). **One file of the neutral
+  core opens files of the base game** (`src/neutral/look_ffseraph.cpp`), and
+  the list of those files is written in it. Nothing else is ever taken from
+  Dimensions.
+- What this asks of the platform, not of the FFD core (the looks live in
+  `ui_look.h` and the game shell): the list of looks becomes open; a module's
+  look says its frame, its colours and which of the three families of layouts
+  it follows; a card may say that it needs no base game. Dimensions with its
+  three looks must stay the same pixel for pixel (the gate), and a new look's
+  menus are shown to the owner in pictures before they reach `main`, as every
+  look was.
 
 ### 4. A module is data; a provider is code here
 
@@ -256,20 +265,24 @@ Doors that are already there (read on `f2a561f`):
 ## What is built
 
 `SERAPH_MODULES=ON` builds the library `seraph_neutral` and links it into the
-SDL game. So far (M3a) it reads and judges a module; it does not play one.
+SDL game. So far (M3a, and the map half of M3b) it reads and judges a module
+and its maps, and the shared field's own rule decides every step on such a
+map; nothing is drawn yet, so it does not play one.
 
 | File | What |
 | --- | --- |
 | `src/neutral/providers.def` | The slots, the doors and the providers, one line each. Equal to FFSentinel `data/module_providers.json` (its `tools/verify.py` compares). A provider is listed before its code exists; `built` says whether this FFSeraph can run it. None is built yet |
 | `src/neutral/core/tables.*` | The reader of a module's packed tables (`FFMD`): tables and columns by name; refuses a file in which a byte belongs to no part or to two |
 | `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
-| `src/neutral/module.*` | A module from its folder: card, ruleset, tables |
+| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size |
+| `src/neutral/field_map.*` | The module's map as the shared field's own map in memory: walls become the field's marks on squares, so `fieldMapPass` (the original's `CheckMovePass`) decides every step. No file of Dimensions is read for it. The field holds two sheets a map; a map that names more is refused by name |
+| `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` |
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, the command line. Its module is made up |
-| `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables on thousands of damaged files |
+| `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
 
 A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
 
@@ -279,6 +292,7 @@ A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
     slot.turns=ff7-atb      one line a provider, in the order of the menu's pages
     cheat=everything
     start.party=0 1
+    start.map=md1stin       the map a new game begins on: maps/md1stin.map
 
 Measured on 29 December 2026 against the record (Linux, GCC 13):
 
@@ -291,11 +305,18 @@ Measured on 29 December 2026 against the record (Linux, GCC 13):
   game program is 103,480 bytes larger (+1.6 %): the neutral core itself. That
   is much for what it does yet (the C++ library's streams and file system come
   with it) and is to be watched before a console gets it.
-- For Windows the branch builds and links with the neutral core in (MinGW,
-  the command of rule 9); that program has not been run.
-- FFSentinel's reader and this one judge 5,562 damaged and whole files alike
-  (every byte changed nine ways, every length): 1,380 read with the same
-  content, 4,182 refused by both.
+- For Windows the branch builds and links with the neutral core in, the map
+  half of M3b included (MinGW, the command of rule 9); that program has not
+  been run.
+- FFSentinel's readers and these judge damaged and whole files alike (every
+  byte changed nine ways, every length): of 5,562 packed tables 1,380 are
+  read with the same content and 4,182 refused by both; of 2,762 packed maps
+  943 and 1,819.
+- On the made-up room of the tests the field lets a figure step from every
+  free square exactly where no wall stands (84 steps tried: 56 pass, 28 are
+  stopped).
+- The map half of M3b changed files of the neutral core only; the gate of
+  M3a stands for everything outside it.
 
 Known and left for M4: `game_card.h` reaches `field_story.h` through
 `native_save.h`, because a save's state is Dimensions' own. The neutral core
@@ -311,7 +332,8 @@ the test room (M6).
 | --- | --- | --- | --- |
 | M0 | The record of the unchanged game and the tool that compares | Two records of unchanged `main` compare as the same | done |
 | M3a | `SERAPH_MODULES`, `src/neutral/` with the list of providers and the check of doors, the include test, the card's switch, readers for the card and `FFMD` | The gate passes with the option on and off; a module with an unmet need is refused by name | done 29 December 2026 |
-| M3b | A module's own map file, its sheets and figures by name; the neutral runtime walks it | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | next |
+| M3b, the map | A module's own map file, read and walked by the field's own rule | A made-up room: every step agrees with its walls; both readers agree on damaged files | done 29 December 2026 |
+| M3b, the rest | Figures by name and their sheets; drawing a map from its own sheets; the loop in the game shell (`--module FOLDER`); the builder writes the reactor map | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | next |
 | M4 | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `items`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |
