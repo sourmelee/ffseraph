@@ -65,6 +65,84 @@ public:
         for(const int v:c.junctions)some(v);
         for(const int v:c.bonds)out.push_back(v);
     }
+    // What is traded, beside it: then the player knows only the one looked at.
+    void purse(Reader& in,Game& game,int who) const {
+        std::fill(game.known.begin(),game.known.end(),false);game.known.at(std::size_t(who))=true;
+        game.gil=std::uint32_t(in.next());
+        for(auto& p:game.bag)p={};
+        std::size_t at=0;
+        for(auto n=in.next();n>0;--n){const auto row=int(in.next());game.bag.at(at++)={rules_.bag()->number("items",row),int(in.next())};}
+        check(std::size_t(in.next())==game.cards.size(),"the vectors have other cards than the module");
+        for(auto& c:game.cards)c=int(in.next());
+        bits(game.designs,in.next());
+    }
+    static void bits(std::vector<bool>& to,long long from){for(std::size_t i=0;i<to.size();++i)to[i]=from>>i&1;}
+    static long long bits(const std::vector<bool>& from){long long out=0;for(std::size_t i=0;i<from.size();++i)out|=(long long)from[i]<<i;return out;}
+    int item(int number) const {return number-rules_.bag()->number("items",0);}
+    void sayPurse(const Game& game,Numbers& out) const {
+        std::map<int,int> held;
+        for(const auto& p:game.bag)if(p.number>=0&&p.count>0)held[item(p.number)]+=p.count;
+        out.push_back(game.gil);out.push_back((long long)held.size());
+        for(const auto& [row,count]:held){out.push_back(row);out.push_back(count);}
+        out.push_back((long long)game.cards.size());out.insert(out.end(),game.cards.begin(),game.cards.end());
+        out.push_back(bits(game.designs));
+    }
+    // Refining, shops and the junk shop.
+    Numbers trade(const std::string& word,Reader& in){
+        Numbers out;
+        std::vector<int> whom;
+        if(word=="read"){
+            Game game=rules_.newGame(1);
+            const int number=rules_.bag()->number("items",int(in.next()));
+            for(auto& p:game.bag)p={};
+            game.bag[0]={number,1};bits(game.designs,in.next());
+            const int fresh=rules_.read(game,number);
+            return {fresh<0?255:fresh,bits(game.designs)};
+        }
+        Game g=game(in,whom);
+        const int who=whom[0];
+        purse(in,g,who);
+        const auto& refining=*rules_.refining();const auto& shops=*rules_.shops();const auto& remodel=*rules_.remodel();
+        if(word=="services"){
+            bits(g.visited,in.next());
+            const auto all=refining.services(g);
+            out.push_back((long long)all.size());for(const auto& one:all)out.push_back(one.ability);
+            Numbers called;for(std::size_t i=0;i<shops.count();++i)if(shops.calls(g,i))called.push_back((long long)i);
+            out.push_back((long long)called.size());out.insert(out.end(),called.begin(),called.end());
+            return out;
+        }
+        if(word=="refine"){
+            const int ability=int(in.next()),thing=int(in.next()),times=int(in.next()),level=refining.level(g,ability);
+            const auto& all=refining.recipes(ability);
+            const auto found=std::find_if(all.begin(),all.end(),[&](const Recipe& r){return (r.from.kind==Stuff::Kind::thing?item(r.from.number):r.from.number)==thing;});
+            const bool works=level&&found!=all.end()&&level>=found->level,enough=works&&refining.held(g,found->from,who)>=found->need;
+            out={level,works?1+enough:0,enough?refining.times(g,*found,who):0};
+            out.push_back(found!=all.end()&&rules_.refine(g,ability,std::size_t(found-all.begin()),times,who).empty());
+            say(g.characters[std::size_t(who)],out);sayPurse(g,out);
+            return out;
+        }
+        if(word=="shop"){
+            const auto goods=shops.goods(g,std::size_t(in.next()));
+            out.push_back((long long)goods.size());
+            for(const auto& good:goods){out.push_back(item(good.number));out.push_back(shops.price(g,good));out.push_back(shops.most(g,good));}
+            const int many=rules_.bag()->kindOf(rules_.bag()->number("items",0))->many;
+            out.push_back(many-1);for(int row=1;row<many;++row)out.push_back(shops.worth(g,rules_.bag()->number("items",row)));
+            return out;
+        }
+        if(word=="buy"||word=="sell"){
+            const int number=rules_.bag()->number("items",int(in.next())),count=int(in.next());
+            out.push_back((word=="buy"?rules_.buy(g,{false,number},count):rules_.sell(g,number,count)).empty());sayPurse(g,out);
+            return out;
+        }
+        if(word=="weapons"){
+            const auto all=remodel.offers(g,who);
+            out.push_back((long long)all.size());for(const auto& one:all){out.push_back(one.row);out.push_back(one.now);}
+            remodel.learn(g);out.push_back(bits(g.designs));
+            return out;
+        }
+        out.push_back(rules_.remodel(g,who,int(in.next())).empty());say(g.characters[std::size_t(who)],out);sayPurse(g,out);
+        return out;
+    }
     Someone someone(Game& game,int who) const {
         Someone s;
         s.who=&game.characters[std::size_t(who)];s.game=&game;s.hpMost=rules_.worth(game,who).values[value("hp")];
@@ -95,6 +173,7 @@ public:
             out={c.experience,c.level,c.added[value("hp")]};for(const auto* name:valueOrder)out.push_back(c.added[value(name)]);
             return out;
         }
+        for(const char* one:{"services","refine","shop","buy","sell","weapons","remodel","read"})if(word==one)return trade(word,in);
         Game g=game(in,who,word=="exchange"||word=="every"?2:1);
         auto& c=g.characters[std::size_t(who[0])];
         const auto told=[&](long long done){out.push_back(done);say(c,out);return out;};
@@ -185,7 +264,7 @@ int main(int argc,char** argv){
                 std::cerr<<word<<" "<<cases[word]<<": number "<<at<<" of what comes out is "<<(at<got.size()?std::to_string(got[at]):"missing")<<", not "<<(at<due.size()?std::to_string(due[at]):"there")<<"\n";
             }
         }
-        check(cases.size()==20,"the vectors have "+std::to_string(cases.size())+" kinds of cases, not 20");
+        check(cases.size()==28,"the vectors have "+std::to_string(cases.size())+" kinds of cases, not 28");
         int all=0,bad=0;
         for(const auto& [word,n]:cases){all+=n;bad+=wrong[word];}
         check(!bad,std::to_string(bad)+" of "+std::to_string(all)+" cases differ");

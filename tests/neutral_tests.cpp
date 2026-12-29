@@ -441,7 +441,7 @@ int main(int argc,char** argv){
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
 
         // --- The list of slots, doors and providers.
-        check(slots().size()==10&&doors().size()==19&&cheats().size()==2,"ten slots, nineteen doors, two cheats");
+        check(slots().size()==10&&doors().size()==21&&cheats().size()==2,"ten slots, twenty-one doors, two cheats");
         for(const auto& p:providers()){
             check(findProvider(p.slot,p.name)==&p,"a provider is listed once");
             bool slot=false;

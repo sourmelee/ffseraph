@@ -184,7 +184,8 @@ if(SERAPH_MODULES)
     src/neutral/providers/ffd-abilities/abilities.cpp src/neutral/providers/ffd-abilities/rules.cpp
     src/neutral/providers/ff8-levels/levels.cpp src/neutral/providers/ff8-weapons/weapons.cpp src/neutral/providers/ff8-gf/gf.cpp
     src/neutral/providers/ff8-junction/junction.cpp src/neutral/providers/ff8-stocks/stocks.cpp src/neutral/providers/ff8-use/use.cpp
-    src/neutral/providers/ff8-look/look.cpp
+    src/neutral/providers/ff8-look/look.cpp src/neutral/providers/ff8-shops/shops.cpp src/neutral/providers/ff8-refine/refine.cpp
+    src/neutral/providers/ff8-remodel/remodel.cpp
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp

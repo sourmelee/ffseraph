@@ -1177,9 +1177,10 @@ struct Pages:PageFrame {
     void shops(){
         const auto& all=*rules.shops();
         const int cursor=int(menu.line());
-        header("Shops",{},small?"":std::to_string(all.count())+" shops");
+        const auto open=menu.shops();
+        header("Shops",{},small?"":std::to_string(open.size())+(open.size()==1?" shop":" shops"));
         Rect at=body;
-        const auto& goods=all.goods(std::size_t(cursor));
+        const auto goods=cursor<int(open.size())?all.goods(game,open[std::size_t(cursor)]):std::vector<Good>{};
         if(!small){ // what the pointed-at one sells
             const Rect r=tall?cut(at,at[3]*42/100):Rect{};
             Rect side=tall?r:split(at,W*56/100);
@@ -1187,15 +1188,17 @@ struct Pages:PageFrame {
             window(side);
             Rect inside=in(side);
             const int h=std::min(row,inside[3]/std::max(1,int(goods.size())));
-            for(const auto& good:goods){labelled({inside[0],inside[1],inside[2],h},-1,menu.wareName({good}),grouped(all.price(good)),ink);inside[1]+=h;}
+            for(const auto& good:goods){labelled({inside[0],inside[1],inside[2],h},-1,menu.wareName({good}),grouped(all.price(game,good)),ink);inside[1]+=h;}
         }
-        lines(82,at,1,int(all.count()),cursor,true,[&](int i,Rect cell){
-            const auto place=all.place(std::size_t(i)),kind=all.name(std::size_t(i));
+        bool placed=false; // where no shop has a place of its own the name says it all
+        for(std::size_t i=0;i<all.count();++i)placed=placed||!all.place(i).empty();
+        lines(82,at,1,int(open.size()),cursor,true,[&](int i,Rect cell){
+            const auto place=all.place(open[std::size_t(i)]),kind=all.name(open[std::size_t(i)]);
             const bool both=!place.empty()&&wide(kind)+wide(place)+20<=cell[2];
-            put(place.empty()?kind:place,cell,0,place.empty()?dim:ink);
+            put(place.empty()?kind:place,cell,0,place.empty()&&placed?dim:ink);
             if(both)put(kind,cell,4,detail);
         });
-        describe(!menu.said().empty()?menu.said():"Which shop? In the game a person behind a counter opens it.");
+        describe(!menu.said().empty()?menu.said():menu.calling()?"Which shop is called?":"Which shop? In the game a person behind a counter opens it.");
     }
     // The change that a thing of the shop makes to somebody, by the rules themselves.
     ShopMember fitting(int who,const Good& good){
@@ -1269,6 +1272,154 @@ struct Pages:PageFrame {
         p.faces.clear();
         for(const auto& face:faces)if(art.picture)if(const auto* picture=art.picture(face.member,jobOf(face.member),shopFaceWidth+10,shopFaceHeight,condition(face.member))) // five dots more at each side are free there
             draw(*picture,face.at[0]+shopFaceInset+(shopFaceWidth-picture->width)/2,face.at[1]+(shopFaceHeight-picture->height)/2);
+    }
+
+    // --- What the party can do; refining ------------------------------------------
+    void services(){
+        const auto& door=*rules.refining();
+        const auto all=menu.services();
+        const int cursor=int(menu.line());
+        header("Ability");
+        lines(93,body,2,int(all.size()),cursor,true,[&](int i,Rect c){
+            put(menu.named(door.abilities(),all[std::size_t(i)].ability,"Ability"),c,0,all[std::size_t(i)].kind==Service::Kind::itself?detail:ink);
+        });
+        if(all.empty())put("Nothing yet.",{body[0]+pad+(small?0:hand),body[1]+4,body[2]-2*pad-(small?0:hand),row},0,dim);
+        describe(!menu.said().empty()?menu.said():cursor<int(all.size())?menu.help(door.abilities(),all[std::size_t(cursor)].ability):"What the guardians learn for the whole party can be done from here.");
+    }
+    // Whom a page beside the party's is about, among everybody the player knows; a tap shows the next.
+    void taker(Rect r){
+        window(r);card(menu.character(),{r[0]+pad,r[1]+3,r[2]-2*pad,r[3]-6});
+        if(s.pointer&&menu.takers().size()>1)p.commands.push_back({r,pageMemberKey});
+    }
+    std::string takerHint()const{return menu.takers().size()<2?std::string():small?name(menu.character()):s.pointer?std::string():keys("{members}: character");}
+    void refine(){
+        const auto& door=*rules.refining();
+        const auto& now=menu.refining();
+        const auto& all=door.recipes(now.ability);
+        const auto open=menu.recipes();
+        const auto* chosen=menu.recipe();
+        const bool spells=menu.aboutSpells();
+        const int person=menu.character(),cursor=int(menu.line()),level=door.level(game,now.ability);
+        header(menu.named(door.abilities(),now.ability,"Refining"),{},spells?takerHint():"");
+        Rect at=body;
+        if(!small){
+            if(spells)taker(cut(at,stripHeight()));
+            Rect side=tall?cut(at,at[3]*46/100):split(at,W*48/100);
+            if(!tall)std::swap(side,at);
+            window(side);
+            if(chosen){
+                heading(menu.stuffName(chosen->to),side);
+                Rect inside{side[0]+pad,side[1]+s.step+10,side[2]-2*pad,side[3]-s.step-15};
+                std::vector<Side> what{{"Takes",std::to_string(chosen->need)+" x "+menu.stuffName(chosen->from),ink},{"Makes",std::to_string(chosen->gives)+" x "+menu.stuffName(chosen->to),ink}};
+                if(chosen->level>1)what.push_back({"Guardian's level",std::to_string(level)+slash+std::to_string(chosen->level),level<chosen->level?weak:ink});
+                if(chosen->to.kind==Stuff::Kind::spell)for(const int who:menu.takers())
+                    what.push_back({name(who),door.room(game,chosen->to,who)?std::to_string(door.held(game,chosen->to,who)):"no place",who==person?accent:detail,true});
+                else what.push_back({"Held",std::to_string(door.held(game,chosen->to,person)),ink});
+                pairs(inside,what);
+            }
+        }
+        if(now.asking)parked=cursor;
+        lines(94,at,1,int(open.size()),cursor,!now.asking,[&](int i,Rect c){
+            const auto& one=all[open[std::size_t(i)]];
+            const int held=door.held(game,one.from,person);
+            labelled(c,-1,menu.stuffName(one.from),"x"+std::to_string(held),held<one.need||level<one.level?dim:ink);
+        });
+        if(open.empty())put("Nothing for it.",{at[0]+pad+(small?0:hand),at[1]+4,at[2]-2*pad-(small?0:hand),row},0,dim);
+        describe(!menu.said().empty()?menu.said():!chosen?"There is nothing here that it makes something of.":
+            std::to_string(chosen->need)+" x "+menu.stuffName(chosen->from)+" makes "+std::to_string(chosen->gives)+" x "+menu.stuffName(chosen->to)+". "+menu.stuffHelp(chosen->to));
+        if(now.asking&&chosen)amount(*chosen,now.quantity,person);
+    }
+    // How often: with the entries a shop's question has.
+    void amount(const Recipe& recipe,int times,int person){
+        const auto& door=*rules.refining();
+        const int most=recipe.to.kind==Stuff::Kind::spell?rules.stocks()->most():rules.bag()->kindOf(recipe.to.number)->most;
+        const int from=door.held(game,recipe.from,person),to=door.held(game,recipe.to,person);
+        const auto change=[&](int a,int b){return std::to_string(a)+" > "+std::to_string(b);};
+        const auto takes=menu.stuffName(recipe.from),makes=menu.stuffName(recipe.to);
+        const int line=std::max(row,s.step+5),numbers=wide("100 > 100")+12;
+        const int w=std::min(W-12,std::max({W*(tall?82:46)/100,std::max(wide(takes),wide(makes))+numbers+2*pad+16,wide("How often")+wide("< 100 >")+2*pad+36,s.pointer?4*(wide("Refine")+14)+2*pad+8:0}));
+        std::vector<std::string> help;
+        if(!s.pointer)for(const char* phrase:{"{horizontal}: 1","{vertical}: 10","{confirm}: accept","{cancel}: back"}){
+            const auto t=keys(phrase);
+            if(!help.empty()&&wide(help.back()+",  "+t)<=w-2*pad-8)help.back()+=",  "+t;else help.push_back(t);
+        }
+        const int button=tall?44:line+8,h=3*line+int(help.size())*s.step+2*pad+8+(s.pointer?button+4:0);
+        const Rect r{(W-w)/2,(H-h)/2,w,h};window(r);
+        p.overlays.push_back(int(p.windows.size())-1);p.overlayText=int(p.text.size());
+        Rect at{r[0]+pad+4,r[1]+pad,w-2*pad-8,line};
+        put(takes,{at[0],at[1],at[2]-numbers,line});put(change(from,from-times*recipe.need),at,4,detail);at[1]+=line;
+        put("How often",at,0,detail);
+        const int box=wide("99")+2*wide("<")+28;
+        const Rect n{at[0]+at[2]-box,at[1],box,line};
+        put("<",n,0,accent);put(">",n,4,accent);put(std::to_string(times),n,2);
+        if(s.pointer){p.commands.push_back({{n[0]-6,n[1],box/2+6,line},0x10000U});p.commands.push_back({{n[0]+box/2,n[1],box/2+6,line},0x40000U});}
+        at[1]+=line;
+        put(makes,{at[0],at[1],at[2]-numbers,line},0,accent);put(change(to,std::min(most,to+times*recipe.gives)),at,4);at[1]+=line+4;
+        for(const auto& t:help){put(t,{at[0],at[1],at[2],s.step},0,detail);at[1]+=s.step;}
+        if(!s.pointer)return;
+        struct Button {const char* text;std::uint32_t key;};
+        const Button buttons[]{{"-10",0x80000U},{"+10",0x20000U},{"Refine",0x100000U},{"Back",pageBackKey}};
+        const int each=at[2]/4;
+        for(int i=0;i<4;++i){
+            const Rect b{at[0]+i*each,at[1],each-3,button};
+            window(b);p.overlays.push_back(int(p.windows.size())-1);put(buttons[i].text,b,2);p.commands.push_back({b,buttons[i].key});
+        }
+    }
+
+    // --- What is worn, made into another --------------------------------------------
+    void remodel(){
+        const auto& door=*rules.remodel();
+        const auto& place=rules.equipment()->places()[door.place()];
+        const int person=menu.character(),cursor=int(menu.line());
+        const auto& c=game.characters[std::size_t(person)];
+        const int worn=c.worn[door.place()];
+        const auto all=menu.remodels();
+        const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
+        const auto called=[&](int thing){return menu.named(place.table,thing,"Nothing");};
+        const auto purse=grouped(game.gil)+" gil";
+        const auto part=[&](const Part& one){return menu.wareName({{false,one.number}});};
+        header("Remodel",{},small?takerHint():purse+(takerHint().empty()?"":"   "+takerHint()));
+        Rect at=body;
+        if(!small){
+            taker(cut(at,stripHeight()));
+            Rect side=tall?cut(at,at[3]*50/100):split(at,W*48/100);
+            if(!tall)std::swap(side,at);
+            window(side);
+            if(chosen){
+                heading(called(chosen->row),side);
+                std::vector<Side> what;
+                for(const auto& one:door.parts(chosen->row)){
+                    const int held=rules.bag()->count(game,one.number);
+                    what.push_back({part(one),std::to_string(held)+slash+std::to_string(one.count),held<one.count?weak:ink,true});
+                }
+                const auto cost=door.cost(game,chosen->row);
+                what.push_back({"Gil",grouped(cost),game.gil<door.gil(chosen->row)?weak:ink});
+                Character then=c;
+                then.worn[door.place()]=chosen->row;
+                try{
+                    const auto after=rules.worth(then,{game.magicOrder});
+                    if(const auto* w=worth(person);w&&chosen->row!=worn)for(std::size_t v=0;v<rules.values().size();++v)if(const int was=w->values[v],is=after.values[v];was!=is)
+                        what.push_back({valueName(v),std::to_string(was)+" > "+std::to_string(is),is>was?better:worse});
+                }catch(const std::exception&){}
+                pairs({side[0]+pad,side[1]+s.step+10,side[2]-2*pad,side[3]-s.step-15},what);
+            }
+        }
+        if(menu.listOpen())parked=cursor;
+        lines(95,at,1,int(all.size()),cursor,!menu.listOpen(),[&](int i,Rect cell){
+            const auto& one=all[std::size_t(i)];
+            labelled(cell,-1,called(one.row),one.row==worn?"worn":grouped(door.cost(game,one.row)),one.row==worn?accent:one.now?ink:dim);
+        });
+        if(all.empty())put("Nothing is known.",{at[0]+pad+(small?0:hand),at[1]+4,at[2]-2*pad-(small?0:hand),row},0,dim);
+        std::string words=all.empty()?"A magazine shows how a thing is made; so does having everything for it.":"What is worn now is used up."+(chosen&&door.cost(game,chosen->row)<door.gil(chosen->row)?" The whole "+grouped(door.gil(chosen->row))+" gil must be there, though less is paid.":std::string());
+        if(small&&chosen){
+            words=purse+". ";
+            for(const auto& one:door.parts(chosen->row))words+=std::to_string(one.count)+" x "+part(one)+" ("+std::to_string(rules.bag()->count(game,one.number))+")"+(&one==&door.parts(chosen->row).back()?"":", ");
+        }
+        describe(!menu.said().empty()?menu.said():words);
+        if(menu.listOpen()&&chosen){
+            confirm("Make "+name(person)+"'s "+called(worn)+" into "+called(chosen->row)+" for "+grouped(door.cost(game,chosen->row))+" gil?",{"Yes","No"},int(menu.cursor()),true);
+            for(std::size_t i=0;i<p.answers.size();++i)p.members.push_back({int(i),p.answers[i]});
+        }
     }
 
     // --- Who stands in the party --------------------------------------------------
@@ -1394,6 +1545,9 @@ struct Pages:PageFrame {
         else if(page=="shops")shops();
         else if(page=="shop")shop();
         else if(page=="abilities")abilities();
+        else if(page=="ability")services();
+        else if(page=="refine")refine();
+        else if(page=="remodel")remodel();
     }
 };
 // Config and Cheats are pages of settings, which the platform has.

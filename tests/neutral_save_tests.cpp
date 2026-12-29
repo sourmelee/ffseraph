@@ -108,6 +108,8 @@ Game played(const Module& module,const Rules& rules,std::uint32_t seed){
             if(below(2)&&!game.characters.empty())game.characters[std::size_t(below(game.characters.size()))].guardians|=1u<<i;
         }
     }
+    if(const auto* door=rules.refining())for(std::size_t i=0;i<game.cards.size();++i)game.cards[i]=below(std::size_t(door->mostOf(int(i)))+1);
+    for(auto* marks:{&game.designs,&game.visited})for(std::size_t i=0;i<marks->size();++i)(*marks)[i]=below(2)!=0;
     if(rules.stones())for(auto& s:game.stock)if(below(3)==0)s={below(rules.stones()->count()),std::uint32_t(dice())};
     std::vector<int> who;
     for(std::size_t i=0;i<game.characters.size();++i)who.push_back(int(i));
@@ -166,7 +168,7 @@ int main(int argc,char** argv){
 
         // Files of earlier versions go on, whatever was added since.
         int old=0;
-        for(const auto& example:examples)for(const char* again:{"","-2"}){ // -2: written anew when its chunk had a second version
+        for(const auto& example:examples)for(const char* again:{"","-2"}){ // -2: written anew when a chunk had a second version, or another chunk had come
             const auto path=fixtures/"saves"/(example.filename().u8string()+again+savedGameExtension);
             if(!fs::exists(path))continue;
             const auto module=loadModule(example);
@@ -176,7 +178,7 @@ int main(int argc,char** argv){
             check(sameGame(decodeSave(module,rules,encodeSave(module,rules,then,0)).game,then.game)&&!sameGame(then.game,rules.newGame(77)),"a game of an earlier version is saved again as it is");
             ++old;
         }
-        check(old>=7,"the files of earlier versions are there");
+        check(old>=8,"the files of earlier versions are there");
 
         const Rules rules(first.ruleset,first.tables),others(second.ruleset,second.tables);
         const Played now{played(first,rules,9),{first.startMap,3,4,2,{{"cellar",1,2}}},3600,"Somewhere"};

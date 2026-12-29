@@ -218,6 +218,92 @@ void all(const Module& module){
         while(menu.page()=="shop"&&menu.press(Key::back)){}
         menu.press(Key::back);
     }
+    if(menu.rules().refining()){
+        // The cheats above gave everything; the shops that can be called are those that were visited.
+        if(to("cheats")){const auto offered=menu.cheats();if(const auto at=std::find(offered.begin(),offered.end(),Menu::Cheat::teach);at!=offered.end()){menu.stand(std::size_t(at-offered.begin()));menu.press(Key::ok);}}
+        if(to("cheats")){const auto offered=menu.cheats();menu.stand(std::size_t(std::find(offered.begin(),offered.end(),Menu::Cheat::room)-offered.begin()));menu.press(Key::ok);}
+        expect(to("ability"),"the party's abilities have a page");
+        checked.page(menu,"ability");
+        const auto all=menu.services();
+        expect(all.size()>1,"something is learned for the party");
+        std::set<std::pair<Stuff::Kind,Stuff::Kind>> seen;
+        std::size_t asked=0;
+        for(std::size_t i=0;i<all.size();++i){
+            menu.stand(i);menu.press(Key::ok);
+            const auto name="ability "+std::to_string(all[i].ability);
+            if(all[i].kind==Service::Kind::itself){expect(menu.page()=="ability"&&!menu.said().empty(),name+": it works by itself");continue;}
+            if(all[i].kind==Service::Kind::callsShops){
+                expect(menu.page()=="shops"&&menu.calling(),name+": the shops come");
+                checked.page(menu,"shops that are called");
+                const auto open=menu.shops();
+                expect(!open.empty()&&open.size()<=menu.rules().shops()->count(),"the shops that were visited");
+                menu.stand(open.size()-1);menu.press(Key::ok);expect(menu.page()=="shop","the last of them comes");
+                while(menu.page()=="shop")menu.press(Key::back);
+                expect(menu.page()=="shops","back is at the list");menu.press(Key::back);
+            }else if(all[i].kind==Service::Kind::remodels){expect(menu.page()=="remodel",name+": the junk shop comes");menu.press(Key::back);}
+            else{
+                expect(menu.page()=="refine"&&!menu.refining().asking,name+": refining");
+                const auto& first=menu.rules().refining()->recipes(all[i].ability).front();
+                if(seen.insert({first.from.kind,first.to.kind}).second){
+                    const auto many=menu.recipes().size();
+                    checked.page(menu,name);
+                    if(many){menu.stand(many-1);checked.page(menu,name+", the last");}
+                    menu.press(Key::next);checked.page(menu,name+", the next character");
+                    for(std::size_t k=0;!menu.refining().asking&&menu.stand(k);++k)menu.press(Key::ok);
+                    if(menu.refining().asking){
+                        checked.page(menu,name+", how often");menu.press(Key::up);checked.page(menu,name+", ten times");
+                        const auto* recipe=menu.recipe();const int who=menu.character(),times=menu.refining().quantity;
+                        const auto& door=*menu.rules().refining();const auto had=door.held(menu.game(),recipe->from,who);const auto from=recipe->from;const int need=recipe->need;
+                        menu.press(Key::ok);++asked;
+                        expect(door.held(menu.game(),from,who)==had-need*times,name+": what it takes is gone");
+                        if(menu.refining().asking)menu.press(Key::back);
+                        checked.page(menu,name+", made");
+                    }
+                }
+                while(menu.page()=="refine")menu.press(Key::back);
+            }
+            expect(menu.page()=="ability"&&menu.cursor()==i,name+": back is where it was");
+        }
+        expect(asked>0,"something is refined");
+        menu.press(Key::back);expect(menu.page().empty(),"and then at the first page");
+    }
+    if(menu.rules().remodel()){
+        const auto& door=*menu.rules().remodel();
+        // A magazine is read from the bag, by nobody, and stays there.
+        menu.game().designs.assign(menu.game().designs.size(),false);
+        int magazines=0;
+        for(std::size_t i=0;to("items")&&menu.stand(i);++i){
+            std::vector<BagPlace> held;for(const auto& p:menu.game().bag)if(p.number>=0)held.push_back(p);
+            const auto* kind=menu.rules().bag()->kindOf(held.at(i).number);
+            const auto shown=kind->table=="items"?door.shows(held[i].number-kind->first):std::vector<int>{};
+            if(shown.empty())continue;
+            menu.press(Key::ok);++magazines;
+            expect(!menu.listOpen()&&!menu.said().empty()&&menu.rules().bag()->count(menu.game(),held[i].number)==held[i].count,"a magazine is read and stays");
+            expect(std::all_of(shown.begin(),shown.end(),[&](int row){return menu.game().designs[std::size_t(row)];}),"what it shows is known");
+            checked.page(menu,"items, a magazine");
+        }
+        expect(magazines>0,"there is a magazine");
+        menu.game().gil=9999999;
+        expect(menu.openRemodel()&&menu.page()=="remodel","the junk shop opens");
+        checked.page(menu,"remodel");
+        menu.press(Key::down);checked.page(menu,"remodel, another");
+        for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)menu.press(Key::ok);
+        if(menu.listOpen()){
+            checked.page(menu,"remodel, sure?");
+            auto& c=menu.game().characters[std::size_t(menu.character())];
+            const int worn=c.worn[door.place()];const auto gil=menu.game().gil;
+            menu.press(Key::down);menu.press(Key::ok);expect(!menu.listOpen()&&c.worn[door.place()]==worn,"No changes nothing");
+            for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)menu.press(Key::ok);
+            menu.press(Key::ok);expect(!menu.listOpen()&&c.worn[door.place()]!=worn&&menu.game().gil<gil,"Yes makes it");
+            checked.page(menu,"remodelled");
+        }else expect(false,"something can be made");
+        menu.press(Key::next);checked.page(menu,"remodel, the next");
+        menu.game().gil=0;for(auto& p:menu.game().bag)p={};
+        checked.page(menu,"remodel, without anything");
+        while(!menu.page().empty())menu.press(Key::back);
+        menu.press(Key::back);
+        if(to("cheats")&&menu.cheat("everything")){menu.stand(0);menu.press(Key::ok);}
+    }
     if(to("status")){checked.page(menu,"status");menu.press(Key::right);expect(menu.leaf()==1,"the second leaf");checked.page(menu,"status, second leaf");menu.press(Key::next);checked.page(menu,"status, the next");}
     if(to("abilities")&&!menu.onCells()){
         checked.page(menu,"abilities");

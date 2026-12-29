@@ -1,4 +1,5 @@
 #include "provider.h"
+#include <algorithm>
 #include <stdexcept>
 
 namespace seraph::neutral {
@@ -64,5 +65,11 @@ std::string listColumns(){
     std::string out;
     for(const auto& l:listed())out+=std::string(l.provider)+" "+std::string(l.table)+" "+std::string(l.column)+" "+std::string(l.kind)+"\n";
     return out;
+}
+int levelOfKnowing(const GuardiansDoor& door,const Game& game,int ability){
+    int most=0;
+    for(std::size_t i=0;i<game.guardians.size();++i)if(game.guardians[i].here&&game.guardians[i].knows[std::size_t(ability)])
+        for(const auto& one:door.list(game,int(i),false))if(one.ability==ability)most=std::max(most,door.level(int(i),game.guardians[i].experience));
+    return most;
 }
 }

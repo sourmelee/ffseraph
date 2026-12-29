@@ -353,6 +353,49 @@ struct ShopsDoor {
     virtual int most(const Game&,const Good&) const=0;   // how many can be bought now
     virtual long long worth(int number) const=0;         // paid for one of the bag, -1 when no shop takes it
     virtual long long worth(const Stone&) const=0;
+    // The same as it is in this game: what is sold and for how much can hang on what the party has learned.
+    virtual std::vector<Good> goods(const Game&,std::size_t shop) const {return goods(shop);}
+    virtual std::uint32_t price(const Game&,const Good& good) const {return price(good);}
+    virtual long long worth(const Game&,int number) const {return worth(number);}
+    virtual bool calls(const Game& game,std::size_t shop) const {return shop<game.visited.size()&&game.visited[shop];} // whether it comes when it is called (door `refining`)
+    virtual std::uint32_t purse() const {return 0xFFFFFFFFU;} // the most gil
+};
+// Door "refining": what the whole party can do from the menu by what its
+// guardians have learned: things, spells and cards are made into others, a
+// shop comes when it is called. The caller asks how often (Rules::refine).
+struct Service {enum class Kind {itself,refines,callsShops,remodels};int ability=0;Kind kind=Kind::itself;}; // itself: it works unasked
+struct Stuff {enum class Kind {thing,spell,card};Kind kind=Kind::thing;int number=0;}; // a number of the bag, a row of the table of the door `stocks`, a row of the table of cards
+struct Recipe {Stuff from,to;int need=1,gives=1,level=0;};                             // level: what a guardian that knows the ability must have
+struct RefiningDoor {
+    virtual ~RefiningDoor()=default;
+    virtual std::string_view abilities() const=0;                     // the table whose rows the services are
+    virtual std::string_view cards() const=0;                         // the table of the cards
+    virtual int mostOf(int card) const=0;                             // so many of a card the player can have
+    virtual std::vector<Service> services(const Game&) const=0;       // those the party has, in the game's order
+    virtual const std::vector<Recipe>& recipes(int ability) const=0;  // no two of them take the same
+    virtual int level(const Game&,int ability) const=0;               // the highest of the guardians that know it, 0 none
+    virtual int held(const Game&,const Stuff&,int character) const=0; // of a spell: by the character
+    virtual bool room(const Game&,const Stuff&,int character) const=0; // whether the character has a place for that spell
+    // How often a recipe can be worked now, as far as what it takes and the most one can have go; its level is not asked.
+    virtual int times(const Game&,const Recipe&,int character) const=0;
+    virtual void refine(Game&,const Recipe&,int times,int character) const=0;
+};
+// Door "remodel": what a character wears is made into another of its kind,
+// from things of the bag and gil. What was worn is gone.
+struct Part {int number=0,count=0;}; // of the bag
+struct RemodelDoor {
+    struct Offer {int row=0;bool now=false;}; // now: everything for it is there
+    virtual ~RemodelDoor()=default;
+    virtual std::size_t place() const=0;                          // of the door `equipment`
+    virtual bool serves(int characterRow) const=0;                // whether anything is made for them at all
+    virtual const std::vector<Part>& parts(int row) const=0;
+    virtual std::uint32_t gil(int row) const=0;                   // must be there
+    virtual std::uint32_t cost(const Game&,int row) const=0;      // is paid
+    // What can be made for a character: only what the player knows of. What
+    // everything is there for is known from then on (`learn`, when a shop is entered or left).
+    virtual std::vector<Offer> offers(const Game&,int character) const=0;
+    virtual void learn(Game&) const=0;
+    virtual std::vector<int> shows(int itemRow) const=0;          // what a magazine teaches to make: a row of `items`; empty: it is none
 };
 // The doors of a ruleset, for a provider that needs one of another.
 struct Doors;
@@ -382,6 +425,8 @@ public:
     virtual const JunctionDoor* junction() const {return nullptr;}
     virtual const LimitDoor* limit() const {return nullptr;}
     virtual const ShopsDoor* shops() const {return nullptr;}
+    virtual const RefiningDoor* refining() const {return nullptr;}
+    virtual const RemodelDoor* remodel() const {return nullptr;}
     virtual const AbilitiesDoor* learning() const {return nullptr;} // the door `abilities` (JobsDoor has that name for a table)
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
@@ -403,7 +448,11 @@ struct Doors {
     const LimitDoor* limit=nullptr;
     const ShopsDoor* shops=nullptr;
     const AbilitiesDoor* abilities=nullptr;
+    const RefiningDoor* refining=nullptr;
+    const RemodelDoor* remodel=nullptr;
 };
+// Whether a guardian the player has knows an ability, whomever it goes with; and the highest level among those that do, 0 none.
+int levelOfKnowing(const GuardiansDoor&,const Game&,int ability);
 
 // The column a provider reads. Throws with a sentence that names all three
 // when providers.def does not list the column for that provider (a provider

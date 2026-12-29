@@ -16,7 +16,10 @@
 // far one may be mastered), `config` (what the window offers to choose: the
 // menu look and so on), `limit` (the limit breaks of a character and the level
 // in use), `save` (the places for saved games, when the window gives them)
-// and `cheats`. The two cheats do what the card switches on:
+// and `cheats`; and `ability`, what the whole party can do from the menu by
+// what its guardians have learned: refining (the page `refine` behind it), a
+// shop that comes when it is called, and making what is worn into another
+// (the page `remodel`, which a script of the map can open too). The two cheats do what the card switches on:
 // `everything` fills the bag and the stock, lets a stone's level be set,
 // brings every guardian and all spells, can teach the guardians all they can
 // come to, can halve everybody's HP and MP so that there is something to
@@ -78,7 +81,7 @@ public:
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
-    enum class Cheat {everything,teach,abilities,halve,level,jobLevel,limits,gil,shops,points,party};
+    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -91,6 +94,23 @@ public:
     // Opens a shop of the module; leaving it then leaves the menu. False: these rules have no such shop.
     bool openShop(std::size_t);
     const Shopping& shopping() const {return shopping_;}
+    std::vector<std::size_t> shops() const;            // the lines of the page `shops`: every shop, or those that come when they are called
+    bool calling() const {return calling_;}            // the latter
+
+    // Refining, and making what is worn into another: whom they are about is chosen among everybody the player knows, not in the party alone.
+    std::vector<Service> services() const;             // the lines of the page `ability`
+    struct Refining {int ability=-1;bool asking=false;int quantity=1;}; // asking: how often, changed as a shop's quantity is
+    const Refining& refining() const {return refining_;}
+    std::vector<std::size_t> recipes() const;          // the lines of the page `refine`: those recipes whose thing is there, whether there is enough of it or not
+    const Recipe* recipe() const;                      // the one under its cursor, nullptr none
+    bool aboutSpells() const;                          // it takes or makes spells, so it is about a character
+    int mostTimes() const;                             // how often that recipe can be worked now
+    std::string stuffName(const Stuff&) const;
+    std::string stuffHelp(const Stuff&) const;
+    std::vector<int> takers() const;                   // whom the page can be about
+    std::vector<RemodelDoor::Offer> remodels() const;  // the lines of the page `remodel`
+    // The junk shop of a map: as the page is left the menu is left. False: these rules have none, or nobody it serves is known.
+    bool openRemodel();
     std::vector<Ware> wares() const;
     std::string wareName(const Ware&) const;
     std::string wareHelp(const Ware&) const;
@@ -165,6 +185,8 @@ private:
     std::string held(const Game&,int character) const; // HP, MP and what else is carried, in a line
     void targets(std::vector<Line>&) const;            // whom the chosen thing is for
     bool trade(Key);                                   // a key in a shop
+    bool work(Key);                                    // a key while it is asked how often a recipe is worked
+    bool remodelling(const std::string& from);         // opens the page `remodel`; `from`: the page to go back to
     int mostWares() const;                             // how many of the chosen ware can change hands
     void readSlots();
     void store(Deed);                                  // on the page `save`, with the slot the cursor is on
@@ -197,5 +219,9 @@ private:
     Event event_=Event::none;
     std::vector<int> offered_;
     Shopping shopping_;
+    Refining refining_;
+    bool calling_=false;
+    std::size_t taker_=0;                              // among takers()
+    std::string from_;                                 // where the page `remodel` was opened
 };
 }

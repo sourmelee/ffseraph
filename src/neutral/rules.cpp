@@ -16,6 +16,9 @@
 #include "providers/ff8-junction/junction.h"
 #include "providers/ff8-levels/levels.h"
 #include "providers/ff8-look/look.h"
+#include "providers/ff8-refine/refine.h"
+#include "providers/ff8-remodel/remodel.h"
+#include "providers/ff8-shops/shops.h"
 #include "providers/ff8-stocks/stocks.h"
 #include "providers/ff8-use/use.h"
 #include "providers/ff8-weapons/weapons.h"
@@ -34,14 +37,15 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,27> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,30> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
-    {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},{"look","ff8-look",makeFf8Look},
+    {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
+    {"resources","ff8-shops",makeFf8Shops},{"resources","ff8-refine",makeFf8Refine},{"resources","ff8-remodel",makeFf8Remodel},{"look","ff8-look",makeFf8Look},
     {"growth","ff9-levels",makeFf9Levels},{"equipment","ff9-equipment",makeFf9Equipment},{"abilities","ff9-abilities",makeFf9Abilities},
     {"resources","ff9-use",makeFf9Use},{"look","ff9-look",makeFf9Look}}};
 Maker makerOf(std::string_view slot,std::string_view name){
@@ -77,6 +81,8 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.junction())doors_.junction=p.junction();
         if(p.limit())doors_.limit=p.limit();
         if(p.shops())doors_.shops=p.shops();
+        if(p.refining())doors_.refining=p.refining();
+        if(p.remodel())doors_.remodel=p.remodel();
         if(p.learning())doors_.abilities=p.learning();
         if(p.look())look_=p.look();
     }
@@ -152,6 +158,7 @@ Game Rules::newGame(std::uint32_t chance) const {
     for(std::size_t i=0;i<startParty_.size()&&i<game.party.size();++i)
         if(startParty_[i]>=0&&std::size_t(startParty_[i])<game.characters.size())game.party[i]=startParty_[i];
     game.known.assign(game.characters.size(),false);
+    if(doors_.shops&&doors_.refining)game.visited.assign(doors_.shops->count(),false); // only such rules ask where the party has been
     for(const auto& p:providers_)p->begin(game);
     bool first=true;
     for(const int who:game.party)if(who>=0){
@@ -436,7 +443,7 @@ int Rules::everyAbility(Game& game) const {
 std::string Rules::buy(Game& game,const Good& good,int count) const {
     const auto* shops=doors_.shops;
     if(!shops||count<1)throw std::logic_error("buy: no such door, or nothing");
-    const std::uint64_t cost=std::uint64_t(shops->price(good))*std::uint64_t(count);
+    const std::uint64_t cost=std::uint64_t(shops->price(game,good))*std::uint64_t(count);
     if(cost>game.gil)return "There is not enough gil.";
     if(shops->most(game,good)<count)return good.stone?"The stock has no room.":"No more of it can be carried.";
     if(good.stone)*std::find_if(game.stock.begin(),game.stock.end(),[](const Stone& s){return s.kind<0;})=Stone{good.number,0};
@@ -448,24 +455,83 @@ std::string Rules::buy(Game& game,const Good& good,int count) const {
     return {};
 }
 namespace {
-void earn(Game& game,std::uint64_t gil){game.gil=std::uint32_t(std::min<std::uint64_t>(0xFFFFFFFFU,game.gil+gil));}
+void earn(Game& game,std::uint64_t gil,std::uint32_t most){game.gil=std::uint32_t(std::min<std::uint64_t>(std::max(most,game.gil),game.gil+gil));}
 }
 std::string Rules::sell(Game& game,int number,int count) const {
     const auto* shops=doors_.shops;
     if(!shops||!doors_.bag||count<1)throw std::logic_error("sell: no such door, or nothing");
-    const auto each=shops->worth(number);
+    const auto each=shops->worth(game,number);
     if(each<0)return "No shop takes that.";
     if(!doors_.bag->take(game,number,count))return "The bag does not hold so many.";
-    earn(game,std::uint64_t(each)*std::uint64_t(count));
+    earn(game,std::uint64_t(each)*std::uint64_t(count),shops->purse());
     return {};
 }
 std::string Rules::sellStone(Game& game,int stockPlace) const {
     if(!doors_.shops||stockPlace<0||std::size_t(stockPlace)>=game.stock.size())throw std::logic_error("sellStone: no such door or place");
     auto& stone=game.stock[std::size_t(stockPlace)];
     if(stone.kind<0)return "Nothing lies there.";
-    earn(game,std::uint64_t(std::max(0LL,doors_.shops->worth(stone))));
+    earn(game,std::uint64_t(std::max(0LL,doors_.shops->worth(stone))),doors_.shops->purse());
     stone=Stone{};
     return {};
+}
+std::string Rules::refine(Game& game,int ability,std::size_t which,int times,int character) const {
+    const auto* door=doors_.refining;
+    if(!door||times<1||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("refine: no such door or character, or nothing");
+    const auto& all=door->recipes(ability);
+    if(which>=all.size())throw std::logic_error("refine: no such recipe");
+    const auto& recipe=all[which];
+    const int level=door->level(game,ability);
+    if(!level)return "Nobody has learned that.";
+    if(level<recipe.level)return "A guardian that knows this must have level "+std::to_string(recipe.level)+".";
+    if(door->held(game,recipe.from,character)<recipe.need*times)return "There is not enough of it.";
+    if(!door->room(game,recipe.to,character))return "This character has no place for another spell.";
+    if(door->times(game,recipe,character)<times)return "No more of what it makes can be held.";
+    door->refine(game,recipe,times,character);
+    if(recipe.from.kind==Stuff::Kind::spell||recipe.to.kind==Stuff::Kind::spell)cut(game,character,game.characters[std::size_t(character)].hp); // what was junctioned may be less now
+    return {};
+}
+std::string Rules::remodel(Game& game,int character,int row) const {
+    const auto* door=doors_.remodel;
+    if(!door||!doors_.bag)throw std::logic_error("remodel: no such door");
+    auto& c=game.characters.at(std::size_t(character));
+    if(!door->serves(c.row))return "Nothing is made for this character.";
+    if(c.worn.at(door->place())==row)return "This character has that already.";
+    const auto offers=door->offers(game,character);
+    const auto found=std::find_if(offers.begin(),offers.end(),[&](const RemodelDoor::Offer& o){return o.row==row;});
+    if(found==offers.end())return "Nobody knows how that is made.";
+    if(!found->now)return game.gil<door->gil(row)?"There is not enough gil.":"Something for it is missing.";
+    door->learn(game); // before anything is gone, as whoever looks at the offers knows them
+    game.gil-=door->cost(game,row);
+    for(const auto& part:door->parts(row))doors_.bag->take(game,part.number,part.count);
+    c.worn[door->place()]=row;
+    door->learn(game);
+    cut(game,character,c.hp);
+    return {};
+}
+int Rules::read(Game& game,int number) const {
+    const auto* kind=doors_.bag?doors_.bag->kindOf(number):nullptr;
+    if(!doors_.remodel||!kind||kind->table!="items"||doors_.bag->count(game,number)<1)return -1;
+    const auto shown=doors_.remodel->shows(number-kind->first);
+    if(shown.empty())return -1;
+    int fresh=0;
+    for(const int row:shown)if(!game.designs.at(std::size_t(row))){game.designs[std::size_t(row)]=true;++fresh;}
+    return fresh;
+}
+int Rules::everyCard(Game& game) const {
+    int came=0;
+    for(std::size_t i=0;doors_.refining&&i<game.cards.size();++i){came+=!game.cards[i];game.cards[i]=doors_.refining->mostOf(int(i));}
+    game.designs.assign(game.designs.size(),true);
+    game.visited.assign(game.visited.size(),true);
+    return came;
+}
+void Rules::leaveHalf(Game& game) const {
+    for(auto& p:game.bag)p.count=(p.count+1)/2;
+    for(auto& cards:game.cards)cards=(cards+1)/2;
+    for(std::size_t i=0;i<game.characters.size();++i){
+        auto& c=game.characters[i];
+        for(auto& held:c.heldSpells)held.count=(held.count+1)/2;
+        if(doors_.stocks)cut(game,int(i),c.hp);
+    }
 }
 int Rules::everyLimit(Game& game) const {
     int learned=0;

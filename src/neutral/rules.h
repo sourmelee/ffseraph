@@ -42,6 +42,8 @@ public:
     const LimitDoor* limit() const {return doors_.limit;}
     const ShopsDoor* shops() const {return doors_.shops;}
     const AbilitiesDoor* abilities() const {return doors_.abilities;}
+    const RefiningDoor* refining() const {return doors_.refining;}
+    const RemodelDoor* remodel() const {return doors_.remodel;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -115,6 +117,14 @@ public:
     // Things of the bag, or the stone at a place of the stock, to a shop. The gil never grows beyond what a game can count.
     std::string sell(Game&,int number,int count) const;
     std::string sellStone(Game&,int stockPlace) const;
+    // A recipe of an ability the party has (door `refining`), so many times;
+    // spells come from and go to the character. The answer as above.
+    std::string refine(Game&,int ability,std::size_t recipe,int times,int character) const;
+    // What a character wears is made into that row (door `remodel`), paid with things of the bag and gil.
+    std::string remodel(Game&,int character,int row) const;
+    // A magazine of the bag is read; it stays. What it shows can be made from
+    // then on where there is everything for it. Says how much of it was new, -1 when it is no magazine.
+    int read(Game&,int number) const;
     // An ability of the character (its place in the door `abilities`) is set, or taken off when it is. The answer as above.
     std::string turn(Game&,int character,int place) const;
     // The points of a battle for what the character wears; the places of what is learnt with them.
@@ -137,6 +147,10 @@ public:
     int everyGuardian(Game&) const;
     int everySpell(Game&) const;
     int everyAbility(Game&) const;
+    // The cheat `everything`, for refining, remodelling and shops: every card, every design, every shop has been visited. Says how many cards there were none of.
+    int everyCard(Game&) const;
+    // Half of each thing of the bag, of each spell held and of each card is left, one at least.
+    void leaveHalf(Game&) const;
     // The cheat's part for the limits: every break is known, every gauge is full. Says how many breaks were new.
     int everyLimit(Game&) const;
     // What a row of a table of the module is called; empty when it has no name.

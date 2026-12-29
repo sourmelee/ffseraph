@@ -422,7 +422,7 @@ public:
         const auto shown=page();
         const auto at=painter_.toPage(x,y);
         const auto entry=entryAt(shown,at[0],at[1]);
-        if(menu_.page()=="shop")for(const auto& k:shopKeys)if(k.entry==entry)return act(k.key);
+        if(menu_.page()=="shop"||(menu_.page()=="refine"&&menu_.refining().asking))for(const auto& k:shopKeys)if(k.entry==entry)return act(k.key);
         switch(entry){
         case pageBackKey:return act(Menu::Key::back);
         case pageMemberKey:return act(Menu::Key::next);
@@ -680,6 +680,10 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
         if(menu.members().size()>1)for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]=="status"){menu.stand(i);window.press(Key::ok,false);shot("whose");}
         if(to("items"))shot("items-new-game");
         if(to("cheats")){shot("cheats");if(look==0&&menu.cheat("everything"))window.press(Key::ok,false);}
+        const auto cheat=[&](Menu::Cheat which){
+            const auto offered=menu.cheats();
+            if(const auto at=std::find(offered.begin(),offered.end(),which);at!=offered.end()&&to("cheats")){menu.stand(std::size_t(at-offered.begin()));window.press(Key::ok,false);}
+        };
         if(to("items")){
             shot("items");
             for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
@@ -750,6 +754,27 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             while(menu.page()=="shop")window.press(Key::back,false);
             menu.openShop(0);window.press(Key::right,false);window.press(Key::ok,false);shot("shop-sell");
             while(menu.page()=="shop")window.press(Key::back,false);
+        }
+        if(menu.rules().refining()&&look==0){cheat(Menu::Cheat::teach);cheat(Menu::Cheat::room);}
+        if(to("ability")){
+            shot("ability");
+            for(const auto kind:{Stuff::Kind::spell,Stuff::Kind::thing}){ // one that makes spells, one that makes things
+                const auto all=menu.services();
+                for(std::size_t i=0;i<all.size();++i)if(all[i].kind==Service::Kind::refines&&menu.rules().refining()->recipes(all[i].ability).front().to.kind==kind){
+                    to("ability");menu.stand(i);window.press(Key::ok,false);
+                    const std::string named=kind==Stuff::Kind::spell?"refine-spells":"refine-things";
+                    shot(named);
+                    for(std::size_t k=0;!menu.refining().asking&&menu.stand(k);++k)window.press(Key::ok,false);
+                    if(menu.refining().asking){window.press(Key::up,false);shot(named+"-how-often");window.press(Key::ok,false);shot(named+"-made");}
+                    break;
+                }
+            }
+        }
+        if(home(),menu.openRemodel()){
+            shot("remodel");
+            for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
+            if(menu.listOpen()){shot("remodel-sure");window.press(Key::ok,false);shot("remodelled");}
+            home();
         }
         if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}
         places=ShownSaves();

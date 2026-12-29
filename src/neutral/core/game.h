@@ -38,6 +38,9 @@ struct Game {
     std::vector<Guardian> guardians;   // every row of the table the door `gf` names
     std::vector<bool> known;           // by character: whether the player has met them; who is not yet known joins with a level of their own
     std::vector<bool> jobs;            // by row of the table of the door `jobs`: those the party can choose from
+    std::vector<int> cards;            // by row of the table of cards (door `refining`): how many of each the player has
+    std::vector<bool> designs;         // by row of what the door `remodel` makes: whether the player knows how
+    std::vector<bool> visited;         // by shop (door `shops`): whether the party has been there
     bool savePoint=false;              // whether the party stands where the game can be saved
     std::uint32_t chance=1;            // where the throws of this game stand
     int magicOrder=0;                  // the player's choices that change what a character is worth
