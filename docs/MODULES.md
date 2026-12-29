@@ -313,14 +313,20 @@ like any other game's and the parts every module needs are built once.
 
 Measured on 29 December 2026 (D1), on the owner's files:
 
-- The module built from the first scenario's maps that the cloud workspace
-  had sheets for: 21 maps, 13,413 squares. `seraph_neutral_walls` asked 33,796
-  steps of the field's rule with the game's maps and with the module's: none
-  answered differently, and all 4,964 walls are walls in both.
+- The whole game as a module (FFOracle `tools/ffd_module.py --maps all`):
+  1,192 of its 1,679 maps, 1,069,785 squares, 50,005 of them with only some
+  sides open. `seraph_neutral_walls` asked 1,524,860 steps of the field's
+  rule with the game's maps and with the module's: none answered differently,
+  and all 688,570 walls are walls in both. (462 maps have a layer that wraps
+  and are not written yet.)
 - `--check-module` reads the module (15 tables, 2,407 rows); the walker shows
   the house of Lux from the module's own sheets with Sol's figure, cut as
   `field_anm.dat` says; a table that leaves no side open and a stool with one
   side shut stop him as in the game.
+- The Windows test program of `b85c34a` (the commit of D1) and the module
+  are in the owner's test folder with `Walk FFD module.cmd`. It was
+  not run by the agent: no Windows program starts in its workspace. The same
+  files were read back and walked on Linux.
 - What a map of the game says and the format cannot yet: a second level (the
   flags that lift a figure to another layer), counters, squares that hurt or
   hide, layers that wrap (those maps are not written). The builder counts
