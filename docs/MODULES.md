@@ -187,6 +187,9 @@ theirs, thirty places a module.
 - **By name.** Values and places of equipment stand in the file under their
   names. A module or an FFSeraph that has one more, or another order, goes on
   with an older save: what the file does not say begins as in a new game.
+  What lies in the bag stands by its table and row, because the bag's numbers
+  move when a table before it grows. Rows themselves are numbers: a builder
+  puts new ones at the end, or raises `saves`.
 - **Whatever the core holds is saved.** `sameGame` in `save.cpp` names every
   member of `Character`, `Game` and what is in them; a new one does not
   compile until it is compared there. **For whoever adds one:** compare it,

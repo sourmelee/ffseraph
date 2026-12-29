@@ -379,10 +379,18 @@ std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,con
         auto& g=out["GAMS"];
         g.row(game.party);
         put(g,game.known);
+        // What lies in the bag stands by its table and row: the numbers of a bag move when a table before it grows.
+        const auto kinds=rules.bag()?rules.bag()->kinds():std::vector<BagKind>{};
+        g.u16(unsigned(kinds.size()));
+        for(const auto& kind:kinds)g.text(kind.table);
         std::uint32_t count=0;
         for(const auto& place:game.bag)count+=place.number>=0;
         g.u32(count);
-        for(std::size_t i=0;i<game.bag.size();++i)if(game.bag[i].number>=0){g.u32(std::uint32_t(i));g.i32(game.bag[i].number);g.i32(game.bag[i].count);}
+        for(std::size_t i=0;i<game.bag.size();++i)if(game.bag[i].number>=0){
+            const auto kind=std::find_if(kinds.begin(),kinds.end(),[&](const BagKind& k){return game.bag[i].number>=k.first&&game.bag[i].number-k.first<k.many;});
+            if(kind==kinds.end())throw std::logic_error("something in the bag that the bag does not know");
+            g.u32(std::uint32_t(i));g.u16(unsigned(kind-kinds.begin()));g.i32(game.bag[i].number-kind->first);g.i32(game.bag[i].count);
+        }
         g.u32(game.gil);g.u32(game.chance);g.i32(game.magicOrder);
     }
     Out body;
@@ -467,10 +475,14 @@ Played decodeSave(const Module& module,const Rules& rules,const std::vector<std:
         game.party=savedParty;
         take(g,game.known);
         std::fill(game.bag.begin(),game.bag.end(),BagPlace{});
+        std::vector<std::string> tables;
+        for(auto n=g.u16();n--;)tables.push_back(g.text());
         std::set<int> numbers;
-        for(auto n=g.many(12);n--;){
-            const auto at=std::size_t(g.u32());
-            const int number=g.i32(),many=g.i32();
+        for(auto n=g.many(14);n--;){
+            const auto at=std::size_t(g.u32()),table=std::size_t(g.u16());
+            const int row=g.i32(),many=g.i32();
+            require(table<tables.size(),"The saved game is damaged: something in the bag is of no table.");
+            const int number=rules.bag()&&row>=0?rules.bag()->number(tables[table],row):-1;
             const auto* kind=rules.bag()?rules.bag()->kindOf(number):nullptr;
             require(kind&&at<game.bag.size()&&game.bag[at].number<0&&numbers.insert(number).second&&many>=1&&many<=kind->most,"The saved game has something in the bag that this version of the module does not have.");
             game.bag[at]={number,many};
