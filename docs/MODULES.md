@@ -319,6 +319,17 @@ of M3:
   before the No.1 Reactor (`maps/nrthmk.map`), stops at every wall, and the
   door's frame, a layer over the figures, hides him. No file of Dimensions
   is on the path of that run.
+- **The module is built by FFOracle** (`tools/ff7_module.py`, by FFSentinel's
+  recipe `data/ff7_module_recipe.json`), and with the owner's disc it carries
+  the game's own tables: eleven tables of the kernel under the names and with
+  the columns of FFSentinel's schema (12 tables, 678 rows, 46,216 bytes
+  packed). `--check-module` reads them, and this reader and FFSentinel's read
+  the same content from that file. No provider uses them yet (M4).
+- A figure's walk to the side shows no pose twice (owner, 29 December): its
+  cells are standing, the stride, and the same stride with the arm drawn
+  back, since Record Keeper draws one stride to the side. That is the
+  builder's work; the walker shows the cells in the order the table
+  `figures` gives (`walk` 1, 0, 2, 0).
 - For Windows the branch builds and links with all of this (MinGW, the
   command of rule 9). **It was not run by the agent**: no
   Windows program starts in its workspace. The owner runs it in his test
