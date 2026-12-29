@@ -431,6 +431,7 @@ it always did.
 | `src/neutral/rules.*` | The one place that knows every provider: puts those of a ruleset together (growth, then equipment, then the rest), says which have no code yet, and reckons what a character is worth. It also begins a game (`newGame`) and holds what a menu changes: `use` (something of the bag on a place of the party), `cast` (a spell outside battle), `join` (somebody the player did not know, at the level the rules give them), `wear` (the character may wear it, the bag holds it, what was worn goes back first, stones whose socket is gone go to the stock), `put` (a stone between a socket and the stock) and the cheat `everything`. Each answers with a sentence when it refuses, and then nothing has changed. A provider is found by slot and name, because a name is one provider only within its slot |
 | `src/neutral/providers/ff7-levels/` | Final Fantasy VII: experience, the level at so much of it, the step of a value to the next level with its throw (BATRES.X, 801B1320 to 801B16D8), and the level of who joins later (NAMEMENU.MNU, 801D14E8). Brings the six values and the most of HP and MP |
 | `src/neutral/providers/ff7-equipment/` | Final Fantasy VII: what weapon, armour and accessory do (80020058): they lift the six, say with which elements and statuses a blow comes and which are kept out, give attack and defence their start. Brings attack, defence, magic attack and magic defence; offers the sockets of weapon and armour with their pairs |
+| `src/neutral/providers/ff4-pixel-levels/`, `ff4-pixel-equipment/`, `ff4-pixel-magic/` | Final Fantasy IV, Pixel Remaster (its tables are not the cartridge's, so its rules have names of their own): experience by a table of totals, what a level brings (above level 70 one of eight sets by one throw), who may wear what, the nine numbers of battle that follow from it in the program's own single reals, the commands and the spells known from the start and by level. What is worn is a row of the table `items` |
 | `src/neutral/providers/ff7-materia/` | Final Fantasy VII: Materia. Every Materia by itself (800197B8), pairs of a support Materia and another through the door `sockets` (80017E68), the menu of commands (8001B944), the numbers as hundredths and plain sums for the core (8001AEE4, 8001786C), Mega All (80019690), the magic menu in the player's order with what each costs (8001C0EC), summons, enemy skills, reactions, and the AP of a battle (8001726C, the door `materia`). Brings the values `experience_more` and `cover`. What reads like a fault is the game's and is kept |
 | `src/neutral/core/look.h` | A module's own look of the menus, with nothing of one game in it: the four colours of a window's corners, the frame's picture with the size of its corner and where the filling begins, the hand's picture, the inks and the shadow, and the sounds by what happened in a menu |
 | `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` and the table `menu_sounds` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
@@ -582,6 +583,14 @@ without that state, which is a platform door of its own.
   The gate after it: left out, the same as the record; built in, the same
   tests, pixels, saves and times, and the game program is 7,112,600 bytes
   (642,336 more than the unchanged game).
+
+- **The first rules of a Pixel Remaster** (29 December): `ff4-pixel-levels`,
+  `ff4-pixel-equipment` and `ff4-pixel-magic` give what FFSentinel's reference
+  rules give (`tools/pr_rules_*.py`, equal to the Steam program on its bench):
+  2,602 cases on made-up tables in the test `neutral_pixel_rules`, and in a
+  private run 6,571 on the game's own. The module's Status, Equipment and
+  Magic pages show them. No battle yet; using items and spells outside battle
+  (`uses`) is not built for this game either.
 
 ## Steps
 

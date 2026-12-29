@@ -1,4 +1,7 @@
 #include "rules.h"
+#include "providers/ff4-pixel-equipment/equipment.h"
+#include "providers/ff4-pixel-levels/levels.h"
+#include "providers/ff4-pixel-magic/magic.h"
 #include "providers/ff7-equipment/equipment.h"
 #include "providers/ff7-levels/levels.h"
 #include "providers/ff7-look/look.h"
@@ -14,9 +17,10 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,7> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,10> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
-    {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look}}};
+    {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
+    {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
