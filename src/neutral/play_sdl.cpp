@@ -6,17 +6,23 @@
 // W A S D or a controller, Esc to leave. FFSeraph's display options, bindings
 // and touch come when the game shell's window gets a door for the neutral core.
 //
-// Tab (Start on a controller) opens the module's menu (menu.h) over the map.
-// It is drawn here as plain text in two plain boxes for now: the pages in
-// the module's own look take the place of this drawing (M4c).
+// Tab (Start on a controller) opens the module's menu (menu.h). Its pages are
+// laid out as Dimensions' own (pages.h) and drawn on FFSeraph's canvas
+// (paint_sdl.h) in the look the player chooses on the page Config: FFSeraph's
+// three, or the module's own, with which a module that has one begins.
 #include "play.h"
 #include "command_line.h"
+#include "look_ffseraph.h"
 #include "menu.h"
+#include "pages.h"
+#include "paint_sdl.h"
+#include "portraits.h"
 #include "shelf.h"
 #include "walk.h"
 #include "../device_layout.h"
 #include "../frame_pacing.h"
 #include "../image_assets.h"
+#include "../ui_look.h"
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <algorithm>
@@ -117,8 +123,8 @@ public:
         if(own_&&look_.shadow)font.draw(text,x+1,y+1,scale,{(*look_.shadow)[0],(*look_.shadow)[1],(*look_.shadow)[2],255});
         font.draw(text,x,y,scale,ink(heading,dim));
     }
-    // A window of width x height dots at x, y of a picture shown `scale` times as large.
-    void box(int x,int y,int width,int height,int scale){
+    // A window of width x height dots at x, y of a picture shown `scale` times as large, which begins at a place of the window.
+    void box(int x,int y,int width,int height,int scale,int originX=0,int originY=0){
         if(!own_){
             const SDL_Rect whole{x*scale,y*scale,width*scale,height*scale},inner{(x+1)*scale,(y+1)*scale,(width-2)*scale,(height-2)*scale};
             SDL_SetRenderDrawColor(renderer_,232,232,240,255);
@@ -129,10 +135,10 @@ public:
         }
         const int n=look_.corner,in=look_.inset;
         if(width<2*n+1||height<2*n+1)return;
-        const SDL_Rect inside{(x+in)*scale,(y+in)*scale,(width-2*in)*scale,(height-2*in)*scale};
+        const SDL_Rect inside{originX+(x+in)*scale,originY+(y+in)*scale,(width-2*in)*scale,(height-2*in)*scale};
         SDL_RenderCopy(renderer_,filling(width-2*in,height-2*in),nullptr,&inside);
         const auto part=[&](int sx,int sy,int sw,int sh,int dx,int dy,int dw,int dh){
-            const SDL_Rect from{sx,sy,sw,sh},to{dx*scale,dy*scale,dw*scale,dh*scale};
+            const SDL_Rect from{sx,sy,sw,sh},to{originX+dx*scale,originY+dy*scale,dw*scale,dh*scale};
             SDL_RenderCopy(renderer_,frame_.get(),&from,&to);
         };
         part(n,0,1,n,x+n,y,width-2*n,n);part(n,n+1,1,n,x+n,y+height-n,width-2*n,n);       // along the top and the bottom
@@ -336,6 +342,120 @@ struct GameWindow {
     Owned<SDL_GameController,SDL_GameControllerClose> pad;
 };
 
+// The folder of the program, where the fonts, the modules and an imported Dimensions lie.
+std::filesystem::path programFolder(){
+    const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
+    return base?std::filesystem::u8path(base.get()):std::filesystem::path(".");
+}
+
+// The menu of a module as the window shows it: its pages, the look, the font
+// and the size the player chose, and what the hand and a pointer do.
+class MenuWindow {
+public:
+    MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,std::uint32_t chance=1):renderer_(renderer),menu_(module,chance),
+        painter_(renderer,program),frame_(renderer,module,nullptr),portraits_(module),opened_(std::chrono::steady_clock::now()),used_(opened_){
+        if(!painter_.ready())throw std::runtime_error("PixelMplus12-Regular.ttf is not beside the program.");
+        // The hand is the game's own in every look: the module's, else that of an imported Dimensions, else a bar marks the line.
+        if(const auto* look=menu_.rules().look())try{
+            frame_=Painter(renderer,module,look);
+            own_.look=*look;
+            own_.window=[this](int x,int y,int width,int height,int scale,int originX,int originY){frame_.box(x,y,width,height,scale,originX,originY);};
+            hand_=decodePngPortable(Bytes::load(module.folder/"icons"/(look->hand+".png")));
+            hasOwn_=true;
+        }catch(const std::exception& error){std::cerr<<"FFSeraph: the module's look is not used: "<<error.what()<<'\n';}
+        if(hand_.rgba.empty())try{hand_=decodePngPortable(Bytes::load(module.folder/"icons"/"hand.png"));}catch(const std::exception&){}
+        if(hand_.rgba.empty())if(const auto data=findDeviceLayout(deviceLayoutBases(program)))hand_=dimensionsHand(data->data);
+        // One list of looks (docs/MODULES.md, rule 3); a module with a look of its own begins with it.
+        Menu::Option look{"Menu look",{},0,"The style of every window, and how the pages are laid out."};
+        if(hasOwn_)look.values.push_back(own_.look.name.empty()?module.title:own_.look.name);
+        for(const auto name:uiLookNames)look.values.emplace_back(name);
+        Menu::Option font{"Font",painter_.fonts(),0,"The letters of the menu. A name the font cannot write is drawn in another."};
+        Menu::Option size{"Menu size",{"Smaller","Normal","Larger"},1,"How large the menu is drawn. Always whole dots."};
+        menu_.options={std::move(look),std::move(font),std::move(size)};
+        // What the player chose before in this run. A module with a look of its own begins with that one, whatever
+        // was chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
+        if(hasOwn_){if(const auto chosen=kept().own.find(module.module);chosen!=kept().own.end())menu_.options[0].at=chosen->second;}
+        else menu_.options[0].at=kept().look;
+        menu_.options[1].at=std::min(kept().font,menu_.options[1].values.size()-1);menu_.options[2].at=kept().size;
+        art_.picture=[this](int character,int width,int height){return portraits_.of(character,width,height);};
+        settle();
+    }
+    Menu& menu(){return menu_;}
+    // Shows the page in an output of so many dots.
+    void draw(int width,int height){
+        width_=width;height_=height;
+        painter_.paint(page());
+    }
+    // False: the menu was left.
+    bool press(Menu::Key key,bool pad){
+        pointer_=false;pad_=pad;
+        return act(key);
+    }
+    void move(double x,double y){ // the mouse, in dots of the output
+        if(!width_)return;
+        pointer_=true;
+        const auto shown=page();
+        const auto at=painter_.toPage(x,y);
+        if(const auto line=lineAt(shown,at[0],at[1]);line&&*line!=menu_.cursor()&&menu_.stand(*line))used_=std::chrono::steady_clock::now();
+    }
+    bool click(double x,double y){
+        if(!width_)return true;
+        move(x,y);
+        const auto shown=page();
+        const auto at=painter_.toPage(x,y);
+        switch(entryAt(shown,at[0],at[1])){
+        case pageBackKey:return act(Menu::Key::back);
+        case pageMemberKey:return act(Menu::Key::next);
+        case pageLeafKey:return act(Menu::Key::right);
+        case settingsLessKey:return act(Menu::Key::left);
+        default:return !lineAt(shown,at[0],at[1])||act(Menu::Key::ok);
+        }
+    }
+    bool turn(int by){pointer_=true;return act(by>0?Menu::Key::up:Menu::Key::down);} // the wheel
+    void capture(const std::filesystem::path& file){painter_.capture(file);}
+private:
+    using Clock=std::chrono::steady_clock;
+    static double since(Clock::time_point then){return std::chrono::duration<double,std::milli>(Clock::now()-then).count();}
+    struct Kept {std::size_t look=0,font=0,size=1;std::map<std::string,std::size_t> own;}; // own: by module, for those with a look of their own
+    static Kept& kept(){static Kept all;return all;} // as long as the program runs: the save of a module's settings is not there yet
+    bool ownLook()const{return hasOwn_&&menu_.options[0].at==0;}
+    int look()const{return ownLook()?1:int(menu_.options[0].at)-(hasOwn_?1:0);} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
+    void settle(){menu_.entryColumns=menuEntryColumns(look());}
+    bool act(Menu::Key key){
+        used_=Clock::now();
+        const bool open=menu_.press(key);
+        if(menu_.page()=="config"){
+            if(hasOwn_)kept().own[menu_.module().module]=menu_.options[0].at;else kept().look=menu_.options[0].at;
+            kept().font=menu_.options[1].at;kept().size=menu_.options[2].at;
+        }
+        settle();
+        return open;
+    }
+    FieldMenuPresentation page(){
+        PagePainter::Setting setting;
+        setting.look=look();setting.font=int(menu_.options[1].at);
+        setting.percent=menu_.options[2].at==0?60:menu_.options[2].at==2?150:100;
+        setting.own=ownLook()?&own_:nullptr;
+        setting.hand=&hand_;setting.pointer=pointer_;setting.pad=pad_;setting.clock=since(used_);
+        auto style=painter_.begin(width_,height_,setting);
+        style.location=menu_.module().title;
+        const auto minutes=int(since(opened_)/60000);
+        style.time=std::to_string(minutes/60)+":"+(minutes%60<10?"0":"")+std::to_string(minutes%60);
+        return menuPage(menu_,style,art_);
+    }
+    SDL_Renderer* renderer_;
+    Menu menu_;
+    PagePainter painter_;
+    Painter frame_;
+    Portraits portraits_;
+    PageArt art_;
+    PagePainter::Own own_;
+    ImagePixels hand_;
+    bool hasOwn_=false,pointer_=false,pad_=false;
+    int width_=0,height_=0;
+    Clock::time_point opened_,used_;
+};
+
 enum class Left {closed,back}; // the window was closed, or the player only left the module
 
 Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
@@ -346,26 +466,20 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
     int textureWidth=0,textureHeight=0;
     // The menu: there when the module's rules can be run and the font lies beside the program.
-    Words words(renderer.get());
-    std::unique_ptr<Menu> menu;
-    std::string noMenu;
-    if(!words.ready())noMenu="PixelMplus12-Regular.ttf is not beside the program.";
-    else try{menu=std::make_unique<Menu>(module,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
-    catch(const std::exception& error){noMenu=error.what();}
-    if(!menu)std::cerr<<"FFSeraph: no menu: "<<noMenu<<'\n';
-    // The module's own look, where it brings one that this FFSeraph can draw; else plain windows.
-    std::unique_ptr<Painter> painter;
-    if(menu)try{painter=std::make_unique<Painter>(renderer.get(),module,menu->rules().look());}
-    catch(const std::exception& error){std::cerr<<"FFSeraph: the module's look is not used: "<<error.what()<<'\n';}
-    if(!painter)painter=std::make_unique<Painter>(renderer.get(),module,nullptr);
-    Sounds sounds(module,menu&&painter->own()?menu->rules().look():nullptr);
+    std::unique_ptr<MenuWindow> menu;
+    try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
+    catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
+    Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
+    Words words(renderer.get()); // the hint over the map
+    Painter painter(renderer.get(),module,nullptr);
     bool menuOpen=false;
-    Menu::Screen screen;
-    const auto act=[&](int key){ // what a key or a button does in the open menu
+    const auto act=[&](int key,bool pad=false){ // what a key or a button does in the open menu
         Menu::Key pressed;
         switch(key){
         case SDLK_UP:case SDLK_w:pressed=Menu::Key::up;break;
         case SDLK_DOWN:case SDLK_s:pressed=Menu::Key::down;break;
+        case SDLK_LEFT:case SDLK_a:pressed=Menu::Key::left;break;
+        case SDLK_RIGHT:case SDLK_d:pressed=Menu::Key::right;break;
         case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:pressed=Menu::Key::ok;break;
         case SDLK_BACKSPACE:case SDLK_ESCAPE:pressed=Menu::Key::back;break;
         case SDLK_q:pressed=Menu::Key::previous;break;
@@ -375,9 +489,15 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         case SDLK_o:pressed=Menu::Key::order;break;
         default:return;
         }
-        if(!menu->press(pressed))menuOpen=false; // back on the first page closes it
-        sounds.play(Menu::eventName(menu->event()));
-        screen=menu->screen();
+        if(!menu->press(pressed,pad))menuOpen=false; // back on the first page closes it
+        sounds.play(Menu::eventName(menu->menu().event()));
+    };
+    // A place of the window in dots of what is drawn.
+    const auto dots=[&](int x,int y){
+        int windowWidth=0,windowHeight=0,outputWidth=0,outputHeight=0;
+        SDL_GetWindowSize(stage.window.get(),&windowWidth,&windowHeight);
+        SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+        return std::array<double,2>{windowWidth?double(x)*outputWidth/windowWidth:0,windowHeight?double(y)*outputHeight/windowHeight:0};
     };
 
     using Clock=std::chrono::steady_clock;
@@ -392,22 +512,28 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
             else if(toggles&&menu){
                 menuOpen=!menuOpen;
                 sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
-                if(menuOpen)screen=menu->screen();
             }
             else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it leaves the module
             else if(stage.padEvent(e))continue;
             else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
             else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
-                case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_DOWN:act(SDLK_DOWN);break;
-                case SDL_CONTROLLER_BUTTON_A:act(SDLK_RETURN);break;
-                case SDL_CONTROLLER_BUTTON_B:act(SDLK_BACKSPACE);break;
-                case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:act(SDLK_q);break;
-                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:act(SDLK_e);break;
-                case SDL_CONTROLLER_BUTTON_X:act(SDLK_z);break;
-                case SDL_CONTROLLER_BUTTON_Y:act(SDLK_x);break;
+                case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP,true);break;
+                case SDL_CONTROLLER_BUTTON_DPAD_DOWN:act(SDLK_DOWN,true);break;
+                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:act(SDLK_LEFT,true);break;
+                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:act(SDLK_RIGHT,true);break;
+                case SDL_CONTROLLER_BUTTON_A:act(SDLK_RETURN,true);break;
+                case SDL_CONTROLLER_BUTTON_B:act(SDLK_BACKSPACE,true);break;
+                case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:act(SDLK_q,true);break;
+                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:act(SDLK_e,true);break;
+                case SDL_CONTROLLER_BUTTON_X:act(SDLK_z,true);break;
+                case SDL_CONTROLLER_BUTTON_Y:act(SDLK_x,true);break;
+                case SDL_CONTROLLER_BUTTON_RIGHTSTICK:act(SDLK_o,true);break;
                 default:break;
             }
+            else if(menuOpen&&e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu->move(at[0],at[1]);}
+            else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menuOpen=menu->click(at[0],at[1]);sounds.play(Menu::eventName(menu->menu().event()));}
+            else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(SDLK_BACKSPACE);
+            else if(menuOpen&&e.type==SDL_MOUSEWHEEL&&e.wheel.y)menu->turn(e.wheel.y);
         }
         // The game steps 30 times a second, however often the window is drawn.
         const auto now=Clock::now();
@@ -418,29 +544,90 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
 
         const auto [width,height,scale]=stage.size(); // a larger window shows more of the map
         if(width>0&&height>0){
-            if(!texture||width!=textureWidth||height!=textureHeight){
-                texture.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,width,height));
-                if(!texture)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
-                textureWidth=width;textureHeight=height;
-            }
-            const auto frame=walker.render(width,height);
-            SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
-            const SDL_Rect to{0,0,width*scale,height*scale};
             SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
             SDL_RenderClear(renderer.get());
-            SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
-            if(menuOpen)drawMenu(renderer.get(),words,*painter,screen,width,height,scale);
-            else if(words.ready()&&(menu||fromList)){ // say what is there
-                const std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
-                const int high=words.lineHeight()+10,wide=words.width(hint)+18;
-                painter->box(2,height-high-2,wide,high,scale);
-                painter->words(words,hint,11,height-high+3,scale);
+            if(menuOpen){
+                int outputWidth=0,outputHeight=0;
+                SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+                menu->draw(outputWidth,outputHeight);
+            }else{
+                if(!texture||width!=textureWidth||height!=textureHeight){
+                    texture.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,width,height));
+                    if(!texture)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
+                    textureWidth=width;textureHeight=height;
+                }
+                const auto frame=walker.render(width,height);
+                SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
+                const SDL_Rect to{0,0,width*scale,height*scale};
+                SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
+                if(words.ready()&&(menu||fromList)){ // say what is there
+                    const std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
+                    const int high=words.lineHeight()+10,wide=words.width(hint)+18;
+                    painter.box(2,height-high-2,wide,high,scale);
+                    painter.words(words,hint,11,height-high+3,scale);
+                }
             }
             SDL_RenderPresent(renderer.get());
         }
         SDL_Delay(1);
     }
     return Left::back;
+}
+
+// For whoever builds a module or a page: every page of its menu, in every
+// look, as pictures in a folder, without a window. They show the module's
+// own pictures and names, so they stay on the machine they are made on.
+int drawPages(const std::filesystem::path& folder,const std::filesystem::path& out,int width,int height){
+    const auto module=loadModule(folder);
+    if(SDL_Init(0)!=0)throw std::runtime_error(SDL_GetError());
+    Owned<SDL_Surface,SDL_FreeSurface> surface(SDL_CreateRGBSurfaceWithFormat(0,width,height,32,SDL_PIXELFORMAT_RGBA32),SDL_FreeSurface);
+    Owned<SDL_Renderer,SDL_DestroyRenderer> renderer(surface?SDL_CreateSoftwareRenderer(surface.get()):nullptr,SDL_DestroyRenderer);
+    if(!renderer)throw std::runtime_error(SDL_GetError());
+    std::filesystem::create_directories(out);
+    int drawn=0;
+    MenuWindow window(renderer.get(),module,programFolder());
+    auto& menu=window.menu();
+    using Key=Menu::Key;
+    for(std::size_t look=0;look<menu.options[0].values.size();++look){
+        const auto home=[&]{while(!menu.page().empty()||menu.choosing())window.press(Key::back,false);};
+        const auto to=[&](const std::string& page){
+            home();
+            for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]==page){menu.stand(i);window.press(Key::ok,false);}
+            if(menu.choosing())window.press(Key::ok,false);
+            return menu.page()==page;
+        };
+        const auto shot=[&](const std::string& name){
+            window.draw(width,height);
+            window.capture(out/(std::to_string(look)+"-"+name+".bmp"));
+            ++drawn;
+        };
+        if(to("config")){
+            for(std::size_t k=0;k<menu.options[0].values.size()&&menu.options[0].at!=look;++k)window.press(Key::right,false);
+            shot("config");
+        }
+        home();shot("first");
+        if(menu.members().size()>1)for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]=="status"){menu.stand(i);window.press(Key::ok,false);shot("whose");}
+        if(to("items"))shot("items-new-game");
+        if(to("cheats")){shot("cheats");if(look==0&&menu.cheat("everything"))window.press(Key::ok,false);}
+        if(to("items")){
+            shot("items");
+            for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
+            if(menu.listOpen()){shot("items-whom");window.press(Key::back,false);}
+        }
+        if(to("magic")){
+            shot("magic");
+            for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
+            if(menu.listOpen()){shot("magic-whom");window.press(Key::back,false);}
+        }
+        if(to("equipment")){shot("equipment");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("equipment-list");window.press(Key::back,false);}}
+        if(to("materia")){shot("materia");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("materia-list");window.press(Key::back,false);}}
+        if(to("status")){shot("status");window.press(Key::right,false);shot("status-2");}
+        if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}
+        for(const auto& page:menu.entries())if(!menu.built(page)){to(page);shot("not-built");break;}
+        home();
+    }
+    std::cout<<drawn<<" pictures of the menu of \""<<module.title<<"\" in "<<out.u8string()<<"; they show the module's own pictures and stay on this machine\n";
+    return 0;
 }
 
 // A sentence in lines no wider than `width` dots.
@@ -572,10 +759,16 @@ std::optional<int> shellCommandLine(int argc,char** argv){
     try{
         if(argc==1){
             // Started without arguments, and modules lie beside the program: the player chooses. Without any, the shell goes on as it always did.
-            const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
-            const auto beside=base?fs::u8path(base.get()):fs::path(".");
+            const auto beside=programFolder();
             if(readShelf(beside/"modules").empty())return std::nullopt;
             return list(beside/"modules",findDeviceLayout(deviceLayoutBases(beside)).has_value());
+        }
+        if(argc>=4&&argc<=5&&std::string(argv[1])=="--module-pages"){
+            // --module-pages MODULE OUT [WIDTHxHEIGHT]
+            int width=1280,height=720;
+            if(argc==5)if(std::istringstream size(argv[4]);!(size>>width&&size.ignore()&&size>>height)||width<320||height<240||width>4096||height>4096)
+                throw std::runtime_error("The size of the pictures is WIDTHxHEIGHT, 320x240 to 4096x4096.");
+            return drawPages(fs::u8path(argv[2]),fs::u8path(argv[3]),width,height);
         }
         if(argc!=3)return std::nullopt;
         const std::string first=argv[1];

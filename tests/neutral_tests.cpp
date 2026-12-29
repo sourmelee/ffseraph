@@ -662,9 +662,10 @@ int main(int argc,char** argv){
                   first.left[3].text=="Materia"&&first.left[10].text=="Cheats"&&first.right.size()==4&&has(first.right[1].text,"First")&&has(first.right[3].text,"-"),
                 "the first page: the pages the card names, in its order, and the party");
             const auto to=[&](const std::string& page){
-                while(!menu.page().empty()||menu.listOpen())menu.press(Key::back);
+                while(!menu.page().empty()||menu.listOpen()||menu.choosing())menu.press(Key::back);
                 for(int k=0;k<12&&menu.screen().left[menu.cursor()+1].text!=page;++k)menu.press(Key::down);
                 menu.press(Key::ok);
+                if(menu.choosing())menu.press(Key::ok); // whose page: the one the hand stands on
             };
             to("Limit");
             check(menu.page().empty()&&has(menu.screen().note,"\"Limit\" is not built yet")&&menu.event()==Menu::Event::refused,"a page without its code says so, and sounds so");
@@ -814,9 +815,10 @@ int main(int argc,char** argv){
             plain.ruleset.cheats.clear();
             Menu quiet(plain);
             const auto go=[&](const std::string& page){
-                while(!quiet.page().empty()||quiet.listOpen())quiet.press(Key::back);
+                while(!quiet.page().empty()||quiet.listOpen()||quiet.choosing())quiet.press(Key::back);
                 for(int k=0;k<12&&quiet.screen().left[quiet.cursor()+1].text!=page;++k)quiet.press(Key::down);
                 quiet.press(Key::ok);
+                if(quiet.choosing())quiet.press(Key::ok);
             };
             go("Cheats");
             check(quiet.page()=="cheats"&&has(quiet.screen().left[1].text,"no cheat"),"a module without cheats offers none");

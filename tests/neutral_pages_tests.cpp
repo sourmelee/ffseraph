@@ -1,0 +1,164 @@
+// Every page of a game module's menu (src/neutral/pages.h) in each family of
+// layouts, for the screens FFSeraph runs on, both font widths and buttons,
+// mouse and finger: windows on the page without overlapping, text, cursor
+// and pictures inside it, no text cut, what a tap finds, and drawing that
+// changes nothing. With the made-up module of the fixtures; with a folder
+// of modules as the second argument also with each of those.
+#include "neutral/pages.h"
+#include "neutral/portraits.h"
+#include "neutral/shelf.h"
+#include "page_checks.h"
+#include <algorithm>
+#include <iostream>
+#include <map>
+#include <set>
+#include <stdexcept>
+using namespace seraph;
+using namespace seraph::neutral;
+namespace {
+int wrong=0,drawn=0;
+void expect(bool good,const std::string& why){if(!good&&++wrong<=60)std::cerr<<why<<'\n';}
+using Box=std::array<int,4>;
+std::string shown(const Box& r){return std::to_string(r[0])+","+std::to_string(r[1])+","+std::to_string(r[2])+","+std::to_string(r[3]);}
+bool apart(const Box& a,const Box& b){return a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1];}
+
+struct Checked {
+    const Module& module;
+    Portraits portraits{module};
+    PageArt art{[this](int who,int w,int h){return portraits.of(who,w,h);}};
+    std::set<std::string> texts; // of the last page drawn
+    void page(Menu& menu,const std::string& name){
+        const auto before=std::make_tuple(menu.page(),menu.cursor(),menu.listOpen(),menu.game().bag.size());
+        constexpr std::array<int,2> sizes[]{{640,360},{853,480},{640,480},{1280,480},{480,272},{400,240},{320,240},{360,780},{540,1170}};
+        for(int look=0;look<3;++look)for(const auto& size:sizes)for(int wide:{6,8})for(int hold:{0,1,2}){ // buttons, a mouse, a finger
+            const auto where=module.module+": "+name+" look "+std::to_string(look)+" "+std::to_string(size[0])+"x"+std::to_string(size[1])+" font "+std::to_string(wide)+" hold "+std::to_string(hold);
+            menu.entryColumns=menuEntryColumns(look);
+            std::map<int,int> scroll;
+            PartyPageStyle style;
+            style.look=look;style.width=size[0];style.height=size[1];style.step=wide==6?15:14;style.pointer=hold>0;style.scroll=&scroll;
+            if(hold==2)style.finger=size[1]>size[0]?34:size[1]<300||size[0]<430?22:28;
+            style.measure=[wide](const std::string& t){int letters=0;for(const unsigned char c:t)letters+=(c&0xC0)!=0x80;return letters*wide;};
+            style.prompts=[](std::string t){for(const char* key:{"{members}","{horizontal}","{level}","{order}"})for(auto at=t.find(key);at!=std::string::npos;at=t.find(key))t.replace(at,std::string(key).size(),"[]");return t;};
+            style.location=module.title;style.time="12:34";
+            const auto p=menuPage(menu,style,art);
+            ++drawn;
+            const auto inside=[&](const Box& r){return r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=size[0]&&r[1]+r[3]<=size[1];};
+            const auto over=[&](std::size_t i){return std::find(p.overlays.begin(),p.overlays.end(),int(i))!=p.overlays.end();};
+            expect(!p.windows.empty()&&!p.text.empty()&&p.space==size,where+": empty page");
+            for(std::size_t i=0;i<p.windows.size();++i){
+                expect(inside(p.windows[i]),where+": window off the page "+shown(p.windows[i]));
+                for(std::size_t j=0;j<i;++j)if(!over(i)&&!over(j))expect(apart(p.windows[i],p.windows[j]),where+": windows overlap "+shown(p.windows[i])+" and "+shown(p.windows[j]));
+            }
+            for(std::size_t i=0;i<p.pictures.size();++i){
+                const auto& a=p.pictures[i];
+                expect(std::any_of(p.windows.begin(),p.windows.end(),[&](const auto& w){return a[0]>=w[0]&&a[1]>=w[1]+2&&a[0]+a[2]<=w[0]+w[2]&&a[1]+a[3]<=w[1]+w[3]-2;}),where+": picture leaves its window "+shown(a));
+                for(std::size_t j=0;j<i;++j)expect(apart(a,p.pictures[j]),where+": pictures overlap "+shown(a)+" and "+shown(p.pictures[j]));
+            }
+            texts.clear();
+            for(const auto& t:p.text){
+                texts.insert(t.text);
+                expect(t.text.find('\n')==std::string::npos&&t.text.find('{')==std::string::npos,where+": drawn as it stands: "+t.text);
+                expect(t.x>=0&&t.y>=0&&t.x+t.width<=size[0]&&t.y+t.height<=size[1]+2,where+": text off the page: "+t.text);
+                const int middle=t.x+t.width/2,line=t.y+t.height/2;
+                expect(std::any_of(p.windows.begin(),p.windows.end(),[&](const auto& w){return middle>=w[0]&&middle<w[0]+w[2]&&line>=w[1]&&line<w[1]+w[3];}),where+": text in no window: "+t.text);
+            }
+            for(const auto& r:p.selections)expect(inside(r),where+": cursor off the page "+shown(r));
+            expect(!p.selections.empty()||p.members.empty()||menu.page()=="status",where+": no cursor");
+            for(const auto& c:p.commands)expect(inside(c.rect),where+": bar entry off the page "+shown(c.rect));
+            expect(hold==0||menu.page().empty()||std::any_of(p.commands.begin(),p.commands.end(),[](const auto& c){return c.key==pageBackKey;}),where+": no Back button");
+            // A tap on the line under the cursor finds that line; every line stays where a tap can reach it alone.
+            for(const auto& m:p.members)expect(lineAt(p,m.rect[0]+m.rect[2]/2,m.rect[1]+m.rect[3]/2)==std::size_t(m.slot),where+": a tap on line "+std::to_string(m.slot)+" finds another");
+            if(!p.members.empty()&&menu.page()!="config"&&menu.page()!="cheats")
+                expect(std::any_of(p.members.begin(),p.members.end(),[&](const auto& m){return std::size_t(m.slot)==menu.cursor();}),where+": the cursor's line is not shown");
+            // Names a page only shows may be longer than their place: they scroll by themselves.
+            std::vector<std::string> names{module.title};
+            for(const auto& table:module.tables.all())if(const auto* column=table.find("name");column&&column->kind==ColumnKind::text)
+                for(const auto& n:column->texts)if(n.size()>9)names.push_back(n);
+            cutTexts(p,style.measure,names,[&](const std::string& t){expect(false,where+": cut text: "+t);});
+        }
+        expect(before==std::make_tuple(menu.page(),menu.cursor(),menu.listOpen(),menu.game().bag.size()),name+": drawing changed the menu");
+    }
+    bool says(const std::string& part)const{return std::any_of(texts.begin(),texts.end(),[&](const auto& t){return t.find(part)!=std::string::npos;});}
+};
+void all(const Module& module){
+    using Key=Menu::Key;
+    Menu menu(module);
+    menu.options={{"Menu look",{"FFD","Classic (Advance)","Pixel Remaster style"},0,"The style of every window."},{"Font",{"PixelMplus12"},0,"The letters."}};
+    Checked checked{module};
+    const auto to=[&](const std::string& page){
+        while(!menu.page().empty()||menu.listOpen()||menu.choosing())menu.press(Key::back);
+        for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]==page){menu.stand(i);menu.press(Key::ok);}
+        if(menu.choosing())menu.press(Key::ok);
+        return menu.page()==page;
+    };
+    checked.page(menu,"first");
+    for(const auto& page:menu.entries())if(!menu.built(page)){to(page);checked.page(menu,"not built: "+page);expect(checked.says("not built")||checked.says("built yet"),page+": says nothing");}
+    if(menu.members().size()>1){
+        to("");
+        for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]=="status")menu.stand(i);
+        menu.press(Key::ok);
+        expect(menu.choosing()&&menu.cursor()==0,"it is asked whose page");
+        checked.page(menu,"whose");
+        menu.press(Key::back);
+        expect(!menu.choosing()&&menu.page().empty(),"back asks no more");
+    }
+    if(to("items"))checked.page(menu,"items, new game");
+    if(to("cheats")){checked.page(menu,"cheats");if(menu.cheat("everything"))menu.press(Key::ok);}
+    if(to("items")){
+        checked.page(menu,"items");
+        menu.press(Key::down);menu.press(Key::right);checked.page(menu,"items, another");
+        for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)menu.press(Key::ok);
+        if(menu.listOpen())checked.page(menu,"items, whom");
+    }
+    if(to("magic")){
+        checked.page(menu,"magic");
+        for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)menu.press(Key::ok);
+        if(menu.listOpen())checked.page(menu,"magic, whom");
+    }
+    for(const std::string page:{"equipment","materia","order"})if(to(page)){
+        for(int k=0;k<3;++k){
+            checked.page(menu,page+" "+std::to_string(k));
+            menu.press(Key::ok);
+            if(menu.listOpen()){
+                checked.page(menu,page+" "+std::to_string(k)+", list");
+                menu.press(Key::up);checked.page(menu,page+" "+std::to_string(k)+", the list's end");
+                menu.press(Key::back);
+            }
+            menu.press(Key::down);
+        }
+    }
+    if(to("status")){checked.page(menu,"status");menu.press(Key::right);expect(menu.leaf()==1,"the second leaf");checked.page(menu,"status, second leaf");menu.press(Key::next);checked.page(menu,"status, the next");}
+    if(to("config")){
+        checked.page(menu,"config");
+        menu.press(Key::right);expect(menu.options[0].at==1,"a setting is changed");
+        menu.press(Key::left);menu.press(Key::left);expect(menu.options[0].at==2,"and the other way round");
+    }
+    // Stepping through a page with columns comes to every cell and stays on them.
+    if(to("items")){
+        const auto many=std::size_t(std::count_if(menu.game().bag.begin(),menu.game().bag.end(),[](const auto& b){return b.number>=0;}));
+        std::set<std::size_t> seen;
+        for(std::size_t k=0;k<many;++k){seen.insert(menu.cursor());menu.press(Key::right);}
+        expect(seen.size()==many,"Right comes to every item");
+        for(std::size_t k=0;k<2*many+3;++k){menu.press(k%5?Key::down:Key::up);expect(many==0||menu.cursor()<many,"Down stays on the items");}
+        expect(!menu.stand(many),"there is no line after the last");
+    }
+}
+}
+int main(int argc,char** argv){try{
+    if(argc<2)throw std::runtime_error("Expected the example module");
+    all(loadModule(argv[1]));
+    if(argc>2)for(const auto& entry:readShelf(argv[2])){
+        if(!entry.wrong.empty()){std::cout<<entry.name<<": left out: "<<entry.wrong<<'\n';continue;}
+        const int before=wrong;
+        all(loadModule(entry.folder));
+        std::cout<<entry.name<<": "<<(wrong==before?"every page as it should be":std::to_string(wrong-before)+" faults")<<'\n';
+    }
+    // The picture of a character: without the clear dots around it.
+    ImagePixels sheet{4,4,std::vector<std::uint8_t>(64)};
+    sheet.rgba[(2*4+1)*4+3]=255;sheet.rgba[(3*4+2)*4+3]=255;
+    const auto cut=trimmed(sheet,0,0,4,4);
+    expect(cut.width==2&&cut.height==2&&cut.rgba[3]==255&&cut.rgba[7]==0,"a picture is cut to its dots");
+    expect(trimmed(sheet,0,0,1,1).rgba.empty()&&trimmed(sheet,3,3,2,2).rgba.empty(),"no picture where there is none");
+    std::cout<<drawn<<" pages drawn, "<<wrong<<" faults\n";
+    return wrong?1:0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

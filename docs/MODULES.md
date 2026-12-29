@@ -160,7 +160,8 @@ jobs, Junction with another party size). So from the first provider on:
   they are (`ff7`, `ff8`, or none). It never converts to another game's range
   itself. Until the shared middle scale exists (M10) a ruleset holds one scale.
 - **Its own save chunk** with a version. A provider never reads another's.
-- **A menu page draws on the page canvas** with FFSeraph's measures
+- **A menu page draws on the page canvas** (`page_frame.h` on `page_view.h` and
+  `page_style.h`; built for every module in `src/neutral/pages.*`) with FFSeraph's measures
   (`scene_pages.h`, `ui_look.h`). It does not draw windows, cursor or letters
   itself; the look does. So a game's own look can come later without a change
   to any page, and small screens, portrait and touch keep working.
@@ -313,6 +314,7 @@ like any other game's and the parts every module needs are built once.
 | Step | Content | Done when | State |
 | --- | --- | --- | --- |
 | D1 | The module as data: FFOracle `tools/ffd_module.py` builds `modules/ffd/` (fifteen tables, the maps with the game's own walls, the figures); the map's marks for sides | The checker finds nothing wrong; both readers agree on its damaged files; the module's walls answer every step as the game's map does; its first map is walked | done 29 December 2026 |
+| D1b | **The pages in Dimensions' layout for every module** (owner, 29 December: "Where are all the menus FFD used to have in FFSeraph? Why are they not in the modules?"): a platform door for the types of a drawn page, the frame the three looks share and the canvas; the neutral core's pages laid out with it, in the look the player chooses | Dimensions draws the same pixels; every page of every module fits every screen in every look | done 29 December 2026 (below) |
 | D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | |
 | D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | |
 | D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
@@ -335,6 +337,28 @@ Measured on 29 December 2026 (D1), on the owner's files:
   are in the owner's test folder with `Walk FFD module.cmd`. It was
   not run by the agent: no Windows program starts in its workspace. The same
   files were read back and walked on Linux.
+- **D1b, the door:** `FieldMenuText` and `FieldMenuPresentation` went from
+  `field_menu.h` to `page_view.h`, `PartyPageStyle`, `SettingsPage` and what
+  belongs to them from `party_pages.h` to `page_style.h`, the canvas (windows
+  of the three looks, letters, hand, highlight) from `linux_desktop.cpp` to
+  `page_canvas.h`: text unchanged, names unchanged. The four files that
+  compile differently were put through the compiler's first pass before and
+  after: every line is there in both, but for namespaces that are opened
+  again and where one declaration comes from. The gate with the neutral core
+  left out: all 343 tests answer as before (91 of them cannot run right with
+  the data at hand, before and after), the render fingerprints and the 33
+  files of the opening are the same, times within their spread; 2,484
+  pictures of Dimensions' own pages (`--device-shots`: the party menu reached
+  from a new game, shops, saves, settings and dialogue, in the three looks,
+  with keys and with a finger, on twelve screens) are the same to the byte.
+  Changes of `main` to the canvas have to be carried over to `page_canvas.h`
+  when the branches meet.
+- **D1b, the pages:** the test `neutral_menu_pages` draws every page of the
+  made-up module in the three families of layouts, for nine screens (320 x 240
+  to 540 x 1170), both font widths, buttons, mouse and finger: windows on the
+  page and beside each other, text, cursor and pictures inside, no text cut,
+  every line where a tap finds it, and drawing changes nothing. With a folder
+  of modules as its second argument it does so with each of them.
 - What a map of the game says and the format cannot yet: a second level (the
   flags that lift a figure to another layer), counters, squares that hurt or
   hide, layers that wrap (those maps are not written). The builder counts
@@ -351,13 +375,20 @@ and what Materia do for Final Fantasy VII, each equal to the reference rule
 case for case. **They are at work in the module's menu** (M4c): Tab in the
 module's window opens the pages its card names, with the party, the bag and
 the stock of a new game; what is worn comes from the bag, stones from the
-stock, and both cheats do what the card switches on. **The menu is drawn in
-the module's own look**: for Final Fantasy VII the blue windows, the frame
-and the hand of the owner's disc.
-There are no menus in a module's own look yet, and no battles.
+stock, and both cheats do what the card switches on. **The pages are
+laid out as Dimensions' own menus are** (D1b): Items, Magic, Materia,
+Equipment, Status, Order, Config and Cheats, in the look chosen in Config:
+FFD, Classic (Advance), Pixel Remaster style, or the module's own (for Final
+Fantasy VII the blue windows, the frame and the hand of the owner's disc),
+with which such a module begins. Keys, a controller and the mouse work in
+them. What is chosen in Config is kept while the program runs; there is no
+file for it yet. There are no battles yet.
 
     ffseraph_desktop                          the list of the modules in modules/ beside the program
     ffseraph_desktop --modules FOLDER         the same list of another folder
+    ffseraph_desktop --module-pages modules/ff7 OUT [1280x720]
+                                              every page of its menu in every look as pictures, without a window
+                                              (they show the module's own pictures: they stay on that machine)
     ffseraph_desktop --module modules/ff7     one module; arrow keys, W A S D or a controller; Esc leaves
 
 **Started without arguments, the program lists the modules beside it** (owner,
@@ -390,11 +421,15 @@ it always did.
 | `src/neutral/providers/mp/` | Any game: magic points (door `mp`): are there enough, and paying them |
 | `src/neutral/providers/ff7-use/` | Final Fantasy VII: what items and spells do outside battle (door `uses`; ITEMMENU.MNU 801D1C08 to 801D2750, MGICMENU.MNU 801D1A08 to 801D2728), and the moods fury and sadness. It knows the items and spells by their numbers, as that game's menu programs do; the module's table says what the menu lets be chosen. What reads like a fault is the game's and is kept |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
-| `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order, each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
+| `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/shelf.*` | What lies in `modules/`: every folder that holds a module or was meant to, by its title or with the reason why it cannot be opened; never throws. Folders whose name begins with `_` or `.` are left out |
-| `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu over the map, drawn as plain text in two plain boxes with FFSeraph's reference font from beside the program (12 dots, enlarged by whole numbers); a box too small for all lines shows those around the chosen one. Enter opens and takes, Backspace or Esc goes back. **With a look of the module's own the windows are drawn by it** (`Painter`): filled dot for dot from the four colours, framed by the picture from `icons/`, the hand before the chosen line, words in the look's inks over their shadow; words are cut at the frame. Without one, or when a picture is missing, plain windows. **It also plays the look's sounds** (`Sounds`; `sounds/NAME.wav`, turned into the device's form once when the module is opened; the newest takes the place of the one before); without a device or a file it is silent and says so on the error output. A third window below holds what the chosen thing is and the keys. This is still the module's own window and its two-window layout, not FFSeraph's pages |
+| `src/neutral/pages.*` | The menu's pages as drawn pages (`FieldMenuPresentation`), laid out from the model with the frame every page of FFSeraph shares: the bar, the description, lists, small and tall screens, a finger's rows. Families of layouts: FFD, Advance, Remaster; a module's own look follows Advance's. A number whose rules are not built is left out, never made up. It names no game and draws no window or letter |
+| `src/neutral/portraits.*` | A character's picture from the module: the face where it has one of at most 64 dots, else the walking figure as it stands. Always dot for dot; what does not fit is not shown |
+| `src/neutral/paint_sdl.*` | Puts a drawn page on the canvas (`page_canvas.h`): FFSeraph's three looks, or the frame, inks and hand of the module's own |
+| `src/neutral/look_ffseraph.*` | The one place that opens a file of the base game (rule 3): the pointing hand, for a module without `icons/hand.png` when Dimensions is imported. With neither, a bar marks the line |
+| `src/neutral/play.h`, `play_sdl.cpp` | The window (with `paint_sdl.cpp` the files of the neutral core that need SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu (`MenuWindow`: the pages, the look, font and size chosen in Config, the hand, the mouse). Enter opens and takes, Backspace or Esc goes back, arrows go through columns and change settings, Q and E change the character; the mouse points and clicks, its right button goes back, its wheel steps. **With a look of the module's own the windows are drawn by it** (`Painter`): filled dot for dot from the four colours, framed by the picture from `icons/`, words in the look's inks over their shadow. **It also plays the look's sounds** (`Sounds`; `sounds/NAME.wav`, turned into the device's form once when the module is opened; the newest takes the place of the one before); without a device or a file it is silent and says so on the error output. The list of modules is still drawn as lines of text in two plain windows |
 | `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` (`--module FOLDER` is the window's) |
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |

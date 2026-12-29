@@ -177,7 +177,8 @@ if(SERAPH_MODULES)
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/shelf.cpp)
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
   set_property(SOURCE src/game_card.cpp APPEND PROPERTY COMPILE_DEFINITIONS SERAPH_MODULES)
@@ -332,7 +333,7 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
   if(SERAPH_MODULES)
     target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_MODULES)
-    target_sources(ffseraph_desktop PRIVATE src/neutral/play_sdl.cpp) # the window: the neutral core's one file that needs SDL
+    target_sources(ffseraph_desktop PRIVATE src/neutral/play_sdl.cpp src/neutral/paint_sdl.cpp) # the window: the neutral core's two files that need SDL
     target_link_libraries(ffseraph_desktop PRIVATE seraph_neutral)
   endif()
   if(SERAPH_OPENORBIS OR VITA OR PS3 OR XSDK OR CMAKE_SYSTEM_NAME MATCHES "^(NintendoSwitch|Nintendo3DS|CafeOS)$")
@@ -730,6 +731,10 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_vectors.txt")
+  # Every page of a module's menu in the three looks, for every screen; with a folder of modules as a second argument also with those.
+  add_executable(seraph_neutral_pages_tests tests/neutral_pages_tests.cpp)
+  target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_menu_pages COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
   # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.
   add_executable(seraph_neutral_dump tools/neutral_tables_dump.cpp)
   target_link_libraries(seraph_neutral_dump PRIVATE seraph_neutral)

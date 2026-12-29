@@ -18,9 +18,10 @@ import re
 import sys
 from pathlib import Path
 
-#: headers of Final Fantasy Dimensions' core: battle, numbers, the party side of the field, story saves
+#: headers of Final Fantasy Dimensions' core: battle, numbers, the party side of the field, story saves,
+#: and its own pages, which come with them (what every page shares is in page_view.h, page_style.h, page_frame.h, page_canvas.h)
 FFD_CORE = re.compile(r"^(battle_.*|player_stats|passives|equipment|ability_slots|magic_knowledge|story_save|field_story.*|"
-                      r"field_(menu|job|items|equipment|formation|ability|magic|party_ops|shop).*)\.h$")
+                      r"field_(menu|job|items|equipment|formation|ability|magic|party_ops|shop).*|(party|menu|scene)_pages)\.h$")
 #: the one place outside the neutral core that turns to it
 SHELL = {"linux_desktop.cpp"}
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
@@ -79,6 +80,7 @@ def self_test() -> int:
                   "src/linux_desktop.cpp": '#include "neutral/a.h"\n', "src/game_card.h": "", "src/battle_main.cpp": '#include "battle_main.h"\n'}, 0),
         "core": ({"src/neutral/a.cpp": '#include "../battle_main.h"\n'}, 1),
         "party side": ({"src/neutral/core/a.cpp": '#include "../../field_menu.h"\n'}, 1),
+        "its pages": ({"src/neutral/a.cpp": '#include "../party_pages.h"\n#include "../page_frame.h"\n'}, 1),
         "outside": ({"src/neutral/a.h": "", "src/field_view.cpp": '#include "neutral/a.h"\n'}, 1),
         "other provider": ({"src/neutral/providers/x/x.cpp": '#include "../y/y.h"\n', "src/neutral/providers/y/y.h": ""}, 1),
         "provider past the core": ({"src/neutral/providers/x/x.cpp": '#include "../../module.h"\n', "src/neutral/module.h": ""}, 1),

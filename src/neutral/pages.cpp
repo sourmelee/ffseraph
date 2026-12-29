@@ -1,0 +1,730 @@
+#include "pages.h"
+#include "../page_frame.h"
+#include <algorithm>
+#include <exception>
+#include <map>
+
+namespace seraph::neutral {
+using namespace page_frame;
+namespace {
+struct Pages:PageFrame {
+    const Menu& menu;const Rules& rules;const Game& game;const PageArt& art;
+    std::map<int,std::optional<Worth>> worths_;
+    Pages(const Menu& m,const PartyPageStyle& style,const PageArt& pictures):PageFrame(style),menu(m),rules(m.rules()),game(m.game()),art(pictures){}
+
+    // --- What there is to say ----------------------------------------------
+    struct Side {std::string label,value;std::uint32_t color=ink;bool name=false;}; // name: the label is what is meant, not what it is called
+    // Who has no name in the tables (the player gives it) is counted from one.
+    std::string name(int who)const{auto called=rules.name("characters",who);return called.empty()?"Character "+std::to_string(who+1):called;}
+    const Worth* worth(int who){
+        const auto [at,fresh]=worths_.try_emplace(who);
+        if(fresh)try{at->second=rules.worth(game,who);}catch(const std::exception&){}
+        return at->second?&*at->second:nullptr;
+    }
+    // A number whose rules are not built is not shown at all, nor the level of
+    // somebody the player has not met: the game gives it when they join.
+    std::string level(int who)const{return rules.levels()&&(std::size_t(who)>=game.known.size()||game.known[std::size_t(who)])?"LV "+std::to_string(game.characters[std::size_t(who)].level):std::string();}
+    // The job a character joins with, where the module's table of characters names one.
+    std::string job(int who)const{
+        const auto& tables=menu.module().tables;
+        const auto* characters=tables.find("characters");
+        const auto* column=characters?characters->find("job"):nullptr;
+        if(!column||column->kind!=ColumnKind::ref||column->target<0||std::size_t(who)>=characters->rows)return {};
+        return rules.name(tables.all()[std::size_t(column->target)].name,column->number(std::size_t(who)));
+    }
+    std::vector<Side> life(int who){
+        std::vector<Side> out;
+        const auto* w=worth(who);
+        const auto& values=rules.values();
+        for(std::size_t i=0;w&&i<values.size();++i)if(values[i].holds!=Holds::nothing){
+            const int now=values[i].holds==Holds::hp?w->hp:w->mp,most=w->values[i];
+            out.push_back({Menu::word(values[i].name),std::to_string(now)+slash+std::to_string(most),
+                values[i].holds!=Holds::hp?ink:now==0?danger:now<=most/8?weak:ink});
+        }
+        return out;
+    }
+
+    // --- Pictures ------------------------------------------------------------
+    static constexpr int portraitMost=64;
+    // The picture's column: as wide as the widest of the party at that height.
+    std::map<int,int> pictureWidths_;
+    int pictureWidth(int height){
+        if(!art.picture||!s.sprites||height<24)return 0;
+        const auto [at,fresh]=pictureWidths_.try_emplace(height,0);
+        if(fresh)for(std::size_t who=0;who<game.characters.size();++who)
+            if(std::find(game.party.begin(),game.party.end(),int(who))!=game.party.end())
+                if(const auto* picture=art.picture(int(who),portraitMost,height))at->second=std::max(at->second,picture->width);
+        return at->second;
+    }
+    void draw(const ImagePixels& from,int x,int y){
+        if(p.sprites.rgba.empty())p.sprites={W,H,std::vector<std::uint8_t>(std::size_t(W)*std::size_t(H)*4)};
+        for(int row=0;row<from.height;++row)for(int column=0;column<from.width;++column){
+            const int toX=x+column,toY=y+row;
+            if(toX<0||toY<0||toX>=W||toY>=H)continue;
+            const auto* dot=&from.rgba[(std::size_t(row)*std::size_t(from.width)+std::size_t(column))*4];
+            if(dot[3])std::copy_n(dot,4,&p.sprites.rgba[(std::size_t(toY)*std::size_t(W)+std::size_t(toX))*4]);
+        }
+    }
+    void portrait(int who,Rect r){
+        p.pictures.push_back(r);
+        if(const auto* picture=art.picture(who,r[2],r[3]))draw(*picture,r[0]+(r[2]-picture->width)/2,r[1]+(r[3]-picture->height)/2);
+    }
+
+    // --- Characters ------------------------------------------------------------
+    // One character in r: picture, name, job and level, and what they have of
+    // HP and the like at the right, on as many lines as fit.
+    void card(int who,Rect r,std::vector<Side> side={},std::uint32_t tone=ink){
+        if(who<0){put("-",{r[0],r[1],r[2],r[3]},0,dim);return;}
+        if(side.empty())side=life(who);
+        if(const int w=pictureWidth(r[3]-2);w&&r[2]>=w+wide("MMMMMMMM")+pad){portrait(who,{r[0],r[1]+1,w,r[3]-2});r[0]+=w+6;r[2]-=w+6;}
+        // The columns are the same for the whole party.
+        int least=wide("MMMMMM"),left=0,labelW=0,valueW=0;
+        const auto measure=[&](const std::vector<Side>& all){for(const auto& e:all){labelW=std::max(labelW,wide(e.label)+6);valueW=std::max(valueW,wide(e.value));}};
+        measure(side);
+        std::vector<int> there{who};
+        for(int other:game.party)if(other>=0&&other!=who)there.push_back(other);
+        for(int other:there){least=std::max(least,wide(name(other)));left=std::max({left,least,wide(job(other)),wide(state(other))});measure(life(other));}
+        const int sideW=side.empty()?0:labelW+valueW;
+        int lines=std::clamp(r[3]/std::clamp(s.line,12,13),1,3);
+        std::vector<std::string> under;
+        if(auto t=job(who);!t.empty())under.push_back(std::move(t));
+        if(auto t=state(who);!t.empty())under.push_back(std::move(t));
+        const auto y=[&](int i,int n){const int pitch=std::min(s.step,r[3]/n);return r[1]+(r[3]-n*pitch)/2+i*pitch;};
+        if(lines>1&&(side.empty()||left+12+sideW<=r[2])){
+            const int x=r[0]+std::min(r[2]-sideW,std::max(left+12,small?0:std::min(r[2]*55/100,left+150))),room=side.empty()?r[2]:x-r[0]-8;
+            for(int i=0,n=std::min(lines,int(side.size()));i<n;++i){
+                put(side[std::size_t(i)].label,{x,y(i,n),labelW,s.step},0,detail);
+                put(side[std::size_t(i)].value,{x+labelW,y(i,n),valueW,s.step},4,side[std::size_t(i)].color);
+            }
+            if(lines==2&&under.size()==2){
+                auto both=under[1]+"  "+under[0];
+                under={wide(both)<=room?std::move(both):under[1]};
+            }
+            const int n=1+int(under.size());
+            put(name(who),{r[0],y(0,n),room,s.step},0,tone);
+            for(int i=1;i<n;++i)put(under[std::size_t(i-1)],{r[0],y(i,n),room,s.step},0,detail);
+        }else if(lines>1){
+            const int n=std::min(lines,1+int(side.size()));
+            put(name(who),{r[0],y(0,n),r[2],s.step},0,tone);
+            if(!under.empty()&&wide(name(who))+10+wide(under.back())<=r[2])put(under.back(),{r[0],y(0,n),r[2],s.step},4,detail);
+            for(int i=1;i<n;++i){
+                put(side[std::size_t(i-1)].label,{r[0],y(i,n),r[2],s.step},0,detail);
+                put(side[std::size_t(i-1)].value,{r[0],y(i,n),r[2],s.step},4,side[std::size_t(i-1)].color);
+            }
+        }else{
+            // One line: the name, then what there is room for.
+            int x=r[0]+least+10;const int end=r[0]+r[2];
+            put(name(who),{r[0],r[1],std::min(r[2],least+4),r[3]},0,tone);
+            for(const auto& e:side){
+                if(x+labelW+valueW>end)break;
+                put(e.label,{x,r[1],labelW,r[3]},0,detail);put(e.value,{x+labelW,r[1],valueW,r[3]},4,e.color);x+=labelW+valueW+10;
+            }
+        }
+    }
+    // The page's character in a strip: high enough for the party's pictures where the screen has room for them.
+    int stripHeight(){
+        if(small)return 0;
+        int picture=0;
+        if(art.picture&&s.sprites)for(int member:game.party)if(member>=0)
+            if(const auto* shown=art.picture(member,portraitMost,std::min(portraitMost,H/5-8)))picture=std::max(picture,shown->height+8);
+        return std::max((tall?3:2)*s.step+14,picture);
+    }
+    int leftColumn()const{
+        const int need=40+wide("MMMMMMMMMM")+2*pad+14;
+        return std::clamp(W*32/100,std::min(need,W*42/100),tall?W*42/100:260);
+    }
+    // The page's character in a window of its own; a tap shows the next.
+    void who(Rect r,std::vector<Side> side={}){
+        window(r);card(menu.character(),{r[0]+pad,r[1]+3,r[2]-2*pad,r[3]-6},std::move(side));
+        if(s.pointer&&menu.members().size()>1)p.commands.push_back({r,pageMemberKey});
+    }
+    std::string memberHint()const{return s.pointer||menu.members().size()<2?std::string():keys("{members}: character");}
+    void pairs(Rect r,const std::vector<Side>& all,int most=0){
+        const int h=std::min(most?most:row,r[3]/std::max(1,int(all.size())));int y=r[1];
+        for(const auto& e:all){put(e.label,{r[0],y,r[2],h},0,e.name?ink:detail);put(e.value,{r[0],y,r[2],h},4,e.color);y+=h;}
+    }
+    Rect in(Rect r)const{return {r[0]+pad,r[1]+5,r[2]-2*pad,r[3]-10};}
+    // Text over as many lines as its place has.
+    void paragraph(const std::string& text,Rect r,std::uint32_t tone){
+        int y=r[1];
+        for(auto& line:wrap(keys(text),r[2])){if(y+s.step>r[1]+r[3])break;put(std::move(line),{r[0],y,r[2],s.step},0,tone);y+=s.step;}
+    }
+    // Those of the party a thing or a spell can be for; all of them at once where it is for everybody.
+    void targets(Rect r,bool active=true){
+        window(r);
+        if(active)p.lists.push_back(r);
+        const auto shown=active?menu.offered():menu.members();
+        if(shown.empty())return;
+        const int h=std::min(tall?84:small?64:70,(r[3]-8)/int(shown.size()));
+        for(std::size_t i=0;i<shown.size();++i){
+            const Rect at{r[0]+2+s.handBody,r[1]+4+int(i)*h,r[2]-8-s.handBody,h};
+            if(active){p.members.push_back({int(i),at});if(menu.everybody()||i==menu.cursor())p.selections.push_back(at);}
+            card(game.party[std::size_t(shown[i])],{at[0]+s.handTip+2,at[1],at[2]-s.handTip-8,h});
+        }
+    }
+    // The thing or spell that is about to be used, in a window of its own.
+    void about(Rect r,const std::string& name,const std::string& note){window(r);labelled({r[0]+pad,r[1]+3,r[2]-2*pad,r[3]-6},-1,name,note,ink);}
+    std::string moods(int who)const{
+        std::string out;
+        if(rules.uses())for(const auto& mood:rules.uses()->moods(game.characters[std::size_t(who)]))out+=(out.empty()?"":", ")+mood;
+        return out;
+    }
+    // The level, and what the character carries from battle to battle.
+    std::string state(int who)const{
+        const auto at=level(who),mood=moods(who);
+        return at+(at.empty()||mood.empty()?"":"  ")+mood;
+    }
+    // The lines of a list, which a tap can choose while the list is the one in use.
+    void lines(int id,Rect r,int columns,int count,int cursor,bool active,const std::function<void(int,Rect)>& cell,int rowH=0){
+        list(id,r,columns,count,cursor,active,[&](int i,Rect c){
+            if(active)p.members.push_back({i,{c[0]-s.handTip-2,c[1],c[2]+s.handTip+6,c[3]}});
+            cell(i,c);
+        },rowH);
+    }
+
+    // --- The first page ----------------------------------------------------
+    void party(Rect r,int most){
+        window(r);
+        if(menu.choosing())p.lists.push_back(r);
+        const int count=std::max<int>(1,int(game.party.size())),h=std::min(most,(r[3]-8)/count);
+        const int top=r[1]+4+(s.look==0||tall?0:(r[3]-8-h*count)/2);
+        int standing=0;
+        for(int place=0;place<int(game.party.size());++place){
+            const int member=game.party[std::size_t(place)];
+            if(member<0)continue;
+            const Rect at{r[0]+2+s.handBody,top+place*h,r[2]-8-s.handBody,h};
+            if(menu.choosing()){p.members.push_back({standing,at});if(standing==int(menu.place()))p.selections.push_back(at);}
+            card(member,{at[0]+s.handTip+2-(small?3:0),at[1],at[2]-s.handTip-8,h});
+            ++standing;
+        }
+        if(!standing)put("Nobody is in the party.",in(r),0,dim);
+    }
+    void commands(Rect r,int columns,int rowH){
+        window(r);
+        if(!menu.choosing())p.lists.push_back(r);
+        const auto& entries=menu.entries();
+        const int count=int(entries.size()),columnW=(r[2]-6)/columns,rows=(count+columns-1)/columns,top=r[1]+(r[3]-rows*rowH)/2;
+        for(int i=0;i<count;++i){
+            const Rect at{r[0]+2+s.handBody+(i%columns)*columnW,top+(i/columns)*rowH,columnW-s.handBody,rowH};
+            const bool here=std::size_t(i)==chosenEntry();
+            if(!menu.choosing()){p.members.push_back({i,at});if(here)p.selections.push_back(at);}
+            else if(here)p.marked.push_back(at);
+            put(Menu::word(entries[std::size_t(i)]),{at[0]+s.handTip+2,at[1],at[2]-s.handTip-4,rowH},0,
+                !menu.built(entries[std::size_t(i)])?dim:here&&menu.choosing()?accent:ink);
+        }
+        p.column=columns==1;
+    }
+    std::size_t chosenEntry()const{return menu.entry();}
+    void first(){
+        int label=0;
+        for(const auto& entry:menu.entries())label=std::max(label,wide(Menu::word(entry)));
+        const int count=int(menu.entries().size());
+        const std::string tip=!menu.said().empty()?menu.said():menu.choosing()?"Whose page? Choose a character.":"";
+        const std::string rest=tip.empty()?"Choose a page.":tip;
+        const auto info=[&](Rect r){
+            window(r);
+            auto place=wrap(s.location,r[2]-2*pad);
+            const int most=std::max(1,(r[3]-6)/std::max(1,s.step)-(s.time.empty()?0:1));
+            if(int(place.size())>most)place.resize(std::size_t(most));
+            const int lines=int(place.size())+(s.time.empty()?0:1),h=std::min(row,(r[3]-6)/std::max(1,lines));
+            int y=r[1]+(r[3]-lines*h)/2;
+            for(auto& line:place){put(std::move(line),{r[0]+pad,y,r[2]-2*pad,h},0,accent);y+=h;}
+            if(!s.time.empty()){put("Time",{r[0]+pad,y,r[2]-2*pad,h},0,detail);put(s.time,{r[0]+pad,y,r[2]-2*pad,h},4);}
+        };
+        const auto strip=[&](Rect r){
+            window(r);
+            if(!tip.empty()){help=r;describe(tip);return;}
+            const Rect at{r[0]+pad,r[1],r[2]-2*pad,r[3]};
+            const auto clock=s.time.empty()?std::string():"Time "+s.time;
+            put(clock,at,4,detail);
+            if(wide(s.location)+24+wide(clock)<=at[2])put(s.location,at,0,accent);
+        };
+        // A notice opens over the foot of the party's window.
+        const auto notice=[&](int x,int w){
+            if(tip.empty())return;
+            const int n=int(wrap(tip,w-2*pad).size());const Rect r{x,H-n*s.step-14,w,n*s.step+14};
+            window(r);p.overlays.push_back(int(p.windows.size())-1);help=r;p.overlayText=int(p.text.size());describe(tip);
+        };
+        const int one=label+hand+pad+6;
+        if(s.look==0){
+            const int rows=(count+1)/2,stripH=small?s.line+10:tall?s.line+26:s.line+16;
+            const Rect foot{0,H-stripH,W,stripH};
+            if(small){
+                const int rowH=s.line+5,h=rows*rowH+8;
+                commands({0,0,W,h},2,rowH);party({0,h,W,H-h-stripH},76);strip(foot);
+            }else if(tall){
+                const int rowH=std::max(44,row),h=rows*rowH+10,infoH=2*std::max(24,s.step+8)+10;
+                commands({0,H-stripH-h,W,h},2,rowH);info({0,H-stripH-h-infoH,W,infoH});party({0,0,W,H-stripH-h-infoH},104);
+                window(foot);help=foot;describe(rest);
+            }else{
+                const int right=std::max(2*one,W*36/100),infoH=3*row+10,h=H-stripH;
+                party({0,0,W-right,h},78);commands({W-right,0,right,h-infoH},2,std::min(44,(h-infoH-10)/std::max(1,rows)));
+                info({W-right,h-infoH,right,infoH});
+                window(foot);help=foot;describe(rest);
+            }
+        }else if(s.look==1){
+            if(tall){
+                const int partyH=std::max<int>(1,int(game.party.size()))*std::clamp(H*44/500,64,110)+8,right=std::max(one+20,W*48/100);
+                party({0,0,W,partyH},110);
+                commands({W-right,partyH,right,H-partyH},1,std::min(60,(H-partyH-10)/std::max(1,count)));
+                const int infoH=3*std::max(30,row)+12;
+                info({0,H-infoH,W-right,infoH});
+                const Rect r{0,partyH,W-right,H-partyH-infoH};window(r); // the space above holds the notices
+                paragraph(rest,{r[0]+pad,r[1]+pad,r[2]-2*pad,r[3]-2*pad},ink);
+            }else{
+                const int right=std::max(one,small?0:W*28/100),infoH=small?2*s.step+8:3*row+12;
+                party({0,0,W-right,H},small?70:84);
+                commands({W-right,0,right,H-infoH},1,std::min(30,(H-infoH-8)/std::max(1,count)));info({W-right,H-infoH,right,infoH});
+                notice(0,W-right);
+            }
+        }else{
+            const int stripH=small?s.line+10:tall?s.line+26:s.line+16;
+            if(tall){
+                const int partyH=std::max<int>(1,int(game.party.size()))*std::clamp(H*48/500,64,118)+8;
+                party({0,0,W,partyH},118);commands({0,partyH,W,H-partyH-stripH},1,std::min(56,(H-partyH-stripH-10)/std::max(1,count)));
+            }else{
+                const int left=std::max(one,small?0:W*26/100);
+                if(small){
+                    const int infoH=2*s.step+8;
+                    commands({0,0,left,H-infoH},1,(H-infoH-8)/std::max(1,count));info({0,H-infoH,left,infoH});party({left,0,W-left,H},70);
+                    notice(left,W-left);return;
+                }
+                commands({0,0,left,H-stripH},1,std::min(32,(H-stripH-8)/std::max(1,count)));party({left,0,W-left,H-stripH},84);
+            }
+            strip({0,H-stripH,W,stripH});
+        }
+    }
+
+    // --- Items ----------------------------------------------------------------
+    void items(){
+        std::vector<BagPlace> all;
+        for(const auto& place:game.bag)if(place.number>=0)all.push_back(place);
+        const auto called=[&](const BagPlace& place){const auto* kind=rules.bag()->kindOf(place.number);return menu.named(kind->table,place.number-kind->first,Menu::word(kind->table));};
+        const int cursor=int(menu.line());
+        const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
+        const auto* kind=chosen?rules.bag()->kindOf(chosen->number):nullptr;
+        const auto words=kind?menu.help(kind->table,chosen->number-kind->first):std::string();
+        const bool open=menu.listOpen(),beside=s.look==2&&!small&&!tall;
+        header("Items",{},open?"":std::to_string(all.size())+(all.size()==1?" kind":" kinds"));
+        Rect at=body;
+        const auto grid=[&](Rect r){
+            int widest=0;
+            for(const auto& place:all)widest=std::max(widest,wide(called(place)));
+            if(open)parked=cursor;
+            lines(3,r,2,int(all.size()),cursor,!open,[&](int i,Rect c){
+                c[2]=std::min(c[2],std::max(200,widest+wide("999")+16));
+                const auto& place=all[std::size_t(i)];
+                labelled(c,-1,called(place),std::to_string(place.count),open||(rules.uses()&&!menu.usable(place))?dim:ink);
+            });
+            if(all.empty())put("No items.",{r[0]+pad+hand,r[1]+row,r[2]-2*pad-hand,row},0,dim);
+        };
+        if(open&&chosen){
+            const auto many="x"+std::to_string(chosen->count);
+            if(beside){targets(split(at,leftColumn()+40));grid(at);}
+            else if(small||tall||s.look==0){about(cut(at,small?s.line+9:bar),called(*chosen),many);targets(at);}
+            else{targets(split(at,W*60/100));about(cut(at,bar),called(*chosen),many);window(at);}
+            describe(!menu.said().empty()?menu.said():menu.everybody()?"Use on everybody?":!words.empty()?words:"Use on whom?");
+            return;
+        }
+        if(beside)targets(split(at,leftColumn()+40),false);
+        grid(at);
+        describe(!menu.said().empty()?menu.said():words);
+    }
+
+    // --- Magic ------------------------------------------------------------------
+    void magic(){
+        const int person=menu.character();
+        const auto all=menu.spells();
+        const auto* w=worth(person);
+        const auto called=[&](const Menu::Known& known){return menu.named(known.table,known.row,"Spell");};
+        const int cursor=int(menu.line());
+        const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
+        const auto words=chosen?menu.help(chosen->table,chosen->row):std::string();
+        const bool open=menu.listOpen();
+        header("Magic",{},small?name(person):open?"":memberHint());
+        Rect at=body;
+        if(open&&chosen){
+            const auto cost="MP "+std::to_string(chosen->spell.cost);
+            if(small||tall){about(cut(at,small?s.line+9:bar),called(*chosen),cost);targets(at);}
+            else if(plan==0){who(cut(at,stripHeight()));about(cut(at,bar),called(*chosen),cost);targets(at);}
+            else if(plan==1){targets(split(at,W*60/100));about(cut(at,bar),called(*chosen),cost);who(cut(at,stripHeight()+s.step));window(at);}
+            else{Rect left=split(at,leftColumn()+20);who(cut(left,std::max(stripHeight(),3*s.step+18)));about(cut(left,bar),called(*chosen),cost);window(left);targets(at);}
+            const auto aim=menu.spreads()?std::string(menu.everybody()?"Everybody.":"One character.")+(s.pointer?"":" {order}: one or everybody"):std::string();
+            describe(!menu.said().empty()?menu.said():!aim.empty()?aim:!words.empty()?words:"Cast on whom?");
+            return;
+        }
+        if(!small){
+            if(plan==2&&!tall){Rect left=split(at,leftColumn()+20);who(cut(left,std::max(stripHeight(),3*s.step+18)));window(left);}
+            else who(cut(at,stripHeight()));
+        }
+        int widest=0;
+        for(const auto& known:all)widest=std::max(widest,wide(called(known)));
+        lines(43,at,2,int(all.size()),cursor,true,[&](int i,Rect c){
+            const auto& known=all[std::size_t(i)];
+            c[2]=std::min(c[2],std::max(200,widest+wide("999")+16));
+            const bool here=rules.uses()&&rules.uses()->casts(known.row)&&(!w||w->mp>=known.spell.cost);
+            labelled(c,-1,called(known),std::to_string(known.spell.cost),here?ink:dim);
+        });
+        if(all.empty())put("No spell is known.",{at[0]+pad+(small?0:hand),at[1]+row,at[2]-2*pad-(small?0:hand),row},0,dim);
+        describe(!menu.said().empty()?menu.said():words);
+    }
+
+    // --- Equipment --------------------------------------------------------------
+    std::string valueName(std::size_t i)const{const auto& v=rules.values()[i];return (v.holds!=Holds::nothing?"Max ":"")+Menu::word(v.name);}
+    int statsWidth()const{
+        int label=0;
+        for(std::size_t i=0;i<rules.values().size();++i)label=std::max(label,wide(valueName(i)));
+        return label+2*wide("9999")+wide(">")+3*8+2*pad;
+    }
+    // Every value the rules bring, and what a change would make of them. With
+    // no room for all, those that change come first.
+    void stats(Rect r,const Worth* now,const Worth* after,int socketsNow=-1,int socketsAfter=-1){
+        window(r);
+        if(!now)return;
+        struct Row {std::string label;int was,is;};
+        std::vector<Row> rows;
+        for(std::size_t i=0;i<rules.values().size();++i)rows.push_back({valueName(i),now->values[i],after?after->values[i]:now->values[i]});
+        if(socketsNow>=0)rows.push_back({"Sockets",socketsNow,after?socketsAfter:socketsNow});
+        const auto w=statsWidth();
+        const int two=r[2]>=2*w+12&&(r[3]-8)/std::max(1,int(rows.size()))<s.step?2:1,fit=std::max(1,(r[3]-8)/std::max(1,s.line))*two;
+        if(int(rows.size())>fit){
+            std::stable_partition(rows.begin(),rows.end(),[](const Row& e){return e.was!=e.is;});
+            rows.resize(std::size_t(fit));
+        }
+        const int count=int(rows.size()),down=(count+two-1)/two;
+        const int h=std::min(row,(r[3]-8)/std::max(1,down)),columnW=(r[2]-2*pad)/two,number=wide("9999"),arrow=wide(">")+12;
+        for(int i=0;i<count;++i){
+            const auto& e=rows[std::size_t(i)];
+            const int x=r[0]+pad+(i/down)*columnW,y=r[1]+4+(i%down)*h,end=x+std::min(columnW-(two>1?12:0),std::max(w-2*pad,190));
+            put(e.label,{x,y,end-x,h},0,detail);
+            put(std::to_string(e.was),{x,y,end-x-number-arrow,h},4);
+            if(!after)continue;
+            const auto color=e.is==e.was?ink:e.is>e.was?better:worse;
+            put(">",{end-number-arrow,y,arrow,h},2,e.is==e.was?dim:color);put(std::to_string(e.is),{end-number-8,y,number+8,h},4,color);
+        }
+    }
+    void equipment(){
+        const int person=menu.character();
+        const auto& places=rules.equipment()->places();
+        const auto& c=game.characters[std::size_t(person)];
+        const bool open=menu.listOpen();
+        // The place whose list is open; the model keeps it while the cursor is in the list.
+        const int part=int(menu.line());
+        header("Equipment",{},small?name(person):memberHint());
+        int partW=0;
+        for(const auto& place:places)partW=std::max(partW,wide(Menu::word(place.name))+10);
+        const auto slots=[&](Rect r,int rowH){
+            const bool labels=r[2]-hand-10-partW>=wide("MMMMMMMMMMMM");
+            if(open)parked=part;
+            lines(51,r,1,int(places.size()),part,!open,[&](int i,Rect cell){
+                const int worn=c.worn[std::size_t(i)];
+                if(labels||worn<0){put(Menu::word(places[std::size_t(i)].name),cell,0,detail);const int w=labels?partW:wide(Menu::word(places[std::size_t(i)].name))+10;cell[0]+=w;cell[2]-=w;}
+                labelled(cell,-1,menu.named(places[std::size_t(i)].table,worn,wide("(nothing)")<=cell[2]?"(nothing)":"-"),"",worn<0?dim:open&&i==part?accent:ink);
+            },rowH);
+        };
+        const auto offered=open?menu.offered():menu.offers();
+        const auto& table=places[std::size_t(part)].table;
+        const auto choices=[&](Rect r){
+            int widest=0;
+            for(int row:offered)widest=std::max(widest,wide(menu.named(table,row,"Remove")));
+            lines(open?52:53,r,1,int(offered.size()),open?int(menu.cursor()):0,open,[&](int i,Rect cell){
+                const int row=offered[std::size_t(i)],held=row>=0&&rules.bag()?rules.bag()->count(game,rules.bag()->number(table,row)):0;
+                cell[2]=std::min(cell[2],std::max(260,widest+wide("999")+16));
+                labelled(cell,-1,menu.named(table,row,"Remove"),held?std::to_string(held):"",open?ink:dim);
+            });
+            if(offered.empty())put("Nothing else to wear here.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        // What the pointed-at one would do, reckoned by the rules on a copy.
+        const int chosen=open&&menu.cursor()<offered.size()?offered[menu.cursor()]:-1;
+        std::optional<Worth> after;
+        std::string refused;
+        const auto socketsOf=[&](const Character& of){return rules.sockets()?int(rules.sockets()->sockets(of).size()):-1;};
+        const int socketsNow=socketsOf(c);
+        int socketsAfter=socketsNow;
+        if(open&&!offered.empty()){
+            Game tried=game;
+            refused=rules.wear(tried,person,std::size_t(part),chosen);
+            if(refused.empty())try{after=rules.worth(tried,person);socketsAfter=socketsOf(tried.characters[std::size_t(person)]);}
+                catch(const std::exception& error){refused=error.what();}
+        }
+        const auto numbers=[&](Rect r){stats(r,worth(person),after?&*after:nullptr,socketsNow,socketsAfter);};
+        Rect at=body;
+        const int statsW=std::min(std::max(statsWidth()+4,small?0:W*32/100),W/2),kept=int(places.size())*row+8;
+        const int statRows=int(rules.values().size())+(socketsNow>=0?1:0);
+        if(plan==0){
+            if(!small)who(cut(at,stripHeight()));
+            if(tall){const int h=std::min(statRows*row+8,at[3]*45/100);numbers({at[0],at[1]+at[3]-h,at[2],h});at[3]-=h;}
+            Rect left=tall?at:split(at,W-statsW);
+            if(!tall)numbers(at);
+            if(open)choices(left);else slots(left,std::min(tall?52:38,(left[3]-8)/std::max(1,int(places.size()))));
+        }else if(plan==1){
+            // The places stay in view above the list.
+            if(tall){who(cut(at,stripHeight()));slots(cut(at,kept),0);numbers(cut(at,std::min(statRows*row+8,at[3]*45/100)));choices(at);}
+            else{Rect left=split(at,W-statsW);if(!small)who(cut(at,stripHeight()));numbers(at);slots(cut(left,kept),0);choices(left);}
+        }else{
+            Rect left=split(at,tall?std::max(leftColumn(),statsW):statsW);
+            if(tall||!small)who(cut(left,std::max(stripHeight(),3*s.step+14)));
+            numbers(left);slots(cut(at,kept),0);choices(at);
+        }
+        const int about=open?chosen:c.worn[std::size_t(part)];
+        const auto words=menu.help(table,about);
+        describe(!menu.said().empty()?menu.said():!refused.empty()?refused:!words.empty()?words:open&&chosen<0?"Take this off.":about<0?"Nothing is worn here.":"");
+    }
+
+    // --- Stones in sockets --------------------------------------------------------
+    std::string levelOf(const Stone& stone)const{
+        const int at=rules.stones()->level(stone.kind,stone.points),most=rules.stones()->levels(stone.kind);
+        return at>=most?"Master":std::to_string(at)+"/"+std::to_string(most);
+    }
+    void stones(){
+        const int person=menu.character();
+        const auto& c=game.characters[std::size_t(person)];
+        const auto all=menu.sockets();
+        const bool open=menu.listOpen();
+        const int part=int(menu.line());
+        const std::string table(rules.stones()->table());
+        header(Menu::word(menu.page()),{},small?name(person):memberHint());
+        const auto places=rules.equipment()?rules.equipment()->places():std::vector<Place>{};
+        std::vector<std::string> labels;
+        std::vector<int> counted(places.size(),0);
+        int labelW=0;
+        for(const auto& [_,socket]:all){
+            labels.push_back(Menu::word(places[std::size_t(socket.place)].name)+" "+std::to_string(++counted[std::size_t(socket.place)]));
+            labelW=std::max(labelW,wide(labels.back())+18);
+        }
+        const auto called=[&](const Stone& stone){return menu.named(table,stone.kind,Menu::word(table));};
+        const auto worn=[&](Rect r){
+            const bool named=r[2]-hand-labelW>=wide("MMMMMMMMMMMMMM");
+            if(open)parked=part;
+            lines(61,r,1,int(all.size()),part,!open,[&](int i,Rect cell){
+                const auto& socket=all[std::size_t(i)].second;
+                const auto& stone=c.stones[std::size_t(all[std::size_t(i)].first)];
+                // Two joined sockets: a line from one to the other.
+                if(socket.partner>=0){
+                    const int middle=cell[1]+cell[3]/2;
+                    const bool upper=socket.partner>i;
+                    p.fills.push_back({{cell[0]+1,upper?middle:cell[1],2,upper?cell[1]+cell[3]-middle:middle-cell[1]+2},detail});
+                    p.fills.push_back({{cell[0]+1,middle,5,2},detail});
+                }
+                cell[0]+=9;cell[2]-=9;
+                if(named){put(labels[std::size_t(i)],cell,0,detail);cell[0]+=labelW-9;cell[2]-=labelW-9;}
+                if(stone.kind<0)put("-",cell,0,dim);
+                else labelled(cell,-1,called(stone),levelOf(stone),open&&i==part?accent:ink);
+            });
+            if(all.empty())put("Nothing worn has a socket.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        const auto offered=open?menu.offered():all.empty()?std::vector<int>{}:menu.offers();
+        const auto stock=[&](Rect r){
+            lines(open?62:63,r,1,int(offered.size()),open?int(menu.cursor()):0,open,[&](int i,Rect cell){
+                const int place=offered[std::size_t(i)];
+                if(place<0){put("Take out",cell,0,open?ink:dim);return;}
+                const auto& stone=game.stock[std::size_t(place)];
+                labelled(cell,-1,called(stone),levelOf(stone),open?ink:dim);
+            });
+        };
+        Rect at=body;
+        if(small){if(open)stock(at);else worn(at);}
+        else if(tall){who(cut(at,stripHeight()));worn(cut(at,std::min(at[3]*55/100,std::max(3,int(all.size()))*std::max(row,s.finger)+8)));stock(at);}
+        else if(plan==2){Rect left=split(at,W*54/100);who(cut(left,stripHeight()));worn(left);stock(at);}
+        else{who(cut(at,stripHeight()));worn(split(at,W*56/100));stock(at);}
+        const auto kind=[&]{
+            if(open)return menu.cursor()<offered.size()&&offered[menu.cursor()]>=0?game.stock[std::size_t(offered[menu.cursor()])].kind:-1;
+            return part<int(all.size())?c.stones[std::size_t(all[std::size_t(part)].first)].kind:-1;
+        }();
+        const auto words=menu.help(table,kind);
+        const bool byHand=!open&&kind>=0&&menu.cheat("everything")&&!s.pointer;
+        describe(!menu.said().empty()?menu.said():words+(byHand?(words.empty()?"":"  ")+std::string("{level}: level"):""));
+    }
+
+    // --- Status ---------------------------------------------------------------
+    void status(){
+        const int person=menu.character();
+        const auto& c=game.characters[std::size_t(person)];
+        const auto* w=worth(person);
+        const bool second=menu.leaf()==1;
+        const auto hint=keys("{horizontal}: page")+(menu.members().size()>1?"   "+keys("{members}: character"):"");
+        header("Status",s.pointer?std::vector<Entry>{{"Page","",pageLeafKey}}:std::vector<Entry>{},s.pointer?"":hint,false);
+        Rect at=body;
+        const int most=tall?40:small?row+2:28;
+        const auto& values=rules.values();
+        if(!second){
+            std::vector<Side> growth,other;
+            if(const auto* levels=rules.levels()){
+                growth.push_back({"Level",std::to_string(c.level)});
+                growth.push_back({"Experience",std::to_string(c.experience)});
+                if(c.level<levels->topLevel()){
+                    const auto all=levels->experience(c.row,c.level);
+                    growth.push_back({"Next level",std::to_string(all>c.experience?all-c.experience:0)});
+                }
+            }
+            if(auto t=job(person);!t.empty())growth.insert(growth.begin(),{"Job",std::move(t)});
+            if(const int orders=rules.choices().magicOrder;orders>1)
+                growth.push_back({s.pointer?"Spell order":keys("Spell order {order}"),std::to_string(game.magicOrder+1)+slash+std::to_string(orders)});
+            for(std::size_t i=0;w&&i<values.size();++i)if(values[i].holds==Holds::nothing)other.push_back({valueName(i),std::to_string(w->values[i])});
+            who(cut(at,small?2*s.step+14:std::max(stripHeight(),3*s.step+14)));
+            const auto columns=[&](Rect r,const std::vector<Side>& all){
+                // As many columns as it takes for the lines to fit.
+                int side=1;
+                while(side<3&&int(all.size()+std::size_t(side)-1)/side*(s.line+1)>r[3])++side;
+                const int gap=small?14:28,columnW=(r[2]-gap*(side-1))/side,down=(int(all.size())+side-1)/side;
+                for(int i=0;i<side;++i){
+                    const auto from=std::min(all.size(),std::size_t(i*down)),to=std::min(all.size(),std::size_t((i+1)*down));
+                    // One height for all columns.
+                    std::vector<Side> part(all.begin()+std::ptrdiff_t(from),all.begin()+std::ptrdiff_t(to));
+                    pairs({r[0]+i*(columnW+gap),r[1],std::min(columnW,std::max(small?0:220,wide("MMMMMMMMMMMMMMMMMMMM"))),r[3]},part,std::min(most,r[3]/std::max(1,down)));
+                }
+            };
+            if(!rules.levels()&&other.empty()){
+                window(at);Rect r=in(at);
+                if(!growth.empty())columns(cut(r,int(growth.size())*most+6),growth);
+                paragraph("The rules of this game's levels and values are not built yet.",r,dim);
+                return;
+            }
+            if(growth.empty()||other.empty()){window(at);columns(in(at),growth.empty()?other:growth);return;}
+            if(tall){Rect mid=cut(at,int(growth.size())*most+10);window(mid);columns(in(mid),growth);}
+            else{Rect left=split(at,W*42/100);window(left);columns(in(left),growth);}
+            window(at);columns(in(at),other);
+            return;
+        }
+        // The second leaf: what is worn, the commands, the spells.
+        const auto places=rules.equipment()?rules.equipment()->places():std::vector<Place>{};
+        std::vector<Side> worn,able;
+        for(std::size_t i=0;i<places.size();++i)worn.push_back({Menu::word(places[i].name),menu.named(places[i].table,c.worn[i],"-"),c.worn[i]<0?dim:ink});
+        struct Known {std::string name,note;bool heading;};
+        std::vector<Known> spells;
+        if(w){
+            for(const auto& command:w->abilities.menu)if(command)able.push_back({menu.named(w->abilities.commands,command->number,"Command"),marks(command->all,0,command->beside,0),detail,true});
+            for(const auto& list:w->abilities.lists){
+                bool any=false;
+                for(const auto& spell:list.places)if(spell){
+                    if(!any)spells.push_back({Menu::word(list.name),"",true});
+                    any=true;
+                    spells.push_back({menu.named(list.table,list.first+spell->number,Menu::word(list.name)),
+                        marks(spell->all,spell->fourfold,spell->beside,spell->turbo)+(spell->cost?" "+std::to_string(spell->cost):""),false});
+                }
+            }
+            if(!w->abilities.reactions.empty())able.push_back({"Reactions",std::to_string(w->abilities.reactions.size())});
+        }
+        const auto known=[&](Rect r){
+            window(r);
+            if(spells.empty()){put("No spells.",{r[0]+pad,r[1]+4,r[2]-2*pad,row},0,dim);return;}
+            const Rect inside=in(r);
+            const int columnsMost=std::max(1,inside[2]/std::max(small?96:130,wide("MMMMMMMMMMMMM"))),h=std::clamp(inside[3]/std::max(1,(int(spells.size())+columnsMost-1)/columnsMost),s.line+1,row);
+            const int down=std::max(1,inside[3]/h),columnW=inside[2]/columnsMost,room=down*columnsMost;
+            const bool cutShort=int(spells.size())>room;
+            for(int i=0;i<std::min(room,int(spells.size()));++i){
+                const Rect cell{inside[0]+(i/down)*columnW,inside[1]+(i%down)*h,columnW-10,h};
+                if(cutShort&&i==room-1){put("and "+std::to_string(int(spells.size())-i)+" more",cell,0,dim);break;}
+                const auto& spell=spells[std::size_t(i)];
+                if(spell.heading)put(spell.name,cell,0,accent);
+                else{
+                    const int noteW=spell.note.empty()?0:wide(spell.note)+4;
+                    put(spell.name,{cell[0],cell[1],cell[2]-noteW,cell[3]});put(spell.note,cell,4,detail);
+                }
+            }
+        };
+        const auto block=[&](Rect r,const std::string& title,const std::vector<Side>& all,const std::string& none){
+            window(r);heading(title,r);
+            Rect inside{r[0]+pad,r[1]+s.step+8,r[2]-2*pad,r[3]-s.step-12};
+            if(all.empty()){put(none,{inside[0],inside[1],inside[2],row},0,dim);return;}
+            const int fit=std::max(1,inside[3]/(s.line+1));
+            pairs(inside,{all.begin(),all.begin()+std::min<std::ptrdiff_t>(fit,std::ptrdiff_t(all.size()))});
+        };
+        if(!small)who(cut(at,stripHeight()));
+        const int wornH=std::min(at[3]/2,std::max(1,int(worn.size()))*row+s.step+16);
+        if(tall){block(cut(at,wornH),"Equipment",worn,"Nothing to wear.");block(cut(at,std::min(at[3]/2,std::max(1,int(able.size()))*row+s.step+16)),"Commands",able,"No commands.");known(at);}
+        else{Rect left=split(at,W*(small?50:42)/100);block(cut(left,wornH),"Equipment",worn,"Nothing to wear.");block(left,"Commands",able,"No commands.");known(at);}
+    }
+    static std::string marks(int all,int fourfold,int beside,int turbo){
+        std::string t;
+        if(all)t+=" All"+(all==255?std::string():" x"+std::to_string(all));
+        if(fourfold)t+=" x4";
+        if(turbo)t+=" Turbo";
+        if(beside)t+=" +";
+        return t.empty()?t:t.substr(1);
+    }
+
+    // --- Who stands in the party --------------------------------------------------
+    void order(){
+        const bool open=menu.listOpen();
+        const int part=int(menu.line());
+        header("Order",{},menu.cheat("party")&&!small?"Cheat: anybody":"");
+        Rect at=body;
+        const int count=std::max<int>(1,int(game.party.size()));
+        const auto offered=open?menu.offered():menu.offers();
+        const auto stands=[&](Rect r){
+            window(r);
+            if(!open)p.lists.push_back(r);
+            const int h=std::min(tall?84:small?64:70,(r[3]-8)/count);
+            for(int i=0;i<int(game.party.size());++i){
+                const Rect cell{r[0]+2+s.handBody,r[1]+4+i*h,r[2]-8-s.handBody,h};
+                if(!open){p.members.push_back({i,cell});if(i==part)p.selections.push_back(cell);}
+                else if(i==part)p.marked.push_back(cell);
+                card(game.party[std::size_t(i)],{cell[0]+s.handTip+2,cell[1],cell[2]-s.handTip-8,h},{},open&&i==part?accent:ink);
+            }
+        };
+        const auto others=[&](Rect r){
+            lines(open?71:72,r,1,int(offered.size()),open?int(menu.cursor()):0,open,[&](int i,Rect cell){
+                const int person=offered[std::size_t(i)];
+                if(person<0){put("Nobody",cell,0,open?ink:dim);return;}
+                const bool stands=std::find(game.party.begin(),game.party.end(),person)!=game.party.end();
+                put(name(person),cell,0,!open?dim:ink);
+                const auto note=stands?std::string("in the party"):level(person);
+                if(wide(name(person))+10+wide(note)<=cell[2])put(note,cell,4,detail);
+            });
+            if(offered.empty())put("There is nobody else.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        if(small){if(open)others(at);else stands(at);}
+        else if(tall){stands(cut(at,at[3]*58/100));others(at);}
+        else if(plan==1){others(split(at,W*40/100));stands(at);}
+        else{stands(split(at,W*60/100));others(at);}
+        describe(!menu.said().empty()?menu.said():open?"Who takes this place?":"Choose a place of the party to change.");
+    }
+
+    void draw(){
+        const auto& page=menu.page();
+        if(page.empty())first();
+        else if(page=="items")items();
+        else if(page=="magic")magic();
+        else if(page=="equipment")equipment();
+        else if(page=="materia")stones();
+        else if(page=="status")status();
+        else if(page=="order")order();
+    }
+};
+// Config and Cheats are pages of settings, which the platform has.
+FieldMenuPresentation settings(const Menu& menu,const PartyPageStyle& style){
+    SettingsPage page;
+    page.cursor=int(menu.cursor());
+    page.notice=menu.said();
+    if(menu.page()=="config"){
+        page.id=1;page.title="Config";page.note=style.prompts?style.prompts("{horizontal}: change"):"";
+        for(const auto& option:menu.options)page.rows.push_back({option.name,option.at<option.values.size()?option.values[option.at]:"",option.values.size()>1});
+        if(menu.cursor()<menu.options.size())page.hint=menu.options[menu.cursor()].help;
+    }else{
+        page.id=2;page.title="Cheats";
+        const auto all=menu.cheats();
+        for(const auto cheat:all)page.rows.push_back({cheat==Menu::Cheat::everything?"Everything":cheat==Menu::Cheat::halve?"Halve HP and MP":"Party"});
+        page.hint=menu.cursor()>=all.size()?"This module switches no cheat on.":
+            all[menu.cursor()]==Menu::Cheat::everything?"Fills the bag with every item, and the stock with one stone of each kind.":
+            all[menu.cursor()]==Menu::Cheat::halve?"Leaves the party half its HP and MP, so that there is something to heal.":"Opens Order, where anybody can take any place.";
+    }
+    return settingsPage(page,style);
+}
+}
+int menuEntryColumns(int look){return look==0?2:1;}
+FieldMenuPresentation menuPage(const Menu& menu,const PartyPageStyle& style,const PageArt& art){
+    if(menu.page()=="config"||menu.page()=="cheats")return settings(menu,style);
+    Pages pages(menu,style,art);
+    pages.draw();
+    return std::move(pages.p);
+}
+std::optional<std::size_t> lineAt(const FieldMenuPresentation& page,double x,double y){
+    for(const auto& line:page.members)if(x>=line.rect[0]&&x<line.rect[0]+line.rect[2]&&y>=line.rect[1]&&y<line.rect[1]+line.rect[3])return std::size_t(line.slot);
+    return std::nullopt;
+}
+std::uint32_t entryAt(const FieldMenuPresentation& page,double x,double y){
+    for(const auto& entry:page.commands)if(x>=entry.rect[0]&&x<entry.rect[0]+entry.rect[2]&&y>=entry.rect[1]&&y<entry.rect[1]+entry.rect[3])return entry.key;
+    return 0;
+}
+}
