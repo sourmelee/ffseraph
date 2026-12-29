@@ -62,8 +62,9 @@ monsters by name.
 ### 3. The look and the sounds of the menus (owner)
 
 A look gives the frames and colours of the windows and the layouts of the
-menus; the frames are FFSeraph's own drawings. The hand, the marks and the
-numbers are "the game's own" in every look.
+menus. FFSeraph's three looks draw their frames themselves; a module's look
+brings its frame as a picture (below). The hand, the marks and the numbers
+are "the game's own" in every look.
 
 - **One list of looks, everywhere** (owner, 29 December): Dimensions' look,
   FFSeraph's default styles (Classic Advance, Pixel Remaster style), **and the
@@ -71,11 +72,18 @@ numbers are "the game's own" in every look.
   every game, **in Final Fantasy Dimensions too**. A module's look is listed
   while the module is imported, and a new game of a module begins with its
   own (for Final Fantasy VII the provider `ff7-look` of the slot `look`).
-- A module's look is code here and pictures there: the frame is drawn by
-  FFSeraph in that game's style; in the module's own games the hand, marks,
-  numbers and small pictures are the module's, in its `icons/`, built from the
-  owner's disc on his machine. In Dimensions, with a module's look chosen, the
-  hand and the marks stay Dimensions'.
+- **A module's look is data there, drawn here** (built 29 December; this
+  replaces "the frame is drawn by FFSeraph in that game's style", so that
+  nothing of a game's style is drawn from memory or lies in this
+  repository): the module's table `look` gives the four colours a window is
+  filled from, the frame as a small picture (a corner, one line of each
+  edge, a corner: the corners are drawn as they are, the lines along the
+  edges), the hand that points at the chosen line, and the inks of the
+  words with their shadow. In the module's own games the hand, marks,
+  numbers and small pictures are the module's, in its `icons/`, built from
+  the owner's disc on his machine. In Dimensions, with a module's look
+  chosen, the hand and the marks stay Dimensions'. The words are in
+  FFSeraph's fonts; a game's own letters are not a look.
 - **The menu's sounds are the donor game's** where they can be taken from it
   (owner, 29 December): they lie in the module's `sounds/`.
 - **A module that brings its own interface pictures and sounds starts without
@@ -343,7 +351,9 @@ and what Materia do for Final Fantasy VII, each equal to the reference rule
 case for case. **They are at work in the module's menu** (M4c): Tab in the
 module's window opens the pages its card names, with the party, the bag and
 the stock of a new game; what is worn comes from the bag, stones from the
-stock, and both cheats do what the card switches on.
+stock, and both cheats do what the card switches on. **The menu is drawn in
+the module's own look**: for Final Fantasy VII the blue windows, the frame
+and the hand of the owner's disc.
 There are no menus in a module's own look yet, and no battles.
 
     ffseraph_desktop --module modules/ff7     arrow keys, W A S D or a controller; Esc leaves
@@ -363,12 +373,14 @@ There are no menus in a module's own look yet, and no battles.
 | `src/neutral/providers/ff7-levels/` | Final Fantasy VII: experience, the level at so much of it, the step of a value to the next level with its throw (BATRES.X, 801B1320 to 801B16D8). Brings the six values and the most of HP and MP |
 | `src/neutral/providers/ff7-equipment/` | Final Fantasy VII: what weapon, armour and accessory do (80020058): they lift the six, say with which elements and statuses a blow comes and which are kept out, give attack and defence their start. Brings attack, defence, magic attack and magic defence; offers the sockets of weapon and armour with their pairs |
 | `src/neutral/providers/ff7-materia/` | Final Fantasy VII: Materia. Every Materia by itself (800197B8), pairs of a support Materia and another through the door `sockets` (80017E68), the menu of commands (8001B944), the numbers as hundredths and plain sums for the core (8001AEE4, 8001786C), Mega All (80019690), the magic menu in the player's order with what each costs (8001C0EC), summons, enemy skills, reactions, and the AP of a battle (8001726C, the door `materia`). Brings the values `experience_more` and `cover`. What reads like a fault is the game's and is kept |
+| `src/neutral/core/look.h` | A module's own look of the menus, with nothing of one game in it: the four colours of a window's corners, the frame's picture with the size of its corner and where the filling begins, the hand's picture, the inks and the shadow |
+| `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
 | `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
 | `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order, each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; using waits for battle), `order` (the party's places; with `cheat=party` anybody), `cheats`. The others say that they are not built. It names no game |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
-| `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu over the map, drawn as plain text in two plain boxes with FFSeraph's reference font from beside the program (12 dots, enlarged by whole numbers); a box too small for all lines shows those around the chosen one. Enter opens and takes, Backspace or Esc goes back. Pages drawn in a module's own look take the place of this drawing |
+| `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu over the map, drawn as plain text in two plain boxes with FFSeraph's reference font from beside the program (12 dots, enlarged by whole numbers); a box too small for all lines shows those around the chosen one. Enter opens and takes, Backspace or Esc goes back. **With a look of the module's own the windows are drawn by it** (`Painter`): filled dot for dot from the four colours, framed by the picture from `icons/`, the hand before the chosen line, words in the look's inks over their shadow; words are cut at the frame. Without one, or when a picture is missing, plain windows. A third window below holds what the chosen thing is and the keys. This is still the module's own window and its two-window layout, not FFSeraph's pages |
 | `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` (`--module FOLDER` is the window's) |
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
@@ -464,6 +476,16 @@ of M3:
   The gate after it: left out, the same as the record; built in, the same
   tests, pixels, saves and times, and the game program is 6,939,352 bytes
   (469,088 more than the unchanged game).
+- **M4c, third part** (29 December): the module's own look. `ff7-look`
+  reads the table; the tests read the fixture's made-up look and decode its
+  two pictures with FFSeraph's own reader. Looked at in a window on Linux:
+  the fixture's made-up look, and Final Fantasy VII's from the owner's disc
+  (first page, status, equipment with its list, Materia with the stock).
+  A module whose rules have no code here keeps a menu that does nothing
+  wrong (3,000 random keys in the tests). The gate after it, on the branch
+  with the other lane's walls (`b85c34a`) under it: left out, the same as
+  the record; built in, the same tests, pixels, saves and times, and the
+  game program is 6,962,208 bytes (491,944 more than the unchanged game).
 - For Windows the branch builds and links with all of this (MinGW, the
   command of rule 9). **It was not run by the agent**: no
   Windows program starts in its workspace. The owner runs it in his test
@@ -495,6 +517,7 @@ the test room (M6).
 | M4b | `ff7-materia`: every Materia, pairs, the menu of commands, the lists of spells, AP; what a character can do, in the core | Equal to the reference rule on every vector, made-up tables and the owner's | done 29 December 2026 |
 | M4c, first part | Each character as they join (`begin`, `starting_characters`); the doors' answers for a menu; the test bench in the module's window (Tab) | Equal to the reference rules on every vector; every character, piece of equipment and Materia can be tried on the bench | done 29 December 2026 |
 | M4c, second part | `items` (the bag); the stock; a game with its party; wearing from the bag, stones from the stock; the menu's pages as plain text, both cheats as entries | Equal to the rule on every vector; a party is equipped and given Materia from bag and stock; nothing is lost or made | done 29 December 2026 |
-| M4c, the rest (next) | The pages in a module's look on FFSeraph's canvas, `ff7-look` and the menu's sounds; saves; `mp`; using an item; the level of somebody who joins later | A party is equipped, saved and loaded | |
+| M4c, third part | A module's own look as data (`look`, `icons/`), read by `ff7-look`; the module's menu drawn by it | The fixture's made-up look and VII's are drawn; a missing picture falls back to plain windows | done 29 December 2026 |
+| M4c, the rest (next) | The menu's sounds; saves; `mp`; using an item; the level of somebody who joins later; the module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |

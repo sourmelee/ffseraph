@@ -13,6 +13,7 @@
 #include "menu.h"
 #include "walk.h"
 #include "../frame_pacing.h"
+#include "../image_assets.h"
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <algorithm>
@@ -23,6 +24,8 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace seraph::neutral {
 namespace {
@@ -81,48 +84,140 @@ private:
     std::map<std::string,Line> drawn_;
 };
 
-void box(SDL_Renderer* renderer,int x,int y,int width,int height,int scale){
-    const SDL_Rect whole{x*scale,y*scale,width*scale,height*scale},inner{(x+1)*scale,(y+1)*scale,(width-2)*scale,(height-2)*scale};
-    SDL_SetRenderDrawColor(renderer,232,232,240,255);
-    SDL_RenderFillRect(renderer,&whole);
-    SDL_SetRenderDrawColor(renderer,16,24,72,255);
-    SDL_RenderFillRect(renderer,&inner);
-}
-// The menu over the map, in a picture of width x height dots shown `scale` times as large.
-void drawMenu(SDL_Renderer* renderer,Words& words,const Menu::Screen& screen,int width,int height,int scale){
+// How the menu's windows are drawn: plainly, or in the module's own look
+// (core/look.h) with its frame and its hand from icons/.
+class Painter {
+public:
+    Painter(SDL_Renderer* renderer,const Module& module,const Look* look):renderer_(renderer),frame_(nullptr,SDL_DestroyTexture),hand_(nullptr,SDL_DestroyTexture){
+        if(!look)return;
+        look_=*look;
+        frame_=picture(module,look->frame,nullptr,nullptr);
+        int side=0;
+        SDL_QueryTexture(frame_.get(),nullptr,nullptr,&side,nullptr);
+        if(side!=2*look->corner+1)throw std::runtime_error("The module's icons/"+look->frame+".png is not the frame its table \"look\" describes.");
+        hand_=picture(module,look->hand,&handWidth_,&handHeight_);
+        own_=true;
+    }
+    bool own() const {return own_;}
+    int edge() const {return own_?look_.inset:1;} // dots of the frame at a window's side
+    // Where words begin in a window, from its left edge: the hand needs room before them.
+    int indent() const {return own_?look_.inset+handWidth_+3:14;}
+    SDL_Color ink(bool heading,bool dim) const {
+        const auto of=[](const Ink& c){return SDL_Color{c[0],c[1],c[2],255};};
+        if(!own_)return dim?SDL_Color{176,184,216,255}:heading?SDL_Color{255,216,96,255}:SDL_Color{240,240,248,255};
+        return of(dim?look_.dim:heading?look_.heading:look_.ink);
+    }
+    void words(Words& font,const std::string& text,int x,int y,int scale,bool heading=false,bool dim=false){
+        if(own_&&look_.shadow)font.draw(text,x+1,y+1,scale,{(*look_.shadow)[0],(*look_.shadow)[1],(*look_.shadow)[2],255});
+        font.draw(text,x,y,scale,ink(heading,dim));
+    }
+    // A window of width x height dots at x, y of a picture shown `scale` times as large.
+    void box(int x,int y,int width,int height,int scale){
+        if(!own_){
+            const SDL_Rect whole{x*scale,y*scale,width*scale,height*scale},inner{(x+1)*scale,(y+1)*scale,(width-2)*scale,(height-2)*scale};
+            SDL_SetRenderDrawColor(renderer_,232,232,240,255);
+            SDL_RenderFillRect(renderer_,&whole);
+            SDL_SetRenderDrawColor(renderer_,16,24,72,255);
+            SDL_RenderFillRect(renderer_,&inner);
+            return;
+        }
+        const int n=look_.corner,in=look_.inset;
+        if(width<2*n+1||height<2*n+1)return;
+        const SDL_Rect inside{(x+in)*scale,(y+in)*scale,(width-2*in)*scale,(height-2*in)*scale};
+        SDL_RenderCopy(renderer_,filling(width-2*in,height-2*in),nullptr,&inside);
+        const auto part=[&](int sx,int sy,int sw,int sh,int dx,int dy,int dw,int dh){
+            const SDL_Rect from{sx,sy,sw,sh},to{dx*scale,dy*scale,dw*scale,dh*scale};
+            SDL_RenderCopy(renderer_,frame_.get(),&from,&to);
+        };
+        part(n,0,1,n,x+n,y,width-2*n,n);part(n,n+1,1,n,x+n,y+height-n,width-2*n,n);       // along the top and the bottom
+        part(0,n,n,1,x,y+n,n,height-2*n);part(n+1,n,n,1,x+width-n,y+n,n,height-2*n);     // down the sides
+        part(0,0,n,n,x,y,n,n);part(n+1,0,n,n,x+width-n,y,n,n);
+        part(0,n+1,n,n,x,y+height-n,n,n);part(n+1,n+1,n,n,x+width-n,y+height-n,n,n);
+    }
+    // The chosen line: the hand before its words, or a bar under them.
+    void chosen(Words& font,int x,int y,int boxWidth,int line,int scale){
+        if(own_){
+            const SDL_Rect to{(x+look_.inset+1)*scale,(y+(line-handHeight_)/2)*scale,handWidth_*scale,handHeight_*scale};
+            SDL_RenderCopy(renderer_,hand_.get(),nullptr,&to);
+            return;
+        }
+        const SDL_Rect bar{(x+2)*scale,(y-1)*scale,(boxWidth-4)*scale,(line+1)*scale};
+        SDL_SetRenderDrawColor(renderer_,56,80,176,255);
+        SDL_RenderFillRect(renderer_,&bar);
+        font.draw(">",x+6,y,scale,{255,255,255,255});
+    }
+private:
+    Owned<SDL_Texture,SDL_DestroyTexture> picture(const Module& module,const std::string& name,int* width,int* height){
+        const auto path=module.folder/"icons"/(name+".png");
+        ImagePixels image;
+        try{image=decodePngPortable(Bytes::load(path));}
+        catch(const std::exception&){throw std::runtime_error("The module's icons/"+name+".png is not there or is not a picture FFSeraph can read.");}
+        Owned<SDL_Texture,SDL_DestroyTexture> made(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,image.width,image.height),SDL_DestroyTexture);
+        if(!made||SDL_UpdateTexture(made.get(),nullptr,image.rgba.data(),image.width*4)!=0)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
+        SDL_SetTextureBlendMode(made.get(),SDL_BLENDMODE_BLEND);
+        if(width)*width=image.width;
+        if(height)*height=image.height;
+        return made;
+    }
+    // The filling of a window: from the four colours of its corners, dot for dot.
+    SDL_Texture* filling(int width,int height){
+        auto found=fillings_.find({width,height});
+        if(found==fillings_.end()){
+            if(fillings_.size()>24)fillings_.clear();
+            std::vector<std::uint8_t> dots(std::size_t(width)*std::size_t(height)*4,255);
+            const long long w=std::max(1,width-1),h=std::max(1,height-1);
+            for(int y=0;y<height;++y)for(int x=0;x<width;++x)for(std::size_t c=0;c<3;++c){
+                const long long top=look_.corners[0][c]*(w-x)+look_.corners[1][c]*x,bottom=look_.corners[2][c]*(w-x)+look_.corners[3][c]*x;
+                dots[(std::size_t(y)*std::size_t(width)+std::size_t(x))*4+c]=std::uint8_t((top*(h-y)+bottom*y+w*h/2)/(w*h));
+            }
+            Owned<SDL_Texture,SDL_DestroyTexture> made(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,width,height),SDL_DestroyTexture);
+            if(!made||SDL_UpdateTexture(made.get(),nullptr,dots.data(),width*4)!=0)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
+            found=fillings_.emplace(std::make_pair(width,height),std::move(made)).first;
+        }
+        return found->second.get();
+    }
+    SDL_Renderer* renderer_;
+    Look look_;
+    bool own_=false;
+    Owned<SDL_Texture,SDL_DestroyTexture> frame_,hand_;
+    int handWidth_=0,handHeight_=0;
+    std::map<std::pair<int,int>,Owned<SDL_Texture,SDL_DestroyTexture>> fillings_;
+};
+
+// The menu over the map, in a picture of width x height dots shown `scale` times as large:
+// two windows side by side, and one below for what the chosen thing is and for the keys.
+void drawMenu(SDL_Renderer* renderer,Words& words,Painter& painter,const Menu::Screen& screen,int width,int height,int scale){
     SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer,0,0,0,150);
     SDL_RenderFillRect(renderer,nullptr);
     SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
-    const int line=words.lineHeight(),margin=4,pad=6,keys=2*line+2*margin; // below the boxes: what the chosen thing is, and the keys
-    const int leftWidth=std::min(width-2*margin,348),top=margin,boxHeight=height-keys-top;
-    const SDL_Color plain{240,240,248,255},heading{255,216,96,255},chosen{255,255,255,255},dim{176,184,216,255};
+    const int line=words.lineHeight(),margin=4,pad=7,below=2*line+2*pad;
+    const int leftWidth=std::min(width-2*margin,340),top=margin,boxHeight=height-below-2*margin-top;
     const auto column=[&](const std::vector<Menu::Line>& lines,int x,int boxWidth){
         if(boxWidth<40)return;
-        box(renderer,x,top,boxWidth,boxHeight,scale);
+        painter.box(x,top,boxWidth,boxHeight,scale);
         // A window too small for all lines shows those around the chosen one.
         const std::size_t room=std::size_t(std::max(1,(boxHeight-2*pad)/line));
         std::size_t first=0;
         for(std::size_t i=0;i<lines.size();++i)if(lines[i].chosen&&i+2>room)first=std::min(i+2-room,lines.size()>room?lines.size()-room:0);
-        if(first>0)words.draw("^",x+boxWidth-pad-6,top+pad,scale,dim);
-        if(first+room<lines.size())words.draw("v",x+boxWidth-pad-6,top+pad+int(room-1)*line,scale,dim);
+        if(first>0)painter.words(words,"^",x+boxWidth-pad-6,top+pad,scale,false,true);
+        if(first+room<lines.size())painter.words(words,"v",x+boxWidth-pad-6,top+pad+int(room-1)*line,scale,false,true);
         int y=top+pad;
         for(std::size_t i=first;i<lines.size()&&i<first+room;++i){
             const auto& each=lines[i];
-            if(each.chosen){
-                const SDL_Rect bar{(x+2)*scale,(y-1)*scale,(boxWidth-4)*scale,(line+1)*scale};
-                SDL_SetRenderDrawColor(renderer,56,80,176,255);
-                SDL_RenderFillRect(renderer,&bar);
-                words.draw(">",x+pad,y,scale,chosen);
-            }
-            words.draw(each.text,x+pad+8,y,scale,each.heading?heading:each.chosen?chosen:plain);
+            if(each.chosen)painter.chosen(words,x,y,boxWidth,line,scale);
+            const SDL_Rect inside{(x+painter.edge())*scale,top*scale,(boxWidth-2*painter.edge())*scale,boxHeight*scale};
+            SDL_RenderSetClipRect(renderer,&inside); // words never run over the frame
+            painter.words(words,each.text,x+painter.indent(),y,scale,each.heading);
+            SDL_RenderSetClipRect(renderer,nullptr);
             y+=line;
         }
     };
     column(screen.left,margin,leftWidth);
     column(screen.right,2*margin+leftWidth,width-3*margin-leftWidth);
-    words.draw(screen.note,margin+pad,height-keys+margin,scale,plain);
-    words.draw(screen.keys,margin+pad,height-keys+margin+line,scale,dim);
+    painter.box(margin,height-below-margin,width-2*margin,below,scale);
+    painter.words(words,screen.note,margin+pad+2,height-below-margin+pad,scale);
+    painter.words(words,screen.keys,margin+pad+2,height-below-margin+pad+line,scale,false,!painter.own()); // a look's dim ink is for what cannot be chosen
 }
 
 std::optional<unsigned> heldDirection(SDL_GameController* pad){
@@ -161,6 +256,11 @@ int play(const std::filesystem::path& folder){
     else try{menu=std::make_unique<Menu>(module);}
     catch(const std::exception& error){noMenu=error.what();}
     if(!menu)std::cerr<<"FFSeraph: no menu: "<<noMenu<<'\n';
+    // The module's own look, where it brings one that this FFSeraph can draw; else plain windows.
+    std::unique_ptr<Painter> painter;
+    if(menu)try{painter=std::make_unique<Painter>(renderer.get(),module,menu->rules().look());}
+    catch(const std::exception& error){std::cerr<<"FFSeraph: the module's look is not used: "<<error.what()<<'\n';}
+    if(!painter)painter=std::make_unique<Painter>(renderer.get(),module,nullptr);
     bool menuOpen=false;
     Menu::Screen screen;
     const auto act=[&](int key){ // what a key or a button does in the open menu
@@ -235,13 +335,12 @@ int play(const std::filesystem::path& folder){
             SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
             SDL_RenderClear(renderer.get());
             SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
-            if(menuOpen)drawMenu(renderer.get(),words,screen,width,height,scale);
+            if(menuOpen)drawMenu(renderer.get(),words,*painter,screen,width,height,scale);
             else if(menu){ // say that it is there
                 const std::string hint="Tab: menu";
-                const SDL_Rect behind{0,(height-words.lineHeight()-4)*scale,(words.width(hint)+8)*scale,(words.lineHeight()+4)*scale};
-                SDL_SetRenderDrawColor(renderer.get(),16,24,72,255);
-                SDL_RenderFillRect(renderer.get(),&behind);
-                words.draw(hint,4,height-words.lineHeight()-2,scale,{240,240,248,255});
+                const int high=words.lineHeight()+10,wide=words.width(hint)+18;
+                painter->box(2,height-high-2,wide,high,scale);
+                painter->words(words,hint,11,height-high+3,scale);
             }
             SDL_RenderPresent(renderer.get());
         }

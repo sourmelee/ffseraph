@@ -8,6 +8,7 @@
 #include "neutral/module.h"
 #include "neutral/rules.h"
 #include "neutral/menu.h"
+#include "image_assets.h"
 #include <map>
 #include <sstream>
 #include <algorithm>
@@ -206,7 +207,7 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items magic_menu_orders magic_order materia materia_effects new_game shops starting_bag starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items look magic_menu_orders magic_order materia materia_effects new_game shops starting_bag starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
@@ -348,7 +349,7 @@ int main(int argc,char** argv){
         check(has(wrong(swapped(card,"cheat=party","cheat=godmode")),"(godmode)"),"an unknown cheat is named");
         check(has(wrong(swapped(card,"start.party=0 1","start.party=0 1 2 0 1 2 0 1 2 0")),"more characters"),"more characters than the party holds");
         for(const auto& bad:{swapped(card,"party=3 6 1","party=3 6"),swapped(card,"party=3 6 1","party=3 x 1"),swapped(card,"party=3 6 1","party=3 6 1 "),
-                without(card,"party=3 6 1"),swapped(card,"slot.look=ffseraph","slot.look="),card+"start.party=1\n",card+"party=3 6 1\n"})
+                without(card,"party=3 6 1"),swapped(card,"slot.look=ff7-look","slot.look="),card+"start.party=1\n",card+"party=3 6 1\n"})
             check(has(wrong(bad),"card is damaged"),"a damaged line of the card is refused");
         check(has(wrong(without(card,"content=module/1")),"not the card of a game module"),"another game's card is no module");
 
@@ -362,7 +363,7 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==19,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==20,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
@@ -463,6 +464,17 @@ int main(int argc,char** argv){
                   values[6].holds==Holds::hp&&values[6].atRest==10&&values.find("gil")<0,"the values the providers bring, by name");
             check(rules.levels()&&rules.levels()->topLevel()==99&&rules.equipment()&&rules.equipment()->places().size()==3&&
                   rules.equipment()->places()[2].mayBeEmpty&&rules.sockets()&&rules.sockets()->most()==16&&rules.stones(),"the doors they offer");
+            // The module's own look: its one row, and the pictures it names as FFSeraph reads them.
+            {const auto* look=rules.look();
+             check(look&&look->name=="Example look"&&look->frame=="frame"&&look->corner==3&&look->inset==2&&look->hand=="pointer"&&
+                   look->corners[0]==Ink{20,90,60}&&look->corners[3]==Ink{50,10,70}&&look->ink==Ink{240,240,220}&&look->heading==Ink{250,200,90}&&!look->shadow&&!waits("ff7-look"),
+                 "the look of the module's table");
+             const auto frame=decodePngPortable(Bytes::load(module.folder/"icons"/(look->frame+".png"))),hand=decodePngPortable(Bytes::load(module.folder/"icons"/(look->hand+".png")));
+             check(frame.width==2*look->corner+1&&frame.height==frame.width&&frame.rgba[3]==0&&frame.rgba[4*1+3]==255&&hand.width==8&&hand.height==7,
+                 "its frame is a corner, a line and a corner, and its hand is there");
+             auto other=module.ruleset;
+             for(auto& c:other.chosen)if(c.first=="look")c.second="ffseraph";
+             check(!Rules(other,module.tables).look(),"FFSeraph's own look is none of the module's");}
             const auto blank=rules.blank();
             check(blank.own.size()==14&&blank.added.size()==14&&blank.worn==std::vector<int>({-1,-1,-1})&&blank.stones.size()==16&&blank.stones[0].kind==-1,
                 "a character of the sizes the rules ask for");
@@ -650,6 +662,17 @@ int main(int argc,char** argv){
                     for(const int who:menu.game().party)check(who<int(menu.game().characters.size()),"the party is of the module's characters");
                 }
             }
+            // A module whose rules have no code here still has its menu: nothing to wear or to put in, and no fault.
+            {auto bare=module;
+             for(auto& c:bare.ruleset.chosen)if(c.first!="menus")c.second="planned-elsewhere";
+             Menu empty(bare);
+             check(empty.rules().look()==nullptr&&!empty.rules().equipment()&&!empty.rules().bag(),"rules without code offer nothing");
+             std::uint32_t throwDice=99;
+             for(int k=0;k<3000;++k){
+                 throwDice=throwDice*1664525u+1013904223u;
+                 if(!empty.press(Key((throwDice>>24)%9)))empty.press(Key::ok);
+                 if(k%25==0)check(!empty.screen().left.empty(),"every page of such a module has something to show");
+             }}
             // Without the cheats: the party as it is, no level by hand, nobody from outside.
             auto plain=module;
             plain.ruleset.cheats.clear();

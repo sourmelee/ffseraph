@@ -168,7 +168,7 @@ void Menu::party(std::vector<Line>& out) const {
         const int who=game_.party[i];
         if(who<0){out.push_back({std::to_string(i+1)+"  -"});continue;}
         const auto& c=game_.characters[std::size_t(who)];
-        std::string line=std::to_string(i+1)+"  "+padded(named("characters",who,"Character"),11)+padded("Lv "+std::to_string(c.level),7);
+        std::string line=std::to_string(i+1)+"  "+padded(named("characters",who,"Character"),10)+padded("Lv "+std::to_string(c.level),6);
         try{
             const auto w=rules_.worth(game_,who);
             const auto& values=rules_.values();

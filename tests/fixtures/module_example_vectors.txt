@@ -1,4 +1,4 @@
-# vectors of module example (tables 1d67a9b08ebb5634), 300 cases a rule, seed 7; written by FFSentinel tools/module_vectors.py
+# vectors of module example (tables 1e8307a68665b869), 300 cases a rule, seed 7; written by FFSentinel tools/module_vectors.py
 # items: 300 cases
 items bag 2 0 258 10 0 257 10 = 0 9 5 0 0 3 1 129 1 2 257 9 3 258 9 4 300 2
 items bag 7 1 129 1 0 2 1 1 309 99 0 142 100 1 131 100 0 300 38 0 60000 1 = 1 1 0 99 0 38 0 5 0 0 3 1 2 1 2 142 99 3 258 9 4 300 40

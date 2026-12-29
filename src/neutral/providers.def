@@ -115,7 +115,7 @@ SERAPH_PROVIDER("menus",      "config",              "",                        
 SERAPH_PROVIDER("menus",      "save",                "",                         "",                                   "any",  false)
 SERAPH_PROVIDER("menus",      "cheats",              "",                         "",                                   "any",  false)
 SERAPH_PROVIDER("look",       "ffseraph",            "",                         "",                                   "any",  false)
-SERAPH_PROVIDER("look",       "ff7-look",            "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("look",       "ff7-look",            "",                         "",                                   "any",  true)
 SERAPH_PROVIDER("look",       "ff8-look",            "",                         "",                                   "any",  false)
 
 //           name
@@ -195,6 +195,16 @@ SERAPH_COLUMN("ff7-equipment", "accessories", "gains", "list:u8")
 SERAPH_COLUMN("ff7-equipment", "accessories", "element_effect", "u8")
 SERAPH_COLUMN("ff7-equipment", "accessories", "elements", "u16")
 SERAPH_COLUMN("ff7-equipment", "accessories", "statuses", "u32")
+SERAPH_COLUMN("ff7-look", "look", "name", "text")
+SERAPH_COLUMN("ff7-look", "look", "frame", "text")
+SERAPH_COLUMN("ff7-look", "look", "corner", "u8")
+SERAPH_COLUMN("ff7-look", "look", "inset", "u8")
+SERAPH_COLUMN("ff7-look", "look", "corners", "list:u8")
+SERAPH_COLUMN("ff7-look", "look", "hand", "text")
+SERAPH_COLUMN("ff7-look", "look", "ink", "list:u8")
+SERAPH_COLUMN("ff7-look", "look", "ink_heading", "list:u8")
+SERAPH_COLUMN("ff7-look", "look", "ink_dim", "list:u8")
+SERAPH_COLUMN("ff7-look", "look", "ink_shadow", "list:u8")
 
 #ifdef SERAPH_COLUMN_NOT_ASKED
 #undef SERAPH_COLUMN

@@ -11,6 +11,7 @@
 // what its game does after that.
 #include "character.h"
 #include "game.h"
+#include "look.h"
 #include "tables.h"
 #include "values.h"
 #include <cstdint>
@@ -138,6 +139,7 @@ public:
     virtual const SocketsDoor* sockets() const {return nullptr;}
     virtual const StonesDoor* stones() const {return nullptr;}
     virtual const BagDoor* bag() const {return nullptr;}
+    virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
     const LevelsDoor* levels=nullptr;

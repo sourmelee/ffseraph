@@ -29,6 +29,8 @@ public:
     const SocketsDoor* sockets() const {return doors_.sockets;}
     const StonesDoor* stones() const {return doors_.stones;}
     const BagDoor* bag() const {return doors_.bag;}
+    // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
+    const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
     Character blank() const;
     // A row of the table `characters` as that character joins: every
@@ -69,6 +71,7 @@ private:
     std::vector<std::unique_ptr<Provider>> providers_; // in the order of their stages
     std::vector<std::string> waiting_;
     Doors doors_;
+    const Look* look_=nullptr;
     const Tables* tables_;
     std::size_t active_=0;
     std::vector<int> startParty_;

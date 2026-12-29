@@ -1,6 +1,7 @@
 #include "rules.h"
 #include "providers/ff7-equipment/equipment.h"
 #include "providers/ff7-levels/levels.h"
+#include "providers/ff7-look/look.h"
 #include "providers/ff7-materia/materia.h"
 #include "providers/items/bag.h"
 #include <algorithm>
@@ -11,8 +12,8 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,4> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
-    {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems}}};
+constexpr std::array<Made,5> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+    {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},{"look","ff7-look",makeFf7Look}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
@@ -37,6 +38,7 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.sockets())doors_.sockets=p.sockets();
         if(p.stones())doors_.stones=p.stones();
         if(p.bag())doors_.bag=p.bag();
+        if(p.look())look_=p.look();
     }
     for(const auto& p:providers_)p->bring(values_);
     for(const auto& p:providers_)p->bind(values_);
