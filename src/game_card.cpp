@@ -21,6 +21,9 @@ GameCard parseGameCard(const std::string& text) {
     require(next()&&line.rfind(header,0)==0,"This is not an FFSeraph game card.");
     require(line.substr(sizeof(header)-1)=="1","This game needs a newer FFSeraph.");
     GameCard card;card.game.saves=0;std::string needs;
+#ifdef SERAPH_MODULES
+    bool module=false; // a game module (docs/MODULES.md): content=module/1
+#endif
     while(next()) {
         const auto eq=line.find('=');if(eq==std::string::npos)continue;
         const auto key=line.substr(0,eq),value=line.substr(eq+1);
@@ -31,6 +34,9 @@ GameCard parseGameCard(const std::string& text) {
         else if(key=="ruleset")card.game.ruleset=value;
         else if(key=="author")card.author=value;
         else if(key=="base")card.base=value;
+#ifdef SERAPH_MODULES
+        else if(key=="content")module=value=="module/1";
+#endif
         else if(key=="title-picture")card.titlePicture=value;
         else if(key=="own-picture")card.ownPictures.emplace(value);
         else if(key=="needs")needs+=(needs.empty()?"":", ")+value;
@@ -43,6 +49,10 @@ GameCard parseGameCard(const std::string& text) {
         "The game card is damaged. Add the game again.");
     require(card.titlePicture.find_first_of("/\\:")==std::string::npos,"The game card is damaged. Add the game again.");
     require(card.base=="ffd","\""+g.title+"\" stands on another game ("+card.base+") and needs a newer FFSeraph.");
+#ifdef SERAPH_MODULES
+    // A game module names rules of its own; the neutral core judges them.
+    if(!(module&&g.ruleset!="ffd"))
+#endif
     require(g.ruleset=="ffd","\""+g.title+"\" uses other rules ("+g.ruleset+") and needs a newer FFSeraph.");
     require(needs.empty(),"\""+g.title+"\" needs a newer FFSeraph ("+needs+").");
     return card;

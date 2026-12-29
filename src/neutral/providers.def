@@ -1,0 +1,79 @@
+// The slots of a ruleset, the doors between providers, and the providers this
+// FFSeraph has (docs/MODULES.md, rule 5). One line each; read with the macros
+// SERAPH_SLOT, SERAPH_DOOR and SERAPH_PROVIDER.
+//
+// A provider reaches the rest of a ruleset only through doors: what it needs,
+// another provider of the ruleset must offer. "scale" names the game whose
+// formulas and ranges it keeps ("any": none of its own); until the shared
+// middle scale exists a ruleset holds one scale.
+//
+// This list equals FFSentinel data/module_providers.json (its tools/verify.py
+// compares the two). A provider is listed here before its code exists, so a
+// module can be checked; `built` says whether this FFSeraph can run it.
+
+//          name          required many
+SERAPH_SLOT("turns",      true,    false)
+SERAPH_SLOT("growth",     true,    true)
+SERAPH_SLOT("abilities",  false,   true)
+SERAPH_SLOT("resources",  true,    true)
+SERAPH_SLOT("equipment",  true,    false)
+SERAPH_SLOT("battle",     true,    false)
+SERAPH_SLOT("limits",     false,   false)
+SERAPH_SLOT("monsters",   true,    false)
+SERAPH_SLOT("menus",      true,    true)
+SERAPH_SLOT("look",       true,    false)
+
+//          name
+SERAPH_DOOR("time")
+SERAPH_DOOR("levels")
+SERAPH_DOOR("sockets")
+SERAPH_DOOR("equipment")
+SERAPH_DOOR("mp")
+SERAPH_DOOR("things")
+SERAPH_DOOR("stocks")
+SERAPH_DOOR("spells")
+SERAPH_DOOR("commands")
+SERAPH_DOOR("materia")
+SERAPH_DOOR("junction")
+SERAPH_DOOR("gf")
+SERAPH_DOOR("actions")
+SERAPH_DOOR("limit")
+
+//              slot          name             offers                      needs                                 scale   built
+SERAPH_PROVIDER("turns",      "ff7-atb",       "time",                     "",                                   "ff7",  false)
+SERAPH_PROVIDER("turns",      "ff8-atb",       "time",                     "",                                   "ff8",  false)
+SERAPH_PROVIDER("growth",     "ff7-levels",    "levels",                   "",                                   "ff7",  false)
+SERAPH_PROVIDER("growth",     "ff8-levels",    "levels",                   "",                                   "ff8",  false)
+SERAPH_PROVIDER("abilities",  "ff7-materia",   "materia spells commands",  "sockets mp",                         "ff7",  false)
+SERAPH_PROVIDER("abilities",  "ff8-junction",  "junction commands",        "stocks gf",                          "ff8",  false)
+SERAPH_PROVIDER("abilities",  "ff8-gf",        "gf",                       "",                                   "ff8",  false)
+SERAPH_PROVIDER("resources",  "mp",            "mp",                       "",                                   "any",  false)
+SERAPH_PROVIDER("resources",  "things",        "things",                   "",                                   "any",  false)
+SERAPH_PROVIDER("resources",  "ff8-stocks",    "stocks spells",            "",                                   "ff8",  false)
+SERAPH_PROVIDER("equipment",  "ff7-equipment", "equipment sockets",        "",                                   "ff7",  false)
+SERAPH_PROVIDER("equipment",  "ff8-weapons",   "equipment",                "",                                   "ff8",  false)
+SERAPH_PROVIDER("battle",     "ff7-battle",    "actions",                  "time mp things equipment",           "ff7",  false)
+SERAPH_PROVIDER("battle",     "ff8-battle",    "actions",                  "time stocks things equipment levels", "ff8",  false)
+SERAPH_PROVIDER("limits",     "ff7-limits",    "limit",                    "actions",                            "ff7",  false)
+SERAPH_PROVIDER("limits",     "ff8-limits",    "limit",                    "actions",                            "ff8",  false)
+SERAPH_PROVIDER("monsters",   "ff7-ai",        "",                         "actions",                            "ff7",  false)
+SERAPH_PROVIDER("monsters",   "ff8-ai",        "",                         "actions levels",                     "ff8",  false)
+SERAPH_PROVIDER("menus",      "things",        "",                         "things",                             "any",  false)
+SERAPH_PROVIDER("menus",      "magic",         "",                         "spells",                             "any",  false)
+SERAPH_PROVIDER("menus",      "materia",       "",                         "materia",                            "any",  false)
+SERAPH_PROVIDER("menus",      "junction",      "",                         "junction",                           "any",  false)
+SERAPH_PROVIDER("menus",      "gf",            "",                         "gf",                                 "any",  false)
+SERAPH_PROVIDER("menus",      "equipment",     "",                         "equipment",                          "any",  false)
+SERAPH_PROVIDER("menus",      "status",        "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("menus",      "order",         "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("menus",      "limit",         "",                         "limit",                              "any",  false)
+SERAPH_PROVIDER("menus",      "config",        "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("menus",      "save",          "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("menus",      "cheats",        "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("look",       "ffseraph",      "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("look",       "ff7-look",      "",                         "",                                   "any",  false)
+SERAPH_PROVIDER("look",       "ff8-look",      "",                         "",                                   "any",  false)
+
+//           name
+SERAPH_CHEAT("everything")
+SERAPH_CHEAT("party")

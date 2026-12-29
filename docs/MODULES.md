@@ -59,15 +59,30 @@ monsters by name.
 - A file that is missing is said by name at the start of the game or of the
   map, never drawn as another file.
 
-### 3. One door to Dimensions' files: the look of the menus (owner)
+### 3. The look and the sounds of the menus (owner)
 
-The menus of the neutral core are drawn with Dimensions' interface pictures
-(windows, cursor, numbers), so a module with the look `ffseraph` needs the
-player's imported Dimensions data and its card says `base=ffd`. That is the
-only thing a module takes from Dimensions. In code: **one file of the neutral
-core opens files of the base game** (`src/neutral/look_ffseraph.cpp`), and the
-list of those files is written in it. A game's own look is a later provider of
-the same slot and then opens none.
+FFSeraph has a list of looks (FFD, Classic Advance, Pixel Remaster style): a
+look gives the frames and colours of the windows and the layouts, the frames
+being FFSeraph's own drawings; the hand, the marks and the numbers are "the
+game's own" in every look.
+
+- **Each module adds its game's own menu style to that list** (owner, 29
+  December, "for every module"), and a new game of the module begins with it:
+  for Final Fantasy VII the provider `ff7-look` of the slot `look`. The frame
+  is drawn by FFSeraph in that game's style. The hand, marks, numbers and
+  small pictures are the module's own, in its `icons/`, built from the owner's
+  disc on his machine. Inside a module the player can still choose FFSeraph's
+  three looks.
+- **The menu's sounds are the donor game's** where they can be taken from it
+  (owner, 29 December): they lie in the module's `sounds/`.
+- **Dimensions' interface pictures are the fallback** (owner, earlier the same
+  day): where a module has no hand, marks or numbers of its own, the neutral
+  core draws Dimensions', and then the player's Dimensions data must be
+  imported and the card says `base=ffd`. **One file of the neutral core opens
+  files of the base game** (`src/neutral/look_ffseraph.cpp`), and the list of
+  those files is written in it. Nothing else is ever taken from Dimensions.
+- The list of looks that Final Fantasy Dimensions itself offers is not changed
+  from this branch.
 
 ### 4. A module is data; a provider is code here
 
@@ -85,7 +100,7 @@ provider is a part of the neutral core that fills one slot of a ruleset:
 | `limits` | `ff7-limits` |
 | `monsters` | `ff7-ai` |
 | `menus` | `things`, `magic`, `materia`, `equipment`, `status`, `order`, `limit`, `config`, `save`, `cheats` |
-| `look` | `ffseraph` |
+| `look` | `ff7-look` (its own style; FFSeraph's three looks stay in the list) |
 
 A game's own rule is named `GAME-SYSTEM`; what no game owns has a plain word.
 
@@ -157,15 +172,17 @@ The owner tests on Windows; this branch is built for him from Linux:
 
     cmake -S . -B BUILD -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.cmake \
           -DCMAKE_BUILD_TYPE=Release -DSERAPH_SDL_FRONTEND=ON -DSERAPH_ORACLE_TESTS=OFF \
-          -DSERAPH_PLAYER_UPDATE=OFF -DSDL2_DIR=SDL/lib/cmake/SDL2 -DSDL2_ttf_DIR=TTF/lib/cmake/SDL2_ttf
+          -DSERAPH_PLAYER_UPDATE=OFF -DSERAPH_MODULES=ON -DSDL2_DIR=SDL/lib/cmake/SDL2 -DSDL2_ttf_DIR=TTF/lib/cmake/SDL2_ttf
     cmake --build BUILD --target ffseraph_desktop
 
 with `g++-mingw-w64-x86-64` (the posix thread model) and the MinGW packages of
 SDL 2.30.11 and SDL_ttf 2.24.0. The program needs only `SDL2.dll`,
 `SDL2_ttf.dll` and Windows' own libraries. A test program is built without the
 updater, is never put into a release folder, and says which commit it is.
-Built and linked on 29 December 2026 at `d75540c` (GCC 13); whether it starts
-on Windows is the owner's first check. Releases stay with Visual Studio.
+The route is proven: a program built this way at `d75540c` (GCC 13, the
+unchanged game) started and played on the owner's Windows machine on 29
+December 2026. The local folder `FFSeraph-modules-test/` is the place for
+test programs and the modules they play. Releases stay with Visual Studio.
 
 ## The gate
 
@@ -233,6 +250,55 @@ Doors that are already there (read on `f2a561f`):
 | Field pictures come through a function given from outside | `FieldResources::Loader` (`src/field_resources.h`) | The neutral runtime gives one that reads the module's folder by name |
 | Menus draw four interface pictures and the number picture | `sysimg0_0.png` to `sysimg3_0.png` (`src/field_menu.cpp`, `src/battle_hud.cpp`, `src/field_resources.cpp`) | What rule 3 borrows |
 
+## What is built
+
+`SERAPH_MODULES=ON` builds the library `seraph_neutral` and links it into the
+SDL game. So far (M3a) it reads and judges a module; it does not play one.
+
+| File | What |
+| --- | --- |
+| `src/neutral/providers.def` | The slots, the doors and the providers, one line each. Equal to FFSentinel `data/module_providers.json` (its `tools/verify.py` compares). A provider is listed before its code exists; `built` says whether this FFSeraph can run it. None is built yet |
+| `src/neutral/core/tables.*` | The reader of a module's packed tables (`FFMD`): tables and columns by name; refuses a file in which a byte belongs to no part or to two |
+| `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
+| `src/neutral/module.*` | A module from its folder: card, ruleset, tables |
+| `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` |
+| `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
+| `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
+| `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
+| `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, the command line. Its module is made up |
+| `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables on thousands of damaged files |
+
+A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
+
+    content=module/1
+    module=ff7              the module's id; the card's id is module-ff7
+    party=3 6 1             how many fight, reserves, parties
+    slot.turns=ff7-atb      one line a provider, in the order of the menu's pages
+    cheat=everything
+    start.party=0 1
+
+Measured on 29 December 2026 against the record (Linux, GCC 13):
+
+- **Neutral core left out:** the same as the record in every part, with the
+  new test `module_layers` passing; both programs have the record's size to
+  the byte.
+- **Neutral core built in:** the same tests pass and fail as in the record,
+  with two new ones passing (`module_layers`, `neutral_core_contracts`); the
+  same pixels, the same answers of the saves, times inside the spread. The
+  game program is 103,480 bytes larger (+1.6 %): the neutral core itself. That
+  is much for what it does yet (the C++ library's streams and file system come
+  with it) and is to be watched before a console gets it.
+- For Windows the branch builds and links with the neutral core in (MinGW,
+  the command of rule 9); that program has not been run.
+- FFSentinel's reader and this one judge 5,522 damaged and whole files alike
+  (every byte changed nine ways, every length): 1,349 read with the same
+  content, 4,173 refused by both.
+
+Known and left for M4: `game_card.h` reaches `field_story.h` through
+`native_save.h`, because a save's state is Dimensions' own. The neutral core
+uses the card only in `module.cpp`; its saves need the container of a save
+without that state, which is a platform door of its own.
+
 ## Steps
 
 The owner tests menu and battle together, so the first thing handed over is
@@ -241,8 +307,8 @@ the test room (M6).
 | Step | Content | Done when | State |
 | --- | --- | --- | --- |
 | M0 | The record of the unchanged game and the tool that compares | Two records of unchanged `main` compare as the same | done |
-| M3a | `SERAPH_MODULES`, `src/neutral/` with the list of providers and the check of doors, the include test, the card's switch, readers for the card and `FFMD` | The gate passes with the option on and off; a module with an unmet need is refused by name | next |
-| M3b | A module's own map file, its sheets and figures by name; the neutral runtime walks it | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | |
-| M4 | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `things`; the menu pages; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
+| M3a | `SERAPH_MODULES`, `src/neutral/` with the list of providers and the check of doors, the include test, the card's switch, readers for the card and `FFMD` | The gate passes with the option on and off; a module with an unmet need is refused by name | done 29 December 2026 |
+| M3b | A module's own map file, its sheets and figures by name; the neutral runtime walks it | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | next |
+| M4 | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `things`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |

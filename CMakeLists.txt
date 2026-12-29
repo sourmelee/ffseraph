@@ -167,6 +167,18 @@ target_sources(seraph_core PRIVATE src/debug_battle_inspector.cpp)
 target_sources(seraph_core PRIVATE src/manual_issue_capture.cpp)
 target_sources(seraph_core PRIVATE src/checkpoint_compare.cpp)
 target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/game_data_package.cpp src/game_card.cpp)
+# Game modules (docs/MODULES.md): a second, neutral core beside Final Fantasy
+# Dimensions' own, for games with other rules. Off: no line of it is compiled
+# and the programs are what they were. On: the card of a game module is taken,
+# and the game shell turns to the neutral core for it.
+option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OFF)
+if(SERAPH_MODULES)
+  add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/module.cpp
+    src/neutral/command_line.cpp)
+  target_include_directories(seraph_neutral PUBLIC src)
+  target_link_libraries(seraph_neutral PUBLIC seraph_core)
+  set_property(SOURCE src/game_card.cpp APPEND PROPERTY COMPILE_DEFINITIONS SERAPH_MODULES)
+endif()
 # Directory locks for automatic capture: flock() where the C library has it,
 # an in-process registry on consoles (newlib has none). SERAPH_FORCE_NO_FLOCK
 # builds the console path on a desktop so its tests can run there.
@@ -315,6 +327,10 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
     add_executable(ffseraph_desktop src/linux_desktop.cpp src/linux_audio.cpp)
   endif()
   target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
+  if(SERAPH_MODULES)
+    target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_MODULES)
+    target_link_libraries(ffseraph_desktop PRIVATE seraph_neutral)
+  endif()
   if(SERAPH_OPENORBIS OR VITA OR PS3 OR XSDK OR CMAKE_SYSTEM_NAME MATCHES "^(NintendoSwitch|Nintendo3DS|CafeOS)$")
     enable_language(C)
     set(UPDATE_THREADS "${CMAKE_CURRENT_SOURCE_DIR}/ports/ps3/threads")
@@ -697,6 +713,22 @@ seraph_test(NAME game_data_package_contracts COMMAND seraph_game_data_package_te
 add_executable(seraph_game_card_tests tests/game_card_tests.cpp)
 target_link_libraries(seraph_game_card_tests PRIVATE seraph_core)
 seraph_test(NAME game_card_contracts COMMAND seraph_game_card_tests)
+# The layers of docs/MODULES.md, read from the includes: nothing of Final
+# Fantasy Dimensions' core in the neutral core, nothing of the neutral core
+# outside it but in the game shell, no provider in another provider.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  seraph_test(NAME module_layers COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_module_layers.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+if(SERAPH_MODULES)
+  add_executable(seraph_neutral_tests tests/neutral_tests.cpp)
+  target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
+  # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.
+  add_executable(seraph_neutral_dump tools/neutral_tables_dump.cpp)
+  target_link_libraries(seraph_neutral_dump PRIVATE seraph_neutral)
+endif()
 add_executable(seraph_graphics_options_tests tests/graphics_options_tests.cpp)
 target_link_libraries(seraph_graphics_options_tests PRIVATE seraph_core)
 seraph_test(NAME graphics_options_contracts COMMAND seraph_graphics_options_tests)
