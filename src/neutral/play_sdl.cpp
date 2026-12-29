@@ -377,7 +377,7 @@ public:
         if(hasOwn_){if(const auto chosen=kept().own.find(module.module);chosen!=kept().own.end())menu_.options[0].at=chosen->second;}
         else menu_.options[0].at=kept().look;
         menu_.options[1].at=std::min(kept().font,menu_.options[1].values.size()-1);menu_.options[2].at=kept().size;
-        art_.picture=[this](int character,int width,int height){return portraits_.of(character,width,height);};
+        art_.picture=[this](int character,int width,int height,Condition condition){return portraits_.of(character,width,height,condition);};
         settle();
     }
     Menu& menu(){return menu_;}

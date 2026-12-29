@@ -6,29 +6,26 @@
 namespace seraph::neutral {
 namespace fs=std::filesystem;
 namespace {
-ImagePixels picture(const fs::path& folder,const char* kind,const std::string& name,int wholeWidth,int wholeHeight){
+ImagePixels picture(const fs::path& folder,const char* kind,const std::string& name){
     const auto file=std::string(kind)+"/"+name+".png";
     std::error_code error;
     if(!fs::is_regular_file(folder/kind/(name+".png"),error))throw std::runtime_error("The module has no "+file+".");
-    ImagePixels image;
-    try{image=decodePngPortable(Bytes::load(folder/kind/(name+".png")));}
+    try{return decodePngPortable(Bytes::load(folder/kind/(name+".png")));}
     catch(const std::exception&){throw std::runtime_error("The module's "+file+" is not a picture FFSeraph can read.");}
-    if(image.width<wholeWidth||image.height<wholeHeight||image.width%wholeWidth||image.height%wholeHeight)
-        throw std::runtime_error("The module's "+file+" is "+std::to_string(image.width)+" x "+std::to_string(image.height)+
-            " dots; it must be made of whole cells of "+std::to_string(wholeWidth)+" x "+std::to_string(wholeHeight)+".");
-    return image;
 }
-// One picture's rectangle onto another, dot for dot, where it is not clear.
-void draw(ImagePixels& to,int toX,int toY,const ImagePixels& from,int fromX,int fromY,int width,int height){
+struct How {bool mirrored=false,light=false;};
+// One picture's rectangle onto another, dot for dot, where it is not clear; turned over from left to right, or added as light.
+void draw(ImagePixels& to,int toX,int toY,const ImagePixels& from,int fromX,int fromY,int width,int height,How how={}){
     for(int row=0;row<height;++row){
         const int y=toY+row,sy=fromY+row;
         if(y<0||y>=to.height||sy<0||sy>=from.height)continue;
         for(int column=0;column<width;++column){
-            const int x=toX+column,sx=fromX+column;
+            const int x=toX+column,sx=fromX+(how.mirrored?width-1-column:column);
             if(x<0||x>=to.width||sx<0||sx>=from.width)continue;
             const auto* s=&from.rgba[(std::size_t(sy)*std::size_t(from.width)+std::size_t(sx))*4];
             if(s[3]==0)continue;
             auto* d=&to.rgba[(std::size_t(y)*std::size_t(to.width)+std::size_t(x))*4];
+            if(how.light){for(int c=0;c<3;++c)d[c]=std::uint8_t(std::min(255,d[c]+s[c]));continue;}
             if(s[3]==255){d[0]=s[0];d[1]=s[1];d[2]=s[2];d[3]=255;continue;}
             for(int c=0;c<3;++c)d[c]=std::uint8_t((s[c]*s[3]+d[c]*(255-s[3])+127)/255);
             d[3]=255;
@@ -37,19 +34,29 @@ void draw(ImagePixels& to,int toX,int toY,const ImagePixels& from,int fromX,int 
 }
 }
 
+ImagePixels figureSheet(const fs::path& folder,const std::string& name){
+    auto image=picture(folder,"figures",name);
+    if(!FigureSheet::times(image.width,image.height))
+        throw std::runtime_error("The module's figures/"+name+".png is "+std::to_string(image.width)+" x "+std::to_string(image.height)+
+            " dots; the sheet of a figure is "+std::to_string(FigureSheet::width)+" x "+std::to_string(FigureSheet::height)+
+            " (or twice that both ways), laid out as Dimensions' own. Build the module again with this version's builder.");
+    return image;
+}
+
 Walker::Walker(const Module& module):Walker(module.folder,
     module.start?*module.start:throw std::runtime_error("The module \""+module.title+"\" names no map to begin on."),
     figureOfCharacter(module.tables,module.ruleset.startParty.empty()
         ?throw std::runtime_error("The module \""+module.title+"\" begins with nobody."):std::size_t(module.ruleset.startParty.front()))){}
 
 Walker::Walker(const fs::path& folder,const ModuleMap& map,const Figure& figure):map_(map),field_(fieldMap(map)),figure_(figure){
-    for(const auto& sheet:map_.sheets)sheets_.push_back(picture(folder,"tilesets",sheet,16*map_.dots,map_.dots));
-    figureSheet_=picture(folder,"figures",figure_.name,figure_.cellWidth,figure_.cellHeight);
-    if(figureSheet_.height!=4*figure_.cellHeight)
-        throw std::runtime_error("The module's figures/"+figure_.name+".png must have four rows of cells: up, down, left, right.");
-    for(const auto column:figure_.walk)
-        if(column*figure_.cellWidth>=figureSheet_.width)
-            throw std::runtime_error("The walk of the module's figure \""+figure_.name+"\" names a column its sheet has not.");
+    for(const auto& sheet:map_.sheets){
+        sheets_.push_back(picture(folder,"tilesets",sheet));
+        const auto& image=sheets_.back();
+        if(image.width!=16*map_.dots||image.height<map_.dots||image.height%map_.dots)
+            throw std::runtime_error("The module's tilesets/"+sheet+".png is "+std::to_string(image.width)+" x "+std::to_string(image.height)+
+                " dots; a sheet of tiles is sixteen squares of "+std::to_string(map_.dots)+" wide and whole squares high.");
+    }
+    figureSheet_=figureSheet(folder,figure_.name);
     x_=map_.startX;y_=map_.startY;facing_=map_.facing;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
@@ -83,22 +90,37 @@ ImagePixels Walker::render(int width,int height) const {
     // The field's own camera: follows the figure, stops at the map's edges, and holds a map smaller than the view in its middle.
     const int cameraX=fieldCameraPosition(map_.width,width,px_,0,16,true,false);
     const int cameraY=fieldCameraPosition(map_.height,height,py_,0,16,true,false);
-    const auto figure=[&]{
-        draw(out,px_-cameraX-figure_.footX,py_-cameraY+dots/2-figure_.footY,figureSheet_,
-            figure_.column(walking_,walked_-1)*figure_.cellWidth,int(facing_)*figure_.cellHeight,figure_.cellWidth,figure_.cellHeight);
+    // Which parts of the figure lie before the layers over the figures: standing, its own square says it;
+    // on the way to the next both squares must (Final Fantasy VI, C0/4FAC and 4FE6).
+    auto before=map_.front(walking_?fromX_:x_,walking_?fromY_:y_);
+    if(walking_){
+        constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
+        before&=map_.front(fromX_+stepX[facing_],fromY_+stepY[facing_]);
+    }
+    const auto figure=[&](unsigned parts){
+        const auto cell=FigureSheet::walking(facing_,figure_.column(walking_,walked_-1));
+        const int times=FigureSheet::times(figureSheet_.width,figureSheet_.height),size=FigureSheet::cell*times;
+        const int left=px_-cameraX-size/2,top=py_-cameraY+dots/2-size;
+        const auto rows=[&](int from,int to){
+            draw(out,left,top+from,figureSheet_,cell.x(times),cell.y(times)+from,size,to-from,{cell.mirrored,false});
+        };
+        if(parts&1)rows(0,size-FigureSheet::lowerPart);
+        if(parts&2)rows(size-FigureSheet::lowerPart,size);
     };
     const int firstX=std::max(0,cameraX/dots-1),firstY=std::max(0,cameraY/dots-1);
     const int lastX=std::min(map_.width-1,(cameraX+width)/dots+1),lastY=std::min(map_.height-1,(cameraY+height)/dots+1);
     for(std::size_t l=0;l<map_.layers.size();++l){
         const auto& tiles=map_.layers[l];
+        const bool top=l+map_.top>=map_.layers.size();
         for(int y=firstY;y<=lastY;++y)for(int x=firstX;x<=lastX;++x){
             const auto tile=tiles[std::size_t(y)*std::size_t(map_.width)+std::size_t(x)];
             if(!tile)continue;
             const auto& sheet=sheets_[tile>>8];
             const int chip=tile&255;
-            draw(out,x*dots-cameraX,y*dots-cameraY,sheet,(chip&15)*dots,(chip>>4)*dots,dots,dots);
+            draw(out,x*dots-cameraX,y*dots-cameraY,sheet,(chip&15)*dots,(chip>>4)*dots,dots,dots,{false,top&&map_.light});
         }
-        if(l+1==map_.under)figure(); // over the last layer under the figures, under the rest
+        if(l+1==map_.under)figure(3u&~before); // over the last layer under the figures, under the rest
+        if(before&&l+1==map_.layers.size()-map_.top)figure(before);
     }
     return out;
 }

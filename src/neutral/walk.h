@@ -16,6 +16,8 @@
 
 namespace seraph::neutral {
 inline constexpr int walkSteps=6; // steps of the game a square
+// figures/NAME.png of a module; throws by name when it is missing or not laid out as a figure's sheet (core/figure.h).
+ImagePixels figureSheet(const std::filesystem::path& moduleFolder,const std::string& name);
 class Walker {
 public:
     // The module's first map and the figure of the first character of its

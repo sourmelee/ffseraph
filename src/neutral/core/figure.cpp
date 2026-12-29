@@ -8,13 +8,13 @@ Figure figureOf(const Tables& tables,std::size_t row){
     if(row>=t.rows)throw std::runtime_error("The module has no figure "+std::to_string(row)+" in its table \"figures\".");
     Figure f;
     f.name=t.column("name",ColumnKind::text).text(row);
-    f.cellWidth=int(t.column("cell_w",ColumnKind::u16).number(row));f.cellHeight=int(t.column("cell_h",ColumnKind::u16).number(row));
-    f.footX=int(t.column("foot_x",ColumnKind::u16).number(row));f.footY=int(t.column("foot_y",ColumnKind::u16).number(row));
     f.ticks=int(t.column("ticks",ColumnKind::u8).number(row));
     const auto& walk=t.column("walk",ColumnKind::list);
     if(walk.element!=ColumnKind::u8)throw std::runtime_error("The column \"walk\" of the module's table \"figures\" must hold lists of u8.");
     for(std::size_t i=0;i<walk.listSize(row);++i)f.walk.push_back(int(walk.listValue(row,i)));
-    if(!validModuleName(f.name)||f.cellWidth<1||f.cellHeight<1||f.footX>f.cellWidth||f.footY>f.cellHeight||f.ticks<1||f.walk.empty())
+    bool columns=!f.walk.empty();
+    for(const int column:f.walk)columns=columns&&column<FigureSheet::walkColumns;
+    if(!validModuleName(f.name)||f.ticks<1||!columns)
         throw std::runtime_error("Row "+std::to_string(row)+" of the module's table \"figures\" does not describe a figure.");
     return f;
 }

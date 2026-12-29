@@ -24,6 +24,8 @@ int main(int argc,char** argv){
                 for(const auto& s:m.sheets)std::cout<<" S:"<<s;
                 for(const auto& l:m.layers){std::cout<<" L:";for(const auto v:l)std::cout<<v<<",";}
                 std::cout<<" W:";for(const auto v:m.walls)std::cout<<int(v)<<",";
+                std::cout<<" O:"<<m.top<<":"<<int(m.light);
+                if(!m.fronts.empty()){std::cout<<" F:";for(const auto v:m.fronts)std::cout<<int(v)<<",";}
                 std::cout<<"\n";
             }catch(const std::exception&){std::cout<<"NO\n";}
             continue;

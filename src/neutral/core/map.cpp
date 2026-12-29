@@ -27,7 +27,8 @@ ModuleMap ModuleMap::read(const std::vector<std::uint8_t>& b){
     const unsigned layers=b[18],sheets=b[20];
     m.under=b[19];m.facing=b[21];m.startX=int(u16(22));m.startY=int(u16(24));
     need(m.width>=1&&m.width<=1024&&m.height>=1&&m.height<=1024&&(m.dots==16||m.dots==32)&&layers>=1&&layers<=8&&
-         m.under>=1&&m.under<=layers&&sheets>=1&&m.facing<4&&u16(26)==0,"the head of the map is not one this format knows");
+         m.under>=1&&m.under<=layers&&sheets>=1&&m.facing<4&&b[26]<=layers-m.under&&b[27]<4&&(b[26]>0||!(b[27]&2)),"the head of the map is not one this format knows");
+    m.top=b[26];m.light=(b[27]&2)!=0;
     std::size_t at=28;
     for(unsigned i=0;i<sheets;++i){
         std::size_t end=at;
@@ -63,6 +64,14 @@ ModuleMap ModuleMap::read(const std::vector<std::uint8_t>& b){
     for(const auto mark:m.walls)
         need(mark<=ModuleMap::wallOpen||(mark>=ModuleMap::wallSides&&mark<ModuleMap::wallSides+15),"a square has a mark this format does not know");
     at=filled(at+cells);
+    if(b[27]&1){
+        need(cells<=b.size()-at,"the marks of who lies in front are cut off");
+        m.fronts.assign(b.begin()+std::ptrdiff_t(at),b.begin()+std::ptrdiff_t(at+cells));
+        bool any=false;
+        for(const auto mark:m.fronts){need(mark<4,"a square has a mark this format does not know");any=any||mark;}
+        need(any,"no square has a mark of who lies in front");
+        at=filled(at+cells);
+    }
     need(at==b.size(),"bytes after the last part");
     need(m.startX<m.width&&m.startY<m.height&&!m.blocked(m.startX,m.startY),"the start does not lie on a free square of the map");
     return m;

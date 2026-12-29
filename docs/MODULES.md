@@ -315,6 +315,7 @@ like any other game's and the parts every module needs are built once.
 | --- | --- | --- | --- |
 | D1 | The module as data: FFOracle `tools/ffd_module.py` builds `modules/ffd/` (fifteen tables, the maps with the game's own walls, the figures); the map's marks for sides | The checker finds nothing wrong; both readers agree on its damaged files; the module's walls answer every step as the game's map does; its first map is walked | done 29 December 2026 |
 | D1b | **The pages in Dimensions' layout for every module** (owner, 29 December: "Where are all the menus FFD used to have in FFSeraph? Why are they not in the modules?"): a platform door for the types of a drawn page, the frame the three looks share and the canvas; the neutral core's pages laid out with it, in the look the player chooses | Dimensions draws the same pixels; every page of every module fits every screen in every look | done 29 December 2026 (below) |
+| D1c | Every figure's sheet as Dimensions has its own; the menus' picture is the battle pose; maps with all their layers | All modules built again pass the checker and are walked | done 29 December 2026 (below) |
 | D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | |
 | D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | |
 | D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
@@ -363,6 +364,22 @@ Measured on 29 December 2026 (D1), on the owner's files:
   flags that lift a figure to another layer), counters, squares that hurt or
   hide, layers that wrap (those maps are not written). The builder counts
   them.
+- **D1c, the sheets** (owner, 29 December, after playing `683e063`: the
+  sheets and walks of the module builders are to be made to the standard of
+  FFSeraph and Dimensions; the menus show the battle pose at rest looking
+  left; Final Fantasy VI's maps lacked layers): one layout for every sheet,
+  the menus' poses by Dimensions' rule, layers on top, light, and squares
+  that put a figure before a layer. **A module built before that day is
+  refused** where its sheets have another size, with the words to build it
+  again; FFSentinel's checker refuses its table by the old columns. Tests: the cells' places, a sheet twice as large drawn the same
+  at every step of a walk, the squares that lift a figure, a new fingerprint
+  of the whole view. Both readers of the format agree on 44,886 damaged
+  tables and 4,202 damaged maps. The twelve planned providers of Final
+  Fantasy I and II are in the list, so their modules open.
+  The gate after it (only files of the neutral core, its tests and its
+  reading tool changed): 343 tests answer as before with the neutral core
+  built in, the render fingerprints, their times and the opening's files are
+  the same.
 
 ## What is built
 
@@ -405,9 +422,9 @@ it always did.
 | `src/neutral/providers.def` | The slots, the doors and the providers, one line each. Equal to FFSentinel `data/module_providers.json` (its `tools/verify.py` compares). A provider is listed before its code exists; `built` says whether this FFSeraph can run it. None is built yet |
 | `src/neutral/core/tables.*` | The reader of a module's packed tables (`FFMD`): tables and columns by name; refuses a file in which a byte belongs to no part or to two |
 | `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
-| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size. A square's mark is free, blocked, open whatever the sides say, or the sides of it that are open (the marks a map of Final Fantasy Dimensions' kind needs) |
-| `src/neutral/field_map.*` | The module's map as the shared field's own map in memory. The walls are a layer of their own after the drawn ones, and the figures stand on it: a square's mark is the layer's effect (the field's own table: 1 blocked, 2 open whatever the sides say), the sides it leaves open the pass bits of its chip (sixteen chips, the first of the first list). So `fieldMapPass` (the original's `CheckMovePass`) decides every step, with nothing of the shared field changed. No file of Dimensions is read for it. The field holds two sheets a map; a map that names more is refused by name |
-| `src/neutral/core/figure.*` | A walking figure from the module's table `figures`: its sheet's cells (four rows: up, down, left, right), its foot, the columns of its walk |
+| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size. A square's mark is free, blocked, open whatever the sides say, or the sides of it that are open (the marks a map of Final Fantasy Dimensions' kind needs). Layers may lie on top of everything, also as light that is added, and a square may say which part of a figure stands before the layers over the figures (Final Fantasy VI's rule); files without these are read as before |
+| `src/neutral/field_map.*` | The walls of the module's map as a map of the shared field in memory, and nothing else of it: the walker draws the squares itself, so a map may use any number of sheets. A square's mark is the layer's effect (the field's own table: 1 blocked, 2 open whatever the sides say), the sides it leaves open the pass bits of its chip (sixteen chips, the first of the first list). So `fieldMapPass` (the original's `CheckMovePass`) decides every step, with nothing of the shared field changed. No file of Dimensions is read for it |
+| `src/neutral/core/figure.*` | A figure from the module's table `figures` and the one layout of every sheet, Dimensions' own (FFSentinel `docs/modules/format.md`): 256 x 512 dots, cells of 48 every 50 from (1, 1); rows down, up, left (right is left turned over) with the standing pose first, then the battle looking left. Or the same with every measure twice as large, for who does not fit a cell |
 | `src/neutral/core/values.h` | The values of a character, by name: a provider brings them, none is built in. A value is reckoned from what it starts from, hundredths added to it and a plain sum on top; the final of another value may be added (attack: strength); it has a least and a most, and a least in the end. Division is toward zero |
 | `src/neutral/core/character.h` | A character as the core keeps it: what it has of each value by itself, what items added, HP and MP now, what it wears in each place, the stones in its sockets. Nothing of one game |
 | `src/neutral/core/provider.*` | What a provider is: it brings values, adds its part to a `Stage` in turn, may settle what its game does after the numbers, and offers doors as interfaces (`LevelsDoor`, `EquipmentDoor`, `SocketsDoor`, `StonesDoor`), and meets the doors of others it needs. What a character can do is kept as `Abilities` (the menu of commands, lists of spells place for place, reactions, marks, what it does for the party); what the player chose as `Choices`. `reads` hands out a column only if `providers.def` lists it for that provider |
@@ -423,10 +440,10 @@ it always did.
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
 | `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
-| `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
+| `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/shelf.*` | What lies in `modules/`: every folder that holds a module or was meant to, by its title or with the reason why it cannot be opened; never throws. Folders whose name begins with `_` or `.` are left out |
 | `src/neutral/pages.*` | The menu's pages as drawn pages (`FieldMenuPresentation`), laid out from the model with the frame every page of FFSeraph shares: the bar, the description, lists, small and tall screens, a finger's rows. Families of layouts: FFD, Advance, Remaster; a module's own look follows Advance's. A number whose rules are not built is left out, never made up. It names no game and draws no window or letter |
-| `src/neutral/portraits.*` | A character's picture from the module: the face where it has one of at most 64 dots, else the walking figure as it stands. Always dot for dot; what does not fit is not shown |
+| `src/neutral/portraits.*` | A character's picture in the menus, by Dimensions' own rule (`party_pages.cpp`): the figure as it waits in battle, looking left; on its knees with an eighth of its HP or less; lying with none. Only who has no figure is shown by a face, where it has at most 64 dots. Always dot for dot; what does not fit is not shown |
 | `src/neutral/paint_sdl.*` | Puts a drawn page on the canvas (`page_canvas.h`): FFSeraph's three looks, or the frame, inks and hand of the module's own |
 | `src/neutral/look_ffseraph.*` | The one place that opens a file of the base game (rule 3): the pointing hand, for a module without `icons/hand.png` when Dimensions is imported. With neither, a bar marks the line |
 | `src/neutral/play.h`, `play_sdl.cpp` | The window (with `paint_sdl.cpp` the files of the neutral core that need SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu (`MenuWindow`: the pages, the look, font and size chosen in Config, the hand, the mouse). Enter opens and takes, Backspace or Esc goes back, arrows go through columns and change settings, Q and E change the character; the mouse points and clicks, its right button goes back, its wheel steps. **With a look of the module's own the windows are drawn by it** (`Painter`): filled dot for dot from the four colours, framed by the picture from `icons/`, words in the look's inks over their shadow. **It also plays the look's sounds** (`Sounds`; `sounds/NAME.wav`, turned into the device's form once when the module is opened; the newest takes the place of the one before); without a device or a file it is silent and says so on the error output. The list of modules is still drawn as lines of text in two plain windows |
@@ -474,11 +491,11 @@ of M3:
   the columns of FFSentinel's schema (12 tables, 678 rows, 46,216 bytes
   packed). `--check-module` reads them, and this reader and FFSentinel's read
   the same content from that file. No provider uses them yet (M4).
-- A figure's walk to the side shows no pose twice (owner, 29 December): its
-  cells are standing, the stride, and the same stride with the arm drawn
-  back, since Record Keeper draws one stride to the side. That is the
-  builder's work; the walker shows the cells in the order the table
-  `figures` gives (`walk` 1, 0, 2, 0).
+- A figure's walk shows no pose twice where its game has two strides (owner,
+  29 December); Record Keeper draws one stride to the side, so the second is
+  the same with the arm drawn back. That is the builder's work; the walker
+  shows the columns in the order the table `figures` gives: 1, 0, 2, 0, four
+  steps each, Dimensions' own walk.
 - **M4a, the first providers** (29 December): `ff7-levels` and
   `ff7-equipment` give what FFSentinel's reference rules give, which are
   compared with the game's own program there: on all 1,596 cases of the

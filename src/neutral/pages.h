@@ -19,9 +19,12 @@
 #include <optional>
 
 namespace seraph::neutral {
+// How a character is: Dimensions' menu shows them waiting for battle, on their
+// knees with an eighth of their HP or less, lying with none.
+enum class Condition {well,weak,fallen};
 // What the module's pictures give a page: the picture of a row of the table
 // `characters`, no larger than asked for; nullptr when there is none.
-struct PageArt {std::function<const ImagePixels*(int character,int mostWidth,int mostHeight)> picture;};
+struct PageArt {std::function<const ImagePixels*(int character,int mostWidth,int mostHeight,Condition)> picture;};
 
 // Entries of the bar a tap can press (FieldMenuPresentation::commands). The
 // frame's own Back is pageBackKey.

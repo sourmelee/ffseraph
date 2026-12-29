@@ -1,5 +1,6 @@
 #include "portraits.h"
 #include "core/figure.h"
+#include "walk.h"
 #include <algorithm>
 #include <exception>
 
@@ -18,14 +19,22 @@ ImagePixels trimmed(const ImagePixels& from,int x,int y,int width,int height){
     for(int row=top;row<=bottom;++row)out.rgba.insert(out.rgba.end(),at(left,row),at(left,row)+std::size_t(out.width)*4);
     return out;
 }
-const ImagePixels* Portraits::of(int character,int mostWidth,int mostHeight){
+const ImagePixels* Portraits::of(int character,int mostWidth,int mostHeight,Condition condition){
     const auto* characters=module_.tables.find("characters");
     if(!characters||character<0||std::size_t(character)>=characters->rows)return nullptr;
     const auto [at,fresh]=read_.try_emplace(character);
+    auto& pictures=at->second;
     if(fresh){
         // A picture that is missing or damaged only leaves its place empty: the map said it by name already where it matters.
         const auto row=std::size_t(character);
         try{
+            const auto sheet=figureSheet(module_.folder,figureOfCharacter(module_.tables,row).name);
+            const int times=FigureSheet::times(sheet.width,sheet.height),size=FigureSheet::cell*times;
+            const auto cell=[&](FigureSheet::Cell c){return trimmed(sheet,c.x(times),c.y(times),size,size);};
+            pictures.waits=cell(FigureSheet::waits());pictures.kneels=cell(FigureSheet::kneels());pictures.lies=cell(FigureSheet::lies());
+            if(pictures.waits.rgba.empty())pictures.waits=cell(FigureSheet::walking(2,0)); // who never fights stands and looks left
+        }catch(const std::exception&){}
+        if(pictures.waits.rgba.empty())try{
             const auto* face=characters->find("face");
             if(face&&face->kind==ColumnKind::text&&!face->text(row).empty()){
                 auto name=face->text(row);
@@ -33,18 +42,14 @@ const ImagePixels* Portraits::of(int character,int mostWidth,int mostHeight){
                 if(validModuleName(name)){
                     const auto image=decodePngPortable(Bytes::load(module_.folder/"faces"/(name+".png")));
                     // Some games keep a strip of all of a person's faces in one file; that is no portrait.
-                    if(image.width<=2*image.height)at->second.face=trimmed(image,0,0,image.width,image.height);
+                    if(image.width<=2*image.height)pictures.face=trimmed(image,0,0,image.width,image.height);
                 }
             }
         }catch(const std::exception&){}
-        try{
-            const auto figure=figureOfCharacter(module_.tables,row);
-            const auto sheet=decodePngPortable(Bytes::load(module_.folder/"figures"/(figure.name+".png")));
-            at->second.figure=trimmed(sheet,0,figure.cellHeight,figure.cellWidth,figure.cellHeight); // column 0 stands, row 1 looks down
-        }catch(const std::exception&){}
     }
-    for(const auto* picture:{&at->second.face,&at->second.figure})
-        if(!picture->rgba.empty()&&picture->width<=mostWidth&&picture->height<=mostHeight)return picture;
-    return nullptr;
+    const auto* shown=condition==Condition::fallen?&pictures.lies:condition==Condition::weak?&pictures.kneels:&pictures.waits;
+    if(shown->rgba.empty())shown=&pictures.waits;
+    if(shown->rgba.empty())shown=&pictures.face;
+    return !shown->rgba.empty()&&shown->width<=mostWidth&&shown->height<=mostHeight?shown:nullptr;
 }
 }

@@ -32,6 +32,13 @@ struct Pages:PageFrame {
         if(!column||column->kind!=ColumnKind::ref||column->target<0||std::size_t(who)>=characters->rows)return {};
         return rules.name(tables.all()[std::size_t(column->target)].name,column->number(std::size_t(who)));
     }
+    Condition condition(int who){
+        const auto* w=worth(who);
+        const auto& values=rules.values();
+        for(std::size_t i=0;w&&i<values.size();++i)if(values[i].holds==Holds::hp)
+            return w->hp==0?Condition::fallen:w->hp<=w->values[i]/8?Condition::weak:Condition::well;
+        return Condition::well;
+    }
     std::vector<Side> life(int who){
         std::vector<Side> out;
         const auto* w=worth(who);
@@ -53,7 +60,7 @@ struct Pages:PageFrame {
         const auto [at,fresh]=pictureWidths_.try_emplace(height,0);
         if(fresh)for(std::size_t who=0;who<game.characters.size();++who)
             if(std::find(game.party.begin(),game.party.end(),int(who))!=game.party.end())
-                if(const auto* picture=art.picture(int(who),portraitMost,height))at->second=std::max(at->second,picture->width);
+                if(const auto* picture=art.picture(int(who),portraitMost,height,condition(int(who))))at->second=std::max(at->second,picture->width);
         return at->second;
     }
     void draw(const ImagePixels& from,int x,int y){
@@ -67,7 +74,7 @@ struct Pages:PageFrame {
     }
     void portrait(int who,Rect r){
         p.pictures.push_back(r);
-        if(const auto* picture=art.picture(who,r[2],r[3]))draw(*picture,r[0]+(r[2]-picture->width)/2,r[1]+(r[3]-picture->height)/2);
+        if(const auto* picture=art.picture(who,r[2],r[3],condition(who)))draw(*picture,r[0]+(r[2]-picture->width)/2,r[1]+(r[3]-picture->height)/2);
     }
 
     // --- Characters ------------------------------------------------------------
@@ -126,7 +133,7 @@ struct Pages:PageFrame {
         if(small)return 0;
         int picture=0;
         if(art.picture&&s.sprites)for(int member:game.party)if(member>=0)
-            if(const auto* shown=art.picture(member,portraitMost,std::min(portraitMost,H/5-8)))picture=std::max(picture,shown->height+8);
+            if(const auto* shown=art.picture(member,portraitMost,std::min(portraitMost,H/5-8),condition(member)))picture=std::max(picture,shown->height+8);
         return std::max((tall?3:2)*s.step+14,picture);
     }
     int leftColumn()const{

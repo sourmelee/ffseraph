@@ -38,6 +38,30 @@ void write(const fs::path& path,const std::string& s){std::ofstream(path,std::io
 void write(const fs::path& path,const std::vector<std::uint8_t>& b){
     std::ofstream(path,std::ios::binary).write(reinterpret_cast<const char*>(b.data()),std::streamsize(b.size()));
 }
+// A picture as a PNG file whose data is only stored, not packed.
+std::vector<std::uint8_t> png(int width,int height,const std::vector<std::uint8_t>& rgba){
+    std::vector<std::uint8_t> out{0x89,'P','N','G',13,10,26,10};
+    const auto number=[](std::vector<std::uint8_t>& to,std::uint32_t v){for(int k=24;k>=0;k-=8)to.push_back(std::uint8_t(v>>k));};
+    const auto part=[&](const char* name,const std::vector<std::uint8_t>& data){
+        number(out,std::uint32_t(data.size()));const auto from=out.size();
+        out.insert(out.end(),name,name+4);out.insert(out.end(),data.begin(),data.end());
+        std::uint32_t crc=~0u;
+        for(auto i=from;i<out.size();++i){crc^=out[i];for(int k=0;k<8;++k)crc=(crc>>1)^(crc&1?0xEDB88320u:0u);}
+        number(out,~crc);
+    };
+    std::vector<std::uint8_t> head;number(head,std::uint32_t(width));number(head,std::uint32_t(height));head.insert(head.end(),{8,6,0,0,0});part("IHDR",head);
+    std::vector<std::uint8_t> lines,packed{0x78,1};const auto line=std::size_t(width)*4;
+    for(int y=0;y<height;++y){lines.push_back(0);lines.insert(lines.end(),rgba.begin()+std::ptrdiff_t(line*std::size_t(y)),rgba.begin()+std::ptrdiff_t(line*std::size_t(y+1)));}
+    std::uint32_t a=1,b=0;
+    for(std::size_t at=0;at<lines.size();){
+        const auto n=std::min<std::size_t>(65535,lines.size()-at);
+        packed.push_back(at+n==lines.size());
+        for(const auto v:{n&255,n>>8,(~n)&255,(~n>>8)&255})packed.push_back(std::uint8_t(v));
+        for(std::size_t i=0;i<n;++i,++at){packed.push_back(lines[at]);a=(a+lines[at])%65521;b=(b+a)%65521;}
+    }
+    number(packed,b<<16|a);part("IDAT",packed);part("IEND",{});
+    return out;
+}
 template<class F> std::string refusal(F&& f){
     try{f();}catch(const std::exception& e){return e.what();}
     return {};
@@ -285,14 +309,20 @@ int main(int argc,char** argv){
         // --- A map of the module: read as written, and walked by the field's own rule.
         const auto packedMap=bytes(fixture/"maps"/"room.map");
         const auto room=ModuleMap::read(packedMap);
-        check(room.width==8&&room.height==6&&room.dots==32&&room.sheets==std::vector<std::string>({"room-1"})&&room.layers.size()==2&&
+        check(room.width==8&&room.height==6&&room.dots==32&&room.sheets==std::vector<std::string>({"room-1"})&&room.layers.size()==3&&room.top==1&&room.light&&
               room.under==1&&room.startX==1&&room.startY==3&&room.facing==3,"the room as it was written");
         check(room.blocked(0,0)&&!room.blocked(1,1)&&room.blocked(2,2)&&room.blocked(4,4)&&room.blocked(-1,3)&&room.blocked(8,3)&&
               room.layers[0][1*8+1]==1&&room.layers[1][1*8+3]==7&&room.layers[1][0]==0,"its walls and tiles");
+        check(room.front(4,1)==1&&room.front(6,3)==3&&room.front(3,1)==0&&room.front(-1,0)==0,"who lies in front, a square at a time");
+        // The two bytes behind the start: more layers on top than there are, light without a layer on top, a flag nobody knows, no marks where they are said to be.
+        for(const auto [at,value]:std::vector<std::array<int,2>>{{26,3},{26,0},{27,4},{27,2},{26,255}}){
+            auto bad=packedMap;bad[std::size_t(at)]=std::uint8_t(value);
+            check(has(refusal([&]{ModuleMap::read(bad);}),"The module's map is damaged"),"a wrong count of layers on top or a wrong flag is refused");
+        }
         const auto field=fieldMap(room);
         check(field.map.start.width==8&&field.map.start.height==6&&field.map.start.x==1&&field.map.start.y==3&&field.map.start.direction==3&&
-              field.map.start.layer==2&&field.map.overhead==0&&field.map.layers.size()==3&&field.map.images.ids[0]==0&&field.map.images.ids[1]==-1,
-            "the field's own map, built from it: its two layers, and the walls as a third the figures stand on");
+              field.map.start.layer==0&&field.map.layers.size()==1&&field.map.images.ids[0]==-1&&field.map.images.ids[1]==-1,
+            "the field's own map, built from it: the walls alone, for the field is only asked where one may go");
         // Every free square, every direction: the field lets a figure step exactly where no wall stands.
         constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
         int steps=0,stopped=0;
@@ -324,7 +354,7 @@ int main(int argc,char** argv){
             check(!mayStep(sided,2,1,1),"leaving it, the side of the next square still counts");
             check(!mayStep(sided,1,1,1)&&!mayStep(sided,1,1,0),"walls and shut sides round the middle");
             // Packed: a mark is free, blocked, open, or sixteen and the sides; nothing else is read.
-            auto marked=packedMap;const auto wallsAt=marked.size()-std::size_t(room.width*room.height);
+            auto marked=packedMap;const auto wallsAt=marked.size()-2*std::size_t(room.width*room.height); // the marks of who lies in front come after them
             marked[wallsAt+1*8+1]=ModuleMap::wallSides+0xE;
             check(ModuleMap::read(marked).sides(1,1)==0xE&&!ModuleMap::read(marked).blocked(1,1),"a packed map says a square's sides");
             marked[wallsAt+1*8+1]=ModuleMap::wallOpen;
@@ -345,14 +375,13 @@ int main(int argc,char** argv){
         for(std::size_t size=0;size<packedMap.size();++size)
             check(!refusal([&]{ModuleMap::read(std::vector<std::uint8_t>(packedMap.begin(),packedMap.begin()+std::ptrdiff_t(size)));}).empty(),"a cut-off map is refused");
         {auto longer=packedMap;longer.push_back(0);check(!refusal([&]{ModuleMap::read(longer);}).empty(),"bytes after a map's end are refused");}
-        { // A map of three sheets is read, and refused by the field by name: it loads two.
+        { // As many sheets as a map likes: the field asks for the walls alone, the walker draws from them all.
             auto three=packedMap;
             const std::string names("a\0b\0c\0\0\0",8); // three names, filled up to a multiple of 4
             three.erase(three.begin()+28,three.begin()+28+8); // "room-1" and its zeros
             three.insert(three.begin()+28,names.begin(),names.end());
             three[20]=3;
-            check(ModuleMap::read(three).sheets.size()==3&&has(refusal([&]{fieldMap(ModuleMap::read(three));}),"names 3 sheets of tiles; the field holds 2"),
-                "more sheets than the field holds");
+            check(ModuleMap::read(three).sheets.size()==3&&refusal([&]{fieldMap(ModuleMap::read(three));}).empty(),"a map of three sheets is walked");
         }
         check(validModuleName("md1stin")&&validModuleName("nmkin_1")&&validModuleName("guard-scorpion")&&!validModuleName("Cloud")&&
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
@@ -448,10 +477,14 @@ int main(int argc,char** argv){
         // --- Walking: the module's own map, sheets and figure; the field's rules.
         {
             const auto walkerFigure=figureOfCharacter(module.tables,0);
-            check(walkerFigure.name=="walker"&&walkerFigure.cellWidth==32&&walkerFigure.cellHeight==48&&walkerFigure.footX==16&&walkerFigure.footY==48&&
-                  walkerFigure.ticks==3&&walkerFigure.walk==std::vector<int>({1,0,2,0}),"a figure from the module's tables");
-            check(walkerFigure.column(false,0)==0&&walkerFigure.column(true,0)==1&&walkerFigure.column(true,3)==0&&walkerFigure.column(true,6)==2&&
-                  walkerFigure.column(true,12)==1,"which cell of its sheet a walking figure shows");
+            check(walkerFigure.name=="walker"&&walkerFigure.ticks==4&&walkerFigure.walk==std::vector<int>({1,0,2,0}),"a figure from the module's tables");
+            check(walkerFigure.column(false,0)==0&&walkerFigure.column(true,0)==1&&walkerFigure.column(true,3)==1&&walkerFigure.column(true,4)==0&&
+                  walkerFigure.column(true,8)==2&&walkerFigure.column(true,12)==0&&walkerFigure.column(true,16)==1,"which column of its sheet a walking figure shows");
+            const auto place=[](FigureSheet::Cell c){return std::array<int,3>{c.x(),c.y(),c.mirrored};};
+            check(place(FigureSheet::walking(1,0))==std::array<int,3>{1,1,0}&&place(FigureSheet::walking(0,1))==std::array<int,3>{51,51,0}&&
+                  place(FigureSheet::walking(2,2))==std::array<int,3>{101,101,0}&&place(FigureSheet::walking(3,2))==std::array<int,3>{101,101,1}&&
+                  place(FigureSheet::waits())==std::array<int,3>{1,151,0}&&place(FigureSheet::kneels())==std::array<int,3>{201,151,0}&&
+                  place(FigureSheet::lies())==std::array<int,3>{1,251,0},"the cells of a sheet lie where Dimensions' own do");
             check(has(refusal([&]{figureOfCharacter(module.tables,2);}),"Character 2 of the module has no figure"),"a character without a figure is named");
             Walker walker(module);
             check(walker.x()==1&&walker.y()==3&&walker.facing()==3&&walker.pixelX()==48&&walker.pixelY()==112&&!walker.walking(),"the walker stands on the map's start");
@@ -479,12 +512,42 @@ int main(int argc,char** argv){
             check(dot(192+32+16,96+96+16)==std::array<int,4>{70,90,120,255}&&dot(192+64+16,96+96+16)==std::array<int,4>{90,110,140,255}&&
                   dot(192+16,96+16)==std::array<int,4>{120,120,120,255},"the map's own tiles, from its own sheet");
             check(dot(192+96+16,96+44)==std::array<int,4>{180,180,200,255},"the layer over the figures hides the figure's body");
-            check(dot(192+96+16,96+28)==std::array<int,4>{210,170,50,255},"and the figure stands over the layer under it");
+            check(dot(192+96+16,96+28)==std::array<int,4>{30,85,45,255},"and the figure stands over the layer under it");
+            check(dot(280+30,112+15)==std::array<int,4>{240,240,240,255}&&dot(280+17,112+15)==std::array<int,4>{30,85,45,255},"who looks to the right is the one who looks to the left, turned over");
             std::uint64_t print=1469598103934665603ull;
             for(const auto byte:view.rgba){print^=byte;print*=1099511628211ull;}
-            check(print==615005371439117603ull,"the whole view, dot for dot: "+std::to_string(print));
+            check(print==17362362180227678411ull,"the whole view, dot for dot: "+std::to_string(print));
             go(1,1);
             check(walker.y()==1&&walker.blocked(),"the wall below the beam");
+            {   // Before the layer over the figures: the next square says it of the upper part, and on the way there both squares must.
+                const auto seen=[](const Walker& w,int x,int y){const auto v=w.render(640,384);const auto* p=&v.rgba[(std::size_t(y)*640+std::size_t(x))*4];return std::array<int,4>{p[0],p[1],p[2],p[3]};};
+                const std::array<int,4> beam{180,180,200,255},body{60,170,90,255};
+                Walker on(module);
+                const auto along=[&](unsigned direction,int count){for(int i=0;i<count*walkSteps;++i)on.tick(direction);};
+                along(2,1);along(0,2);along(3,2);
+                for(int i=0;i<3;++i)on.tick(3u);
+                check(on.walking()&&seen(on,192+on.pixelX()+4,96+39)==beam,"on the way the beam still covers the figure");
+                for(int i=0;i<3;++i)on.tick(3u);
+                check(on.x()==4&&on.y()==1&&seen(on,192+on.pixelX(),96+39)==body&&seen(on,192+on.pixelX(),96+54)==beam,"on the marked square its upper part lies before the beam, its lower part behind it");
+                along(3,2);along(1,2);
+                check(on.x()==6&&on.y()==3&&seen(on,192+on.pixelX(),96+120)==std::array<int,4>{240,255,255,255},"light on top is added to the figure, also where it lies in front of the rest");
+            }
+            {   // Who does not fit a cell has the sheet with every measure twice as large; the figure in it is shown just the same.
+                const auto one=decodePngPortable(Bytes::load(fixture/"figures"/"walker.png"));
+                std::vector<std::uint8_t> two(std::size_t(512*1024)*4);
+                for(int row=0;row<10;++row)for(int column=0;column<5;++column)for(int y=0;y<48;++y){
+                    const auto from=(std::size_t(1+50*row+y)*256+std::size_t(1+50*column))*4,to=(std::size_t(2+100*row+48+y)*512+std::size_t(2+100*column+24))*4;
+                    std::copy_n(one.rgba.begin()+std::ptrdiff_t(from),48*4,two.begin()+std::ptrdiff_t(to));
+                }
+                const auto larger=make("larger",card,&packed);write(larger/"figures"/"walker.png",png(512,1024,two));
+                const auto twice=loadModule(larger);Walker first(module),second(twice);
+                for(const unsigned way:{3u,3u,2u,0u,0u,3u,3u,3u,1u})for(int i=0;i<walkSteps;++i){
+                    first.tick(way);second.tick(way);
+                    check(first.render(640,384).rgba==second.render(640,384).rgba,"a figure on the sheet with more room is shown as on the small one");
+                }
+                write(larger/"figures"/"walker.png",png(512,512,std::vector<std::uint8_t>(std::size_t(512*512)*4)));
+                check(has(refusal([&]{Walker w(twice);}),"figures/walker.png is 512 x 512 dots"),"a sheet of another size is refused");
+            }
             const auto small=walker.render(96,64); // a view smaller than the room follows the figure and stops at the edges
             check(small.width==96&&small.height==64,"a small view");
             auto bare=module;bare.start.reset();
