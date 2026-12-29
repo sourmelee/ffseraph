@@ -46,9 +46,9 @@ Module loadModule(const fs::path& folder){
     const auto bytes=readFile<std::vector<std::uint8_t>>(folder/moduleTablesName,64u<<20,
         "The module \""+m.title+"\" has no tables ("+moduleTablesName+").","The module's tables are damaged (too large).");
     m.tables=Tables::read(bytes);
-    if(const auto* members=m.tables.find("members"))
+    if(const auto* characters=m.tables.find("characters"))
         for(const auto row:m.ruleset.startParty)
-            if(std::size_t(row)>=members->rows)refuse("The module begins with member "+std::to_string(row)+", who is not in its tables.");
+            if(std::size_t(row)>=characters->rows)refuse("The module begins with character "+std::to_string(row)+", who is not in its tables.");
     return m;
 }
 

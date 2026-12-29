@@ -11,9 +11,9 @@
 //   content=module/1
 //   party=3 6 1            how many fight, reserves, parties
 //   slot.turns=ff7-atb     one line a provider; a slot that takes several
-//   slot.menus=things      keeps their order (the order of the menu's pages)
+//   slot.menus=items       keeps their order (the order of the menu's pages)
 //   cheat=everything       a cheat the module's menu offers
-//   start.party=0 1        rows of the table `members` a new game begins with
+//   start.party=0 1        rows of the table `characters` a new game begins with
 #include <cstddef>
 #include <string>
 #include <string_view>

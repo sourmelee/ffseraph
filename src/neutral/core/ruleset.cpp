@@ -194,7 +194,7 @@ void checkRuleset(const Ruleset& r){
         if(std::find(cheats().begin(),cheats().end(),cheat)==cheats().end())
             refuse("The module offers a cheat this FFSeraph does not know ("+cheat+"). It needs a newer FFSeraph.");
     if(std::set<std::string>(r.cheats.begin(),r.cheats.end()).size()!=r.cheats.size())refuse("The module names a cheat twice.");
-    if(r.startParty.size()>std::size_t(r.active+r.reserve))refuse("The module begins with more members than its party holds.");
+    if(r.startParty.size()>std::size_t(r.active+r.reserve))refuse("The module begins with more characters than its party holds.");
 }
 
 std::vector<std::string_view> notBuilt(const Ruleset& r){

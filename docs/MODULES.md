@@ -48,7 +48,7 @@ monsters by name.
 
 - **Nothing of a module is stored under the name of a file of Dimensions, and
   no file of Dimensions is replaced or stands in for a module's content.** The
-  first map test did that (a figure in the file of Dimensions' first member);
+  first map test did that (a figure in the file of Dimensions' first character);
   that way is closed.
 - The neutral core **never builds a file name from a number** in Dimensions'
   way (`fldchr13_0.png`). A table, a map or a scene names a picture, a place
@@ -94,12 +94,12 @@ provider is a part of the neutral core that fills one slot of a ruleset:
 | `turns` | `ff7-atb` |
 | `growth` | `ff7-levels` |
 | `abilities` | `ff7-materia` |
-| `resources` | `mp`, `things` |
+| `resources` | `mp`, `items` |
 | `equipment` | `ff7-equipment` |
 | `battle` | `ff7-battle` |
 | `limits` | `ff7-limits` |
 | `monsters` | `ff7-ai` |
-| `menus` | `things`, `magic`, `materia`, `equipment`, `status`, `order`, `limit`, `config`, `save`, `cheats` |
+| `menus` | `items`, `magic`, `materia`, `equipment`, `status`, `order`, `limit`, `config`, `save`, `cheats` |
 | `look` | `ff7-look` (its own style; FFSeraph's three looks stay in the list) |
 
 A game's own rule is named `GAME-SYSTEM`; what no game owns has a plain word.
@@ -116,19 +116,19 @@ jobs, Junction with another party size). So from the first provider on:
   needs as a door by name; any provider may offer that door. `ff7-materia`
   needs `sockets` and `mp`; `ff7-equipment` offers `sockets` today, another
   game's equipment may tomorrow. The doors: `time`, `levels`, `sockets`,
-  `equipment`, `mp`, `things`, `stocks`, `spells`, `commands`, `materia`,
+  `equipment`, `mp`, `items`, `stocks`, `spells`, `commands`, `materia`,
   `junction`, `gf`, `actions`, `limit`. Each is an interface of the core; each
   provider's `offers` and `needs` stand in the list of providers and must
   equal FFSentinel's `data/module_providers.json`. A ruleset in which a need is
   not offered is refused at the start with a sentence that names both.
 - **Nothing of a game outside its provider.** No number of party places, no
-  layout of a member, no constant of a game in the core or in another provider.
+  layout of a character, no constant of a game in the core or in another provider.
   The party is data (how many fight, reserves, rows, a second party).
-- **The core owns what all share:** the party; a member's values in stages
+- **The core owns what all share:** the party; a character's values in stages
   (base, growth, job, equipment, sockets or junction, status, battle) to which
   providers add stages; abilities, each with the source that gave it; one
-  question for every resource ("can it pay", "pay"); the places a member wears
-  things; the events of a battle (action, damage, fall, end) that growth, AP
+  question for every resource ("can it pay", "pay"); the places a character wears
+  equipment; the events of a battle (action, damage, fall, end) that growth, AP
   and limit gauges listen to; the pages of the menu; the chunks of a save.
 - **Tables by name.** A provider asks the module for a table and a column by
   name once and then reads plain numbers. A missing table or column is refused
@@ -145,6 +145,9 @@ jobs, Junction with another party size). So from the first provider on:
   vectors cut from FFSentinel's reference rules, which are compared with the
   game's own program. Vectors in this repository use made-up tables; the run
   with a real module happens on the owner's machine.
+
+Names in tables, doors and pages follow the owner's ruling of 29 December:
+items, characters, chests (not things, members, boxes).
 
 ### 6. Saves
 
@@ -228,7 +231,7 @@ original's memory (a count by pattern, so approximate):
 | Menus and look; platform, audio, pictures | 2 | about 260 |
 
 Inside the field the line is clear. Maps, actors, walking, camera, messages,
-the motor and the view hold only the field's own state and never a member's
+the motor and the view hold only the field's own state and never a character's
 image. The party side does: `field_menu` (344 positions), `field_story` (240),
 `field_job`, `field_items`, `field_equipment`, `field_formation`,
 `field_ability`, `field_magic`, `field_party_ops`, `field_shop`.
@@ -236,8 +239,8 @@ image. The party side does: `field_menu` (344 positions), `field_story` (240),
 So the neutral core shares the first group as it is, through the table of
 services the event machine already ends at (`FieldSceneServices`), and brings
 its own second group: a runtime of its own in the place of `FieldStoryRuntime`,
-and its own services for everything that reaches a member, the bags, a shop or
-a battle. Three services take a member's image by name (`setMemberLevel`,
+and its own services for everything that reaches a character, the bags, a shop or
+a battle. Three services take a character's image by name (`setMemberLevel`,
 `changeMemberJob`, `refreshLearnedAbility`); the neutral runtime leaves them
 unset and gives its commands their own.
 
@@ -290,9 +293,9 @@ Measured on 29 December 2026 against the record (Linux, GCC 13):
   with it) and is to be watched before a console gets it.
 - For Windows the branch builds and links with the neutral core in (MinGW,
   the command of rule 9); that program has not been run.
-- FFSentinel's reader and this one judge 5,522 damaged and whole files alike
-  (every byte changed nine ways, every length): 1,349 read with the same
-  content, 4,173 refused by both.
+- FFSentinel's reader and this one judge 5,562 damaged and whole files alike
+  (every byte changed nine ways, every length): 1,380 read with the same
+  content, 4,182 refused by both.
 
 Known and left for M4: `game_card.h` reaches `field_story.h` through
 `native_save.h`, because a save's state is Dimensions' own. The neutral core
@@ -309,6 +312,6 @@ the test room (M6).
 | M0 | The record of the unchanged game and the tool that compares | Two records of unchanged `main` compare as the same | done |
 | M3a | `SERAPH_MODULES`, `src/neutral/` with the list of providers and the check of doors, the include test, the card's switch, readers for the card and `FFMD` | The gate passes with the option on and off; a module with an unmet need is refused by name | done 29 December 2026 |
 | M3b | A module's own map file, its sheets and figures by name; the neutral runtime walks it | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | next |
-| M4 | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `things`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
+| M4 | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `items`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |

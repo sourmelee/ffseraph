@@ -49,23 +49,23 @@ int main(int argc,char** argv){
 
         // --- The packed tables come back as they were written.
         const auto tables=Tables::read(packed);
-        check(tables.all().size()==3&&tables.all()[0].name=="members"&&tables.all()[1].name=="shops"&&tables.all()[2].name=="things",
+        check(tables.all().size()==3&&tables.all()[0].name=="characters"&&tables.all()[1].name=="items"&&tables.all()[2].name=="shops",
             "three tables in the order of their names");
-        const auto& things=tables.table("things");
-        check(things.rows==3&&things.column("name",ColumnKind::text).text(1)=="Test Blade"&&things.column("kind",ColumnKind::u8).number(2)==2&&
-              things.column("price",ColumnKind::u32).number(2)==600,"plain columns");
-        const auto& members=tables.table("members");
-        const auto& weapon=members.column("weapon",ColumnKind::ref);
-        check(members.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==2,"a ref names a row of another table, or none");
-        const auto& carries=members.column("carries",ColumnKind::list);
+        const auto& items=tables.table("items");
+        check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
+              items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
+        const auto& characters=tables.table("characters");
+        const auto& weapon=characters.column("weapon",ColumnKind::ref);
+        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==1,"a ref names a row of another table, or none");
+        const auto& carries=characters.column("carries",ColumnKind::list);
         check(carries.element==ColumnKind::ref&&carries.listSize(0)==3&&carries.listValue(0,2)==2&&carries.listSize(1)==0&&carries.listSize(2)==1,
             "a list of refs");
-        const auto& curve=members.column("curve",ColumnKind::list);
+        const auto& curve=characters.column("curve",ColumnKind::list);
         check(curve.element==ColumnKind::i16&&curve.listValue(0,1)==-3&&curve.listSize(2)==0,"a list of numbers, with a negative one");
         check(tables.table("shops").column("percent",ColumnKind::i16).number(0)==100,"the third table");
         check(tables.find("nothing")==nullptr&&has(refusal([&]{tables.table("nothing");}),"no table \"nothing\""),"a missing table is named");
-        check(has(refusal([&]{things.column("weight",ColumnKind::u8);}),"\"things\" has no column \"weight\""),"a missing column is named");
-        check(has(refusal([&]{things.column("price",ColumnKind::u8);}),"holds u32, not u8"),"another kind of column is named");
+        check(has(refusal([&]{items.column("weight",ColumnKind::u8);}),"\"items\" has no column \"weight\""),"a missing column is named");
+        check(has(refusal([&]{items.column("price",ColumnKind::u8);}),"holds u32, not u8"),"another kind of column is named");
 
         // --- Damage is refused or read as something else; it never faults.
         std::size_t refused=0;
@@ -115,7 +115,7 @@ int main(int argc,char** argv){
         check(has(wrong(card+"slot.weather=rain\n"),"does not know (weather)"),"an unknown slot is named");
         check(has(wrong(swapped(card,"party=3 6 1","party=0 6 1")),"party"),"a party of nobody is refused");
         check(has(wrong(swapped(card,"cheat=party","cheat=godmode")),"(godmode)"),"an unknown cheat is named");
-        check(has(wrong(swapped(card,"start.party=0 1","start.party=0 1 2 0 1 2 0 1 2 0")),"more members"),"more members than the party holds");
+        check(has(wrong(swapped(card,"start.party=0 1","start.party=0 1 2 0 1 2 0 1 2 0")),"more characters"),"more characters than the party holds");
         for(const auto& bad:{swapped(card,"party=3 6 1","party=3 6"),swapped(card,"party=3 6 1","party=3 x 1"),swapped(card,"party=3 6 1","party=3 6 1 "),
                 without(card,"party=3 6 1"),swapped(card,"slot.look=ffseraph","slot.look="),card+"start.party=1\n",card+"party=3 6 1\n"})
             check(has(wrong(bad),"card is damaged"),"a damaged line of the card is refused");
@@ -134,7 +134,7 @@ int main(int argc,char** argv){
               module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==3,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
-              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"Tables: members 3 rows, 5 columns; shops 1 rows, 3 columns; things 3 rows, 3 columns;\n")&&
+              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"Tables: characters 3 rows, 5 columns; items 3 rows, 3 columns; shops 1 rows, 3 columns;\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         const auto root=fs::temp_directory_path()/"seraph-neutral-tests";
         fs::remove_all(root);
@@ -149,8 +149,8 @@ int main(int argc,char** argv){
         {auto bad=packed;bad[0]='X';check(has(refusal([&]{loadModule(make("bad-tables",card,&bad));}),"tables are damaged"),"damaged tables are refused");}
         check(has(refusal([&]{loadModule(make("rules",swapped(card,"slot.turns=ff7-atb","slot.turns=ff8-atb"),&packed));}),"mix the scales"),
             "rules that do not fit are refused before the tables are read");
-        check(has(refusal([&]{loadModule(make("member",swapped(card,"start.party=0 1","start.party=0 7"),&packed));}),"member 7"),
-            "a member who is not in the tables is named");
+        check(has(refusal([&]{loadModule(make("member",swapped(card,"start.party=0 1","start.party=0 7"),&packed));}),"character 7"),
+            "a character who is not in the tables is named");
         check(has(refusal([&]{loadModule(make("id",swapped(card,"module=example","module=another"),&packed));}),"card is damaged"),
             "the card's id and the module's id belong together");
         check(has(refusal([&]{loadModule(make("modules/other",card,&packed));}),"must lie in a folder of its own name"),"modules/ID/ is named as the module");
