@@ -178,6 +178,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp
     src/neutral/providers/ff4-pixel-levels/levels.cpp src/neutral/providers/ff4-pixel-equipment/equipment.cpp src/neutral/providers/ff4-pixel-magic/magic.cpp
+    src/neutral/providers/ff4-pixel-battle/rules.cpp src/neutral/providers/ff4-pixel-atb/rules.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
   target_include_directories(seraph_neutral PUBLIC src)

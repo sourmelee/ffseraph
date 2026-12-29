@@ -586,9 +586,14 @@ without that state, which is a platform door of its own.
 
 - **The first rules of a Pixel Remaster** (29 December): `ff4-pixel-levels`,
   `ff4-pixel-equipment` and `ff4-pixel-magic` give what FFSentinel's reference
-  rules give (`tools/pr_rules_*.py`, equal to the Steam program on its bench):
-  2,602 cases on made-up tables in the test `neutral_pixel_rules`, and in a
-  private run 6,571 on the game's own. The module's Status, Equipment and
+  rules give (`tools/pr_rules_*.py`, equal to the Steam program on its bench).
+  The rules of its battle and of its gauge lie beside them as plain functions
+  (`ff4-pixel-battle/rules.*`, `ff4-pixel-atb/rules.*`): a blow, a spell, a
+  status, Steal, a thrown thing, Kick, two casters together, what the fallen
+  bring; how a battle begins, running, the gauges. They are no providers yet,
+  because the core has no part of a battle that would ask them (M5). The test
+  `neutral_pixel_rules` runs 3,302 cases on made-up tables, throw for throw; a
+  private run on the game's own tables 81,371. The module's Status, Equipment and
   Magic pages show them. No battle yet; using items and spells outside battle
   (`uses`) is not built for this game either.
 

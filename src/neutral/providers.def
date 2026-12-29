@@ -345,6 +345,11 @@ SERAPH_COLUMN("ff4-pixel-equipment", "job_group", "job14_accept", "u8")
 SERAPH_COLUMN("ff4-pixel-equipment", "job_group", "job15_accept", "u8")
 SERAPH_COLUMN("ff4-pixel-equipment", "game_constant_int", "key_name", "text")
 SERAPH_COLUMN("ff4-pixel-equipment", "game_constant_int", "value1", "u32")
+SERAPH_COLUMN("ff4-pixel-atb", "game_constant_int", "key_name", "text")
+SERAPH_COLUMN("ff4-pixel-atb", "game_constant_int", "value1", "u32")
+SERAPH_COLUMN("ff4-pixel-atb", "game_constant_int", "value2", "i32")
+SERAPH_COLUMN("ff4-pixel-battle", "game_constant_int", "key_name", "text")
+SERAPH_COLUMN("ff4-pixel-battle", "game_constant_int", "value1", "u32")
 
 #ifdef SERAPH_COLUMN_NOT_ASKED
 #undef SERAPH_COLUMN
