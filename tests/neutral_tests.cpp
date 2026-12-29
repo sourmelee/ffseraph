@@ -245,8 +245,8 @@ int main(int argc,char** argv){
               room.layers[0][1*8+1]==1&&room.layers[1][1*8+3]==7&&room.layers[1][0]==0,"its walls and tiles");
         const auto field=fieldMap(room);
         check(field.map.start.width==8&&field.map.start.height==6&&field.map.start.x==1&&field.map.start.y==3&&field.map.start.direction==3&&
-              field.map.start.layer==0&&field.map.overhead==0&&field.map.layers.size()==2&&field.map.images.ids[0]==0&&field.map.images.ids[1]==-1,
-            "the field's own map, built from it");
+              field.map.start.layer==2&&field.map.overhead==0&&field.map.layers.size()==3&&field.map.images.ids[0]==0&&field.map.images.ids[1]==-1,
+            "the field's own map, built from it: its two layers, and the walls as a third the figures stand on");
         // Every free square, every direction: the field lets a figure step exactly where no wall stands.
         constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
         int steps=0,stopped=0;
@@ -256,6 +256,38 @@ int main(int argc,char** argv){
             ++(may?steps:stopped);
         }
         check(steps>0&&stopped>0&&mayStep(field,1,3,3)&&!mayStep(field,1,3,2)&&!mayStep(field,1,1,0)&&!mayStep(field,3,2,2),"from the start: right is free, left is the wall");
+        // A square may leave only some of its sides open, or be open whatever the sides say (the marks of a map of
+        // Final Fantasy Dimensions' kind). The field's own rule reads them: a step needs the side it leaves by and
+        // the side it enters by.
+        {
+            ModuleMap m;m.width=3;m.height=3;m.dots=32;m.sheets={"room-1"};m.layers.push_back(std::vector<std::uint16_t>(9,1));m.under=1;
+            m.walls.assign(9,ModuleMap::wallFree);m.startX=1;m.startY=1;
+            const auto set=[&](int x,int y,std::uint8_t mark){m.walls[std::size_t(y*3+x)]=mark;};
+            set(1,0,ModuleMap::wallSides+0xD); // above the middle: its lower side is shut
+            set(0,1,ModuleMap::wallSides+0x0); // left of it: no side open
+            set(2,1,ModuleMap::wallOpen);      // right of it: open whatever the sides say
+            set(1,2,ModuleMap::wallBlocked);   // below it: a wall
+            set(2,2,ModuleMap::wallSides+0xE); // its upper side is shut
+            const auto sided=fieldMap(m);
+            check(m.sides(1,0)==0xD&&m.sides(1,1)==15&&m.sides(2,1)==15&&!m.blocked(0,1)&&m.blocked(1,2),"a square's sides, as the map says them");
+            check(!mayStep(sided,1,1,0)&&!mayStep(sided,1,0,1),"a shut side stops a step both ways");
+            check(mayStep(sided,0,0,3)&&mayStep(sided,1,0,2)&&mayStep(sided,1,0,3),"the square's other sides are open");
+            check(!mayStep(sided,1,1,2)&&!mayStep(sided,0,1,0)&&!mayStep(sided,0,0,1),"a square with no side open is neither entered nor left");
+            check(mayStep(sided,1,1,3)&&mayStep(sided,2,1,2)&&mayStep(sided,2,0,1)&&mayStep(sided,2,2,0),
+                "a square that is open whatever the sides say is entered from every side, also past a shut one");
+            check(!mayStep(sided,2,1,1),"leaving it, the side of the next square still counts");
+            check(!mayStep(sided,1,1,1)&&!mayStep(sided,1,1,0),"walls and shut sides round the middle");
+            // Packed: a mark is free, blocked, open, or sixteen and the sides; nothing else is read.
+            auto marked=packedMap;const auto wallsAt=marked.size()-std::size_t(room.width*room.height);
+            marked[wallsAt+1*8+1]=ModuleMap::wallSides+0xE;
+            check(ModuleMap::read(marked).sides(1,1)==0xE&&!ModuleMap::read(marked).blocked(1,1),"a packed map says a square's sides");
+            marked[wallsAt+1*8+1]=ModuleMap::wallOpen;
+            check(ModuleMap::read(marked).mark(1,1)==ModuleMap::wallOpen,"and a square that is open whatever the sides say");
+            for(const std::uint8_t wrong:{std::uint8_t(3),std::uint8_t(15),std::uint8_t(31),std::uint8_t(255)}){
+                marked[wallsAt+1*8+1]=wrong;
+                check(!refusal([&]{ModuleMap::read(marked);}).empty(),"a mark the format does not know is refused");
+            }
+        }
         std::size_t refusedMaps=0;
         for(std::size_t at=0;at<packedMap.size();++at)for(const std::uint8_t flip:{0x01,0x80,0xFF}){
             auto bad=packedMap;bad[at]^=flip;
@@ -280,7 +312,7 @@ int main(int argc,char** argv){
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
 
         // --- The list of slots, doors and providers.
-        check(slots().size()==10&&doors().size()==14&&cheats().size()==2,"ten slots, fourteen doors, two cheats");
+        check(slots().size()==10&&doors().size()==16&&cheats().size()==2,"ten slots, sixteen doors, two cheats");
         for(const auto& p:providers()){
             check(findProvider(p.slot,p.name)==&p,"a provider is listed once");
             bool slot=false;

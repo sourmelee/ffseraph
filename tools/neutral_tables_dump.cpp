@@ -23,7 +23,7 @@ int main(int argc,char** argv){
                 std::cout<<"OK M:"<<m.width<<":"<<m.height<<":"<<m.dots<<":"<<m.under<<":"<<m.facing<<":"<<m.startX<<":"<<m.startY;
                 for(const auto& s:m.sheets)std::cout<<" S:"<<s;
                 for(const auto& l:m.layers){std::cout<<" L:";for(const auto v:l)std::cout<<v<<",";}
-                std::cout<<" W:";for(const auto v:m.walls)std::cout<<int(v);
+                std::cout<<" W:";for(const auto v:m.walls)std::cout<<int(v)<<",";
                 std::cout<<"\n";
             }catch(const std::exception&){std::cout<<"NO\n";}
             continue;

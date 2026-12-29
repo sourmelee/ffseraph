@@ -732,6 +732,9 @@ if(SERAPH_MODULES)
   # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.
   add_executable(seraph_neutral_dump tools/neutral_tables_dump.cpp)
   target_link_libraries(seraph_neutral_dump PRIVATE seraph_neutral)
+  # A private run on the owner's files: the walls of a module's map against the map of Final Fantasy Dimensions it was made from.
+  add_executable(seraph_neutral_walls tools/neutral_walls_check.cpp)
+  target_link_libraries(seraph_neutral_walls PRIVATE seraph_neutral)
 endif()
 add_executable(seraph_graphics_options_tests tests/graphics_options_tests.cpp)
 target_link_libraries(seraph_graphics_options_tests PRIVATE seraph_core)

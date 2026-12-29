@@ -113,6 +113,12 @@ provider is a part of the neutral core that fills one slot of a ruleset:
 
 A game's own rule is named `GAME-SYSTEM`; what no game owns has a plain word.
 
+Final Fantasy Dimensions is a module too (owner, 29 December; the section
+"Final Fantasy Dimensions as a module" below): `ffd-atb`, `ffd-levels`,
+`ffd-jobs`, `ffd-abilities`, `ffd-magic`, `mp`, `items`, `ffd-equipment`,
+`ffd-battle`, `ffd-ai`, the pages `items`, `magic`, `equipment`, `abilities`,
+`jobs`, `order`, `status`, `config`, `save`, `cheats`, the look `ffseraph`.
+
 ### 5. Every system is built in its mixable form from the start (owner)
 
 Systems of different games are to be mixed later (Materia with another game's
@@ -126,7 +132,7 @@ jobs, Junction with another party size). So from the first provider on:
   needs `sockets` and `mp`; `ff7-equipment` offers `sockets` today, another
   game's equipment may tomorrow. The doors: `time`, `levels`, `sockets`,
   `equipment`, `mp`, `items`, `stocks`, `spells`, `commands`, `materia`,
-  `junction`, `gf`, `actions`, `limit`. Each is an interface of the core; each
+  `junction`, `gf`, `actions`, `limit`, `jobs`, `abilities`. Each is an interface of the core; each
   provider's `offers` and `needs` stand in the list of providers and must
   equal FFSentinel's `data/module_providers.json`. A ruleset in which a need is
   not offered is refused at the start with a sentence that names both.
@@ -262,6 +268,64 @@ Doors that are already there (read on `f2a561f`):
 | Field pictures come through a function given from outside | `FieldResources::Loader` (`src/field_resources.h`) | The neutral runtime gives one that reads the module's folder by name |
 | Menus draw four interface pictures and the number picture | `sysimg0_0.png` to `sysimg3_0.png` (`src/field_menu.cpp`, `src/battle_hud.cpp`, `src/field_resources.cpp`) | What rule 3 borrows |
 
+## Final Fantasy Dimensions as a module (owner, 29 December)
+
+Rule 1 stands: the FFD core is sealed and stays the way the game is played.
+Beside it the game becomes a module, `modules/ffd/`, whose rules are written
+again as providers of the neutral core, so that its systems can be mixed
+like any other game's and the parts every module needs are built once.
+
+- **Not a wrapper and not a conversion** (owner): the sealed files are
+  neither moved nor edited, and no provider includes one of their headers
+  (rule 1, `module_layers`). A provider `ffd-*` is new code that reads the
+  module's tables.
+- **Proven twice.** A provider is equal to FFOracle's reference model on its
+  vectors (FFOracle `tests/fixtures/*_vectors.json`, each cut from the
+  original program), and where the sealed core answers the same question,
+  equal to it on the owner's data, in a test or tool outside `src/neutral/`
+  (the first: `tools/neutral_walls_check.cpp`).
+- **Its ruleset is named `dimensions`.** `ruleset=ffd` on a card is and stays
+  the sealed core. The module's card says `module=ffd`, `party=5 0 2` (five
+  fight, two parties: Light and Dark).
+- **Everything of it is to be reusable** (owner): jobs with AP and the slots
+  of abilities (doors `jobs`, `abilities`: any game's job system may offer
+  them), the two parties (the core's party, not a provider's), battle
+  (`ffd-atb`, `ffd-battle`, `ffd-ai`: the nearest base for Final Fantasy V's
+  Android module), and what every module needs: the menu's pages, the field's
+  people, doors, chests, events and shops, the save.
+- **Built beside VII, the shared parts first** (owner): the pages `items`,
+  `equipment`, `status`, `order`, `config`, `save`, the party and the save's
+  container are built once, laid out as Dimensions' own menus are, and both
+  modules use them. Whoever builds one says so in FFSentinel's
+  `docs/modules/HANDOFF.md` before beginning.
+- **The owner tests the test room first**: a house of Lux (map 501 of group
+  0, this repository's own walking fixture), a fight, the pages of jobs and
+  abilities, a save.
+
+| Step | Content | Done when | State |
+| --- | --- | --- | --- |
+| D1 | The module as data: FFOracle `tools/ffd_module.py` builds `modules/ffd/` (fifteen tables, the maps with the game's own walls, the figures); the map's marks for sides | The checker finds nothing wrong; both readers agree on its damaged files; the module's walls answer every step as the game's map does; its first map is walked | done 29 December 2026 |
+| D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | |
+| D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | |
+| D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
+| D5 | `ffd-atb`, `ffd-battle`, `ffd-ai` on the core's battle events | Equal to FFOracle's battle and action vectors; a battle is won and lost | |
+| D6 | The test room as a Windows test program | The owner plays it | |
+
+Measured on 29 December 2026 (D1), on the owner's files:
+
+- The module built from the first scenario's maps that the cloud workspace
+  had sheets for: 21 maps, 13,413 squares. `seraph_neutral_walls` asked 33,796
+  steps of the field's rule with the game's maps and with the module's: none
+  answered differently, and all 4,964 walls are walls in both.
+- `--check-module` reads the module (15 tables, 2,407 rows); the walker shows
+  the house of Lux from the module's own sheets with Sol's figure, cut as
+  `field_anm.dat` says; a table that leaves no side open and a stool with one
+  side shut stop him as in the game.
+- What a map of the game says and the format cannot yet: a second level (the
+  flags that lift a figure to another layer), counters, squares that hurt or
+  hide, layers that wrap (those maps are not written). The builder counts
+  them.
+
 ## What is built
 
 `SERAPH_MODULES=ON` builds the library `seraph_neutral` and links it into the
@@ -283,8 +347,8 @@ There are no menus in a module's own look yet, and no battles.
 | `src/neutral/providers.def` | The slots, the doors and the providers, one line each. Equal to FFSentinel `data/module_providers.json` (its `tools/verify.py` compares). A provider is listed before its code exists; `built` says whether this FFSeraph can run it. None is built yet |
 | `src/neutral/core/tables.*` | The reader of a module's packed tables (`FFMD`): tables and columns by name; refuses a file in which a byte belongs to no part or to two |
 | `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
-| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size |
-| `src/neutral/field_map.*` | The module's map as the shared field's own map in memory: walls become the field's marks on squares, so `fieldMapPass` (the original's `CheckMovePass`) decides every step. No file of Dimensions is read for it. The field holds two sheets a map; a map that names more is refused by name |
+| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size. A square's mark is free, blocked, open whatever the sides say, or the sides of it that are open (the marks a map of Final Fantasy Dimensions' kind needs) |
+| `src/neutral/field_map.*` | The module's map as the shared field's own map in memory. The walls are a layer of their own after the drawn ones, and the figures stand on it: a square's mark is the layer's effect (the field's own table: 1 blocked, 2 open whatever the sides say), the sides it leaves open the pass bits of its chip (sixteen chips, the first of the first list). So `fieldMapPass` (the original's `CheckMovePass`) decides every step, with nothing of the shared field changed. No file of Dimensions is read for it. The field holds two sheets a map; a map that names more is refused by name |
 | `src/neutral/core/figure.*` | A walking figure from the module's table `figures`: its sheet's cells (four rows: up, down, left, right), its foot, the columns of its walk |
 | `src/neutral/core/values.h` | The values of a character, by name: a provider brings them, none is built in. A value is reckoned from what it starts from, hundredths added to it and a plain sum on top; the final of another value may be added (attack: strength); it has a least and a most, and a least in the end. Division is toward zero |
 | `src/neutral/core/character.h` | A character as the core keeps it: what it has of each value by itself, what items added, HP and MP now, what it wears in each place, the stones in its sockets. Nothing of one game |
@@ -306,6 +370,7 @@ There are no menus in a module's own look yet, and no battles.
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
 | `tests/fixtures/module_example_vectors.txt` | 2,209 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
+| `tools/neutral_walls_check.cpp` | `seraph_neutral_walls ANDROID GROUP MAP FILE ...`, a private run on the owner's files: every step of a map of the module `ffd` asked of the field's rule twice, with the game's own map and chips and with the module's packed map; the answers must be the same |
 
 A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
 

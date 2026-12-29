@@ -1,9 +1,10 @@
 #pragma once
 // A module's map in the form the shared field walks (docs/MODULES.md, rule 1):
 // the field's own map in memory, built from the module's file instead of from
-// a map of Final Fantasy Dimensions. Walls become the field's marks on squares
-// (the plane the field calls effects: 1 blocked), so the field's own rule of
-// passing (CheckMovePass, src/field_walk.h) decides every step.
+// a map of Final Fantasy Dimensions. Walls become a layer of the field's own
+// kind: a square's mark its effect (1 blocked, 2 open whatever the sides say),
+// the sides it leaves open the pass bits of its chip. So the field's own rule
+// of passing (CheckMovePass, src/field_walk.h) decides every step.
 #include "../field_walk.h"
 #include "core/map.h"
 #include <array>
@@ -15,8 +16,9 @@ namespace seraph::neutral {
 inline constexpr unsigned fieldSheetLimit=2;
 struct FieldMap {
     FieldTileMap map;
-    // What each tile of a sheet lets pass. A module's tiles are all free; its
-    // walls are marks on squares.
+    // What each chip lets pass. A module's tiles say nothing of walls (all
+    // free); the first sixteen of the first list are the chips of the walls'
+    // own layer, the number of each the sides it leaves open.
     std::array<std::vector<FieldChip>,2> chips;
 };
 // Throws std::runtime_error with a sentence when the field cannot hold the map.

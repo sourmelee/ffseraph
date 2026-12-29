@@ -60,7 +60,8 @@ ModuleMap ModuleMap::read(const std::vector<std::uint8_t>& b){
     }
     need(cells<=b.size()-at,"the walls are cut off");
     m.walls.assign(b.begin()+std::ptrdiff_t(at),b.begin()+std::ptrdiff_t(at+cells));
-    for(const auto mark:m.walls)need(mark<=1,"a square has a mark this format does not know");
+    for(const auto mark:m.walls)
+        need(mark<=ModuleMap::wallOpen||(mark>=ModuleMap::wallSides&&mark<ModuleMap::wallSides+15),"a square has a mark this format does not know");
     at=filled(at+cells);
     need(at==b.size(),"bytes after the last part");
     need(m.startX<m.width&&m.startY<m.height&&!m.blocked(m.startX,m.startY),"the start does not lie on a free square of the map");

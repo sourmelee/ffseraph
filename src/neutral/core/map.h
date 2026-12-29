@@ -12,7 +12,9 @@
 //   22  the start's x, y (u16 each), zero (u16)
 //   28  the names of the sheets (tilesets/NAME.png), each ended by a zero
 //   ..  every layer: width * height tiles (u16: sheet * 256 + tile, 0 nothing)
-//   ..  the walls: a byte a square (0 free, 1 blocked)
+//   ..  the walls: a byte a square. 0 free; 1 blocked; 2 open whatever the
+//       sides of the squares say; 16 + sides: only these sides of the square
+//       are open (1 up, 2 down, 4 left, 8 right; all four is 0, free)
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -24,14 +26,18 @@ struct ModuleMap {
     std::vector<std::string> sheets;               // names; a tile's high byte is a place in this list
     std::vector<std::vector<std::uint16_t>> layers; // drawn in this order
     unsigned under=1;                               // this many layers are drawn under the figures
-    std::vector<std::uint8_t> walls;                // a square: 0 free, 1 blocked
+    std::vector<std::uint8_t> walls;                // a square's mark, as packed (above)
     int startX=0,startY=0;
     unsigned facing=0;                              // 0 up, 1 down, 2 left, 3 right: the field's own order
 
     // Throws std::runtime_error with a sentence for the player.
     static ModuleMap read(const std::vector<std::uint8_t>& bytes);
     bool inside(int x,int y) const {return x>=0&&y>=0&&x<width&&y<height;}
-    bool blocked(int x,int y) const {return !inside(x,y)||walls[std::size_t(y)*std::size_t(width)+std::size_t(x)]!=0;}
+    std::uint8_t mark(int x,int y) const {return walls[std::size_t(y)*std::size_t(width)+std::size_t(x)];}
+    bool blocked(int x,int y) const {return !inside(x,y)||mark(x,y)==wallBlocked;}
+    // The sides of a square that are open, a bit a direction of the field (up, down, left, right).
+    unsigned sides(int x,int y) const {const auto m=mark(x,y);return m>=wallSides?unsigned(m-wallSides):15u;}
+    static constexpr std::uint8_t wallFree=0,wallBlocked=1,wallOpen=2,wallSides=16;
 };
 // A name a module may give a file: small letters, digits, _ and -, at most 63.
 bool validModuleName(const std::string&);

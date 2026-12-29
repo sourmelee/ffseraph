@@ -86,7 +86,7 @@ std::string describe(const Module& m){
     out<<'\n';
     if(m.start){
         std::size_t blocked=0;
-        for(const auto mark:m.start->walls)blocked+=mark!=0;
+        for(const auto mark:m.start->walls)blocked+=mark==ModuleMap::wallBlocked;
         out<<"Begins on: "<<m.startMap<<", "<<m.start->width<<" x "<<m.start->height<<" squares, "<<m.start->sheets.size()
            <<(m.start->sheets.size()==1?" sheet, ":" sheets, ")<<blocked<<" blocked, start "<<m.start->startX<<','<<m.start->startY<<'\n';
     }
