@@ -78,7 +78,7 @@ public:
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
-    enum class Cheat {everything,teach,halve,level,jobLevel,limits,gil,shops,points,party};
+    enum class Cheat {everything,teach,abilities,halve,level,jobLevel,limits,gil,shops,points,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -129,6 +129,11 @@ public:
     bool press(JobAct);                                                // as an entry of the bar is tapped; as press(Key)
     std::vector<int> jobs() const;                                     // the cells of the page: rows of the jobs' table
     int job() const;                                                   // the one under its cursor, -1 none
+    // The page `abilities` has two forms: a list of what can be learnt and set (door `abilities`), or places an ability is set
+    // in (door `cells`, which comes first where a ruleset has both). Of the second: the places of the page's character, and how the open list is sorted.
+    std::vector<CellsDoor::Place> cells() const;
+    int cellOrder() const {return cellOrder_;}
+    bool onCells() const;
     // Of the status: 0 the values, 1 what is worn and what can be done, 2 elements and statuses in hundredths; of a job looked at: 0 the values, 1 its lessons.
     // Of `junction`: 0 the guardians, 1 what is set, 2 where the spells stand.
     int leaf() const {return leaf_;}
@@ -166,6 +171,10 @@ private:
     const BagPlace* lying() const;                     // the place of the bag the cursor is on
     void look();                                       // the page about jobs is open, or shows another character
     void gain(Cheat);                                  // a level for the party
+    void toCells();                                    // the page about cells is open, or shows another character: the first of their cells
+    void sortCells();                                  // the next way to sort what can be set
+    void setCell(int ability);                         // the chosen line of the open list
+    void screenOfCells(Screen&) const;
     std::string change(Game&,int what) const;          // on `junction` and `equipment`: what a line of the open list does
     std::size_t spellPlace() const;                    // on `magic`: the place of the character's stock the cursor is on
     void junctions(Screen&) const;
@@ -181,7 +190,7 @@ private:
     JobAct jobAct_=JobAct::change;
     std::vector<Saves::Slot> slots_;
     std::size_t slot_=0; // the place used last
-    int leaf_=0;
+    int leaf_=0,cellOrder_=0;
     Asks asks_=Asks::nothing;
     int partner_=-1;
     Character before_;                                 // on `junction`: the character as the page was entered

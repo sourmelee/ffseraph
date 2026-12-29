@@ -83,6 +83,10 @@ Game played(const Module& module,const Rules& rules,std::uint32_t seed){
             for(auto& state:c.jobs){state.most=below(std::size_t(jobs->topLevel())+1);state.level=below(std::size_t(state.most)+1);state.points=below(5000);}
             for(std::size_t i=0;i<c.abilities.size();++i)c.abilities[i]=below(3)==0;
             for(std::size_t i=0;i<c.spells.size();++i)c.spells[i]=below(3)==0;
+            if(const auto* cells=rules.cells()){
+                cells->clear(c);
+                for(int n=below(9);n--;)if(const auto many=cells->places(c).size())cells->set(c,std::size_t(below(many)),1+below(rows(cells->table())-1));
+            }
         }
     }
     if(const auto* stocks=rules.stocks())for(auto& c:game.characters){
@@ -162,8 +166,8 @@ int main(int argc,char** argv){
 
         // Files of earlier versions go on, whatever was added since.
         int old=0;
-        for(const auto& example:examples){
-            const auto path=fixtures/"saves"/(example.filename().u8string()+savedGameExtension);
+        for(const auto& example:examples)for(const char* again:{"","-2"}){ // -2: written anew when its chunk had a second version
+            const auto path=fixtures/"saves"/(example.filename().u8string()+again+savedGameExtension);
             if(!fs::exists(path))continue;
             const auto module=loadModule(example);
             const Rules rules(module.ruleset,module.tables);
@@ -172,7 +176,7 @@ int main(int argc,char** argv){
             check(sameGame(decodeSave(module,rules,encodeSave(module,rules,then,0)).game,then.game)&&!sameGame(then.game,rules.newGame(77)),"a game of an earlier version is saved again as it is");
             ++old;
         }
-        check(old>=5,"the files of earlier versions are there");
+        check(old>=7,"the files of earlier versions are there");
 
         const Rules rules(first.ruleset,first.tables),others(second.ruleset,second.tables);
         const Played now{played(first,rules,9),{first.startMap,3,4,2,{{"cellar",1,2}}},3600,"Somewhere"};
@@ -240,6 +244,34 @@ int main(int argc,char** argv){
             const auto game=decodeSave(first,rules,sealed(renamed)).game;
             const auto fresh=rules.newGame();
             check(game.characters[0].own[0]==fresh.characters[0].own[0]&&game.characters[0].own[1]==now.game.characters[0].own[1],"values are found by name");
+        }
+
+        {   // What is set in cells came with the second version of its chunk: a save from before begins with none set.
+            const auto jobs=loadModule(fixtures/"module_example_jobs");
+            const Rules rules(jobs.ruleset,jobs.tables);
+            auto game=played(jobs,rules,4);
+            const auto file=encodeSave(jobs,rules,{game,{},0},0);
+            const auto start=chunkAt(file,"JOBS");
+            const std::size_t end=start+get32(file,start-4);
+            check(file[start]==2&&std::any_of(game.characters.begin(),game.characters.end(),[](const Character& c){return std::any_of(c.cells.begin(),c.cells.end(),[](int v){return v>0;});}),"something is set");
+            File older(file.begin(),file.begin()+std::ptrdiff_t(start));
+            std::size_t at=start,cell=0;
+            const auto keep=[&](std::size_t n){older.insert(older.end(),file.begin()+std::ptrdiff_t(at),file.begin()+std::ptrdiff_t(at+n));at+=n;};
+            keep(2);older[start]=1;
+            keep(4+get32(file,at)); // the jobs one can take
+            const auto many=get32(file,at);keep(4);
+            for(std::uint32_t i=0;i<many;++i){
+                keep(8);keep(4+12*get32(file,at));
+                for(int k=0;k<2;++k)keep(4+get32(file,at));
+                cell=at+4;at+=4+4*get32(file,at); // the cells, which the first version did not have
+            }
+            check(at==end,"the whole chunk is read");
+            put32(older,start-4,std::uint32_t(older.size()-start));
+            older.insert(older.end(),file.begin()+std::ptrdiff_t(end),file.end());
+            const auto back=decodeSave(jobs,rules,sealed(older)).game;
+            for(auto& c:game.characters)rules.cells()->clear(c);
+            check(sameGame(back,game),"a save from before the cells is taken, with none set");
+            for(const int wrong:{-1,30000}){auto bad=file;put32(bad,cell,std::uint32_t(wrong));check(has(refusal([&]{decodeSave(jobs,rules,sealed(bad));}),"an ability set"),"an ability that cannot stand there is refused");}
         }
 
         // The folder.

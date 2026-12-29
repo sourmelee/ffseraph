@@ -803,6 +803,65 @@ struct Pages:PageFrame {
             for(std::size_t i=0;i<p.answers.size();++i)p.members.push_back({int(i),p.answers[i]});
         }
     }
+    // --- Abilities in cells ----------------------------------------------------------
+    // As Dimensions' own page: what the job brings and the cells, and beside them what can be set, with what each costs.
+    void cells(){
+        const int person=menu.character();
+        const auto& door=*rules.cells();
+        const auto& c=game.characters[std::size_t(person)];
+        const auto all=menu.cells();
+        const bool open=menu.listOpen();
+        const int line=int(menu.line());
+        using Kind=CellsDoor::Place::Kind;
+        const auto called=[&](int ability){return menu.named(door.table(),ability,"Ability");};
+        const auto order="Sort: "+std::string(door.orders()[std::size_t(menu.cellOrder())]);
+        const auto hint=s.pointer?std::string():keys("{order}: "+order);
+        header("Abilities",s.pointer?std::vector<Entry>{{order,"Sort",pageOrderKey}}:std::vector<Entry>{},small?name(person):hint+(menu.members().size()>1&&!open?"   "+memberHint():""));
+        const auto offered=open?menu.offered():door.offers(c,menu.cellOrder());
+        const auto set=[&](Rect r){
+            if(open)parked=line;
+            const int count=int(all.size());
+            list(91,r,1,count,line,!open,[&](int i,Rect cell){
+                const auto& place=all[std::size_t(i)];
+                if(!open&&place.kind!=Kind::covered)p.members.push_back({i,{cell[0]-s.handTip-2,cell[1],cell[2]+s.handTip+6,cell[3]}});
+                const bool fixed=place.kind==Kind::fixed;
+                const auto label=place.kind==Kind::covered?std::string("  |"):place.ability<0?std::string("Empty"):called(place.ability);
+                put(label,cell,0,fixed?accent:place.ability<0?dim:open&&i==line?accent:ink);
+                if(fixed&&wide(label)+wide("Innate")+12<=cell[2])put("Innate",cell,4,detail);
+            },std::min(row,std::max(s.line+2,(r[3]-8)/std::max(1,count))));
+            if(all.empty())put("No abilities or cells.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        const auto choices=[&](Rect r){ // before a cell is opened the list shows what there is to set
+            int widest=0;
+            for(const int ability:offered)widest=std::max(widest,wide(ability<0?"Remove":called(ability)));
+            lines(open?92:93,r,1,int(offered.size()),open?int(menu.cursor()):0,open,[&](int i,Rect cell){
+                const int ability=offered[std::size_t(i)],cost=ability<0?0:door.cost(ability);
+                cell[2]=std::min(cell[2],std::max(260,widest+wide("9 cells")+16));
+                const auto words=std::to_string(cost)+(cost==1?" cell":" cells");
+                labelled(cell,-1,ability<0?"Remove":called(ability),ability<0?"":wide(called(ability))+wide(words)+10<=cell[2]?words:std::to_string(cost),!open||(ability>=0&&door.active(c,ability))?dim:ink);
+            });
+            if(offered.empty())put("Nothing to set is learned yet.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        Rect at=body;
+        const int need=hand+wide("MMMMMMMMMMMMMMMMMM")+pad+16,height=std::max(5,int(all.size()))*row+8;
+        if(small){
+            if(2*need<=W){Rect left=split(at,W/2);if(plan==1){choices(left);set(at);}else{set(left);choices(at);}}
+            else if(open)choices(at);else set(at);
+        }else if(plan==0){
+            who(cut(at,stripHeight()));
+            if(tall)set(cut(at,height));else set(split(at,W*46/100));
+            choices(at);
+        }else if(plan==1){
+            if(tall){who(cut(at,stripHeight()));set(cut(at,height));choices(at);}
+            else{choices(split(at,W*54/100));who(cut(at,stripHeight()));set(at);}
+        }else{
+            Rect left=split(at,std::max(leftColumn(),std::min(need+20,W/2)));
+            who(cut(left,std::max(stripHeight(),3*s.step+18)));set(left);choices(at);
+        }
+        const int about=open?menu.cursor()<offered.size()?offered[menu.cursor()]:-1:line<int(all.size())?all[std::size_t(line)].ability:-1;
+        const auto words=about>=0?menu.help(door.table(),about):std::string();
+        describe(!menu.said().empty()?menu.said():!words.empty()?words:open?"Leave this cell empty.":"Choose a cell to set or remove an ability.");
+    }
     // What a job would make of somebody, reckoned by the rules on a copy, beside what its levels teach; where there is no room for both a leaf each.
     void look(Rect at,int person,int wanted){
         const auto& door=*rules.jobs();
@@ -818,10 +877,14 @@ struct Pages:PageFrame {
         if(both||!second){
             Game tried=game;
             std::optional<Worth> after;
-            if(rules.change(tried,person,wanted).empty())try{after=rules.worth(tried,person);}catch(const std::exception&){}
+            // Both as the job by itself makes them: what is worn and set goes with the old one.
+            std::optional<Worth> now;
+            if(rules.change(tried,person,wanted).empty())try{
+                now=rules.worth(rules.bare(c));after=rules.worth(rules.bare(tried.characters[std::size_t(person)]));
+            }catch(const std::exception&){}
             Rect r=below?cut(at,values*row+14):both?split(at,std::max(statsWidth()+12,at[2]*34/100)):at;
             const auto keep=p.windows.size();
-            stats(r,worth(person),after?&*after:nullptr);
+            stats(r,now?&*now:worth(person),after?&*after:nullptr);
             p.windows.resize(keep); // it stands in the page's own window
         }
         if(!both&&!second)return;
@@ -1324,6 +1387,7 @@ struct Pages:PageFrame {
         else if(page=="order")order();
         else if(page=="save")saves();
         else if(page=="jobs")jobs();
+        else if(menu.onCells())cells();
         else if(page=="junction")junctions();
         else if(page=="gf")beings();
         else if(page=="limit")limits();

@@ -25,7 +25,7 @@
 //   GAMS  the party, who is known, the bag, the gil, the choices, the throws
 //   and, where the rules have any of it, each with a version (u16) first:
 //   STON  the stones in the sockets, and the stock
-//   JOBS  jobs, their levels, what is learned for good
+//   JOBS  jobs, their levels, what is learned for good, what is set in cells (since its version 2)
 //   HELD  spells held by number, where they stand, what the player has set
 //   GRDN  guardians, and with whom they go
 //   LIMT  limit breaks: what is known, the level chosen, the gauge

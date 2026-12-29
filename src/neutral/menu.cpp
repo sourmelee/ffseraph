@@ -55,6 +55,7 @@ std::vector<Menu::Cheat> Menu::cheats() const {
     if(cheat("everything")){
         out.push_back(Cheat::everything);
         if(rules_.guardians())out.push_back(Cheat::teach);
+        if(rules_.cells()&&rules_.jobs())out.push_back(Cheat::abilities);
         out.push_back(Cheat::halve);
         if(rules_.levels()&&rules_.levels()->gains())out.push_back(Cheat::level);
         if(rules_.jobs())out.push_back(Cheat::jobLevel);
@@ -69,6 +70,7 @@ std::string_view Menu::cheatName(Cheat cheat){
     switch(cheat){
     case Cheat::everything:return "Everything";
     case Cheat::teach:return "Teach the guardians";
+    case Cheat::abilities:return "Teach abilities";
     case Cheat::halve:return "Halve HP and MP";
     case Cheat::level:return "Level up";
     case Cheat::jobLevel:return "Job level up";
@@ -87,6 +89,7 @@ std::string Menu::cheatHelp(Cheat cheat) const {
             (rules_.jobs()?"; every job can be taken"+(rules_.jobs()->raises().empty()?std::string():", with "+std::string(rules_.jobs()->raises())+" to raise them"):"")+
             (rules_.guardians()?"; every guardian comes, and everybody holds spells":"")+".";
     case Cheat::teach:return "Every guardian you have learns all it can come to.";
+    case Cheat::abilities:return "Everybody in the party learns the abilities and spells of all their jobs.";
     case Cheat::halve:return "Leaves the party half its HP and MP, so that there is something to heal.";
     case Cheat::level:return "Everybody in the party gains the experience for their next level.";
     case Cheat::jobLevel:return "Everybody in the party gains the "+std::string(rules_.jobs()->gathers())+" for the next level of the job they have.";
@@ -167,6 +170,7 @@ std::size_t Menu::rows() const {
     if(page_=="magic")return spells().size();
     if(page_=="config")return options.size();
     if(page_=="jobs")return jobs().size();
+    if(onCells())return cells().size();
     if(page_=="gf")return guardians().size();
     if(page_=="junction"){
         if(leaf_==0)return guardians().size();
@@ -182,7 +186,7 @@ std::size_t Menu::rows() const {
     return 0;
 }
 int Menu::columns() const {
-    return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="jobs"?4:page_=="items"||page_=="magic"||page_=="abilities"||(page_=="shop"&&shopping_.selling)?2:1;
+    return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="jobs"?4:page_=="items"||page_=="magic"||(page_=="abilities"&&!onCells())||(page_=="shop"&&shopping_.selling)?2:1;
 }
 bool Menu::stand(std::size_t line){
     if(page_=="shop"){ // a pointer goes from the bar into the list, but not past a question
@@ -191,13 +195,15 @@ bool Menu::stand(std::size_t line){
         return true;
     }
     if(line>=(list_?offered_.size():rows()))return false;
+    if(!list_&&onCells()&&cells()[line].kind==CellsDoor::Place::Kind::covered)return false; // it belongs to the one above it
     (list_?listCursor_:choosing_?who_:page_.empty()?entry_:cursor_)=line;
     if(!list_)bar_=false; // a pointer went into the page
     return true;
 }
+bool Menu::onCells() const {return page_=="abilities"&&rules_.cells();}
 bool Menu::built(std::string_view page) const {
     return page=="status"||page=="order"||page=="cheats"||(page=="equipment"&&rules_.equipment())||
-        (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="jobs"&&rules_.jobs())||(page=="config"&&!options.empty())||(page=="abilities"&&rules_.abilities())||
+        (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="jobs"&&rules_.jobs())||(page=="config"&&!options.empty())||(page=="abilities"&&(rules_.cells()||rules_.abilities()))||
         (page=="limit"&&rules_.limit())||(page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.guardians()&&rules_.stocks())||(page=="save"&&saves);
 }
 int Menu::leaves() const {return page_=="junction"||(page_=="status"&&rules_.junction())?3:page_=="status"?2:1;}
@@ -248,6 +254,7 @@ void Menu::enter(const std::string& page){
     page_=page;cursor_=0;leaf_=0;list_=choosing_=false;
     if(page_=="junction")before_=game_.characters[std::size_t(character())];
     if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
+    if(onCells())toCells();
     if(page_=="save"){
         readSlots();
         // On the place used last; else on the newest save.
@@ -314,6 +321,37 @@ int Menu::freeCurrency() const {
     const int who=character();
     if(who<0||!rules_.abilities())return 0;
     try{return rules_.abilities()->left(game_.characters[std::size_t(who)],rules_.worth(game_,who));}catch(const std::exception&){return 0;}
+}
+std::vector<CellsDoor::Place> Menu::cells() const {
+    const int who=onCells()?character():-1;
+    return who<0?std::vector<CellsDoor::Place>{}:rules_.cells()->places(game_.characters[std::size_t(who)]);
+}
+void Menu::toCells(){
+    const auto all=cells();
+    cursor_=0;
+    while(cursor_<all.size()&&all[cursor_].kind!=CellsDoor::Place::Kind::open)++cursor_;
+    if(cursor_>=all.size())cursor_=0;
+}
+void Menu::sortCells(){
+    cellOrder_=int(stepped(std::size_t(cellOrder_),1,rules_.cells()->orders().size()));
+    event_=Event::move;
+    if(!list_)return;
+    offered_=rules_.cells()->offers(game_.characters[std::size_t(character())],cellOrder_);
+    offered_.insert(offered_.begin(),-1);
+    listCursor_=0;
+}
+void Menu::setCell(int ability){
+    const auto* door=rules_.cells();
+    const int who=character();
+    const auto& c=game_.characters[std::size_t(who)];
+    event_=Event::refused;
+    if(ability<0&&cells()[cursor_].ability<0){said_="This cell is empty.";return;}
+    if(ability>=0&&door->active(c,ability)){said_="This ability or a stronger rank is already active.";return;}
+    const int at=rules_.place(game_,who,cursor_,ability);
+    if(at<0){said_="This ability does not fit.";return;}
+    event_=Event::worn;
+    cursor_=std::size_t(at);
+    list_=false;
 }
 std::vector<int> Menu::jobs() const {
     const int who=page_=="jobs"&&rules_.jobs()?character():-1;
@@ -464,6 +502,12 @@ void Menu::open(){
         if(all.empty()){said_="No spell is known.";return;}
         if(!rules_.uses()->casts(all[cursor_].row)){said_="That spell is for battle only.";return;}
         offered_=members();
+    }else if(onCells()){
+        const auto all=cells();
+        if(all.empty()){said_="There are no abilities or cells here.";return;}
+        if(all[cursor_].kind!=CellsDoor::Place::Kind::open){said_="The job brings this ability. Choose a cell that can be changed.";return;}
+        offered_=rules_.cells()->offers(game_.characters[std::size_t(character())],cellOrder_);
+        offered_.insert(offered_.begin(),-1);
     }else if(page_=="jobs"){
         // A look at the job, taken with a second press; or the question whether it is worth a point.
         const auto* door=rules_.jobs();
@@ -515,6 +559,10 @@ void Menu::open(){
             said_+=".";
         }else if(all[cursor_]==Cheat::teach){
             said_="Learned by the guardians: "+std::to_string(rules_.everyAbility(game_))+" abilities.";
+        }else if(all[cursor_]==Cheat::abilities){
+            int fresh=0;
+            for(const int place:members())fresh+=rules_.jobs()->teach(game_.characters[std::size_t(game_.party[std::size_t(place)])]);
+            said_="Learned by the party: "+std::to_string(fresh)+" abilities and spells.";
         }else if(all[cursor_]==Cheat::halve){
             for(const int place:members()){
                 auto& c=game_.characters[std::size_t(game_.party[std::size_t(place)])];
@@ -593,6 +641,7 @@ void Menu::choose(){
         said_="Limit level "+std::to_string(what)+" is set; the gauge is empty.";
         return;
     }
+    if(onCells()){setCell(what);return;}
     event_=Event::worn;
     if(page_=="jobs"){
         const auto* door=rules_.jobs();
@@ -602,6 +651,13 @@ void Menu::choose(){
             said_=rules_.change(game_,who,what);
             if(!said_.empty()){event_=Event::refused;return;}
             said_=named("characters",who,"Character")+" is now: "+called+".";
+            // The cells are empty now: on to them, as Dimensions does, where the card has their page.
+            if(rules_.cells()&&std::find(entries_.begin(),entries_.end(),"abilities")!=entries_.end()&&
+               rules_.cells()->places(game_.characters[std::size_t(who)]).size()>0){
+                page_="abilities";list_=bar_=false;leaf_=0;toCells();
+                said_+=" Set abilities now.";
+                return;
+            }
         }else if(what){
             auto& c=game_.characters[std::size_t(who)];
             if(door->raise(c,wanted))said_=called+" can now be mastered to level "+std::to_string(c.jobs[std::size_t(wanted)].most)+".";
@@ -763,6 +819,7 @@ bool Menu::press(Key key){
             if(asks_==Asks::where){exchangeWith();event_=Event::back;return true;}
             list_=false;asks_=Asks::nothing;
         }
+        else if(key==Key::order&&onCells())sortCells();
         else if(key==Key::order&&spreads()){everybody_=!everybody_;event_=Event::ok;}
         else if((key==Key::left||key==Key::right)&&page_=="jobs"){ // the other half of what a job is, or the other answer
             if(jobAct_==JobAct::change)leaf_=1-leaf_;else listCursor_=1-listCursor_;
@@ -781,6 +838,7 @@ bool Menu::press(Key key){
     case Key::up:case Key::down:
         if(rows())event_=Event::move;
         at=cell(at,key,rows(),columns());
+        if(onCells()&&!choosing_)for(const auto all=cells();all[at].kind==CellsDoor::Place::Kind::covered;)at=cell(at,key,rows(),columns());
         break;
     case Key::left:case Key::right:
         if(page_=="config"){
@@ -799,11 +857,12 @@ bool Menu::press(Key key){
             event_=Event::move;
             cursor_=std::min(cursor_,rows()?rows()-1:0);
             if(page_=="jobs"){look();if(jobs().empty())bar_=true;}
+            if(onCells())toCells();
         }
         break;
     case Key::less:case Key::more:
         // An ability is learnt or forgotten by hand, and a stone's level set, only with the cheat `everything`.
-        if(page_=="abilities"&&cheat("everything")){
+        if(page_=="abilities"&&!onCells()&&cheat("everything")){
             const auto all=learnables();
             if(cursor_<all.size()&&all[cursor_].second.need>0&&all[cursor_].second.learnt!=(key==Key::more)){rules_.teach(game_,character(),all[cursor_].first,key==Key::more);event_=Event::move;}
             break;
@@ -828,6 +887,7 @@ bool Menu::press(Key key){
         }
         break;
     case Key::order:
+        if(onCells()){sortCells();break;}
         if(page_=="magic"&&rules_.stocks()){exchangeWith();break;}
         if(const int many=rules_.choices().magicOrder;many>1&&(page_=="status"||page_=="materia"||page_=="magic")){game_.magicOrder=(game_.magicOrder+1)%many;event_=Event::ok;}
         break;
@@ -1022,6 +1082,28 @@ void Menu::beings(Screen& out) const {
     out.keys=list_?"Up Down: choose   Enter: learn   Backspace: close the list":"Up Down: choose   Enter: what it learns   Backspace: back";
 }
 
+void Menu::screenOfCells(Screen& out) const {
+    const auto* door=rules_.cells();
+    const int who=character();
+    const auto& c=game_.characters[std::size_t(who)];
+    const auto called=[&](int ability){return named(door->table(),ability,"Ability");};
+    out.left.push_back({named("characters",who,"Character")+"   ("+std::to_string(who_+1)+" of "+std::to_string(members().size())+")",false,true});
+    const auto all=cells();
+    int about=-1;
+    for(std::size_t i=0;i<all.size();++i){
+        using Kind=CellsDoor::Place::Kind;
+        out.left.push_back({all[i].kind==Kind::covered?"  |":all[i].ability<0?"Empty":padded(called(all[i].ability),24)+(all[i].kind==Kind::fixed?"Innate":""),i==cursor_,false,all[i].ability<0});
+        if(i==cursor_)about=all[i].ability;
+    }
+    if(all.empty())out.left.push_back({"No abilities or cells."});
+    out.right.push_back({"Sorted by "+std::string(door->orders()[std::size_t(cellOrder_)]),false,true});
+    const auto offered=list_?offered_:door->offers(c,cellOrder_);
+    for(std::size_t i=0;i<offered.size();++i)
+        out.right.push_back({offered[i]<0?"Remove":padded(called(offered[i]),24)+std::to_string(door->cost(offered[i])),list_&&i==listCursor_,false,offered[i]>=0&&(!list_||door->active(c,offered[i]))});
+    if(list_)about=offered[listCursor_];
+    out.note=help(door->table(),about);
+    out.keys=list_?"Up Down: choose   Enter: set   O: sort   Backspace: back":"Up Down: choose   Enter: change   O: sort   Q E: character   Backspace: back";
+}
 Menu::Screen Menu::screen() const {
     Screen out;
     auto& L=out.left;
@@ -1075,7 +1157,8 @@ Menu::Screen Menu::screen() const {
             "Up Down: choose   Enter: cast   O: exchange   "+std::string(members().size()>1?"Q E: character   ":"")+"Backspace: back";
         else out.keys=list_?"Up Down: choose   Enter: cast   "+std::string(spreads()?"O: one or everybody   ":"")+"Backspace: close the list":
             "Up Down: choose   Enter: cast   "+std::string(members().size()>1?"Q E: character   ":"")+(rules_.choices().magicOrder>1?"O: order   ":"")+"Backspace: back";
-    }else if(page_=="abilities"){
+    }else if(onCells())screenOfCells(out);
+    else if(page_=="abilities"){
         const auto* door=rules_.abilities();
         const int who=character();
         const auto all=learnables();
@@ -1116,7 +1199,8 @@ Menu::Screen Menu::screen() const {
             const auto refused=rules_.change(tried,who,wanted);
             if(!refused.empty())R.push_back({refused});
             else try{
-                const auto now=rules_.worth(game_,who),after=rules_.worth(tried,who);
+                // Both as the job by itself makes them: what is worn and set goes with the old one.
+                const auto now=rules_.worth(rules_.bare(game_.characters[std::size_t(who)])),after=rules_.worth(rules_.bare(tried.characters[std::size_t(who)]));
                 for(std::size_t i=0;i<rules_.values().size();++i)
                     R.push_back({padded(capital(rules_.values()[i].name),16)+std::to_string(now.values[i])+" -> "+std::to_string(after.values[i])});
             }catch(const std::exception& error){R.push_back({error.what()});}

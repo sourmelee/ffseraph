@@ -53,43 +53,6 @@ std::vector<int> innate(const Job& job,const std::vector<Ability>& all,const std
     }
     return out;
 }
-void take(Selection& s,int id,const std::vector<Ability>& all,const std::vector<std::uint32_t>& families,const std::function<bool(int)>& learned){
-    if(id<1)return;
-    const auto& a=all.at(std::size_t(id));
-    constexpr std::size_t room=128;
-    if(!a.command){
-        if(s.chosen.size()<room)s.chosen.push_back(id);
-        return;
-    }
-    bool placed=false;
-    for(int& has:s.chosen){
-        const auto& there=all[std::size_t(has)];
-        if(has==id)return; // twice does nothing
-        if(there.command==a.command){
-            if(there.ranks<a.ranks)has=id;
-            placed=true;
-            break;
-        }
-        if(there.family==a.family&&there.step<a.step){has=id;placed=true;}
-    }
-    if(!placed){
-        if(s.chosen.size()>=room)return;
-        s.chosen.push_back(id);
-    }
-    const auto opens=[&](int ranks){for(std::size_t k=0;k<s.opens.size();++k)if(families.at(std::size_t(a.command))>>k&1)s.opens[k]=(s.opens[k]|ranks)&0xFFFF;};
-    opens(a.ranks);
-    // Every other step of it that was learned counts too.
-    for(int u=3;u<int(std::min<std::size_t>(all.size(),128));++u){
-        const auto& other=all[std::size_t(u)];
-        if(u!=id&&!(other.flags&upgrades)&&other.command==a.command&&other.cost==a.cost&&learned(u))opens(other.ranks);
-    }
-}
-std::vector<int> commands(const Selection& s,const std::vector<Ability>& all){
-    std::vector<int> out;
-    for(const int id:s.chosen)if(const int c=all[std::size_t(id)].command)out.push_back(c);
-    out.insert(out.end(),{2,3,4}); // an item, to defend, to change what is worn
-    return out;
-}
 std::vector<int> menu(const std::vector<Job>& jobs,const std::function<bool(int)>& known,int side){
     std::vector<int> out;
     for(int i=1;i<int(std::min<std::size_t>(jobs.size(),heldJobs));++i)if(known(i)&&(jobs[std::size_t(i)].side&side))out.push_back(i);

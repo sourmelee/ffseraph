@@ -35,6 +35,7 @@ public:
     const PointsDoor* points() const {return doors_.points;}
     const UsesDoor* uses() const {return doors_.uses;}
     const JobsDoor* jobs() const {return doors_.jobs;}
+    const CellsDoor* cells() const {return doors_.cells;}
     const StocksDoor* stocks() const {return doors_.stocks;}
     const GuardiansDoor* guardians() const {return doors_.guardians;}
     const JunctionDoor* junction() const {return doors_.junction;}
@@ -90,6 +91,11 @@ public:
     // the job may not allow it; when the bag has no room for all of it nothing
     // is changed. The answer as above.
     std::string change(Game&,int character,int job) const;
+    // An ability into a place of the door `cells` (-1: nothing): the place it
+    // begins at now, -1 when it does not fit there or nearby.
+    int place(Game&,int character,std::size_t place,int ability) const;
+    // The character with nothing worn and nothing set: what a job by itself makes of them.
+    Character bare(Character) const;
     // The doors `junction` and `stocks`, for a page. After each the HP are cut
     // to the new most; `before` is the character as the page was entered: the
     // HP begin again from what they had there, so that a guardian taken away

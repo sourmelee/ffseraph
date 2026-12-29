@@ -219,7 +219,7 @@ void all(const Module& module){
         menu.press(Key::back);
     }
     if(to("status")){checked.page(menu,"status");menu.press(Key::right);expect(menu.leaf()==1,"the second leaf");checked.page(menu,"status, second leaf");menu.press(Key::next);checked.page(menu,"status, the next");}
-    if(to("abilities")){
+    if(to("abilities")&&!menu.onCells()){
         checked.page(menu,"abilities");
         const auto all=menu.learnables();
         expect(all.size()>1,"there is something to learn");
@@ -259,7 +259,10 @@ void all(const Module& module){
         }
         const int job=menu.job();
         menu.press(Key::ok);menu.press(Key::ok);
+        const bool toCells=menu.rules().cells()&&std::find(menu.entries().begin(),menu.entries().end(),"abilities")!=menu.entries().end();
         expect(menu.game().characters[std::size_t(menu.character())].job==job&&!menu.listOpen(),"the job is taken");
+        expect(menu.page()==(toCells?"abilities":"jobs"),"with empty cells the page about them comes next");
+        if(toCells){checked.page(menu,"abilities after the job");to("jobs");menu.press(Key::ok);for(std::size_t k=0;k<many;++k)if(menu.stand(k)&&menu.job()==job)break;}
         checked.page(menu,"jobs, another taken");
         if(!menu.rules().jobs()->raises().empty()){
             menu.press(Menu::JobAct::raise);
@@ -290,6 +293,52 @@ void all(const Module& module){
         expect(cheat(Menu::Cheat::jobLevel),"the cheat gives a level of the job");
         checked.page(menu,"cheats, levels");
         if(to("status"))checked.page(menu,"status with a job");
+    }
+    if(to("abilities")&&menu.onCells()){
+        using Kind=CellsDoor::Place::Kind;
+        to("cheats");
+        for(std::size_t i=0;i<menu.cheats().size();++i)if(menu.cheats()[i]==Menu::Cheat::abilities){menu.stand(i);menu.press(Key::ok);}
+        to("abilities");
+        const auto& door=*menu.rules().cells();
+        const auto person=[&]()->const Character&{return menu.game().characters[std::size_t(menu.character())];};
+        checked.page(menu,"abilities");
+        expect(!menu.cells().empty()&&menu.cells()[menu.line()].kind==Kind::open,"the cursor begins on a cell");
+        if(menu.cells()[0].kind==Kind::fixed){menu.stand(0);menu.press(Key::ok);expect(!menu.listOpen()&&!menu.said().empty(),"what the job brings cannot be changed");checked.page(menu,"abilities, innate");}
+        // The widest ability that fits goes into the first cell; the cells under it are not stood on.
+        const auto places=menu.cells();
+        const auto first=std::size_t(std::find_if(places.begin(),places.end(),[](const auto& p){return p.kind==Kind::open;})-places.begin());
+        for(int sorted=0;sorted<3;++sorted){
+            menu.stand(first);menu.press(Key::ok);
+            expect(menu.listOpen()&&menu.offered().size()>2&&menu.offered()[0]==-1,"the list begins with Remove");
+            checked.page(menu,"abilities, list "+std::to_string(sorted));
+            menu.press(Key::up);checked.page(menu,"abilities, the list's end");
+            const auto before=menu.offered();
+            menu.press(Key::order);
+            expect(menu.offered().size()==before.size()&&menu.cursor()==0&&menu.cellOrder()==(sorted+1)%3,"the list is sorted another way");
+            menu.press(Key::back);
+        }
+        menu.stand(first);menu.press(Key::ok);
+        int wide=-1;
+        for(std::size_t i=1;i<menu.offered().size();++i)if(!door.active(person(),menu.offered()[i])&&(wide<0||door.cost(menu.offered()[i])>door.cost(menu.offered()[std::size_t(wide)])))wide=int(i);
+        menu.stand(std::size_t(wide));
+        const int ability=menu.offered()[std::size_t(wide)];
+        menu.press(Key::ok);
+        if(menu.listOpen())expect(!menu.said().empty(),"what does not fit is said"),menu.press(Key::back);
+        else{
+            expect(menu.cells()[menu.line()].ability==ability&&menu.event()==Menu::Event::worn,"the ability is set and the cursor on it");
+            checked.page(menu,"abilities, one set");
+            for(std::size_t i=0;i<menu.cells().size();++i)expect(menu.stand(i)==(menu.cells()[i].kind!=Kind::covered),"a covered cell is not stood on");
+            for(int k=0;k<12;++k){menu.press(k%5?Key::down:Key::up);expect(menu.cells()[menu.line()].kind!=Kind::covered,"Down passes covered cells");}
+            menu.stand(first);menu.press(Key::ok);menu.stand(std::size_t(wide));menu.press(Key::ok);
+            expect(menu.listOpen()&&!menu.said().empty(),"what is in use cannot be set twice");
+            menu.stand(0);menu.press(Key::ok);
+            expect(!menu.listOpen()&&menu.cells()[first].ability<0,"Remove empties the cell");
+            menu.press(Key::ok);menu.press(Key::ok);
+            expect(menu.listOpen()&&!menu.said().empty(),"an empty cell has nothing to remove");
+            menu.press(Key::back);
+        }
+        menu.press(Key::next);checked.page(menu,"abilities, the next");
+        menu.press(Key::back);expect(menu.page().empty(),"back leaves the page");
     }
     if(to("config")){
         checked.page(menu,"config");

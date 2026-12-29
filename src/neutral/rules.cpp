@@ -9,6 +9,7 @@
 #include "providers/ff7-materia/materia.h"
 #include "providers/ff7-shops/shops.h"
 #include "providers/ff7-use/use.h"
+#include "providers/ffd-abilities/abilities.h"
 #include "providers/ffd-jobs/jobs.h"
 #include "providers/ffd-levels/levels.h"
 #include "providers/ff8-gf/gf.h"
@@ -33,12 +34,12 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,26> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,27> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
-    {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},
+    {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},{"look","ff8-look",makeFf8Look},
     {"growth","ff9-levels",makeFf9Levels},{"equipment","ff9-equipment",makeFf9Equipment},{"abilities","ff9-abilities",makeFf9Abilities},
@@ -70,6 +71,7 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.points())doors_.points=p.points();
         if(p.uses())doors_.uses=p.uses();
         if(p.jobs())doors_.jobs=p.jobs();
+        if(p.cells())doors_.cells=p.cells();
         if(p.stocks())doors_.stocks=p.stocks();
         if(p.guardians())doors_.guardians=p.guardians();
         if(p.junction())doors_.junction=p.junction();
@@ -407,6 +409,21 @@ int Rules::everySpell(Game& game) const {
     }
     return most;
 }
+int Rules::place(Game& game,int character,std::size_t place,int ability) const {
+    const auto* cells=doors_.cells;
+    if(!cells||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("place: no such door or character");
+    auto& changed=game.characters[std::size_t(character)];
+    const int at=cells->set(changed,place,ability);
+    if(at<0)return at;
+    const auto w=worth(game,character);
+    changed.hp=w.hp;changed.mp=w.mp; // never above the new most
+    return at;
+}
+Character Rules::bare(Character c) const {
+    for(auto& worn:c.worn)worn=-1;
+    if(doors_.cells)doors_.cells->clear(c);
+    return c;
+}
 int Rules::everyAbility(Game& game) const {
     int learned=0;
     for(std::size_t i=0;i<game.guardians.size();++i)if(game.guardians[i].here){
@@ -493,6 +510,7 @@ std::string Rules::change(Game& game,int character,int job) const {
             changed.worn[place]=-1;
         }
     }
+    if(doors_.cells)doors_.cells->clear(changed);
     jobs->take(tried,changed,job);
     const auto w=worth(tried,character);
     changed.hp=w.hp;changed.mp=w.mp;

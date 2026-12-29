@@ -708,6 +708,7 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
         }
         if(to("equipment")){shot("equipment");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("equipment-list");window.press(Key::back,false);}}
         if(to("materia")){shot("materia");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("materia-list");window.press(Key::back,false);}}
+        if(to("cheats"))for(std::size_t i=0;i<menu.cheats().size();++i)if(menu.cheats()[i]==Menu::Cheat::abilities&&look==0){menu.stand(i);window.press(Key::ok,false);}
         if(to("jobs")){
             shot("jobs");
             window.press(Key::ok,false);
@@ -716,12 +717,23 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
                 shot("jobs-cursor");
                 window.press(Key::ok,false);shot("jobs-look");
                 window.press(Key::right,false);shot("jobs-look-2");
-                window.press(Key::ok,false);shot("jobs-taken");
-                window.press(Key::back,false);window.press(Key::right,false);window.press(Key::ok,false);window.press(Key::ok,false);shot("jobs-raise");
+                window.press(Key::ok,false);
+                if(menu.page()!="jobs")to("jobs");
+                shot("jobs-taken");
+                if(!menu.inBar())window.press(Key::back,false);
+                window.press(Key::right,false);window.press(Key::ok,false);window.press(Key::ok,false);shot("jobs-raise");
                 window.press(Key::back,false);
             }
         }
-        if(to("abilities")){
+        if(to("abilities")&&menu.onCells()){
+            shot("cells");
+            window.press(Key::ok,false);
+            for(int k=0;k<9;++k)window.press(Key::down,false);
+            shot("cells-list");
+            window.press(Key::ok,false);shot("cells-set");
+            window.press(Key::order,false);window.press(Key::ok,false);shot("cells-sorted");
+            window.press(Key::back,false);
+        }else if(to("abilities")){
             shot("abilities");
             for(std::size_t i=0,set=0;set<=look&&menu.stand(i);++i){window.press(Key::ok,false);set+=menu.event()==Menu::Event::worn;} // one more in every look
             shot("abilities-set");

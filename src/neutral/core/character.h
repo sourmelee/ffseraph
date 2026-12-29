@@ -39,6 +39,7 @@ struct Character {
     std::vector<JobState> jobs;  // by job, for those a character can have levels of
     int jobPoints=0;             // to spend on how far a job can be mastered
     std::vector<bool> abilities,spells; // learned for good, by the rows of the tables that door names
+    std::vector<int> cells;               // the places abilities are set in, as the provider of the door `cells` writes them
     std::vector<HeldSpell> heldSpells;    // by number, place for place (door `stocks`)
     std::vector<int> junctions;           // by the places of the door `junction`: the spell that stands there, -1 none
     std::vector<int> setCommands,setAbilities; // what the player has set (door `junction`): rows of its table, -1 nothing

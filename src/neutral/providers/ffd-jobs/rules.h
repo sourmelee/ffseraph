@@ -1,8 +1,7 @@
 #pragma once
 // The jobs of Final Fantasy Dimensions as plain functions, equal to the
 // original's own (FFOracle docs/formats/job_progression.md): AddAp,
-// IsMemberAddApEnable, SetJobStatus, InitMemberAbilitySlot,
-// SetMemberPassiveAbility with SetMemberCommandAbility, CreateJobList and
+// IsMemberAddApEnable, SetJobStatus, InitMemberAbilitySlot, CreateJobList and
 // IsJobAllMaster. FFOracle's vectors are the program's own answers on made-up
 // tables; tests/neutral_ffd_tests.cpp asks these functions the same.
 #include <array>
@@ -27,8 +26,8 @@ struct Job {
     // What it takes to leave a level. Past the last lesson the original reads on into the next numbers of its record.
     int cost(int level) const {return level<topJobLevel?lessons[std::size_t(level)].cost:std::int16_t(lessons[0].kind|lessons[1].kind<<8);}
 };
-struct Ability {int cost=0,family=0,step=0,command=0,ranks=0,flags=0;}; // `step`: its place within the family (White Magic Lv3); `ranks`: a bit for each level of spells it opens
-enum {fromSpells=1,upgrades=4}; // of an ability's flags: it comes with a spell; it takes the place of one the job has
+struct Ability {int family=0,step=0,flags=0;}; // `step`: its place within the family (White Magic Lv3)
+constexpr int upgrades=4; // of an ability's flags: it takes the place of one the job has
 
 struct Learned { // what the character knows, and how it is told that they know more
     std::function<bool(int)> ability,spell;
@@ -45,10 +44,6 @@ int slotsOf(const Job&,int job,int level);
 int worth(int row,int share,int jobLevel,int own,int most);
 // The abilities a job has by itself; a better one of the same family that was learned takes the place.
 std::vector<int> innate(const Job&,const std::vector<Ability>&,const std::function<bool(int)>& learned);
-// The abilities in use, in the order they are taken up, and the levels of spells they open, by family of spells.
-struct Selection {std::vector<int> chosen;std::array<int,20> opens{};};
-void take(Selection&,int ability,const std::vector<Ability>&,const std::vector<std::uint32_t>& families,const std::function<bool(int)>& learned);
-std::vector<int> commands(const Selection&,const std::vector<Ability>&);
 // The jobs of the menu: known, for the character's side, in the order the original's exchange sort leaves them.
 std::vector<int> menu(const std::vector<Job>&,const std::function<bool(int)>& known,int side);
 bool allMastered(const std::vector<Job>&,const std::function<int(int)>& level,int side);

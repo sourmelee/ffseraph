@@ -160,19 +160,19 @@ const std::array<Extra,6> extras{{
          for(std::size_t i=0,n=charactersIn(in,g);i<n;++i)take(in,g.characters[i].stones,rules.stones());
          take(in,g.stock,rules.stones());
      }},
-    // Jobs: those the party can choose from; by character the job, the levels of each, the points to raise one, what is learned for good.
-    {"JOBS",1,
-     [](const Game& g){return !g.jobs.empty()||anybody(g,[](const Character& c){return c.job>=0||!c.jobs.empty()||!c.abilities.empty()||!c.spells.empty();});},
+    // Jobs: those the party can choose from; by character the job, the levels of each, the points to raise one, what is learned for good; since version 2 what is set in cells.
+    {"JOBS",2,
+     [](const Game& g){return !g.jobs.empty()||anybody(g,[](const Character& c){return c.job>=0||!c.jobs.empty()||!c.abilities.empty()||!c.spells.empty()||!c.cells.empty();});},
      [](Out& o,const Game& g){
          put(o,g.jobs);
          o.u32(std::uint32_t(g.characters.size()));
          for(const auto& c:g.characters){
              o.i32(c.job);o.i32(c.jobPoints);
              o.u32(std::uint32_t(c.jobs.size()));for(const auto& state:c.jobs){o.i32(state.level);o.i32(state.most);o.i32(state.points);}
-             put(o,c.abilities);put(o,c.spells);
+             put(o,c.abilities);put(o,c.spells);o.row(c.cells);
          }
      },
-     [](In& in,unsigned,Game& g,const Rules& rules,const Tables& tables){
+     [](In& in,unsigned version,Game& g,const Rules& rules,const Tables& tables){
          const auto* door=rules.jobs();
          require(door!=nullptr,"The saved game has jobs, which these rules do not have.");
          const auto rows=rowsOf(tables,door->table());
@@ -190,6 +190,10 @@ const std::array<Extra,6> extras{{
                  require(state.level>=0&&state.level<=most&&state.most>=0&&state.most<=most&&state.points>=0,"The saved game is damaged: the level of a job cannot be right.");
              }
              take(in,c.abilities);take(in,c.spells);
+             const auto* cells=rules.cells();
+             if(version<2){if(cells)cells->clear(c);continue;} // saved before there were any: none is set
+             c.cells=in.row();
+             require(cells?cells->sound(c):c.cells.empty(),"The saved game has an ability set that this version of the module does not have.");
          }
      }},
     // Spells held by number, where they stand, and what the player has set.
@@ -331,10 +335,10 @@ bool same(const Guardian& a,const Guardian& b){
 }
 bool same(const Limits& a,const Limits& b){const auto& [level,gauge,learned,beaten,used]=a;return level==b.level&&gauge==b.gauge&&learned==b.known&&beaten==b.beaten&&used==b.used;}
 bool same(const Character& a,const Character& b){
-    const auto& [row,level,experience,own,added,hp,mp,mood,worn,stones,job,jobs,jobPoints,abilities,spells,heldSpells,junctions,setCommands,setAbilities,guardians,bonds,limits,learned,chosen]=a;
+    const auto& [row,level,experience,own,added,hp,mp,mood,worn,stones,job,jobs,jobPoints,abilities,spells,cells,heldSpells,junctions,setCommands,setAbilities,guardians,bonds,limits,learned,chosen]=a;
     return row==b.row&&level==b.level&&experience==b.experience&&own==b.own&&added==b.added&&hp==b.hp&&mp==b.mp&&mood==b.mood&&worn==b.worn&&
         alike(stones,b.stones,[](const Stone& x,const Stone& y){return same(x,y);})&&job==b.job&&alike(jobs,b.jobs,[](const JobState& x,const JobState& y){return same(x,y);})&&
-        jobPoints==b.jobPoints&&abilities==b.abilities&&spells==b.spells&&alike(heldSpells,b.heldSpells,[](const HeldSpell& x,const HeldSpell& y){return same(x,y);})&&
+        jobPoints==b.jobPoints&&abilities==b.abilities&&spells==b.spells&&cells==b.cells&&alike(heldSpells,b.heldSpells,[](const HeldSpell& x,const HeldSpell& y){return same(x,y);})&&
         junctions==b.junctions&&setCommands==b.setCommands&&setAbilities==b.setAbilities&&guardians==b.guardians&&bonds==b.bonds&&same(limits,b.limits)&&learned==b.learned&&chosen==b.chosen;
 }
 }

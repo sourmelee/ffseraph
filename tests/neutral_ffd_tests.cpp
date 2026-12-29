@@ -7,9 +7,11 @@
 //   seraph_neutral_ffd_tests FIXTURE_FOLDER VECTORS PROGRAM   the example with made-up tables, and what is refused
 //   seraph_neutral_ffd_tests --vectors MODULE_FOLDER VECTORS   any module (the owner's built one, on his machine)
 #include "neutral/module.h"
+#include "neutral/providers/ffd-abilities/rules.h"
 #include "neutral/providers/ffd-jobs/rules.h"
 #include "neutral/providers/ffd-levels/rules.h"
 #include "neutral/rules.h"
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <iostream>
@@ -52,8 +54,53 @@ const std::array<const char*,7> valueNames{"hp","mp","strength","speed","vitalit
 constexpr std::array<int,7> most{9999,999,255,255,255,255,255};
 
 // The plain functions, asked what the original program was asked.
+ffdset::Abilities abilityTable(Reader& in){
+    ffdset::Abilities all;
+    for(int left=in.next();left>0;left-=7){ffdset::Ability a;a.cost=in.next();a.family=in.next();a.step=in.next();a.command=in.next();a.flags=in.next();a.group=in.next();a.kind=in.next();all.push_back(a);}
+    return all;
+}
+bool cells(const std::string& rule,Reader& in,Writer out){
+    using namespace ffdset;
+    if(rule=="sets"||rule=="joins"||rule=="above"){
+        const int count=in.next();
+        auto cells=in.some(mostCells);
+        const int at=rule=="joins"?0:in.next(),ability=in.next();
+        const auto all=abilityTable(in);
+        out.number(rule=="sets"?int(put(cells,count,at,ability,all)):rule=="joins"?int(add(cells,count,ability,all)):above(cells,count,at,ability,all));
+        out.all(cells);
+    }else if(rule=="releases"){
+        const int count=in.next();
+        auto cells=in.some(mostCells);
+        release(cells,count,in.next());
+        out.all(cells);
+    }else if(rule=="fits"){
+        const int count=in.next(),at=in.next(),ability=in.next();
+        out.number(fits(count,at,ability,abilityTable(in)));
+    }else if(rule=="lists"){
+        const bool commandsOnly=in.next();
+        const auto all=abilityTable(in);
+        const auto learned=in.set();
+        out.row(list(all,[&](int i){return learned.count(i)>0;},commandsOnly));
+    }else if(rule=="sorts"){
+        const int order=in.next();
+        const auto all=abilityTable(in);
+        std::vector<std::vector<int>> taught;
+        for(int job=0;job<20;++job)taught.push_back(in.some(20));
+        auto listed=in.row();
+        sort(listed,order,all,taught);
+        out.row(listed);
+    }else if(rule=="covers"){
+        const auto innate=in.row();
+        const int count=in.next();
+        const auto cells=in.some(mostCells);
+        const auto all=abilityTable(in);
+        for(const int asked:in.row())out.number(covered(asked,innate,cells,count,all));
+    }else return false;
+    return true;
+}
 void program(const std::string& rule,Reader& in,Writer out){
     using namespace ffd;
+    if(cells(rule,in,out))return;
     const auto knows=[](const std::set<int>& known){return [&known](int i){return known.count(i)>0;};};
     if(rule=="gains"){
         Job job;job.flags=in.next();in.lessons(job);
@@ -81,25 +128,22 @@ void program(const std::string& rule,Reader& in,Writer out){
         const int number=in.next();
         Job job;job.slots=in.next();job.flags=in.next();in.lessons(job);
         out.number(slotsOf(job,number,in.next()));
-    }else if(rule=="innate"||rule=="selects"){
+    }else if(rule=="innate"){
         Job job;
-        if(rule=="innate")for(auto& a:job.innate)a=in.next();
+        for(auto& a:job.innate)a=in.next();
         std::vector<Ability> abilities;
-        for(int left=in.next();left>0;left-=rule=="innate"?3:6){
-            Ability a;
-            if(rule=="selects")a.cost=in.next();
-            a.family=in.next();a.step=in.next();
-            if(rule=="selects"){a.command=in.next();a.ranks=in.next();}
-            a.flags=in.next();
-            abilities.push_back(a);
-        }
-        if(rule=="innate"){const auto learned=in.set();out.row(innate(job,abilities,knows(learned)));return;}
+        for(int left=in.next();left>0;left-=3){Ability a;a.family=in.next();a.step=in.next();a.flags=in.next();abilities.push_back(a);}
+        const auto learned=in.set();
+        out.row(innate(job,abilities,knows(learned)));
+    }else if(rule=="selects"){
+        ffdset::Abilities abilities;
+        for(int left=in.next();left>0;left-=6){ffdset::Ability a;a.cost=in.next();a.family=in.next();a.step=in.next();a.command=in.next();a.ranks=in.next();a.flags=in.next();abilities.push_back(a);}
         std::vector<std::uint32_t> families;
         for(auto left=in.next();left>0;--left)families.push_back(std::uint32_t(in.given.at(in.at++)));
         const auto learned=in.set();
-        Selection chosen;
-        for(const int a:in.row())take(chosen,a,abilities,families,knows(learned));
-        out.row(chosen.chosen);out.all(chosen.opens);out.row(commands(chosen,abilities));
+        ffdset::Selection chosen;
+        for(const int a:in.row())ffdset::take(chosen,a,abilities,families,knows(learned));
+        out.row(chosen.chosen);out.all(chosen.opens);out.row(ffdset::commands(chosen,abilities));
     }else if(rule=="mastered"){
         const int side=in.next();
         std::vector<Job> jobs;std::vector<int> levels;
@@ -114,9 +158,9 @@ void program(const std::string& rule,Reader& in,Writer out){
 }
 
 // The providers, asked through the doors of the core.
-void provider(const Rules& rules,const std::string& which,Reader& in,Writer out){
-    const auto *levels=rules.levels();const auto* jobs=rules.jobs();
-    check(levels&&jobs,"the rules lack the door levels or jobs");
+void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which,Reader& in,Writer out){
+    const auto *levels=rules.levels();const auto* jobs=rules.jobs();const auto* set=rules.cells();
+    check(levels&&jobs&&set,"the rules lack the door levels, jobs or cells");
     const auto at=[&](std::size_t i){const int v=rules.values().find(valueNames[i]);check(v>=0,std::string("the rules bring no value ")+valueNames[i]);return std::size_t(v);};
     const auto mark=[](std::vector<bool>& to,const std::vector<int>& what){to.assign(to.size(),false);for(const int i:what)to.at(std::size_t(i))=true;};
     const auto kinds=[&](const std::vector<Lesson>& learned){
@@ -124,6 +168,8 @@ void provider(const Rules& rules,const std::string& which,Reader& in,Writer out)
         for(const auto& l:learned){out.number(l.kind==Lesson::Kind::ability?1:l.kind==Lesson::Kind::spell?2:l.kind==Lesson::Kind::nothing?0:3);out.number(l.row);}
     };
     auto c=rules.begin(in.next());
+    const auto reaches=[&](int job,int level){c.job=job;if(std::size_t(job)<c.jobs.size())c.jobs[std::size_t(job)].level=level;}; // a job, at a level of it
+    const auto commands=[&](const Worth& w){std::vector<int> menu;for(const auto& command:w.abilities.menu)if(command)menu.push_back(command->number);return menu;};
     if(which=="ffd-levels start"){
         out.number(c.level);out.number(c.experience);
         for(std::size_t i=0;i<7;++i)out.number(c.own[at(i)]);
@@ -142,11 +188,11 @@ void provider(const Rules& rules,const std::string& which,Reader& in,Writer out)
         mark(game.jobs,in.row());
         out.row(jobs->offers(game,c));
     }else if(which=="ffd-jobs worth"){
-        c.level=in.next();c.job=in.next();
-        const int level=in.next();
-        if(std::size_t(c.job)<c.jobs.size())c.jobs[std::size_t(c.job)].level=level;
+        c.level=in.next();
+        const int job=in.next();
+        reaches(job,in.next());
         for(std::size_t i=0;i<7;++i)c.added[at(i)]=in.next();
-        const auto w=rules.worth(c);
+        const auto w=jobsAlone.worth(c); // without what its abilities add
         for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
         out.number(jobs->slots(c));
     }else if(which=="ffd-jobs gain"){
@@ -166,16 +212,41 @@ void provider(const Rules& rules,const std::string& which,Reader& in,Writer out)
         jobs->take(game,c,job);
         check(c.job==job,"the job was not taken");
         out.row(c.abilities);out.row(c.spells);
-    }else if(which=="ffd-jobs can"){
+    }else if(which=="ffd-jobs innate"){
         c.job=in.next();
-        mark(c.abilities,in.row());mark(c.spells,in.row());
+        mark(c.abilities,in.row());
         out.row(jobs->innate(c));
-        std::vector<int> menu;
-        for(const auto& command:rules.worth(c).abilities.menu)if(command)menu.push_back(command->number);
-        out.row(menu);
+    }else if(which=="ffd-abilities start")out.all(c.cells);
+    else if(which=="ffd-abilities offers"){
+        const int order=in.next();
+        mark(c.abilities,in.row());
+        out.row(set->offers(c,order));
+    }else if(which=="ffd-abilities sets"){
+        const int job=in.next();
+        reaches(job,in.next());
+        mark(c.abilities,in.row());
+        set->clear(c);
+        std::vector<int> begins;
+        for(int left=in.next();left>0;left-=2){const int place=in.next();begins.push_back(set->set(c,std::size_t(place),in.next()));}
+        out.all(c.cells);out.all(begins);
+    }else if(which=="ffd-abilities active"){
+        const int job=in.next();
+        reaches(job,in.next());
+        mark(c.abilities,in.row());
+        c.cells=in.some(ffdset::mostCells);
+        for(const int asked:in.row())out.number(set->active(c,asked));
+    }else if(which=="ffd-abilities worth"){
+        c.level=in.next();
+        const int job=in.next();
+        reaches(job,in.next());
+        mark(c.abilities,in.row());mark(c.spells,in.row());
+        c.cells=in.some(ffdset::mostCells);
+        const auto w=rules.worth(c);
+        for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
+        out.row(commands(w));
     }else check(false,"a rule these tests do not know: "+which);
 }
-std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& lines){
+std::map<std::string,int> equalToVectors(const Rules& rules,const Rules& jobsAlone,const std::string& lines){
     std::map<std::string,int> equal;
     std::istringstream in(lines);
     for(std::string line;std::getline(in,line);){
@@ -195,7 +266,7 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
                 check(taught[i].level==int(i)+1,"a lesson has another level than its place");
                 got.insert(got.end(),{rules.jobs()->cost(job,int(i)),kind==Lesson::Kind::nothing?0:kind==Lesson::Kind::ability?1:kind==Lesson::Kind::spell?2:3,taught[i].row});
             }
-        }else provider(rules,who+" "+rule,read,{got});
+        }else provider(rules,jobsAlone,who+" "+rule,read,{got});
         check(read.at==given.size(),"a vector is longer than its rule: "+line);
         if(got!=wanted){
             std::string said="not what the reference gives: "+line+"\n  here:";
@@ -214,12 +285,17 @@ int main(int argc,char** argv){
         check(argc==4,"usage: seraph_neutral_ffd_tests FIXTURE_FOLDER VECTORS PROGRAM   or   --vectors MODULE_FOLDER VECTORS");
         const auto module=loadModule(argv[any?2:1]);
         const Rules rules(module.ruleset,module.tables);
-        auto equal=equalToVectors(rules,text(argv[any?3:2]));
-        if(!any)for(const auto& [rule,cases]:equalToVectors(rules,text(argv[3])))equal[rule]+=cases;
+        auto fewer=module.ruleset;
+        fewer.chosen.erase(std::remove_if(fewer.chosen.begin(),fewer.chosen.end(),[](const auto& c){return c.second=="ffd-abilities";}),fewer.chosen.end());
+        const Rules jobsAlone(fewer,module.tables);
+        auto equal=equalToVectors(rules,jobsAlone,text(argv[any?3:2]));
+        if(!any)for(const auto& [rule,cases]:equalToVectors(rules,jobsAlone,text(argv[3])))equal[rule]+=cases;
         for(const auto& [rule,cases]:equal)std::cout<<rule<<": "<<cases<<" cases equal\n";
         if(any)return 0;
         for(const char* rule:{"program gains","program may","program worth","program slots","program innate","program selects","program mastered","program level","program adds",
-                              "ffd-levels start","ffd-levels experience","ffd-levels level","ffd-levels gain","ffd-jobs start","ffd-jobs offers","ffd-jobs lessons","ffd-jobs worth","ffd-jobs gain","ffd-jobs takes","ffd-jobs can"})
+                              "ffd-levels start","ffd-levels experience","ffd-levels level","ffd-levels gain","ffd-jobs start","ffd-jobs offers","ffd-jobs lessons","ffd-jobs worth","ffd-jobs gain","ffd-jobs takes","ffd-jobs innate",
+                              "program sets","program joins","program releases","program fits","program above","program lists","program sorts","program covers",
+                              "ffd-abilities start","ffd-abilities offers","ffd-abilities sets","ffd-abilities active","ffd-abilities worth"})
             check(equal.count(rule)==1,std::string("no vectors for ")+rule);
 
         // A new game: nobody has a job but Jobless, and the menu offers no other until the story, or the cheat, brings them.
@@ -248,6 +324,26 @@ int main(int argc,char** argv){
         const int slots=jobs.slots(ann());
         for(std::size_t i=2;i<ann().jobs.size();++i)ann().jobs[i].level=jobs.topLevel();
         check(!jobs.mastered(ann()).empty()&&jobs.mastered(ann()).empty()&&jobs.slots(ann())==std::min(slots+2,6),"what mastering every job brings does not come once");
+        // Abilities in cells: of a job without levels four. What is set lifts the most HP, lies over what it costs, goes with the next job.
+        const auto& set=*rules.cells();
+        using Kind=CellsDoor::Place::Kind;
+        ann().job=1;ann().jobs[1].level=0;
+        set.clear(ann());
+        const auto most=[&]{return rules.worth(game,0).values[hp];};
+        const auto kinds=[&]{std::string all;for(const auto& p:set.places(ann()))all+=p.kind==Kind::fixed?'f':p.kind==Kind::covered?'c':p.ability<0?'-':'o';return all;};
+        for(const int learned:{7,8,9})ann().abilities[std::size_t(learned)]=true;
+        const int plain=most();
+        check(kinds()=="----"&&!set.active(ann(),7),"the cells of somebody without a job");
+        check(rules.place(game,0,3,7)==3&&most()==plain+plain*20/100&&set.active(ann(),7)&&kinds()=="---o","an ability in a cell does not lift the HP by its share");
+        check(rules.place(game,0,2,8)==0&&kinds()=="occo","what does not fit goes up to where it does");
+        check(rules.place(game,0,3,8)==-1&&kinds()=="occo","what fits nowhere was set");
+        check(rules.place(game,0,1,9)==1&&kinds()=="-o-o","what lies in the way goes as a whole");
+        check(rules.worth(game,0).values[std::size_t(rules.values().need("mind","the test"))]==10,"who remembers has a new game's ten");
+        ann().hp=most();
+        check(rules.place(game,0,3,-1)==3&&kinds()=="-o--"&&ann().hp==plain,"a cell is emptied, and no more HP kept than the most");
+        check(rules.change(game,0,2).empty()&&kinds().find('o')==std::string::npos,"another job begins with empty cells");
+        auto& ben=game.characters[1];
+        check(jobs.teach(ben)>5&&jobs.teach(ben)==0&&set.offers(ben,0).size()>2,"the cheat teaches what the jobs teach, once");
         // What names a thing that is not there is refused in words.
         const auto broken=[&](const char* table,const char* column,long long value){
             auto tables=module.tables;

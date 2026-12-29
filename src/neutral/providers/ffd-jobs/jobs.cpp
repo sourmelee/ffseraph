@@ -7,9 +7,9 @@
 // gives (JP). The rules are in rules.h and equal the original's; here they
 // are put on the core's characters and the module's tables.
 //
-// Not here: the abilities set in the slots and what they add (provider
-// ffd-abilities), what a job may wear (ffd-equipment), what both parties
-// have learned together (the story gives that).
+// Not here: the abilities set in the slots, which are in use and what they add
+// (provider ffd-abilities), what a job may wear (ffd-equipment), what both
+// parties have learned together (the story gives that).
 #include "jobs.h"
 #include "rules.h"
 #include <algorithm>
@@ -53,9 +53,7 @@ public:
             const auto& c=reads(t,me,"abilities",column);
             for(std::size_t i=0;i<all;++i)defined_[i].*at=int(c.number(i));
         };
-        define("cost",&ffd::Ability::cost);define("category",&ffd::Ability::family);define("priority",&ffd::Ability::step);
-        define("command",&ffd::Ability::command);define("rank",&ffd::Ability::ranks);define("flags130",&ffd::Ability::flags);
-        for(const auto v:reads(t,me,"commands","category_mask").numbers)families_.push_back(std::uint32_t(v));
+        define("category",&ffd::Ability::family);define("priority",&ffd::Ability::step);define("flags130",&ffd::Ability::flags);
         for(const auto v:reads(t,me,"magic","school").numbers)school_.push_back(int(v));
         const auto &with=reads(t,me,"magic_links","known_with"),&spell=reads(t,me,"magic_links","magic");
         for(std::size_t i=0;i<spell.numbers.size();++i)links_.emplace(int(spell.number(i)),int(with.number(i)));
@@ -66,8 +64,6 @@ public:
             const auto& j=jobs_[i];
             for(const int a:j.innate)if(std::size_t(a)>=all)throw std::runtime_error("The module's table \"jobs\" names an ability that is not there in row "+std::to_string(i)+".");
         }
-        for(const auto& a:defined_)if(a.command<0||std::size_t(a.command)>=families_.size())throw std::runtime_error("The module's table \"abilities\" names a command that is not there.");
-        if(all<2)throw std::runtime_error("The module's table \"abilities\" has no attack.");
     }
     void bind(const ValueList& values) override {for(std::size_t i=0;i<names.size();++i)at_[i]=values.find(names[i]);most7_=limits(values);}
     void begin(Character& c) const override {
@@ -94,10 +90,6 @@ public:
             const auto v=std::size_t(at_[i]);
             s.base[v]=ffd::worth(s.base[v]-s.fixed[v],job.share[i],level,s.fixed[v],most7_[i]);
         }
-        const auto chosen=selection(c);
-        s.abilities.commands="commands";
-        s.abilities.menu.clear();
-        for(const int number:ffd::commands(chosen,defined_))s.abilities.menu.push_back(Command{number,0,0});
     }
     const JobsDoor* jobs() const override {return this;}
 
@@ -107,6 +99,7 @@ public:
     std::string_view gathers() const override {return "AP";}
     std::string_view raises() const override {return "JP";}
     int topLevel() const override {return ffd::topJobLevel;}
+    std::size_t many() const override {return std::min<std::size_t>(jobs_.size(),ffd::heldJobs);}
     bool hasLevels(int job) const override {return at(job).levels();}
     int cost(int job,int level) const override {return at(job).levels()&&level>=0&&level<ffd::topJobLevel?std::max(0,at(job).cost(level)):0;}
     std::vector<Lesson> lessons(int job) const override {
@@ -119,8 +112,8 @@ public:
         if(!changes(c))return {};
         return ffd::menu(jobs_,[&](int i){return std::size_t(i)<game.jobs.size()&&game.jobs[std::size_t(i)];},side(c));
     }
-    int slots(const Character& c) const override {return ffd::slotsOf(at(c.job),c.job,state(c,c.job).level);}
-    std::vector<int> innate(const Character& c) const override {return ffd::innate(at(c.job),defined_,[&](int u){return has(c.abilities,u);});}
+    int slots(const Character& c) const override {return c.job<0?0:ffd::slotsOf(at(c.job),c.job,state(c,c.job).level);}
+    std::vector<int> innate(const Character& c) const override {return c.job<0?std::vector<int>{}:ffd::innate(at(c.job),defined_,[&](int u){return has(c.abilities,u);});}
     Gain gain(Character& c,int points) const override {
         Gain out;
         if(c.job<0||std::size_t(c.job)>=c.jobs.size()||!ffd::canGain(at(c.job),progress(c,c.job)))return out;
@@ -152,6 +145,16 @@ public:
         ++c.jobs[std::size_t(job)].most;
         --c.jobPoints;
         return true;
+    }
+    bool knows(const Character& c,int spell) const override {return knowsSpell(c.spells,spell);}
+    int teach(Character& c) const override {
+        int fresh=0;
+        const auto known=knowledge(c);
+        for(std::size_t i=0;i<c.jobs.size();++i)if(jobs_[i].levels()&&(jobs_[i].side&side(c)))for(const auto& l:jobs_[i].lessons){
+            if(l.kind==ffd::teachesAbility&&!known.ability(l.what)){known.learnAbility(l.what);++fresh;}
+            else if(l.kind==ffd::teachesSpell&&!known.spell(l.what)){known.learnSpell(l.what);++fresh;}
+        }
+        return fresh;
     }
     std::string mastered(Character& c) const override {
         if(!changes(c)||c.jobs.size()<=std::size_t(ffd::freelancer)||c.jobs[ffd::freelancer].level||!ffd::allMastered(jobs_,[&](int i){return state(c,i).level;},side(c)))return {};
@@ -189,20 +192,6 @@ private:
             [&c](int a){if(a>=0&&std::size_t(a)<keptAbilities){if(c.abilities.size()<keptAbilities)c.abilities.resize(keptAbilities);c.abilities[std::size_t(a)]=true;}},
             [&c](int s){if(s>=0&&std::size_t(s)<keptSpells){if(c.spells.size()<keptSpells)c.spells.resize(keptSpells);c.spells[std::size_t(s)]=true;}}};
     }
-    // What the character can use without anything set in the slots: the attack, what the job has by itself, what comes with a spell that is known.
-    ffd::Selection selection(const Character& c) const {
-        const auto learned=[&](int u){return has(c.abilities,u);};
-        ffd::Selection s;
-        ffd::take(s,1,defined_,families_,learned);
-        for(const int a:innate(c))ffd::take(s,a,defined_,families_,learned);
-        std::uint32_t known=0;
-        for(std::size_t i=0;i<std::min(school_.size(),keptSpells);++i)if(knowsSpell(c.spells,int(i)))known|=1U<<(school_[i]&31);
-        for(int u=0;u<int(defined_.size());++u){
-            const auto& a=defined_[std::size_t(u)];
-            if((a.flags&ffd::fromSpells)&&a.command&&(families_[std::size_t(a.command)]&known))ffd::take(s,u,defined_,families_,learned);
-        }
-        return s;
-    }
     std::array<int,7> limits(const ValueList& values) const {
         std::array<int,7> out{};
         for(std::size_t i=0;i<names.size();++i)out[i]=at_[i]>=0?values[std::size_t(at_[i])].most:0;
@@ -211,7 +200,6 @@ private:
     const Column &job_,&side_,&system_,&abilities_,&spells_;
     std::vector<ffd::Job> jobs_;
     std::vector<ffd::Ability> defined_;
-    std::vector<std::uint32_t> families_;
     std::vector<int> school_;
     std::multimap<int,int> links_;
     int most_=0;

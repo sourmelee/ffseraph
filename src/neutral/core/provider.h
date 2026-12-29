@@ -100,6 +100,7 @@ struct JobsDoor {
     virtual std::string_view gathers() const=0;
     virtual std::string_view raises() const=0;
     virtual int topLevel() const=0;
+    virtual std::size_t many() const=0;           // jobs a character can have levels of: the first rows
     virtual bool hasLevels(int job) const=0;
     virtual std::vector<Lesson> lessons(int job) const=0; // level for level
     virtual int cost(int job,int level) const=0;          // the points it takes to leave a level of it, 0: none can
@@ -115,9 +116,31 @@ struct JobsDoor {
     virtual void take(const Game&,Character&,int job) const=0;
     // A job may be mastered one level further, for one of the points the character has for that. False: it cannot.
     virtual bool raise(Character&,int job) const=0;
+    // Whether a character knows a spell: learned, or through another it goes with.
+    virtual bool knows(const Character&,int spell) const=0;
+    // The cheat: all that the levels of a character's jobs teach; how much of it is new.
+    virtual int teach(Character&) const=0;
     // What having mastered every job brings, once; an empty answer: nothing, or not yet.
     virtual std::string mastered(Character&) const=0;
     virtual void everything(Game&) const=0;                 // the cheat: every job there is, and points to raise them
+};
+// Door "cells": abilities set in places that stand in a fixed order. Some are
+// filled by the job and cannot be changed; an ability lies over as many of
+// the others as it costs.
+struct CellsDoor {
+    virtual ~CellsDoor()=default;
+    virtual std::string_view table() const=0; // of the module, whose rows are the abilities
+    struct Place {enum class Kind {fixed,open,covered};Kind kind=Kind::open;int ability=-1;}; // covered: the ability before it lies over this one too
+    virtual std::vector<Place> places(const Character&) const=0;
+    virtual std::vector<std::string_view> orders() const=0; // the ways the list can be sorted, by name
+    virtual std::vector<int> offers(const Character&,int order) const=0; // what can be set, whether it is in use or not
+    virtual int cost(int ability) const=0;
+    virtual bool active(const Character&,int ability) const=0; // it, or a stronger one of its kind, is in use already
+    // Sets an ability at a place, or nearby where it does not fit; -1 as the ability empties the place. What lies in the
+    // way goes. The place it begins at, -1: it does not fit.
+    virtual int set(Character&,std::size_t place,int ability) const=0;
+    virtual void clear(Character&) const=0; // another job begins with empty cells
+    virtual bool sound(const Character&) const=0; // whether what is written in the cells can stand there: asked of a saved game
 };
 // Door "equipment": where a character wears something.
 struct Place {std::string name,table;bool mayBeEmpty=false;};
@@ -353,6 +376,7 @@ public:
     virtual const PointsDoor* points() const {return nullptr;}
     virtual const UsesDoor* uses() const {return nullptr;}
     virtual const JobsDoor* jobs() const {return nullptr;}
+    virtual const CellsDoor* cells() const {return nullptr;}
     virtual const StocksDoor* stocks() const {return nullptr;}
     virtual const GuardiansDoor* guardians() const {return nullptr;}
     virtual const JunctionDoor* junction() const {return nullptr;}
@@ -370,6 +394,7 @@ struct Doors {
     const PointsDoor* points=nullptr;
     const UsesDoor* uses=nullptr;
     const JobsDoor* jobs=nullptr;
+    const CellsDoor* cells=nullptr;
     const StocksDoor* stocks=nullptr;
     const GuardiansDoor* guardians=nullptr;
     const JunctionDoor* junction=nullptr;
