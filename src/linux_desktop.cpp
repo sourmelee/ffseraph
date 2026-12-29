@@ -62,7 +62,7 @@
 #include "lan_save_transfer.h"
 #endif
 #ifdef SERAPH_MODULES
-#include "neutral/command_line.h" // game modules (docs/MODULES.md): the one place that turns to the neutral core
+#include "neutral/play.h" // game modules (docs/MODULES.md): the one place that turns to the neutral core
 #endif
 #include <SDL.h>
 #ifdef __SWITCH__
@@ -7405,7 +7405,7 @@ static int runGame(int argc,char** argv){
     try{
         if(argc==2&&std::string(argv[1])=="--version"){std::cout<<SERAPH_RELEASE_VERSION<<'\n';return 0;}
 #ifdef SERAPH_MODULES
-        if(const auto code=neutral::commandLine(argc,argv))return *code;
+        if(const auto code=neutral::shellCommandLine(argc,argv))return *code;
 #endif
         if(argc>1){
             const std::vector<fs::path> args(argv+1,argv+argc);

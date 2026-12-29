@@ -173,8 +173,8 @@ target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/
 # and the game shell turns to the neutral core for it.
 option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OFF)
 if(SERAPH_MODULES)
-  add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/module.cpp
-    src/neutral/field_map.cpp src/neutral/command_line.cpp)
+  add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
   set_property(SOURCE src/game_card.cpp APPEND PROPERTY COMPILE_DEFINITIONS SERAPH_MODULES)
@@ -329,6 +329,7 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   target_link_libraries(ffseraph_desktop PRIVATE seraph_audio ${seraph_sdl_libraries})
   if(SERAPH_MODULES)
     target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_MODULES)
+    target_sources(ffseraph_desktop PRIVATE src/neutral/play_sdl.cpp) # the window: the neutral core's one file that needs SDL
     target_link_libraries(ffseraph_desktop PRIVATE seraph_neutral)
   endif()
   if(SERAPH_OPENORBIS OR VITA OR PS3 OR XSDK OR CMAKE_SYSTEM_NAME MATCHES "^(NintendoSwitch|Nintendo3DS|CafeOS)$")

@@ -96,7 +96,7 @@ std::string describe(const Module& m){
         out<<'\n';
     }
     const auto missing=notBuilt(m.ruleset);
-    if(!missing.empty())out<<"This FFSeraph reads the module but cannot play it yet: "<<missing.size()<<" of its providers are planned.\n";
+    if(!missing.empty())out<<"This FFSeraph reads the module and walks its first map (--module FOLDER), but cannot play it yet: "<<missing.size()<<" of its providers are planned.\n";
     return out.str();
 }
 }

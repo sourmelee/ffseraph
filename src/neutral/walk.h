@@ -1,0 +1,52 @@
+#pragma once
+// Walking on a module's map (docs/MODULES.md, M3b): one figure, the map's own
+// sheets, the shared field's rules. Every step is decided by the field's rule
+// of passing, the way between two squares by its walk position, the view by
+// its camera. Nothing of Final Fantasy Dimensions is read.
+//
+// The game steps 30 times a second (frame_pacing.h); a square is walked in six
+// steps, as in the field of Dimensions (measured on its walking fixture).
+#include "../image_assets.h"
+#include "core/figure.h"
+#include "field_map.h"
+#include "module.h"
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace seraph::neutral {
+inline constexpr int walkSteps=6; // steps of the game a square
+class Walker {
+public:
+    // The module's first map and the figure of the first character of its
+    // party. Throws by name when a sheet is missing or not a sheet.
+    explicit Walker(const Module&);
+    Walker(const std::filesystem::path& moduleFolder,const ModuleMap&,const Figure&);
+
+    // One step of the game. `direction` is the direction held (0 up, 1 down,
+    // 2 left, 3 right), or none.
+    void tick(std::optional<unsigned> direction);
+    // The view, `width` x `height` dots, the figure in its middle where the
+    // map's edges allow.
+    ImagePixels render(int width,int height) const;
+
+    int x() const {return x_;}
+    int y() const {return y_;}
+    int pixelX() const {return px_;}
+    int pixelY() const {return py_;}
+    unsigned facing() const {return facing_;}
+    bool walking() const {return walking_;}
+    bool blocked() const {return blocked_;} // the last step asked for ran into a wall
+    int steps() const {return steps_;}      // squares walked
+    const ModuleMap& map() const {return map_;}
+private:
+    ModuleMap map_;
+    FieldMap field_;
+    Figure figure_;
+    std::vector<ImagePixels> sheets_;
+    ImagePixels figureSheet_;
+    int x_=0,y_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
+    unsigned facing_=1;
+    bool walking_=false,blocked_=false;
+};
+}

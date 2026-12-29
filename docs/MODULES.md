@@ -265,9 +265,12 @@ Doors that are already there (read on `f2a561f`):
 ## What is built
 
 `SERAPH_MODULES=ON` builds the library `seraph_neutral` and links it into the
-SDL game. So far (M3a, and the map half of M3b) it reads and judges a module
-and its maps, and the shared field's own rule decides every step on such a
-map; nothing is drawn yet, so it does not play one.
+SDL game. So far (M3) it reads and judges a module, and **walks its first map
+in a window**: the map and the figure drawn from the module's own sheets,
+every step decided by the shared field's own rule. There are no menus, no
+rules of a game and no battles in it yet.
+
+    ffseraph_desktop --module modules/ff7     arrow keys, W A S D or a controller; Esc leaves
 
 | File | What |
 | --- | --- |
@@ -276,12 +279,15 @@ map; nothing is drawn yet, so it does not play one.
 | `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
 | `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size |
 | `src/neutral/field_map.*` | The module's map as the shared field's own map in memory: walls become the field's marks on squares, so `fieldMapPass` (the original's `CheckMovePass`) decides every step. No file of Dimensions is read for it. The field holds two sheets a map; a map that names more is refused by name |
+| `src/neutral/core/figure.*` | A walking figure from the module's table `figures`: its sheet's cells (four rows: up, down, left, right), its foot, the columns of its walk |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
-| `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` |
+| `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
+| `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it |
+| `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` (`--module FOLDER` is the window's) |
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
-| `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, the command line. Its module is made up |
+| `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the command line. Its module is made up |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
 
 A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
@@ -294,29 +300,35 @@ A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
     start.party=0 1
     start.map=md1stin       the map a new game begins on: maps/md1stin.map
 
-Measured on 29 December 2026 against the record (Linux, GCC 13):
+Measured on 29 December 2026 against the record (Linux, GCC 13), at the end
+of M3:
 
-- **Neutral core left out:** the same as the record in every part, with the
-  new test `module_layers` passing; both programs have the record's size to
+- **Neutral core left out:** the same as the record in every part
+  (tests, pixels, answers of the saves, times inside the spread), with the
+  new test `module_layers` passing; both programs are the record's size to
   the byte.
 - **Neutral core built in:** the same tests pass and fail as in the record,
   with two new ones passing (`module_layers`, `neutral_core_contracts`); the
   same pixels, the same answers of the saves, times inside the spread. The
-  game program is 103,480 bytes larger (+1.6 %): the neutral core itself. That
-  is much for what it does yet (the C++ library's streams and file system come
-  with it) and is to be watched before a console gets it.
-- For Windows the branch builds and links with the neutral core in, the map
-  half of M3b included (MinGW, the command of rule 9); that program has not
-  been run.
+  game program is 156,752 bytes larger (+2.4 %): the neutral core itself
+  (103,480 after M3a). Much of it is the C++ library's streams and file
+  system; to be watched before a console gets it.
+- **Played on Linux** (in a window under Xvfb, keys sent, pictures looked
+  at): the module `ff7`, built on the owner's files into `modules/ff7/` under
+  its own names. Cloud walks the cross-walk and the catwalk of the bridge
+  before the No.1 Reactor (`maps/nrthmk.map`), stops at every wall, and the
+  door's frame, a layer over the figures, hides him. No file of Dimensions
+  is on the path of that run.
+- For Windows the branch builds and links with all of this (MinGW, the
+  command of rule 9). **It was not run by the agent**: no
+  Windows program starts in its workspace. The owner runs it in his test
+  folder.
 - FFSentinel's readers and these judge damaged and whole files alike (every
-  byte changed nine ways, every length): of 5,562 packed tables 1,380 are
-  read with the same content and 4,182 refused by both; of 2,762 packed maps
-  943 and 1,819.
+  byte changed nine ways, every length): packed tables and packed maps of the
+  example, none judged differently (FFSentinel `tools/module_agree.py`).
 - On the made-up room of the tests the field lets a figure step from every
   free square exactly where no wall stands (84 steps tried: 56 pass, 28 are
   stopped).
-- The map half of M3b changed files of the neutral core only; the gate of
-  M3a stands for everything outside it.
 
 Known and left for M4: `game_card.h` reaches `field_story.h` through
 `native_save.h`, because a save's state is Dimensions' own. The neutral core
@@ -333,7 +345,7 @@ the test room (M6).
 | M0 | The record of the unchanged game and the tool that compares | Two records of unchanged `main` compare as the same | done |
 | M3a | `SERAPH_MODULES`, `src/neutral/` with the list of providers and the check of doors, the include test, the card's switch, readers for the card and `FFMD` | The gate passes with the option on and off; a module with an unmet need is refused by name | done 29 December 2026 |
 | M3b, the map | A module's own map file, read and walked by the field's own rule | A made-up room: every step agrees with its walls; both readers agree on damaged files | done 29 December 2026 |
-| M3b, the rest | Figures by name and their sheets; drawing a map from its own sheets; the loop in the game shell (`--module FOLDER`); the builder writes the reactor map | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | next |
-| M4 | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `items`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
+| M3b, the rest | Figures by name and their sheets; drawing a map from its own sheets; the loop in the game shell (`--module FOLDER`); the reactor's bridge built into `modules/ff7/` | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | done 29 December 2026 |
+| M4 (next) | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `items`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |

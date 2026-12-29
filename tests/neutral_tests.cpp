@@ -4,6 +4,7 @@
 #include "game_card.h"
 #include "neutral/command_line.h"
 #include "neutral/field_map.h"
+#include "neutral/walk.h"
 #include "neutral/module.h"
 #include <cstdint>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <array>
 #include <vector>
 
 using namespace seraph;
@@ -50,14 +52,14 @@ int main(int argc,char** argv){
 
         // --- The packed tables come back as they were written.
         const auto tables=Tables::read(packed);
-        check(tables.all().size()==3&&tables.all()[0].name=="characters"&&tables.all()[1].name=="items"&&tables.all()[2].name=="shops",
-            "three tables in the order of their names");
+        check(tables.all().size()==4&&tables.all()[0].name=="characters"&&tables.all()[1].name=="figures"&&tables.all()[2].name=="items"&&tables.all()[3].name=="shops",
+            "four tables in the order of their names");
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
         const auto& characters=tables.table("characters");
         const auto& weapon=characters.column("weapon",ColumnKind::ref);
-        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==1,"a ref names a row of another table, or none");
+        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==2,"a ref names a row of another table, or none");
         const auto& carries=characters.column("carries",ColumnKind::list);
         check(carries.element==ColumnKind::ref&&carries.listSize(0)==3&&carries.listValue(0,2)==2&&carries.listSize(1)==0&&carries.listSize(2)==1,
             "a list of refs");
@@ -175,10 +177,10 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==3,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==4,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
-              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"Tables: characters 3 rows, 5 columns; items 3 rows, 3 columns; shops 1 rows, 3 columns;\n")&&
+              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"Tables: characters 3 rows, 6 columns; figures 1 rows, 7 columns; items 3 rows, 3 columns; shops 1 rows, 3 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -186,7 +188,7 @@ int main(int argc,char** argv){
         fs::remove_all(root);
         const auto make=[&](const std::string& name,const std::string& cardText,const std::vector<std::uint8_t>* tableBytes){
             const auto folder=root/name;fs::create_directories(folder);
-            fs::copy(fixture/"maps",folder/"maps",fs::copy_options::recursive);fs::copy(fixture/"tilesets",folder/"tilesets",fs::copy_options::recursive);
+            for(const char* part:{"maps","tilesets","figures"})fs::copy(fixture/part,folder/part,fs::copy_options::recursive);
             if(!cardText.empty())write(folder/gameCardName,cardText);
             if(tableBytes)write(folder/moduleTablesName,*tableBytes);
             return folder;
@@ -210,6 +212,57 @@ int main(int argc,char** argv){
          check(has(refusal([&]{loadModule(folder);}),"needs tilesets/room-1.png, which is not in the module"),"a sheet that is not there is named");}
         {const auto folder=make("bad-map",card,&packed);auto bad=packedMap;bad[21]=9;write(folder/"maps"/"room.map",bad);
          check(has(refusal([&]{loadModule(folder);}),"Map \"room\": The module's map is damaged"),"a damaged map is named");}
+
+        // --- Walking: the module's own map, sheets and figure; the field's rules.
+        {
+            const auto walkerFigure=figureOfCharacter(module.tables,0);
+            check(walkerFigure.name=="walker"&&walkerFigure.cellWidth==32&&walkerFigure.cellHeight==48&&walkerFigure.footX==16&&walkerFigure.footY==48&&
+                  walkerFigure.ticks==3&&walkerFigure.walk==std::vector<int>({1,0,2,0}),"a figure from the module's tables");
+            check(walkerFigure.column(false,0)==0&&walkerFigure.column(true,0)==1&&walkerFigure.column(true,3)==0&&walkerFigure.column(true,6)==2&&
+                  walkerFigure.column(true,12)==1,"which cell of its sheet a walking figure shows");
+            check(has(refusal([&]{figureOfCharacter(module.tables,2);}),"Character 2 of the module has no figure"),"a character without a figure is named");
+            Walker walker(module);
+            check(walker.x()==1&&walker.y()==3&&walker.facing()==3&&walker.pixelX()==48&&walker.pixelY()==112&&!walker.walking(),"the walker stands on the map's start");
+            // A square in six steps, by the field's own way between two squares.
+            constexpr int way[]{5,10,16,21,26,32};
+            for(int step=0;step<6;++step){
+                walker.tick(3u);
+                check(walker.pixelX()==48+way[step]&&walker.pixelY()==112&&walker.walking()==(step<5),"the way from one square to the next");
+            }
+            check(walker.x()==2&&walker.y()==3&&walker.steps()==1,"one square walked");
+            const auto go=[&](unsigned direction,int squares){for(int i=0;i<squares*walkSteps;++i)walker.tick(direction);};
+            go(2,1);check(walker.x()==1&&walker.steps()==2,"and back");
+            walker.tick(2u);
+            check(walker.x()==1&&walker.facing()==2&&walker.blocked()&&!walker.walking()&&walker.steps()==2,"a wall stops the figure, which turns to it");
+            for(int i=0;i<40;++i)walker.tick(2u);
+            check(walker.x()==1&&walker.pixelX()==48&&walker.steps()==2,"however long the key is held");
+            walker.tick(std::nullopt);check(!walker.blocked()&&walker.facing()==2,"it stays turned");
+            go(3,9);check(walker.x()==6&&walker.y()==3&&walker.steps()==7,"along the row to the far wall and no further");
+            go(2,5);go(0,2);check(walker.x()==1&&walker.y()==1,"round the block of walls");
+            go(3,2);check(walker.x()==3&&walker.y()==1&&walker.facing()==3,"under the beam");
+            // The view: 640 x 384 dots; the room is smaller and stands in its middle (192, 96).
+            const auto view=walker.render(640,384);
+            const auto dot=[&](int x,int y){const auto* p=&view.rgba[(std::size_t(y)*640+std::size_t(x))*4];return std::array<int,4>{p[0],p[1],p[2],p[3]};};
+            check(view.width==640&&view.height==384&&dot(0,0)==std::array<int,4>{0,0,0,255}&&dot(639,383)==std::array<int,4>{0,0,0,255},"black where the map ends");
+            check(dot(192+32+16,96+96+16)==std::array<int,4>{70,90,120,255}&&dot(192+64+16,96+96+16)==std::array<int,4>{90,110,140,255}&&
+                  dot(192+16,96+16)==std::array<int,4>{120,120,120,255},"the map's own tiles, from its own sheet");
+            check(dot(192+96+16,96+44)==std::array<int,4>{180,180,200,255},"the layer over the figures hides the figure's body");
+            check(dot(192+96+16,96+28)==std::array<int,4>{210,170,50,255},"and the figure stands over the layer under it");
+            std::uint64_t print=1469598103934665603ull;
+            for(const auto byte:view.rgba){print^=byte;print*=1099511628211ull;}
+            check(print==615005371439117603ull,"the whole view, dot for dot: "+std::to_string(print));
+            go(1,1);
+            check(walker.y()==1&&walker.blocked(),"the wall below the beam");
+            const auto small=walker.render(96,64); // a view smaller than the room follows the figure and stops at the edges
+            check(small.width==96&&small.height==64,"a small view");
+            auto bare=module;bare.start.reset();
+            check(has(refusal([&]{Walker w(bare);}),"names no map to begin on"),"a module without a first map cannot be walked");
+            const auto noFigure=make("no-figure",card,&packed);fs::remove(noFigure/"figures"/"walker.png");
+            check(has(refusal([&]{Walker w(loadModule(noFigure));}),"has no figures/walker.png"),"a figure's sheet that is not there is named");
+            const auto badSheet=make("bad-sheet",card,&packed);write(badSheet/"tilesets"/"room-1.png",std::string("not a picture"));
+            check(has(refusal([&]{Walker w(loadModule(badSheet));}),"tilesets/room-1.png is not a picture"),"a sheet that is no picture is named");
+        }
+
         fs::remove_all(root);
 
         // --- The command line.
