@@ -527,7 +527,7 @@ SERAPH_COLUMN("ff8-look", "look", "ink", "list:u8")
 SERAPH_COLUMN("ff8-look", "look", "ink_heading", "list:u8")
 SERAPH_COLUMN("ff8-look", "look", "ink_dim", "list:u8")
 SERAPH_COLUMN("ff8-look", "look", "ink_shadow", "list:u8")
-SERAPH_COLUMN("ff8-look", "look", "ground", "text")
+SERAPH_COLUMN("ff8-look", "look", "fill", "text")
 
 #ifdef SERAPH_COLUMN_NOT_ASKED
 #undef SERAPH_COLUMN

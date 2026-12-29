@@ -1,4 +1,4 @@
-# vectors of module example-ff8 (tables 394e5264a046cd7e), 10 cases a rule, seed 8; written by FFSentinel tools/ff8_module_vectors.py
+# vectors of module example-ff8 (tables f159388a4e2fa0d3), 10 cases a rule, seed 8; written by FFSentinel tools/ff8_module_vectors.py
 exp 0 1 = 570
 exp 0 2 = 1140
 exp 0 7 = 3996

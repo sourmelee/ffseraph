@@ -108,8 +108,8 @@ public:
         SDL_QueryTexture(frame_.get(),nullptr,nullptr,&side,nullptr);
         if(side!=2*look->corner+1)throw std::runtime_error("The module's icons/"+look->frame+".png is not the frame its table \"look\" describes.");
         hand_=picture(module,look->hand,&handWidth_,&handHeight_);
-        if(!look->ground.empty())try{ground_=decodePngPortable(Bytes::load(module.folder/"icons"/(look->ground+".png")));}
-            catch(const std::exception&){throw std::runtime_error("The module's icons/"+look->ground+".png is not there or is not a picture FFSeraph can read.");}
+        if(!look->fill.empty())try{pattern_=decodePngPortable(Bytes::load(module.folder/"icons"/(look->fill+".png")));}
+            catch(const std::exception&){throw std::runtime_error("The module's icons/"+look->fill+".png is not there or is not a picture FFSeraph can read.");}
         own_=true;
     }
     bool own() const {return own_;}
@@ -174,7 +174,7 @@ private:
         return made;
     }
     // The filling of a window: from the four colours of its corners, dot for
-    // dot, or the look's ground, beside and below itself.
+    // dot, or the look's pattern, beside and below itself.
     SDL_Texture* filling(int width,int height){
         auto found=fillings_.find({width,height});
         if(found==fillings_.end()){
@@ -182,8 +182,8 @@ private:
             std::vector<std::uint8_t> dots(std::size_t(width)*std::size_t(height)*4,255);
             const long long w=std::max(1,width-1),h=std::max(1,height-1);
             for(int y=0;y<height;++y)for(int x=0;x<width;++x)for(std::size_t c=0;c<3;++c){
-                if(!ground_.rgba.empty()){
-                    dots[(std::size_t(y)*std::size_t(width)+std::size_t(x))*4+c]=ground_.rgba[(std::size_t(y%ground_.height)*std::size_t(ground_.width)+std::size_t(x%ground_.width))*4+c];
+                if(!pattern_.rgba.empty()){
+                    dots[(std::size_t(y)*std::size_t(width)+std::size_t(x))*4+c]=pattern_.rgba[(std::size_t(y%pattern_.height)*std::size_t(pattern_.width)+std::size_t(x%pattern_.width))*4+c];
                     continue;
                 }
                 const long long top=look_.corners[0][c]*(w-x)+look_.corners[1][c]*x,bottom=look_.corners[2][c]*(w-x)+look_.corners[3][c]*x;
@@ -200,7 +200,7 @@ private:
     bool own_=false;
     Owned<SDL_Texture,SDL_DestroyTexture> frame_,hand_;
     int handWidth_=0,handHeight_=0;
-    ImagePixels ground_;
+    ImagePixels pattern_;
     std::map<std::pair<int,int>,Owned<SDL_Texture,SDL_DestroyTexture>> fillings_;
 };
 

@@ -20,7 +20,7 @@ struct Look {
     int corner=0;                     // dots of a corner of the frame
     int inset=0;                      // the filling begins so many dots inside the window
     std::array<Ink,4> corners{};      // the filling: top left, top right, bottom left, bottom right
-    std::string ground;               // icons/NAME.png laid over the filling, beside and below itself; empty: the look has none
+    std::string fill;                 // icons/NAME.png laid over the filling again and again, from its corner on; empty: the look has none
     std::string hand;                 // icons/NAME.png: points at the chosen line
     Ink ink{},heading{},dim{};        // plain words, headings, words that are less important
     std::optional<Ink> shadow;        // under every letter, where the look has one
