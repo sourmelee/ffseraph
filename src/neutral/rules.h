@@ -38,6 +38,8 @@ public:
     const StocksDoor* stocks() const {return doors_.stocks;}
     const GuardiansDoor* guardians() const {return doors_.guardians;}
     const JunctionDoor* junction() const {return doors_.junction;}
+    const LimitDoor* limit() const {return doors_.limit;}
+    const ShopsDoor* shops() const {return doors_.shops;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -100,6 +102,12 @@ public:
     std::string exchange(Game&,int character,std::size_t place,int other,std::size_t there) const;
     std::string giveAll(Game&,int character,int other) const;
     std::string learn(Game&,int guardian,int ability) const;
+    // Things or a stone from a shop, paid with gil, into the bag or the first
+    // empty place of the stock; so many as the door `shops` lets be bought.
+    std::string buy(Game&,const Good&,int count) const;
+    // Things of the bag, or the stone at a place of the stock, to a shop. The gil never grows beyond what a game can count.
+    std::string sell(Game&,int number,int count) const;
+    std::string sellStone(Game&,int stockPlace) const;
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;
@@ -116,6 +124,8 @@ public:
     int everyGuardian(Game&) const;
     int everySpell(Game&) const;
     int everyAbility(Game&) const;
+    // The cheat's part for the limits: every break is known, every gauge is full. Says how many breaks were new.
+    int everyLimit(Game&) const;
     // What a row of a table of the module is called; empty when it has no name.
     std::string name(std::string_view table,long long row) const;
 private:

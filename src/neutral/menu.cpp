@@ -26,7 +26,7 @@ std::size_t cell(std::size_t at,Menu::Key key,std::size_t many,int columns){
     do row=stepped(row,key==Menu::Key::up?-1:1,rows);while(row*wide+column>=many);
     return row*wide+column;
 }
-constexpr std::string_view forOne[]={"status","equipment","materia","magic","jobs","junction"}; // pages about one of the party
+constexpr std::string_view forOne[]={"status","equipment","materia","magic","jobs","junction","limit"}; // pages about one of the party
 bool aboutOne(std::string_view page){return std::find(std::begin(forOne),std::end(forOne),page)!=std::end(forOne);}
 }
 
@@ -56,6 +56,8 @@ std::vector<Menu::Cheat> Menu::cheats() const {
         out.push_back(Cheat::halve);
         if(rules_.levels()&&rules_.levels()->gains())out.push_back(Cheat::level);
         if(rules_.jobs())out.push_back(Cheat::jobLevel);
+        if(rules_.limit())out.push_back(Cheat::limits);
+        if(rules_.shops()){out.push_back(Cheat::gil);out.push_back(Cheat::shops);}
     }
     if(cheat("party"))out.push_back(Cheat::party);
     return out;
@@ -67,6 +69,9 @@ std::string_view Menu::cheatName(Cheat cheat){
     case Cheat::halve:return "Halve HP and MP";
     case Cheat::level:return "Level up";
     case Cheat::jobLevel:return "Job level up";
+    case Cheat::limits:return "Limits";
+    case Cheat::gil:return "Gil";
+    case Cheat::shops:return "Shops";
     case Cheat::party:break;
     }
     return "Party";
@@ -81,6 +86,9 @@ std::string Menu::cheatHelp(Cheat cheat) const {
     case Cheat::halve:return "Leaves the party half its HP and MP, so that there is something to heal.";
     case Cheat::level:return "Everybody in the party gains the experience for their next level.";
     case Cheat::jobLevel:return "Everybody in the party gains the "+std::string(rules_.jobs()->gathers())+" for the next level of the job they have.";
+    case Cheat::limits:return "Teaches everybody all their limit breaks and fills every gauge.";
+    case Cheat::gil:return "Fills the purse.";
+    case Cheat::shops:return "Lists every shop of the game; each can be opened from here.";
     case Cheat::party:break;
     }
     return "Opens Order, where anybody can take any place.";
@@ -161,12 +169,20 @@ std::size_t Menu::rows() const {
         const auto open=rules_.junction()->opened(game_,character());
         return open.commands+open.abilities;
     }
+    if(page_=="limit")return std::size_t(rules_.limit()->tiers());
+    if(page_=="shops")return rules_.shops()->count();
+    if(page_=="shop")return wares().size();
     return 0;
 }
 int Menu::columns() const {
-    return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="jobs"?4:page_=="items"||page_=="magic"?2:1;
+    return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="jobs"?4:page_=="items"||page_=="magic"||(page_=="shop"&&shopping_.selling)?2:1;
 }
 bool Menu::stand(std::size_t line){
+    if(page_=="shop"){ // a pointer goes from the bar into the list, but not past a question
+        if(shopping_.asking||line>=rows())return false;
+        shopping_.bar=-1;cursor_=line;
+        return true;
+    }
     if(line>=(list_?offered_.size():rows()))return false;
     (list_?listCursor_:choosing_?who_:page_.empty()?entry_:cursor_)=line;
     if(!list_)bar_=false; // a pointer went into the page
@@ -175,7 +191,7 @@ bool Menu::stand(std::size_t line){
 bool Menu::built(std::string_view page) const {
     return page=="status"||page=="order"||page=="cheats"||(page=="equipment"&&rules_.equipment())||
         (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="jobs"&&rules_.jobs())||(page=="config"&&!options.empty())||
-        (page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.guardians()&&rules_.stocks());
+        (page=="limit"&&rules_.limit())||(page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.guardians()&&rules_.stocks());
 }
 int Menu::leaves() const {return page_=="junction"||(page_=="status"&&rules_.junction())?3:page_=="status"?2:1;}
 std::vector<int> Menu::guardians() const {
@@ -379,6 +395,14 @@ void Menu::open(){
             if(!door->raise(tried,wanted)){said_="This cap requires 1 "+std::string(door->raises())+" and a job with a cap below "+std::to_string(door->topLevel())+".";return;}
             offered_={1,0};
         }
+    }else if(page_=="limit"){
+        if(breaks(int(cursor_)+1).empty()){said_="No limit break of that level is known.";return;}
+        offered_={int(cursor_)+1,-1};
+    }else if(page_=="shops"){
+        const auto shop=cursor_;
+        if(!openShop(shop))return;
+        shopping_.alone=false;
+        return;
     }else if(page_=="cheats"){
         const auto all=cheats();
         if(all.empty())return;
@@ -401,7 +425,14 @@ void Menu::open(){
             for(auto& g:game_.guardians)g.hp=(g.hp+1)/2;
             said_="HP and MP of the party are halved.";
         }else if(all[cursor_]==Cheat::level||all[cursor_]==Cheat::jobLevel)gain(all[cursor_]);
-        else{page_="order";cursor_=0;}
+        else if(all[cursor_]==Cheat::limits){
+            const int learned=rules_.everyLimit(game_);
+            said_="Every limit gauge is full; "+std::to_string(learned)+(learned==1?" break was":" breaks were")+" learned.";
+        }else if(all[cursor_]==Cheat::gil){
+            game_.gil=std::max<std::uint32_t>(game_.gil,9999999);
+            said_="The purse holds "+std::to_string(game_.gil)+" gil.";
+        }else if(all[cursor_]==Cheat::shops){page_="shops";cursor_=0;
+        }else{page_="order";cursor_=0;}
         return;
     }else return;
     event_=Event::ok;
@@ -455,6 +486,14 @@ void Menu::choose(){
         }
         return;
     }
+    if(page_=="limit"){
+        list_=false;
+        if(what<0){event_=Event::back;return;}
+        rules_.limit()->choose(game_.characters[std::size_t(who)],what);
+        event_=Event::worn;
+        said_="Limit level "+std::to_string(what)+" is set; the gauge is empty.";
+        return;
+    }
     event_=Event::worn;
     if(page_=="jobs"){
         const auto* door=rules_.jobs();
@@ -500,8 +539,121 @@ void Menu::exchangeWith(){
     listCursor_=again?std::size_t(std::find(offered_.begin(),offered_.end(),partner_)-offered_.begin())%offered_.size():0;
     asks_=Asks::whom;list_=true;everybody_=false;event_=Event::ok;
 }
+std::vector<int> Menu::breaks(int level) const {
+    std::vector<int> out;
+    const auto* door=rules_.limit();
+    const int who=character();
+    if(door&&who>=0)for(int place=0;place<door->places();++place){
+        const auto& c=game_.characters[std::size_t(who)];
+        if(door->knows(c,level,place))out.push_back(door->at(c.row,level,place));
+    }
+    return out;
+}
+bool Menu::openShop(std::size_t shop){
+    if(!rules_.shops()||shop>=rules_.shops()->count())return false;
+    page_="shop";cursor_=0;list_=choosing_=false;
+    shopping_=Shopping{};shopping_.shop=shop;shopping_.alone=true;
+    return true;
+}
+std::vector<Menu::Ware> Menu::wares() const {
+    std::vector<Ware> out;
+    if(!rules_.shops())return out;
+    if(!shopping_.selling)for(const auto& good:rules_.shops()->goods(shopping_.shop))out.push_back({good});
+    else{
+        for(const auto& place:game_.bag)if(place.number>=0)out.push_back({{false,place.number},place.count});
+        for(std::size_t k=0;k<game_.stock.size();++k)if(game_.stock[k].kind>=0)out.push_back({{true,game_.stock[k].kind},1,int(k)});
+    }
+    return out;
+}
+std::string Menu::wareName(const Ware& ware) const {
+    if(ware.good.stone)return named(rules_.stones()?rules_.stones()->table():"materia",ware.good.number,"Stone");
+    const auto* kind=rules_.bag()->kindOf(ware.good.number);
+    return kind?named(kind->table,ware.good.number-kind->first,capital(kind->table)):"Thing "+std::to_string(ware.good.number);
+}
+std::string Menu::wareHelp(const Ware& ware) const {
+    if(ware.good.stone)return help(rules_.stones()?rules_.stones()->table():"materia",ware.good.number);
+    const auto* kind=rules_.bag()->kindOf(ware.good.number);
+    return kind?help(kind->table,ware.good.number-kind->first):std::string();
+}
+long long Menu::warePrice(const Ware& ware) const {
+    const auto& shops=*rules_.shops();
+    return !shopping_.selling?(long long)shops.price(ware.good):ware.good.stone?shops.worth(game_.stock[std::size_t(ware.place)]):shops.worth(ware.good.number);
+}
+int Menu::mostWares() const {
+    const auto all=wares();
+    if(cursor_>=all.size())return 0;
+    return shopping_.selling?all[cursor_].count:rules_.shops()->most(game_,all[cursor_].good);
+}
+bool Menu::trade(Key key){
+    auto& s=shopping_;
+    const auto leave=[&]{
+        event_=Event::back;
+        if(s.alone){page_.clear();cursor_=0;return false;}
+        page_="shops";cursor_=s.shop;
+        return true;
+    };
+    if(s.asking){
+        const int most=mostWares(),by=key==Key::up?10:key==Key::down?-10:key==Key::right?1:key==Key::left?-1:0;
+        if(by){
+            const int then=std::clamp(s.quantity+by,1,std::max(1,most));
+            if(then!=s.quantity)event_=Event::move;
+            s.quantity=then;
+        }else if(key==Key::back){s.asking=false;event_=Event::back;}
+        else if(key==Key::ok){
+            const auto ware=wares()[cursor_];
+            said_=!s.selling?rules_.buy(game_,ware.good,s.quantity):ware.good.stone?rules_.sellStone(game_,ware.place):rules_.sell(game_,ware.good.number,s.quantity);
+            event_=said_.empty()?Event::used:Event::refused;
+            s.asking=false;
+            if(said_.empty())said_=s.selling?"Sold.":"Thank you!";
+            if(s.selling){
+                const auto left=wares().size();
+                cursor_=std::min(cursor_,left?left-1:0);
+                if(!left)s.bar=1;
+            }
+        }
+        return true;
+    }
+    if(s.bar>=0){
+        switch(key){
+        case Key::left:case Key::right:
+            s.bar=int(stepped(std::size_t(s.bar),key==Key::left?-1:1,3));
+            if(s.bar<2&&s.selling!=(s.bar==1)){s.selling=s.bar==1;cursor_=0;}
+            event_=Event::move;
+            break;
+        case Key::down:case Key::ok:
+            if(s.bar==2)return key==Key::ok?leave():true;
+            event_=Event::refused;
+            if(wares().empty()){said_=s.selling?"There is nothing to sell.":"This shop has nothing.";break;}
+            s.bar=-1;event_=Event::ok;
+            break;
+        case Key::back:return leave();
+        default:break;
+        }
+        return true;
+    }
+    switch(key){
+    case Key::up:case Key::down:case Key::left:case Key::right:
+        if(!rows())break;
+        cursor_=cell(cursor_,key,rows(),columns());
+        event_=Event::move;
+        break;
+    case Key::back:s.bar=s.selling?1:0;event_=Event::back;break;
+    case Key::order:s.selling=!s.selling;cursor_=0;event_=Event::ok;if(wares().empty())s.bar=s.selling?1:0;break;
+    case Key::ok:{
+        const auto all=wares();
+        if(cursor_>=all.size())break;
+        event_=Event::refused;
+        if(warePrice(all[cursor_])<0){said_="No shop takes that.";break;}
+        if(mostWares()<1){said_=(long long)game_.gil<warePrice(all[cursor_])?"There is not enough gil.":all[cursor_].good.stone?"The stock has no room.":"No more of it can be carried.";break;}
+        s.asking=true;s.quantity=1;event_=Event::ok;
+        break;}
+    default:break;
+    }
+    return true;
+}
 bool Menu::press(Key key){
     said_.clear();event_=Event::none;
+    if(page_=="shop")return trade(key);
     if(list_){
         if(key==Key::up||key==Key::down)event_=Event::move;
         if(key==Key::up)listCursor_=stepped(listCursor_,-1,offered_.size());
@@ -559,6 +711,16 @@ bool Menu::press(Key key){
                 stone.points=stones->pointsFor(stone.kind,std::clamp(stones->level(stone.kind,stone.points)+(key==Key::more?1:-1),1,stones->levels(stone.kind)));
                 event_=Event::move;
             }
+        }else if(page_=="limit"&&cheat("everything")){ // and so is a break: the next one is learned, or the last forgotten
+            auto& c=game_.characters[std::size_t(character())];
+            const auto* door=rules_.limit();
+            const int level=int(cursor_)+1,many=int(breaks(level).size());
+            int seen=0;
+            for(int place=0;place<door->places();++place)if(door->at(c.row,level,place)>=0){
+                if(seen++!=(key==Key::more?many:many-1))continue;
+                door->teach(c,level,place,key==Key::more);
+                event_=Event::move;
+            }
         }
         break;
     case Key::order:
@@ -575,6 +737,11 @@ bool Menu::press(Key key){
         if(page_.empty())return false;
         if(page_=="jobs"){bar_=true;break;} // to the bar first
         if(page_=="junction")rules_.leave(game_,character());
+        if(page_=="shops"){ // back to the cheat that opened it
+            const auto all=cheats();
+            page_="cheats";cursor_=std::size_t(std::find(all.begin(),all.end(),Cheat::shops)-all.begin());
+            break;
+        }
         page_.clear();cursor_=0;
         break;
     }
@@ -760,6 +927,7 @@ Menu::Screen Menu::screen() const {
         L.push_back({module_.title,false,true});
         for(std::size_t i=0;i<entries_.size();++i)L.push_back({capital(entries_[i]),i==entry_});
         party(R);
+        if(rules_.shops())R.push_back({"Gil "+std::to_string(game_.gil)});
         if(choosing_)out.note="Choose a character: "+named("characters",game_.party[std::size_t(members()[who_])],"Character");
         out.keys="Up Down: choose   Enter: open   Tab: close";
     }else if(page_=="items"){
@@ -857,7 +1025,43 @@ Menu::Screen Menu::screen() const {
         out.keys="Up Down: choose   Left Right: change"+back;
     }else if(page_=="junction")junctions(out);
     else if(page_=="gf")beings(out);
-    else if(page_=="cheats"){
+    else if(page_=="limit"){
+        const auto* door=rules_.limit();
+        const int who=character();
+        const auto& c=game_.characters[std::size_t(who)];
+        L.push_back({named("characters",who,"Character")+"   ("+std::to_string(who_+1)+" of "+std::to_string(members().size())+")",false,true});
+        L.push_back({"Limit level "+std::to_string(c.limits.level)+"   Gauge "+std::to_string(c.limits.gauge)+"/"+std::to_string(door->full())});
+        L.push_back({""});
+        for(int level=1;level<=door->tiers();++level){
+            const auto known=breaks(level);
+            std::string said;
+            for(const int row:known)said+=(said.empty()?"":", ")+named(door->table(),row,"Limit");
+            L.push_back({"Level "+std::to_string(level)+"  "+(said.empty()?"-":said),std::size_t(level-1)==cursor_,false,known.empty()});
+            if(std::size_t(level-1)==cursor_&&!known.empty())out.note=help(door->table(),known.back());
+        }
+        if(list_)for(std::size_t i=0;i<offered_.size();++i)R.push_back({offered_[i]<0?"Leave it":"Set level "+std::to_string(offered_[i])+"; the gauge will be empty",i==listCursor_});
+        else party(R);
+        out.keys=list_?"Up Down: choose   Enter: do it   Backspace: leave it":"Up Down: choose   Enter: set the level   "+std::string(cheat("everything")?"Z X: learn   ":"")+(members().size()>1?"Q E: character   ":"")+"Backspace: back";
+    }else if(page_=="shops"){
+        const auto& shops=*rules_.shops();
+        L.push_back({"Shops",false,true});
+        for(std::size_t i=0;i<shops.count();++i)L.push_back({padded(std::to_string(i),4)+padded(shops.name(i),18)+shops.place(i),i==cursor_});
+        for(const auto& good:shops.goods(cursor_))R.push_back({padded(wareName({good}),24)+std::to_string(shops.price(good))});
+        out.keys="Up Down: choose   Enter: open"+back;
+    }else if(page_=="shop"){
+        const auto& s=shopping_;
+        L.push_back({rules_.shops()->name(s.shop)+"   Gil "+std::to_string(game_.gil),false,true});
+        L.push_back({std::string(s.bar==0?"[Buy]":"Buy")+(s.bar==1?"  [Sell]":"  Sell")+(s.bar==2?"  [Exit]":"  Exit")+(s.selling?"   selling":"   buying")});
+        const auto all=wares();
+        for(std::size_t i=0;i<all.size();++i){
+            const auto price=warePrice(all[i]);
+            L.push_back({padded(wareName(all[i]),24)+padded(s.selling?"x "+std::to_string(all[i].count):"",6)+(price<0?"--":std::to_string(price)),s.bar<0&&i==cursor_,false,price<0});
+        }
+        if(s.bar<0&&cursor_<all.size())out.note=wareHelp(all[cursor_]);
+        if(s.asking)R.push_back({std::string(s.selling?"Sell ":"Buy ")+std::to_string(s.quantity)+" for "+std::to_string(warePrice(all[cursor_])*s.quantity)+" gil"});
+        else party(R);
+        out.keys=s.asking?"Left Right: one   Up Down: ten   Enter: do it   Backspace: back":s.bar>=0?"Left Right: choose   Enter: do it"+back:"Up Down: choose   Enter: how many   O: buy or sell"+back;
+    }else if(page_=="cheats"){
         L.push_back({"Cheats",false,true});
         const auto all=cheats();
         for(std::size_t at=0;at<all.size();++at)

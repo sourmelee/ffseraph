@@ -266,6 +266,38 @@ struct JunctionDoor {
     virtual bool take(Game&,int character,int guardian) const=0;
     virtual void leave(Game&,int character) const=0;                // the page is left
 };
+// Door "limit": breaks that a gauge releases. They stand level by level, so
+// many places each; Character::limits has a bit for each place.
+struct LimitDoor {
+    virtual ~LimitDoor()=default;
+    virtual int tiers() const=0;              // its levels, counted from 1
+    virtual int places() const=0;             // of a level
+    virtual int full() const=0;               // of the gauge
+    virtual std::string_view table() const=0; // whose rows the breaks are
+    virtual int at(int characterRow,int level,int place) const=0; // that row, -1 when nothing stands there
+    virtual bool knows(const Character&,int level,int place) const=0;
+    virtual void teach(Character&,int level,int place,bool knows) const=0;
+    virtual bool choose(Character&,int level) const=0; // false: nothing of that level is known, and nothing has changed
+    virtual void struck(Character&,int damage,int hpMost) const=0; // an enemy's blow fills the gauge
+    virtual void fought(Character&,int beaten,int uses) const=0;   // a battle is over: enemies beaten, uses of the chosen level's first break
+    virtual bool book(int itemRow) const=0;                        // a row of `items` that teaches a break
+    virtual bool read(Character&,int itemRow) const=0;             // false: not for them, or not yet; the book is kept
+};
+// Door "shops": what shops sell and what they pay. Which shop is open, a
+// script of the field or the menu's cheat says; the caller moves the things
+// and the gil (Rules::buy, sell).
+struct Good {bool stone=false;int number=0;}; // a kind of stone, or a number of the bag
+struct ShopsDoor {
+    virtual ~ShopsDoor()=default;
+    virtual std::size_t count() const=0;
+    virtual std::string name(std::size_t shop) const=0;  // what it is
+    virtual std::string place(std::size_t shop) const=0; // where it is, empty when nothing says so
+    virtual const std::vector<Good>& goods(std::size_t shop) const=0;
+    virtual std::uint32_t price(const Good&) const=0;
+    virtual int most(const Game&,const Good&) const=0;   // how many can be bought now
+    virtual long long worth(int number) const=0;         // paid for one of the bag, -1 when no shop takes it
+    virtual long long worth(const Stone&) const=0;
+};
 // The doors of a ruleset, for a provider that needs one of another.
 struct Doors;
 
@@ -291,6 +323,8 @@ public:
     virtual const StocksDoor* stocks() const {return nullptr;}
     virtual const GuardiansDoor* guardians() const {return nullptr;}
     virtual const JunctionDoor* junction() const {return nullptr;}
+    virtual const LimitDoor* limit() const {return nullptr;}
+    virtual const ShopsDoor* shops() const {return nullptr;}
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -307,6 +341,8 @@ struct Doors {
     const JunctionDoor* junction=nullptr;
     // What a character is worth by the whole ruleset; not to be asked in a stage.
     std::function<Worth(const Character&)> worth;
+    const LimitDoor* limit=nullptr;
+    const ShopsDoor* shops=nullptr;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

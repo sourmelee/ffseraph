@@ -129,8 +129,8 @@ branch `looks`, merged into `main` for this release.
 - **Own menus and shops.** `menu_pages.h` (`menu_pages_contracts`, no game
   data needed) lays out the save lists (`filePage`), command menus
   (`commandPage`: pause, Save Transfer, debug tools, the stop page), the
-  title's menu (`titlePage`) and shops (`shopPage`); `page_frame.h` is what
-  they share with `party_pages.cpp`. `Desktop::pageView` picks the page and
+  title's menu (`titlePage`); `shop_page.h` lays out shops (`shopPage`, also
+  those of game modules); `page_frame.h` is what they share with `party_pages.cpp`. `Desktop::pageView` picks the page and
   `settingAt` / `pickSetting` take its taps. The shop's model is unchanged:
   `shopCommands` keeps the cursor on Buy, Sell or Exit in the frontend and
   sends the keys the model already takes. `FieldShop::presentation` stays for

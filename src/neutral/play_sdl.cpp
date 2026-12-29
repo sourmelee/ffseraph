@@ -404,14 +404,16 @@ public:
         pointer_=true;
         const auto shown=page();
         const auto at=painter_.toPage(x,y);
-        if(const auto line=lineAt(shown,at[0],at[1]);line&&(*line!=menu_.cursor()||menu_.inBar())&&menu_.stand(*line))used_=std::chrono::steady_clock::now();
+        if(const auto line=lineAt(shown,at[0],at[1]);line&&(*line!=menu_.cursor()||menu_.inBar()||(menu_.page()=="shop"&&menu_.shopping().bar>=0))&&menu_.stand(*line))used_=std::chrono::steady_clock::now();
     }
     bool click(double x,double y){
         if(!width_)return true;
         move(x,y);
         const auto shown=page();
         const auto at=painter_.toPage(x,y);
-        switch(entryAt(shown,at[0],at[1])){
+        const auto entry=entryAt(shown,at[0],at[1]);
+        if(menu_.page()=="shop")for(const auto& k:shopKeys)if(k.entry==entry)return act(k.key);
+        switch(entry){
         case pageBackKey:return act(Menu::Key::back);
         case pageMemberKey:return act(Menu::Key::next);
         case pageLeafKey:return act(Menu::Key::right);
@@ -663,6 +665,17 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             }
         }
         if(to("status")){shot("status");for(int leaf=1;leaf<menu.leaves();++leaf){window.press(Key::right,false);shot("status-"+std::to_string(leaf+1));}}
+        if(to("limit")){
+            shot("limit");
+            for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
+            if(menu.listOpen()){shot("limit-set");window.press(Key::back,false);}
+        }
+        if(menu.openShop(0)){
+            shot("shop");window.press(Key::ok,false);shot("shop-buy");window.press(Key::ok,false);window.press(Key::right,false);shot("shop-buy-many");
+            while(menu.page()=="shop")window.press(Key::back,false);
+            menu.openShop(0);window.press(Key::right,false);window.press(Key::ok,false);shot("shop-sell");
+            while(menu.page()=="shop")window.press(Key::back,false);
+        }
         if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}
         for(const auto& page:menu.entries())if(!menu.built(page)){to(page);shot("not-built");break;}
         home();

@@ -13,14 +13,17 @@
 // set, and which spell stands where), `gf` (the guardians and what each
 // learns), `order` (who stands in the party), `jobs` (another job, and how
 // far one may be mastered), `config` (what the window offers to choose: the
-// menu look and so on) and `cheats`. The two cheats do what the card switches
-// on: `everything` fills the bag and the stock, lets a stone's level be set,
+// menu look and so on), `limit` (the limit breaks of a character and the level
+// in use) and `cheats`. The two cheats do what the card switches on:
+// `everything` fills the bag and the stock, lets a stone's level be set,
 // brings every guardian and all spells, can teach the guardians all they can
 // come to, can halve everybody's HP and MP so that there is something to
-// heal, gives the party levels where the rules know how, lets what is worn
-// be tried where it lies in no bag, and takes every place for a save point;
-// `party` lets the party be chosen from every
-// row of `characters`.
+// heal, gives the party levels where the rules know how, teaches every
+// limit break, fills the purse, opens every shop of the game, lets what is
+// worn be tried where it lies in no bag, and takes every place for a save point;
+// `party` lets the party be chosen from every row of `characters`. A shop is
+// a page of its own, which a script of the map opens (openShop) and no card
+// names.
 #include "core/game.h"
 #include "module.h"
 #include "rules.h"
@@ -70,10 +73,24 @@ public:
     struct Known {std::string table;int row=0;Spell spell;};
     std::vector<Known> spells() const;
     bool spreads() const;                              // the chosen spell may be cast on everybody
-    enum class Cheat {everything,teach,halve,level,jobLevel,party};
+    enum class Cheat {everything,teach,halve,level,jobLevel,limits,gil,shops,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
+
+    // A shop: `bar` 0 to 2 is the hand on Buy, Sell or Exit, -1 in the list.
+    // Up and Down change how many by ten, Left and Right by one.
+    struct Shopping {std::size_t shop=0;int bar=0;bool selling=false,asking=false,alone=false;int quantity=1;};
+    // What its list offers: goods of the shop, or things of the bag (`count` of them) and stones of the stock (`place`).
+    struct Ware {Good good;int count=0,place=-1;};
+    // Opens a shop of the module; leaving it then leaves the menu. False: these rules have no such shop.
+    bool openShop(std::size_t);
+    const Shopping& shopping() const {return shopping_;}
+    std::vector<Ware> wares() const;
+    std::string wareName(const Ware&) const;
+    std::string wareHelp(const Ware&) const;
+    long long warePrice(const Ware&) const;            // of one: what the shop asks, or pays (-1: it takes none)
+    std::vector<int> breaks(int level) const;          // the rows of the limit breaks of that level the page's character knows
 
     // What the window lets the player choose on the page `config`; the window
     // fills this in and reads `at` after a key.
@@ -129,6 +146,8 @@ private:
     void party(std::vector<Line>&) const;
     std::string held(const Game&,int character) const; // HP, MP and what else is carried, in a line
     void targets(std::vector<Line>&) const;            // whom the chosen thing is for
+    bool trade(Key);                                   // a key in a shop
+    int mostWares() const;                             // how many of the chosen ware can change hands
     const BagPlace* lying() const;                     // the place of the bag the cursor is on
     void look();                                       // the page about jobs is open, or shows another character
     void gain(Cheat);                                  // a level for the party
@@ -151,5 +170,6 @@ private:
     Character before_;                                 // on `junction`: the character as the page was entered
     Event event_=Event::none;
     std::vector<int> offered_;
+    Shopping shopping_;
 };
 }

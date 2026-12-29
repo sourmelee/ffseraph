@@ -39,7 +39,7 @@ struct Checked {
             style.look=look;style.width=size[0];style.height=size[1];style.step=wide==6?15:14;style.pointer=hold>0;style.scroll=&scroll;
             if(hold==2)style.finger=size[1]>size[0]?34:size[1]<300||size[0]<430?22:28;
             style.measure=[wide](const std::string& t){int letters=0;for(const unsigned char c:t)letters+=(c&0xC0)!=0x80;return letters*wide;};
-            style.prompts=[](std::string t){for(const char* key:{"{members}","{horizontal}","{level}","{order}"})for(auto at=t.find(key);at!=std::string::npos;at=t.find(key))t.replace(at,std::string(key).size(),"[]");return t;};
+            style.prompts=[](std::string t){for(const char* key:{"{members}","{horizontal}","{level}","{order}","{vertical}","{confirm}","{cancel}"})for(auto at=t.find(key);at!=std::string::npos;at=t.find(key))t.replace(at,std::string(key).size(),"[]");return t;};
             style.location=module.title;style.time="12:34";
             const auto p=menuPage(menu,style,art);
             ++drawn;
@@ -162,6 +162,39 @@ void all(const Module& module){
             }
             menu.press(Key::down);
         }
+    }
+    if(to("limit")){
+        checked.page(menu,"limit");menu.press(Key::down);checked.page(menu,"limit, a level without a break");
+        const auto offered=menu.cheats();
+        if(std::find(offered.begin(),offered.end(),Menu::Cheat::limits)!=offered.end()&&to("cheats")){
+            menu.stand(std::size_t(std::find(offered.begin(),offered.end(),Menu::Cheat::limits)-offered.begin()));menu.press(Key::ok);
+            to("limit");
+            for(int level=0;level<menu.rules().limit()->tiers();++level){menu.stand(std::size_t(level));checked.page(menu,"limit "+std::to_string(level+1));}
+        }
+        menu.stand(0);menu.press(Key::ok);
+        if(menu.listOpen()){checked.page(menu,"limit, the question");menu.press(Key::down);checked.page(menu,"limit, the other answer");menu.press(Key::back);}
+    }
+    if(menu.rules().shops()){
+        const auto offered=menu.cheats();
+        if(to("cheats"))if(const auto at=std::find(offered.begin(),offered.end(),Menu::Cheat::shops);at!=offered.end()){
+            menu.stand(std::size_t(at-offered.begin()));menu.press(Key::ok);
+            checked.page(menu,"shops");menu.press(Key::up);checked.page(menu,"shops, the last");
+        }
+        const auto many=menu.rules().shops()->count();
+        for(std::size_t shop=0;shop<many;shop+=std::max<std::size_t>(1,many/7)){
+            const auto name="shop "+std::to_string(shop);
+            menu.openShop(shop);menu.game().gil=shop%2?300:9999999;
+            checked.page(menu,name);
+            menu.press(Key::ok);
+            for(std::size_t k=0;k<menu.wares().size();++k){menu.stand(k);if(k==0||k+1==menu.wares().size()||menu.wares()[k].good.stone!=menu.wares()[k-1].good.stone)checked.page(menu,name+", ware "+std::to_string(k));}
+            menu.stand(0);menu.press(Key::ok);
+            if(menu.shopping().asking){menu.press(Key::up);checked.page(menu,name+", how many");menu.press(Key::back);}
+            menu.press(Key::order);checked.page(menu,name+", selling");
+            menu.press(Key::ok);
+            if(menu.shopping().asking){checked.page(menu,name+", how many to sell");menu.press(Key::back);}
+        }
+        while(menu.page()=="shop"&&menu.press(Key::back)){}
+        menu.press(Key::back);
     }
     if(to("status")){checked.page(menu,"status");menu.press(Key::right);expect(menu.leaf()==1,"the second leaf");checked.page(menu,"status, second leaf");menu.press(Key::next);checked.page(menu,"status, the next");}
     if(to("jobs")){

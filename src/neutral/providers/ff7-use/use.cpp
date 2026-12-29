@@ -4,7 +4,8 @@
 // from the game's own menu programs: ITEMMENU.MNU 801D1C08 to 801D2750 and
 // MGICMENU.MNU 801D1A08 to 801D2728. The game knows these items and spells by
 // their numbers there, not by a table, so this file does too. The books of
-// the limits wait for the rules of the limits.
+// the limits are read by the provider of the door `limit`, when the ruleset
+// has one.
 #include "use.h"
 #include <algorithm>
 #include <array>
@@ -36,7 +37,7 @@ public:
         magicAttack_=std::size_t(values.need("magic_attack",me));
     }
     void meet(const Doors& doors) override {
-        points_=doors.points;
+        points_=doors.points;limit_=doors.limit;
         if(!points_)throw std::runtime_error("This game's rules do not fit together: ff7-use needs the door mp, which no provider of the ruleset offers.");
     }
     void begin(Character& c) const override {
@@ -92,6 +93,7 @@ public:
             c.mood|=sadness;return Used::done;
         default:break;
         }
+        if(limit_&&limit_->book(item))return when(limit_->read(c,item));
         if(item<firstSource||item>lastSource)return Used::unknown;
         auto& added=c.added[at_[std::size_t(item-firstSource)]];
         const bool can=added<255;
@@ -135,6 +137,7 @@ private:
     std::size_t items_,characters_,magicAttack_=0;
     std::array<std::size_t,6> at_{};
     const PointsDoor* points_=nullptr;
+    const LimitDoor* limit_=nullptr;
 };
 }
 std::unique_ptr<Provider> makeFf7Use(const Tables& tables){return std::make_unique<Ff7Use>(tables);}

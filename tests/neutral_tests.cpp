@@ -157,6 +157,60 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
                     if(item){got.push_back(c.mood);for(std::size_t k=0;k<6;++k)got.push_back(c.added[at(moved[k])]);}
                 }
             }else check(false,"a rule of ff7-use these tests do not know: "+rule);
+        }else if(provider=="ff7-limits"){
+            const auto* limit=rules.limit();
+            check(limit,"the rules have no door limit");
+            const auto state=[](const Character& c){
+                std::vector<long long> out{c.limits.level,c.limits.gauge,c.limits.known,c.limits.beaten};
+                out.insert(out.end(),c.limits.used.begin(),c.limits.used.end());
+                return out;
+            };
+            auto c=rules.begin(g(0));
+            if(rule=="start")got=state(c);
+            else if(rule=="places")for(int level=1;level<=limit->tiers();++level)for(int place=0;place<limit->places();++place)got.push_back(limit->at(g(0),level,place));
+            else{
+                c.limits={g(1),g(2),std::uint32_t(g(3)),g(4),{g(5),g(6),g(7)}};
+                if(rule=="choose")got={limit->choose(c,g(8))};
+                else if(rule=="book")got={limit->read(c,g(8))};
+                else if(rule=="after")limit->fought(c,g(8),g(9));
+                else if(rule=="gauge"){c.mood=g(10);limit->struck(c,g(8),g(9));got={c.limits.gauge};}
+                else check(false,"a rule of ff7-limits these tests do not know: "+rule);
+                if(rule!="gauge"){const auto now=state(c);got.insert(got.end(),now.begin(),now.end());}
+            }
+        }else if(provider=="ff7-shops"){
+            const auto* shops=rules.shops();
+            check(shops,"the rules have no door shops");
+            if(rule=="start")got={rules.newGame().gil};
+            else if(rule=="goods"){
+                const auto& all=shops->goods(std::size_t(g(0)));
+                got.push_back((long long)all.size());
+                for(const auto& good:all)for(const long long v:{(long long)good.stone,(long long)good.number,(long long)shops->price(good)})got.push_back(v);
+            }else if(rule=="worth")for(int k=0;k<g(1);++k)got.push_back(shops->worth(g(0)+k));
+            else if(rule=="stone")got={shops->worth(Stone{g(0),std::uint32_t(g(1))})};
+            else if(rule=="buy"){
+                auto game=rules.newGame();
+                const int number=g(1);
+                const auto* kind=rules.bag()->kindOf(number);
+                check(kind,"a vector buys what lies in no bag: "+line);
+                game.gil=std::uint32_t(g(0));
+                game.bag.assign(game.bag.size(),BagPlace{});
+                rules.bag()->add(game,number,g(2));
+                std::size_t wearers=0;
+                const auto& places=rules.equipment()->places();
+                for(std::size_t who=0;who<game.characters.size();++who)for(std::size_t place=0;place<places.size();++place)if(places[place].table==kind->table){
+                    const int row=number-kind->first;
+                    game.known[who]=wearers<std::size_t(g(3))||who%2; // who is not known does not count
+                    game.characters[who].worn[place]=wearers<std::size_t(g(3))||!game.known[who]?row:row?row-1:row+1;
+                    wearers+=wearers<std::size_t(g(3));
+                }
+                check(wearers==std::size_t(g(3)),"a vector has more wear a thing than there are characters: "+line);
+                got={shops->most(game,{false,number})};
+                if(got[0]>0){ // and buying them does what it says
+                    const auto before=game.gil;
+                    check(rules.buy(game,{false,number},int(got[0])).empty()&&game.gil==before-shops->price({false,number})*got[0]&&rules.bag()->count(game,number)==g(2)+got[0],"what is bought: "+line);
+                    check(!rules.buy(game,{false,number},1).empty()||shops->price({false,number})==0,"and no more than that: "+line);
+                }
+            }else check(false,"a rule of ff7-shops these tests do not know: "+rule);
         }else if(provider=="items"&&rule=="bag"){
             auto game=rules.newGame();
             for(int k=0;k<g(0);++k){
@@ -276,7 +330,7 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items look magic_menu_orders magic_order materia materia_effects menu_sounds new_game shops starting_bag starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items limits look magic_menu_orders magic_order materia materia_effects materia_prices menu_sounds new_game prices shops stalls starting_bag starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
@@ -288,7 +342,7 @@ int main(int argc,char** argv){
             "a list of refs");
         const auto& curve=characters.column("curve",ColumnKind::list);
         check(curve.element==ColumnKind::i16&&curve.listValue(0,1)==-3&&curve.listSize(2)==0,"a list of numbers, with a negative one");
-        check(tables.table("shops").column("percent",ColumnKind::i16).number(0)==100,"the third table");
+        check(tables.table("stalls").column("percent",ColumnKind::i16).number(0)==100,"the third table");
         check(tables.find("nothing")==nullptr&&has(refusal([&]{tables.table("nothing");}),"no table \"nothing\""),"a missing table is named");
         check(has(refusal([&]{items.column("weight",ColumnKind::u8);}),"\"items\" has no column \"weight\""),"a missing column is named");
         check(has(refusal([&]{items.column("price",ColumnKind::u8);}),"holds u32, not u8"),"another kind of column is named");
@@ -387,7 +441,7 @@ int main(int argc,char** argv){
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
 
         // --- The list of slots, doors and providers.
-        check(slots().size()==10&&doors().size()==17&&cheats().size()==2,"ten slots, seventeen doors, two cheats");
+        check(slots().size()==10&&doors().size()==18&&cheats().size()==2,"ten slots, eighteen doors, two cheats");
         for(const auto& p:providers()){
             check(findProvider(p.slot,p.name)==&p,"a provider is listed once");
             bool slot=false;
@@ -405,7 +459,7 @@ int main(int argc,char** argv){
         const auto rules=readRuleset(card);
         check(rules.name=="example"&&rules.active==3&&rules.reserve==6&&rules.parties==1&&rules.cheats.size()==2&&
               rules.startParty==std::vector<int>({0,1})&&rules.of("menus").size()==10&&rules.of("menus")[2]=="materia"&&
-              rules.of("resources").size()==3&&rules.offers("sockets")&&!rules.offers("junction"),"the card's lines of a module");
+              rules.of("resources").size()==4&&rules.offers("sockets")&&!rules.offers("junction"),"the card's lines of a module");
         checkRuleset(rules);
         const auto wrong=[&](const std::string& changed){return refusal([&]{checkRuleset(readRuleset(changed));});};
         check(has(wrong(swapped(card,"slot.equipment=ff7-equipment","slot.equipment=ff8-weapons")),"\"ff7-materia\" needs \"sockets\""),
@@ -437,11 +491,11 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==21,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==25,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
-              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 1 rows, 3 columns; starting_bag 4 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
+              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 5 rows, 5 columns; stalls 1 rows, 3 columns; starting_bag 4 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -722,7 +776,7 @@ int main(int argc,char** argv){
             Menu menu(module);
             const auto first=menu.screen();
             check(menu.page().empty()&&first.left.size()==11&&first.left[0].heading&&first.left[0].text=="Example room"&&first.left[1].text=="Items"&&first.left[1].chosen&&
-                  first.left[3].text=="Materia"&&first.left[10].text=="Cheats"&&first.right.size()==4&&has(first.right[1].text,"First")&&has(first.right[3].text,"-"),
+                  first.left[3].text=="Materia"&&first.left[10].text=="Cheats"&&first.right.size()==5&&has(first.right[1].text,"First")&&has(first.right[3].text,"-"),
                 "the first page: the pages the card names, in its order, and the party");
             const auto to=[&](const std::string& page){
                 while(!menu.page().empty()||menu.listOpen()||menu.choosing())menu.press(Key::back);
@@ -730,8 +784,8 @@ int main(int argc,char** argv){
                 menu.press(Key::ok);
                 if(menu.choosing())menu.press(Key::ok); // whose page: the one the hand stands on
             };
-            to("Limit");
-            check(menu.page().empty()&&has(menu.screen().note,"\"Limit\" is not built yet")&&menu.event()==Menu::Event::refused,"a page without its code says so, and sounds so");
+            to("Save");
+            check(menu.page().empty()&&has(menu.screen().note,"\"Save\" is not built yet")&&menu.event()==Menu::Event::refused,"a page without its code says so, and sounds so");
             // Items: only what the module's table lets be used here, for whom, and one of it gone each time.
             to("Items");
             check(menu.page()=="items"&&menu.event()==Menu::Event::ok&&menu.screen().left.size()==5&&!menu.screen().left[1].dim&&menu.screen().left[2].dim,"the bag, and what of it can be used");
@@ -775,7 +829,7 @@ int main(int argc,char** argv){
             check(menu.character()==1,"and of the next");
             // Equipment: the list offers what the bag holds for this character, and shows what it would do.
             to("Cheats");
-            check(menu.page()=="cheats"&&menu.screen().left.size()==4,"both cheats are offered, and halving with the first");
+            check(menu.page()=="cheats"&&menu.screen().left.size()==7,"both cheats are offered, and what goes with the first");
             menu.press(Key::ok);
             menu.press(Key::down);menu.press(Key::ok);
             {const auto w=menu.rules().worth(menu.game(),1);
@@ -828,6 +882,109 @@ int main(int argc,char** argv){
              check(menu.game().known[2]&&c.level>6&&has(menu.screen().note,"joins at level "+std::to_string(c.level))&&c.hp==w.values[6]&&c.mp==w.values[7],"who joins is brought to a level, with full HP and MP");
              auto again=menu.game();
              check(!menu.rules().join(again,2)&&again.characters[2].experience==c.experience,"and only once");}
+            // Limit: a level is set after a question, and the gauge is empty then.
+            to("Limit");
+            {const auto person=std::size_t(menu.character());
+             const auto& limits=menu.game().characters[person].limits;
+             const auto* door=menu.rules().limit();
+             check(menu.page()=="limit"&&door&&menu.breaks(1).size()==1&&menu.breaks(2).empty(),"the first break is known, none of the second level");
+             menu.press(Key::down);menu.press(Key::ok);
+             check(!menu.listOpen()&&menu.event()==Menu::Event::refused&&has(menu.screen().note,"No limit break"),"a level without a break cannot be set");
+             menu.press(Key::more);
+             check(menu.breaks(2).size()==1&&door->knows(menu.game().characters[person],2,0),"with the cheat the next break is learned");
+             menu.press(Key::ok);
+             check(menu.listOpen()&&menu.offered()==std::vector<int>({2,-1}),"it is asked whether the level shall be set");
+             menu.press(Key::down);menu.press(Key::ok);
+             check(!menu.listOpen()&&limits.level==1,"leaving it changes nothing");
+             menu.press(Key::ok);menu.press(Key::ok);
+             check(limits.level==2&&limits.gauge==0&&menu.event()==Menu::Event::worn,"the level is set, the gauge is empty");
+             menu.press(Key::less);
+             check(menu.breaks(2).empty(),"and with the cheat a break is forgotten");}
+            // The cheats of limits, gil and shops.
+            const auto cheat=[&](Menu::Cheat which){
+                to("Cheats");
+                const auto offered=menu.cheats();
+                const auto at=std::find(offered.begin(),offered.end(),which);
+                check(at!=offered.end()&&menu.stand(std::size_t(at-offered.begin())),"the cheat is offered");
+                menu.press(Key::ok);
+            };
+            cheat(Menu::Cheat::limits);
+            for(const auto& c:menu.game().characters){
+                check(c.limits.gauge==255,"every gauge is full");
+                for(int level=1;level<=4;++level)for(int place=0;place<3;++place)
+                    check(menu.rules().limit()->knows(c,level,place)==(menu.rules().limit()->at(c.row,level,place)>=0),"every break is known");
+            }
+            {auto battle=menu.game().characters[0];
+             battle.limits.gauge=0;battle.limits.level=1;
+             menu.rules().limit()->struck(battle,1,100000);
+             check(battle.limits.gauge==0,"a scratch does not fill the gauge");
+             menu.rules().limit()->struck(battle,1000,1000);
+             check(battle.limits.gauge>0,"a blow does");}
+            check(menu.game().gil==1234,"a new game's gil is the table's");
+            {Menu shopper(module);
+             check(!shopper.openShop(999)&&shopper.openShop(1)&&shopper.page()=="shop"&&shopper.shopping().bar==0,"a script opens a shop");
+             auto& purse=shopper.game();
+             purse.gil=100000;
+             const auto wares=shopper.wares();
+             check(!wares.empty()&&wares.size()==shopper.rules().shops()->goods(1).size(),"it offers what the table says");
+             shopper.press(Key::ok);
+             check(shopper.shopping().bar==-1&&shopper.cursor()==0,"Buy leads into the list");
+             for(std::size_t k=0;k<wares.size();++k){
+                 shopper.stand(k);
+                 purse.gil=100000;
+                 const auto price=shopper.warePrice(wares[k]);
+                 const auto stones=[&]{return std::count_if(purse.stock.begin(),purse.stock.end(),[](const Stone& stone){return stone.kind>=0;});};
+                 const long long before=wares[k].good.stone?(long long)stones():shopper.rules().bag()->count(purse,wares[k].good.number);
+                 const int most=shopper.rules().shops()->most(purse,wares[k].good);
+                 shopper.press(Key::ok);
+                 check(shopper.shopping().asking==(most>0),"it is asked how many when some can be bought");
+                 if(!shopper.shopping().asking)continue;
+                 shopper.press(Key::right);shopper.press(Key::up);shopper.press(Key::left);
+                 const int many=shopper.shopping().quantity;
+                 check(many>=1&&many<=most&&(!wares[k].good.stone||many==1),"never more than there can be");
+                 shopper.press(Key::ok);
+                 check(!shopper.shopping().asking&&purse.gil==100000-price*many&&(wares[k].good.stone?(long long)stones():shopper.rules().bag()->count(purse,wares[k].good.number))==before+many,"bought and paid");
+             }
+             purse.gil=0;shopper.stand(0);
+             if(shopper.warePrice(wares[0])>0){shopper.press(Key::ok);check(!shopper.shopping().asking&&has(shopper.screen().note,"not enough gil"),"nothing without gil");}
+             shopper.press(Key::order);
+             check(shopper.shopping().selling,"to the selling side");
+             int sold=0;
+             for(int k=0;k<200&&!shopper.wares().empty();++k){
+                 const auto left=shopper.wares();
+                 std::size_t at=0;
+                 while(at<left.size()&&shopper.warePrice(left[at])<0)++at;
+                 if(at==left.size())break;
+                 shopper.stand(at);
+                 const auto gil=purse.gil;const auto each=shopper.warePrice(left[at]);
+                 shopper.press(Key::ok);
+                 for(int more=0;more<12;++more)shopper.press(Key::up);
+                 check(shopper.shopping().quantity==left[at].count,"all of them at once");
+                 shopper.press(Key::ok);
+                 check(purse.gil==gil+each*left[at].count,"paid for");
+                 ++sold;
+             }
+             check(sold>2,"things and stones are sold");
+             std::uint32_t throwKey=5;
+             bool open=true;
+             for(int k=0;k<4000;++k){
+                 throwKey=throwKey*1664525u+1013904223u;
+                 open=shopper.press(Key((throwKey>>24)%11));
+                 if(k%20==0)check(!shopper.screen().left.empty(),"the shop has something to show");
+                 if(!open||shopper.page()!="shop"){shopper.openShop((throwKey>>8)%5);purse.gil=std::min<std::uint32_t>(purse.gil+5000,60000);}
+             }
+             while(shopper.page()=="shop"&&open)open=shopper.press(Key::back);
+             check(!open,"and leaving it leaves the menu");}
+            cheat(Menu::Cheat::gil);
+            check(menu.game().gil>=9999999,"the purse is full");
+            cheat(Menu::Cheat::shops);
+            check(menu.page()=="shops"&&menu.screen().left.size()==6,"every shop of the game is listed");
+            menu.press(Key::down);menu.press(Key::ok);
+            check(menu.page()=="shop"&&menu.shopping().shop==1,"and can be opened");
+            menu.press(Key::back);
+            check(menu.page()=="shops"&&menu.cursor()==1,"leaving it leads back to the list");
+            menu.press(Key::back);
+            check(menu.page()=="cheats","and from there to the cheats");
             // Whatever the keys do, the rules take the game, and nothing is lost.
             const auto count=[&]{
                 long long things=0,stones=0;

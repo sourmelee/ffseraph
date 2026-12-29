@@ -1,5 +1,6 @@
 #include "pages.h"
 #include "../page_frame.h"
+#include "../shop_page.h"
 #include <algorithm>
 #include <exception>
 #include <map>
@@ -258,11 +259,14 @@ struct Pages:PageFrame {
         const auto info=[&](Rect r){
             window(r);
             auto place=wrap(s.location,r[2]-2*pad);
-            const int most=std::max(1,(r[3]-6)/std::max(1,s.step)-(s.time.empty()?0:1));
+            const int fit=std::max(1,(r[3]-6)/std::max(1,s.step)-(s.time.empty()?0:1));
+            const bool purse=rules.shops()&&fit>1; // what the party owns, where there is a line for it beside the place's name
+            const int most=fit-(purse?1:0);
             if(int(place.size())>most)place.resize(std::size_t(most));
-            const int lines=int(place.size())+(s.time.empty()?0:1),h=std::min(row,(r[3]-6)/std::max(1,lines));
+            const int lines=int(place.size())+(purse?1:0)+(s.time.empty()?0:1),h=std::min(row,(r[3]-6)/std::max(1,lines));
             int y=r[1]+(r[3]-lines*h)/2;
             for(auto& line:place){put(std::move(line),{r[0]+pad,y,r[2]-2*pad,h},0,accent);y+=h;}
+            if(purse){put("Gil",{r[0]+pad,y,r[2]-2*pad,h},0,detail);put(grouped(game.gil),{r[0]+pad,y,r[2]-2*pad,h},4);y+=h;}
             if(!s.time.empty()){put("Time",{r[0]+pad,y,r[2]-2*pad,h},0,detail);put(s.time,{r[0]+pad,y,r[2]-2*pad,h},4);}
         };
         const auto strip=[&](Rect r){
@@ -866,6 +870,10 @@ struct Pages:PageFrame {
                 if(!door->raises().empty())growth.push_back({std::string(door->raises()),std::to_string(c.jobPoints)});
                 if(const int cells=door->slots(c))growth.push_back({"Ability cells",std::to_string(cells)});
             }
+            if(const auto* limit=rules.limit()){
+                growth.push_back({"Limit level",std::to_string(c.limits.level)});
+                growth.push_back({"Limit gauge",gauge(c)});
+            }
             if(const int orders=rules.choices().magicOrder;orders>1)
                 growth.push_back({s.pointer?"Spell order":keys("Spell order {order}"),std::to_string(game.magicOrder+1)+slash+std::to_string(orders)});
             for(std::size_t i=0;w&&i<values.size();++i)if(values[i].holds==Holds::nothing)other.push_back({valueName(i),std::to_string(w->values[i])});
@@ -983,6 +991,157 @@ struct Pages:PageFrame {
         return t.empty()?t:t.substr(1);
     }
 
+    static std::string grouped(long long v){
+        auto t=std::to_string(v);
+        for(int at=int(t.size())-3;at>0;at-=3)t.insert(std::size_t(at),",");
+        return t;
+    }
+
+    // --- Limit breaks ---------------------------------------------------------
+    std::string gauge(const Character& c)const{return std::to_string(c.limits.gauge*100/std::max(1,rules.limit()->full()))+"%";}
+    void limits(){
+        const int person=menu.character(),cursor=int(menu.line());
+        const auto& c=game.characters[std::size_t(person)];
+        const auto* door=rules.limit();
+        const bool open=menu.listOpen();
+        header("Limit",{},small?name(person)+"  "+gauge(c):memberHint());
+        Rect at=body;
+        if(!small){
+            auto side=life(person);
+            side.push_back({"Gauge",gauge(c),c.limits.gauge>=door->full()?better:ink});
+            who(cut(at,std::max(stripHeight(),3*s.step+14)),std::move(side));
+        }
+        const auto levels=[&](Rect r,int rowH){
+            if(open)parked=cursor;
+            lines(81,r,1,door->tiers(),cursor,!open,[&](int i,Rect cell){
+                const bool here=c.limits.level==i+1,any=!menu.breaks(i+1).empty();
+                const auto label="Level "+std::to_string(i+1);
+                labelled(cell,-1,label,here&&wide(label)+16+wide("in use")<=cell[2]?"in use":"",here?accent:any?ink:dim);
+            },rowH);
+        };
+        const auto known=menu.breaks(cursor+1);
+        const auto breaks=[&](Rect r){
+            window(r);
+            Rect inside=in(r);
+            if(known.empty()){put("Nothing is known yet.",{inside[0],inside[1],inside[2],row},0,dim);return;}
+            // Each with what it does, as far as there is room; the names come first.
+            const int each=inside[3]/int(known.size()),lineH=std::min(row,each);
+            for(const int n:known){
+                const Rect cell=cut(inside,each);
+                put(menu.named(door->table(),n,"Limit"),{cell[0],cell[1],cell[2],lineH},0,ink);
+                const auto words=wrap(menu.help(door->table(),n),cell[2]-8);
+                int y=cell[1]+lineH;
+                if(!words.empty()&&y+int(words.size())*s.step<=cell[1]+cell[3])for(const auto& t:words){put(t,{cell[0]+8,y,cell[2]-8,s.step},0,detail);y+=s.step;}
+            }
+        };
+        const int levelsH=door->tiers()*(tall?36:row)+8;
+        if(tall){levels(cut(at,levelsH),36);breaks(at);}
+        else{levels(split(at,small?W*38/100:W*36/100),0);breaks(at);}
+        describe(!menu.said().empty()?menu.said():known.empty()?"The first break of a level is learned by beating enemies, the others by using it.":"Setting a level empties the gauge.");
+        if(open){
+            confirm("Set limit level "+std::to_string(cursor+1)+"? The gauge will be empty.",{"Set it","Leave it"},int(menu.cursor()),true);
+            for(std::size_t i=0;i<p.answers.size();++i)p.members.push_back({int(i),p.answers[i]});
+        }
+    }
+
+    // --- Shops ----------------------------------------------------------------
+    void shops(){
+        const auto& all=*rules.shops();
+        const int cursor=int(menu.line());
+        header("Shops",{},small?"":std::to_string(all.count())+" shops");
+        Rect at=body;
+        const auto& goods=all.goods(std::size_t(cursor));
+        if(!small){ // what the pointed-at one sells
+            const Rect r=tall?cut(at,at[3]*42/100):Rect{};
+            Rect side=tall?r:split(at,W*56/100);
+            if(!tall)std::swap(side,at);
+            window(side);
+            Rect inside=in(side);
+            const int h=std::min(row,inside[3]/std::max(1,int(goods.size())));
+            for(const auto& good:goods){labelled({inside[0],inside[1],inside[2],h},-1,menu.wareName({good}),grouped(all.price(good)),ink);inside[1]+=h;}
+        }
+        lines(82,at,1,int(all.count()),cursor,true,[&](int i,Rect cell){
+            const auto place=all.place(std::size_t(i)),kind=all.name(std::size_t(i));
+            const bool both=!place.empty()&&wide(kind)+wide(place)+20<=cell[2];
+            put(place.empty()?kind:place,cell,0,place.empty()?dim:ink);
+            if(both)put(kind,cell,4,detail);
+        });
+        describe(!menu.said().empty()?menu.said():"Which shop? In the game a person behind a counter opens it.");
+    }
+    // The change that a thing of the shop makes to somebody, by the rules themselves.
+    ShopMember fitting(int who,const Good& good){
+        ShopMember out;
+        out.member=who;out.name=name(who);
+        const auto* kind=rules.bag()->kindOf(good.number);
+        const auto& places=rules.equipment()->places();
+        const int thing=good.number-kind->first;
+        out.mark="Can't wear";out.brief="--";out.color=dim;
+        const auto* now=worth(who);
+        if(!now)return out;
+        for(std::size_t place=0;place<places.size();++place)if(places[place].table==kind->table){
+            const auto& c=game.characters[std::size_t(who)];
+            if(c.worn[place]==thing){out.mark="Worn";out.brief="E";out.color=accent;return out;}
+            if(!rules.equipment()->mayWear(c.row,place,thing))continue;
+            Character then=c;
+            then.worn[place]=thing;
+            if(rules.sockets()){
+                std::vector<bool> there(then.stones.size(),false);
+                for(const auto& socket:rules.sockets()->sockets(then))there[std::size_t(socket.first)]=true;
+                for(std::size_t k=0;k<there.size();++k)if(!there[k])then.stones[k]=Stone{};
+            }
+            // The value that changes most stands for them all.
+            int most=0;
+            std::string what;
+            try{
+                const auto after=rules.worth(then,{game.magicOrder});
+                for(std::size_t i=0;i<rules.values().size();++i)if(const int by=after.values[i]-now->values[i];rules.values()[i].holds==Holds::nothing&&std::abs(by)>std::abs(most)){most=by;what=valueName(i);}
+            }catch(const std::exception&){return out;}
+            const auto by=(most>0?"+":"")+std::to_string(most);
+            out.mark=most>0?"Better":most<0?"Worse":"Equal";out.brief=most?by:"=";out.color=most>0?better:most<0?worse:ink;
+            if(most)out.change=what+" "+by;
+            if(c.worn[place]>=0)out.detail="For "+menu.named(places[place].table,c.worn[place],"what is worn");
+            return out;
+        }
+        return out;
+    }
+    void shop(){
+        const auto& now=menu.shopping();
+        const auto all=menu.wares();
+        const int cursor=int(menu.line());
+        ShopPage page;
+        page.title=rules.shops()->name(now.shop);page.gil=grouped(game.gil)+" gil";page.notice=menu.said();
+        page.selling=now.selling;page.command=now.bar;page.cursor=cursor;page.columns=menu.columns();
+        const auto held=[&](const Menu::Ware& ware)->int{
+            return ware.good.stone?int(std::count_if(game.stock.begin(),game.stock.end(),[&](const Stone& stone){return stone.kind==ware.good.number;})):rules.bag()->count(game,ware.good.number);
+        };
+        const auto wearable=[&](const Good& good){
+            const auto* kind=good.stone||!rules.equipment()?nullptr:rules.bag()->kindOf(good.number);
+            const auto& places=rules.equipment()?rules.equipment()->places():std::vector<Place>{};
+            return kind&&std::any_of(places.begin(),places.end(),[&](const Place& place){return place.table==kind->table;});
+        };
+        for(const auto& ware:all){
+            const auto price=menu.warePrice(ware);
+            page.offers.push_back({menu.wareName(ware),std::to_string(ware.good.stone?1:ware.count),price<0?"--":grouped(price),-1,price>=0&&(now.selling||price<=(long long)game.gil)});
+            page.compares=page.compares||wearable(ware.good);
+        }
+        const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
+        page.hint=now.bar==0?"Buy from the shop.":now.bar==1?"Sell what is in the bag.":now.bar==2?"Leave the shop.":chosen?menu.wareHelp(*chosen):"";
+        if(chosen){
+            page.owned=std::to_string(held(*chosen));page.item=menu.wareName(*chosen);
+            page.total=grouped(std::max(0LL,menu.warePrice(*chosen))*now.quantity)+" gil";
+            page.single=chosen->good.stone;
+            if(!now.selling&&wearable(chosen->good))for(const int member:game.party)if(member>=0)page.party.push_back(fitting(member,chosen->good));
+        }
+        page.asking=now.asking;page.quantity=now.quantity;
+        p=shopPage(page,s);
+        if(now.asking)p.members.clear(); // a tap beside the question chooses nothing
+        // The party's pictures: the module's own, where Dimensions' page has its faces.
+        const auto faces=std::move(p.faces);
+        p.faces.clear();
+        for(const auto& face:faces)if(art.picture)if(const auto* picture=art.picture(face.member,jobOf(face.member),shopFaceWidth+10,shopFaceHeight,condition(face.member))) // five dots more at each side are free there
+            draw(*picture,face.at[0]+shopFaceInset+(shopFaceWidth-picture->width)/2,face.at[1]+(shopFaceHeight-picture->height)/2);
+    }
+
     // --- Who stands in the party --------------------------------------------------
     void order(){
         const bool open=menu.listOpen();
@@ -1032,6 +1191,9 @@ struct Pages:PageFrame {
         else if(page=="jobs")jobs();
         else if(page=="junction")junctions();
         else if(page=="gf")beings();
+        else if(page=="limit")limits();
+        else if(page=="shops")shops();
+        else if(page=="shop")shop();
     }
 };
 // Config and Cheats are pages of settings, which the platform has.

@@ -4,8 +4,10 @@
 #include "providers/ff4-pixel-magic/magic.h"
 #include "providers/ff7-equipment/equipment.h"
 #include "providers/ff7-levels/levels.h"
+#include "providers/ff7-limits/limits.h"
 #include "providers/ff7-look/look.h"
 #include "providers/ff7-materia/materia.h"
+#include "providers/ff7-shops/shops.h"
 #include "providers/ff7-use/use.h"
 #include "providers/ffd-jobs/jobs.h"
 #include "providers/ffd-levels/levels.h"
@@ -26,9 +28,10 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,19> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,21> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
+    {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
@@ -63,6 +66,8 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.stocks())doors_.stocks=p.stocks();
         if(p.guardians())doors_.guardians=p.guardians();
         if(p.junction())doors_.junction=p.junction();
+        if(p.limit())doors_.limit=p.limit();
+        if(p.shops())doors_.shops=p.shops();
         if(p.look())look_=p.look();
     }
     doors_.worth=[this](const Character& c){return worth(c);};
@@ -374,6 +379,49 @@ int Rules::everyAbility(Game& game) const {
     return learned;
 }
 
+std::string Rules::buy(Game& game,const Good& good,int count) const {
+    const auto* shops=doors_.shops;
+    if(!shops||count<1)throw std::logic_error("buy: no such door, or nothing");
+    const std::uint64_t cost=std::uint64_t(shops->price(good))*std::uint64_t(count);
+    if(cost>game.gil)return "There is not enough gil.";
+    if(shops->most(game,good)<count)return good.stone?"The stock has no room.":"No more of it can be carried.";
+    if(good.stone)*std::find_if(game.stock.begin(),game.stock.end(),[](const Stone& s){return s.kind<0;})=Stone{good.number,0};
+    else if(const int took=doors_.bag->add(game,good.number,count);took!=count){
+        if(took)doors_.bag->take(game,good.number,took);
+        return "The bag has no room for it.";
+    }
+    game.gil-=std::uint32_t(cost);
+    return {};
+}
+namespace {
+void earn(Game& game,std::uint64_t gil){game.gil=std::uint32_t(std::min<std::uint64_t>(0xFFFFFFFFU,game.gil+gil));}
+}
+std::string Rules::sell(Game& game,int number,int count) const {
+    const auto* shops=doors_.shops;
+    if(!shops||!doors_.bag||count<1)throw std::logic_error("sell: no such door, or nothing");
+    const auto each=shops->worth(number);
+    if(each<0)return "No shop takes that.";
+    if(!doors_.bag->take(game,number,count))return "The bag does not hold so many.";
+    earn(game,std::uint64_t(each)*std::uint64_t(count));
+    return {};
+}
+std::string Rules::sellStone(Game& game,int stockPlace) const {
+    if(!doors_.shops||stockPlace<0||std::size_t(stockPlace)>=game.stock.size())throw std::logic_error("sellStone: no such door or place");
+    auto& stone=game.stock[std::size_t(stockPlace)];
+    if(stone.kind<0)return "Nothing lies there.";
+    earn(game,std::uint64_t(std::max(0LL,doors_.shops->worth(stone))));
+    stone=Stone{};
+    return {};
+}
+int Rules::everyLimit(Game& game) const {
+    int learned=0;
+    if(const auto* door=doors_.limit)for(auto& c:game.characters){
+        for(int level=1;level<=door->tiers();++level)for(int place=0;place<door->places();++place)
+            if(door->at(c.row,level,place)>=0&&!door->knows(c,level,place)){door->teach(c,level,place,true);++learned;}
+        c.limits.gauge=door->full();
+    }
+    return learned;
+}
 bool Rules::join(Game& game,int character) const {
     const auto who=std::size_t(character);
     if(character<0||who>=game.characters.size())throw std::logic_error("join: no such character");

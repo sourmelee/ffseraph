@@ -479,6 +479,8 @@ it always did.
 | `src/neutral/providers/ffd-jobs/` | Final Fantasy Dimensions: the job a character has (door `jobs`): its hundredths of what the level gives and one hundredth more for each of its levels, job levels by AP and what each teaches, how far one can be mastered (JP), the slots for abilities, the abilities a job has by itself, the commands. The rules are plain functions (`rules.*`); FFOracle's `docs/formats/job_progression.md` holds the evidence |
 | `src/neutral/providers/mp/` | Any game: magic points (door `mp`): are there enough, and paying them |
 | `src/neutral/providers/ff7-use/` | Final Fantasy VII: what items and spells do outside battle (door `uses`; ITEMMENU.MNU 801D1C08 to 801D2750, MGICMENU.MNU 801D1A08 to 801D2728), and the moods fury and sadness. It knows the items and spells by their numbers, as that game's menu programs do; the module's table says what the menu lets be chosen. What reads like a fault is the game's and is kept |
+| `src/neutral/providers/ff7-limits/` | Final Fantasy VII: the limit breaks (door `limit`; BATTLE.X 800AD0FC, BATRES.X 801B17CC, LIMTMENU.MNU 801D042C, ITEMMENU.MNU 801D0D24): the gauge that an enemy's blow fills, the four levels, what is learned by beating enemies, by using a level's first break and from a book |
+| `src/neutral/providers/ff7-shops/` | Final Fantasy VII: its shops (door `shops`; SHOPMENU.MNU 801D1CC4): what each sells, how many can be bought beside what the bag holds and the known characters wear, what is paid for a thing and for a Materia. Buying and selling themselves are the core's (`Rules::buy`, `sell`, `sellStone`), so another game brings only its goods and prices |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
 | `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
@@ -626,6 +628,28 @@ without that state, which is a platform door of its own.
   tests, pixels, saves and times, and the game program is 7,112,600 bytes
   (642,336 more than the unchanged game).
 
+- **M5, first part** (29 December): limit breaks and shops. `ff7-limits` and
+  `ff7-shops` give what FFSentinel's reference rules give, which equal the
+  game's own programs there (`tools/ff7_limits.py`, `tools/ff7_shops.py`):
+  1,816 cases of the fixture and, in a private run on the game's own tables,
+  133,869 cases with all rules of that game. The page `limit` shows the breaks
+  of each level and sets one after a question; a shop is a page that no card
+  names (`Menu::openShop`, for a script of the map), drawn by the page
+  Dimensions' shops have, with what a thing would do for each of the party,
+  worked out by the rules themselves. With the cheat `everything` every break
+  can be learned, the purse filled and any shop of the game opened. The test
+  `neutral_menu_pages` draws them on nine screens in three looks with buttons,
+  mouse and finger; the tests buy and sell everything a shop has, and press
+  4,000 random keys in one.
+  The page of a shop moved out of `menu_pages.*` into `shop_page.*`, which
+  knows no game, so that the neutral core can use it without a header of
+  Dimensions' core (test `module_layers`); Dimensions' shops draw the same
+  pixels as before. The gate after it: left out, the same tests, files, saves
+  and pictures; the game program is 6,514,840 bytes (44,576 more, the shop's
+  page now stands by itself), built in 7,587,464. The opening took 12.5 per
+  cent longer than in the record, but so did the program of the gate before
+  when measured beside it that evening (1.22 s against 1.15 and 1.19): the
+  machine, not the program.
 - **The first rules of a Pixel Remaster** (29 December): `ff4-pixel-levels`,
   `ff4-pixel-equipment` and `ff4-pixel-magic` give what FFSentinel's reference
   rules give (`tools/pr_rules_*.py`, equal to the Steam program on its bench).
@@ -673,7 +697,8 @@ the test room (M6).
 | M4c, first part | Each character as they join (`begin`, `starting_characters`); the doors' answers for a menu; the test bench in the module's window (Tab) | Equal to the reference rules on every vector; every character, piece of equipment and Materia can be tried on the bench | done 29 December 2026 |
 | M4c, second part | `items` (the bag); the stock; a game with its party; wearing from the bag, stones from the stock; the menu's pages as plain text, both cheats as entries | Equal to the rule on every vector; a party is equipped and given Materia from bag and stock; nothing is lost or made | done 29 December 2026 |
 | M4c, third part | A module's own look as data (`look`, `icons/`), read by `ff7-look`; the module's menu drawn by it | The fixture's made-up look and VII's are drawn; a missing picture falls back to plain windows | done 29 December 2026 |
-| M4c, the rest (next) | The menu's sounds; saves; `mp`; using an item; the level of somebody who joins later; the module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
-| M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
+| M4c, the rest | Saves; the module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
+| M5, first part | `ff7-limits` and `ff7-shops`, the pages Limit and a shop; monsters, attacks, battles and scripts as tables of the module | Equal to the reference rules on every vector; a level is set, things are bought and sold | done 29 December 2026 |
+| M5, the battle (next) | The core's part of a battle; `ff7-atb`, `ff7-battle`, `ff7-ai`; the battle screen; rewards | Equal to the game's own program on the bench; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |
 | M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |

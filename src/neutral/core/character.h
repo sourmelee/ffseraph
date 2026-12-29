@@ -17,6 +17,14 @@ struct HeldSpell {int spell=-1;int count=0;};
 // it, how far they may, and the points gathered toward the next level.
 struct JobState {int level=0,most=0,points=0;};
 
+// Breaks a gauge releases, for a game that has them (door `limit`).
+struct Limits {
+    int level=1,gauge=0;       // the level chosen, how full the gauge is
+    std::uint32_t known=0;     // a bit for each place, level after level
+    int beaten=0;              // enemies beaten by the character
+    std::vector<int> used;     // by level: how often its first break was used
+};
+
 struct Character {
     int row=0;                 // of the table `characters`
     int level=1;
@@ -36,5 +44,6 @@ struct Character {
     std::vector<int> setCommands,setAbilities; // what the player has set (door `junction`): rows of its table, -1 nothing
     std::uint32_t guardians=0;            // a bit for each guardian that goes with the character (door `gf`)
     std::vector<int> bonds;               // by guardian: how the two stand to each other, a number its provider gives a meaning
+    Limits limits;
 };
 }

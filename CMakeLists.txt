@@ -121,7 +121,7 @@ target_sources(seraph_core PRIVATE src/field_story.cpp src/field_view.cpp src/fi
 target_sources(seraph_core PRIVATE src/field_shop.cpp)
 target_sources(seraph_core PRIVATE src/field_modes.cpp)
 target_sources(seraph_core PRIVATE src/field_map_name.cpp src/field_dialog_control.cpp)
-target_sources(seraph_core PRIVATE src/field_menu.cpp src/party_pages.cpp src/menu_pages.cpp src/scene_pages.cpp src/field_items.cpp src/field_magic.cpp src/field_equipment.cpp src/debug_profile.cpp src/field_equipment_auto.cpp)
+target_sources(seraph_core PRIVATE src/field_menu.cpp src/party_pages.cpp src/menu_pages.cpp src/shop_page.cpp src/scene_pages.cpp src/field_items.cpp src/field_magic.cpp src/field_equipment.cpp src/debug_profile.cpp src/field_equipment_auto.cpp)
 target_sources(seraph_core PRIVATE src/field_config.cpp)
 target_sources(seraph_core PRIVATE src/field_event_reference.cpp)
 target_sources(seraph_core PRIVATE src/field_poison.cpp)
@@ -176,7 +176,8 @@ if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
-    src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/core/look.cpp
+    src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/providers/ff7-limits/limits.cpp
+    src/neutral/providers/ff7-shops/shops.cpp src/neutral/core/look.cpp
     src/neutral/providers/ff4-pixel-levels/levels.cpp src/neutral/providers/ff4-pixel-equipment/equipment.cpp src/neutral/providers/ff4-pixel-magic/magic.cpp
     src/neutral/providers/ff4-pixel-battle/rules.cpp src/neutral/providers/ff4-pixel-atb/rules.cpp
     src/neutral/providers/ffd-levels/levels.cpp src/neutral/providers/ffd-jobs/jobs.cpp src/neutral/providers/ffd-jobs/rules.cpp
