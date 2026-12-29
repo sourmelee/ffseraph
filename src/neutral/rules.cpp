@@ -46,6 +46,17 @@ Character Rules::blank() const {
     if(doors_.sockets)c.stones.assign(doors_.sockets->most(),Stone{});
     return c;
 }
+Character Rules::begin(int row) const {
+    auto c=blank();
+    c.row=row;
+    for(const auto& p:providers_)p->begin(c);
+    return c;
+}
+Choices Rules::choices() const {
+    Choices many;
+    for(const auto& p:providers_)p->choices(many);
+    return many;
+}
 Worth Rules::worth(const Character& c,const Choices& choices) const {
     const std::size_t n=values_.size();
     if(c.own.size()!=n||c.added.size()!=n||(doors_.equipment&&c.worn.size()!=doors_.equipment->places().size())||

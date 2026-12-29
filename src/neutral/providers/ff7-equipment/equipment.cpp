@@ -31,7 +31,10 @@ public:
         aGrowth_(reads(t,me,"armour","growth")),aElements_(reads(t,me,"armour","elements")),aAttributes_(reads(t,me,"armour","attributes")),
         aGains_(reads(t,me,"armour","gains")),aSlots_(reads(t,me,"armour","slots")),
         cAttributes_(reads(t,me,"accessories","attributes")),cGains_(reads(t,me,"accessories","gains")),cAnswer_(reads(t,me,"accessories","element_effect")),
-        cElements_(reads(t,me,"accessories","elements")),cStatuses_(reads(t,me,"accessories","statuses")){
+        cElements_(reads(t,me,"accessories","elements")),cStatuses_(reads(t,me,"accessories","statuses")),
+        who_{&reads(t,me,"weapons","characters"),&reads(t,me,"armour","characters"),&reads(t,me,"accessories","characters")},
+        start_{&reads(t,me,"starting_characters","weapon"),&reads(t,me,"starting_characters","armour"),&reads(t,me,"starting_characters","accessory")},
+        starts_(t.table("starting_characters").rows){
         const auto each=[](const Column& column,std::size_t rows,std::size_t many,const char* table){
             for(std::size_t row=0;row<rows;++row)if(column.listSize(row)!=many)
                 throw std::runtime_error(std::string("The module's table \"")+table+"\" has a row whose \""+column.name+"\" is not "+std::to_string(many)+" long.");
@@ -78,8 +81,21 @@ public:
         s.base[attack_]=int(wAttack_.number(w));
         s.base[defence_]=int(aDefence_.number(a));
     }
+    void begin(Character& c) const override {
+        if(c.row<0||std::size_t(c.row)>=starts_)throw std::logic_error("ff7-equipment: no such character");
+        for(std::size_t place=0;place<3;++place){
+            const auto worn=start_[place]->number(std::size_t(c.row));
+            c.worn[place]=worn==0xFF?-1:int(worn);
+        }
+    }
     const EquipmentDoor* equipment() const override {return this;}
     const SocketsDoor* sockets() const override {return this;}
+    std::size_t count(std::size_t place) const override {return place==weapon?weapons_:place==armour?armours_:accessories_;}
+    bool mayWear(int characterRow,std::size_t place,int row) const override { // a bit for each character says who can
+        if(place>accessory||characterRow<0||characterRow>15)return false;
+        if(row<0)return place==accessory;
+        return std::size_t(row)<count(place)&&(who_[place]->number(std::size_t(row))>>characterRow&1);
+    }
 
     const std::vector<Place>& places() const override {
         static const std::vector<Place> list{{"weapon","weapons",false},{"armour","armour",false},{"accessory","accessories",true}};
@@ -125,6 +141,8 @@ private:
     const Column &wAttack_,&wStatus_,&wGrowth_,&wElements_,&wAttributes_,&wGains_,&wSlots_;
     const Column &aAnswer_,&aDefence_,&aStatus_,&aGrowth_,&aElements_,&aAttributes_,&aGains_,&aSlots_;
     const Column &cAttributes_,&cGains_,&cAnswer_,&cElements_,&cStatuses_;
+    std::array<const Column*,3> who_,start_;
+    std::size_t starts_;
     std::array<std::size_t,6> six_{};
     std::size_t attack_=0,defence_=0;
 };

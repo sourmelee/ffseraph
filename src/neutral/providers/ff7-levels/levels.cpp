@@ -43,6 +43,15 @@ public:
             for(std::size_t k=0;k<12;++k)gains_[row][k]=int(gain.listValue(row,k));
         }
         const std::size_t characters=tables.table("characters").rows;
+        if(tables.table("starting_characters").rows<characters)
+            throw std::runtime_error("The module's table \"starting_characters\" has fewer rows than \"characters\".");
+        level_=&reads(tables,me,"starting_characters","level");experience_=&reads(tables,me,"starting_characters","experience");
+        for(std::size_t i=0;i<6;++i)own_[i]=&reads(tables,me,"starting_characters",names[i]);
+        sources_=&reads(tables,me,"starting_characters","sources");
+        hp_=&reads(tables,me,"starting_characters","hp");hpOwn_=&reads(tables,me,"starting_characters","hp_own");
+        mp_=&reads(tables,me,"starting_characters","mp");mpOwn_=&reads(tables,me,"starting_characters","mp_own");
+        for(std::size_t row=0;row<characters;++row)if(sources_->listSize(row)!=6)
+            throw std::runtime_error("The module's table \"starting_characters\" has a row whose \"sources\" is not six long.");
         of_.resize(characters);
         for(std::size_t c=0;c<curveColumns.size();++c){
             const auto& column=reads(tables,me,"characters",curveColumns[c]);
@@ -71,6 +80,14 @@ public:
             const auto v=std::size_t(at_[i]);
             s.base[v]=c.own[v]+(i<hpValue?c.added[v]:0); // items add to the six only
         }
+    }
+    void begin(Character& c) const override { // the record of a saved game the menu of names holds for whoever joins
+        if(c.row<0||std::size_t(c.row)>=of_.size())throw std::logic_error("ff7-levels: no such character");
+        const auto row=std::size_t(c.row);
+        c.level=int(level_->number(row));c.experience=std::uint32_t(experience_->number(row));
+        for(std::size_t i=0;i<6;++i){c.own[std::size_t(at_[i])]=int(own_[i]->number(row));c.added[std::size_t(at_[i])]=int(sources_->listValue(row,i));}
+        c.hp=int(hp_->number(row));c.own[std::size_t(at_[hpValue])]=int(hpOwn_->number(row));
+        c.mp=int(mp_->number(row));c.own[std::size_t(at_[mpValue])]=int(mpOwn_->number(row));
     }
     const LevelsDoor* levels() const override {return this;}
 
@@ -108,6 +125,8 @@ private:
     std::array<std::array<int,12>,3> gains_{};
     std::vector<std::array<int,9>> of_; // a character's curves: the eight values, then experience
     std::array<int,8> at_{};            // the eight values among the ruleset's
+    const Column *level_=nullptr,*experience_=nullptr,*sources_=nullptr,*hp_=nullptr,*hpOwn_=nullptr,*mp_=nullptr,*mpOwn_=nullptr;
+    std::array<const Column*,6> own_{}; // the characters as they join
 };
 }
 std::unique_ptr<Provider> makeFf7Levels(const Tables& tables){return std::make_unique<Ff7Levels>(tables);}

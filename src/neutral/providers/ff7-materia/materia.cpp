@@ -37,13 +37,16 @@ public:
         element_(reads(t,me,"materia","element")),kind_(reads(t,me,"materia","kind")),values_(reads(t,me,"materia","values")),
         worn_(reads(t,me,"materia_effects","gains")),mp_(reads(t,me,"attacks","mp")),targets_(reads(t,me,"attacks","targets")),
         place_(reads(t,me,"magic_order","place")),bits_(reads(t,me,"element_bits","bits")),orders_(reads(t,me,"magic_menu_orders","rows")),
-        effects_(t.table("materia_effects").rows),orderCount_(t.table("magic_menu_orders").rows){
+        effects_(t.table("materia_effects").rows),orderCount_(t.table("magic_menu_orders").rows),
+        start_{&reads(t,me,"starting_characters","weapon_materia"),&reads(t,me,"starting_characters","armour_materia")},
+        starts_(t.table("starting_characters").rows){
         const auto wrong=[](const std::string& what){throw std::runtime_error("The module's tables do not fit this game's rules of Materia: "+what+".");};
         if(t.table("attacks").rows<0x48+24)wrong("the table \"attacks\" needs 96 rows");
         if(t.table("element_bits").rows<32)wrong("the table \"element_bits\" needs 32 rows");
         if(t.table("magic_order").rows<places)wrong("the table \"magic_order\" needs 54 rows");
         if(orderCount_==0)wrong("the table \"magic_menu_orders\" is empty");
         for(std::size_t row=0;row<effects_;++row)if(worn_.listSize(row)!=8)wrong("a row of \"materia_effects\" is not eight gains");
+        for(std::size_t row=0;row<starts_;++row)if(start_[0]->listSize(row)!=8||start_[1]->listSize(row)!=8)wrong("a character of a new game has not eight and eight places for Materia");
         for(std::size_t row=0;row<orderCount_;++row){
             if(orders_.listSize(row)!=4)wrong("a row of \"magic_menu_orders\" is not four blocks");
             for(std::size_t k=0;k<4;++k)if(orders_.listValue(row,k)>3)wrong("an order of the magic menu names a block above the fourth");
@@ -77,7 +80,22 @@ public:
         if(!doors.sockets)throw std::runtime_error("This game's rules do not fit together: ff7-materia needs the door sockets, which no provider of the ruleset offers.");
         sockets_=doors.sockets;
     }
+    void begin(Character& c) const override {
+        if(c.row<0||std::size_t(c.row)>=starts_)throw std::logic_error("ff7-materia: no such character");
+        for(std::size_t k=0;k<16;++k){ // the number in the low byte, AP above; FFh none
+            const auto word=std::uint32_t(start_[k/8]->listValue(std::size_t(c.row),k%8));
+            c.stones.at(k)=(word&0xFF)==empty?Stone{}:Stone{int(word&0xFF),word>>8};
+        }
+    }
+    void choices(Choices& many) const override {many.magicOrder=int(orderCount_);}
     const StonesDoor* stones() const override {return this;}
+    std::size_t count() const override {return many_;}
+    std::string_view table() const override {return "materia";}
+    std::uint32_t pointsFor(int kind,int level) const override {
+        if(level<=1)return 0;
+        if(level>=levels(kind))return done; // as the game leaves a Materia that has reached its last level
+        return std::uint32_t(ap_.listValue(rowOf(kind),std::size_t(level-2)))*100;
+    }
 
     int level(int kind,std::uint32_t points) const override { // 8001AC9C: the steps are AP / 100, FFFFh is none
         const auto row=rowOf(kind);
@@ -293,6 +311,7 @@ public:
             menu[at]=Command{n,chosen.all,chosen.beside};
         }
         s.abilities.columns=((count-1)>>2)+1;
+        s.abilities.commands="commands";
 
         // --- The numbers (8001AEE4, 8001786C): what the core reckons with.
         for(std::size_t k=0;k<11;++k)percent[k]=std::min(100,percent[k]);
@@ -328,7 +347,7 @@ public:
             const auto p=place_.number(n);
             rows[std::size_t(orders_.listValue(std::size_t(order),std::size_t(p>>5)))][std::size_t(p&31)]=spellAt(int(n))>=0?int(n):-1;
         }
-        SpellList listed;listed.name="magic";
+        SpellList listed;listed.name="magic";listed.table="attacks";
         for(const auto& row:rows)for(std::size_t k=0;k<24;k+=3){
             if(row[k]<0&&row[k+1]<0&&row[k+2]<0)continue;
             for(std::size_t j=k;j<k+3;++j){
@@ -338,10 +357,10 @@ public:
             }
         }
         if(listed.places.size()<56)listed.places.resize(56);
-        SpellList summons;summons.name="summons";
+        SpellList summons;summons.name="summons";summons.table="attacks";summons.first=0x38;
         for(std::size_t k=0;k<16;++k)
             summons.places.push_back(known[k]?std::optional<Spell>(entry(int(k),0x38+int(k),calls[k],fourfold[k],times[k],beside[k],turbo[k])):std::nullopt);
-        SpellList enemy;enemy.name="skills";
+        SpellList enemy;enemy.name="skills";enemy.table="attacks";enemy.first=0x48;
         enemy.places.assign(skills.begin(),skills.end());
         s.abilities.lists.push_back(std::move(listed));
         s.abilities.lists.push_back(std::move(summons));
@@ -367,6 +386,8 @@ private:
     const Column &ap_,&effect_,&statuses_,&element_,&kind_,&values_,&worn_,&mp_,&targets_,&place_,&bits_,&orders_;
     std::size_t effects_,orderCount_;
     std::array<std::size_t,12> at_{}; // the six, attack, defence, HP, MP, more experience, cover: among the ruleset's values
+    std::array<const Column*,2> start_;
+    std::size_t starts_;
     const SocketsDoor* sockets_=nullptr;
 };
 }

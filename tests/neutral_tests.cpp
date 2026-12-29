@@ -7,6 +7,7 @@
 #include "neutral/walk.h"
 #include "neutral/module.h"
 #include "neutral/rules.h"
+#include "neutral/bench.h"
 #include <map>
 #include <sstream>
 #include <algorithm>
@@ -66,7 +67,13 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
         if(provider=="ff7-levels"){
             const auto* levels=rules.levels();
             check(levels,"the rules have no door levels");
-            if(rule=="experience")got={levels->experience(g(0),g(1))};
+            if(rule=="start"){
+                const auto c=rules.begin(g(0));
+                got={c.level,c.experience};
+                for(std::size_t i=0;i<6;++i)got.push_back(c.own[at(moved[i])]);
+                for(std::size_t i=0;i<6;++i)got.push_back(c.added[at(moved[i])]);
+                for(const int v:{c.hp,c.own[at("hp")],c.mp,c.own[at("mp")]})got.push_back(v);
+            }else if(rule=="experience")got={levels->experience(g(0),g(1))};
             else if(rule=="level")got={levels->levelAt(g(0),std::uint32_t(given.at(1)))};
             else if(rule=="after")got={levels->after(g(0),int(at(moved.at(std::size_t(g(1))))),g(2),g(3),g(4))};
             else check(false,"a rule of ff7-levels these tests do not know: "+rule);
@@ -80,13 +87,23 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
             for(const char* name:{"attack","defence","magic_attack","magic_defence","hp","mp"})got.push_back(w.values[at(name)]);
             for(const long long v:{(long long)w.hp,(long long)w.mp,(long long)w.hitsWith,(long long)w.halves,(long long)w.nothingFrom,(long long)w.healedBy,
                                    (long long)w.gives,(long long)w.keepsOut})got.push_back(v);
-        }else if(provider=="ff7-materia"&&rule=="worth"){
+        }else if(provider=="ff7-equipment"&&rule=="start"){
+            const auto c=rules.begin(g(0));
+            got.assign(c.worn.begin(),c.worn.end());
+        }else if(provider=="ff7-materia"&&rule=="start"){
+            const auto c=rules.begin(g(0));
+            for(const auto& stone:c.stones){got.push_back(stone.kind);got.push_back(stone.kind<0?0:stone.points);}
+        }else if(provider=="ff7-materia"&&(rule=="worth"||rule=="begins")){
             auto c=rules.blank();
-            for(std::size_t i=0;i<6;++i){c.own[at(moved[i])]=g(i);c.added[at(moved[i])]=g(6+i);}
-            c.worn={g(12),g(13),g(14)};
-            c.hp=g(15);c.own[at("hp")]=g(16);c.mp=g(17);c.own[at("mp")]=g(18);
-            Choices choices;choices.magicOrder=g(19);
-            for(std::size_t k=0;k<16;++k){c.stones[k].kind=g(20+2*k);c.stones[k].points=std::uint32_t(given.at(21+2*k));}
+            Choices choices;
+            if(rule=="begins"){c=rules.begin(g(0));choices.magicOrder=g(1);}
+            else{
+                for(std::size_t i=0;i<6;++i){c.own[at(moved[i])]=g(i);c.added[at(moved[i])]=g(6+i);}
+                c.worn={g(12),g(13),g(14)};
+                c.hp=g(15);c.own[at("hp")]=g(16);c.mp=g(17);c.own[at("mp")]=g(18);
+                choices.magicOrder=g(19);
+                for(std::size_t k=0;k<16;++k){c.stones[k].kind=g(20+2*k);c.stones[k].points=std::uint32_t(given.at(21+2*k));}
+            }
             const auto w=rules.worth(c,choices);
             const auto& a=w.abilities;
             for(std::size_t i=0;i<6;++i)got.push_back(w.values[at(moved[i])]);
@@ -141,7 +158,25 @@ int main(int argc,char** argv){
             for(const auto& [rule,cases]:equalToVectors(rules,text(argv[3])))std::cout<<rule<<": "<<cases<<" cases equal\n";
             return 0;
         }
-        check(argc==3,"usage: seraph_neutral_tests FIXTURE_FOLDER VECTORS   or   --vectors MODULE_FOLDER VECTORS");
+        if((argc==3||argc==4)&&std::string(argv[1])=="--bench"){
+            // The test bench of any module as text, after keys: u d (cursor), l r (change), q e (character), z x (level), o (order of spells).
+            const auto module=loadModule(argv[2]);
+            Bench bench(module);
+            for(const char key:std::string(argc==4?argv[3]:"")){
+                if(key=='u')bench.move(-1);else if(key=='d')bench.move(1);else if(key=='l')bench.change(-1);else if(key=='r')bench.change(1);
+                else if(key=='q')bench.who(-1);else if(key=='e')bench.who(1);else if(key=='z')bench.level(-1);else if(key=='x')bench.level(1);
+                else if(key=='o')bench.order(1);else throw std::runtime_error(std::string("no key ")+key);
+            }
+            const auto screen=bench.screen();
+            for(std::size_t i=0;i<std::max(screen.left.size(),screen.right.size());++i){
+                std::string left=i<screen.left.size()?std::string(screen.left[i].chosen?"> ":"  ")+screen.left[i].text:"";
+                if(left.size()<56)left.append(56-left.size(),' ');
+                std::cout<<left<<(i<screen.right.size()?"| "+screen.right[i].text:"")<<'\n';
+            }
+            std::cout<<screen.note<<'\n'<<screen.keys<<'\n';
+            return 0;
+        }
+        check(argc==3,"usage: seraph_neutral_tests FIXTURE_FOLDER VECTORS   or   --vectors MODULE_FOLDER VECTORS   or   --bench MODULE_FOLDER [KEYS]");
         const fs::path fixture=argv[1];
         const auto packed=bytes(fixture/moduleTablesName);
         const auto card=text(fixture/gameCardName);
@@ -150,7 +185,7 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks characters curves element_bits figures growth_steps items magic_menu_orders magic_order materia materia_effects shops weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks characters curves element_bits figures growth_steps items magic_menu_orders magic_order materia materia_effects shops starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
@@ -274,11 +309,11 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==15,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==16,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
-              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 1 rows, 3 columns; weapons 16 rows, 27 columns;\n")&&
+              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 1 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -403,7 +438,8 @@ int main(int argc,char** argv){
             const auto equal=equalToVectors(rules,text(argv[2]));
             const auto cases=[&](const char* rule){const auto at=equal.find(rule);return at==equal.end()?0:at->second;};
             check(cases("ff7-levels experience")==297&&cases("ff7-levels level")==99&&cases("ff7-levels after")==900&&cases("ff7-equipment worth")==300&&
-                  cases("ff7-materia worth")==150&&cases("ff7-materia ap")==150,"every vector of the reference rules is met");
+                  cases("ff7-materia worth")==150&&cases("ff7-materia ap")==150&&cases("ff7-levels start")==3&&cases("ff7-equipment start")==3&&
+                  cases("ff7-materia start")==3&&cases("ff7-materia begins")==3,"every vector of the reference rules is met");
             // What the rules refuse by name.
             {auto c=blank;c.worn={0,0,-1};c.stones[3].kind=96;
              check(has(refusal([&]{rules.worth(c);}),"carries Materia number 96, and the module has 96"),"a Materia that is not there is named");
@@ -413,6 +449,96 @@ int main(int argc,char** argv){
              bare.chosen.erase(std::remove_if(bare.chosen.begin(),bare.chosen.end(),[](const auto& c){return c.first=="equipment";}),bare.chosen.end());
              check(has(refusal([&]{Rules r(bare,module.tables);}),"needs the value \"attack\"")||has(refusal([&]{Rules r(bare,module.tables);}),"needs the door sockets"),
                  "Materia without anything that carries it is refused by name");}
+        }
+
+        // --- The test bench: the two cheats of a module, as the card allows them.
+        {
+            Bench bench(module);
+            const Rules rules(module.ruleset,module.tables);
+            const auto first=bench.screen();
+            check(bench.characters()==3&&bench.mayChange()&&bench.character().row==0&&bench.cursor()==0&&first.left.size()>4&&first.left[0].heading&&
+                  has(first.left[0].text,"First")&&has(first.left[0].text,"(1 of 3)")&&has(first.keys,"Tab: close"),"with both cheats: every character, and everything can be changed");
+            {const auto begun=rules.begin(0);
+             check(bench.character().level==begun.level&&bench.character().own==begun.own&&bench.character().worn==begun.worn,"a character stands there as they join");
+             const auto w=bench.worth(),r=rules.worth(bench.character());
+             check(w.values==r.values&&w.hp==r.hp&&w.mp==r.mp,"and is worth what the rules say");}
+            std::size_t chosen=0;
+            for(const auto& line:first.left)chosen+=line.chosen;
+            check(chosen==1&&bench.rows()==3+rules.sockets()->sockets(bench.character()).size(),"one line is chosen: a place of equipment or a socket");
+            check(first.note==module.tables.table("weapons").column("help",ColumnKind::text).text(std::size_t(bench.character().worn[0]))&&!first.note.empty(),
+                "and the tables' own words about it are shown");
+            bench.move(-1);
+            check(bench.cursor()==bench.rows()-1,"the cursor goes round");
+            bench.move(1);
+            // What is worn changes only to what the rules let this character wear.
+            for(std::size_t place=0;place<3;++place){
+                for(int k=0;k<40;++k){
+                    bench.change(k%3?1:-1);
+                    const int worn=bench.character().worn[place];
+                    check(rules.equipment()->mayWear(bench.character().row,place,worn),"nothing is put on that the character may not wear");
+                    for(std::size_t stone=0;stone<bench.character().stones.size();++stone)if(bench.character().stones[stone].kind>=0){
+                        bool there=false;
+                        for(const auto& socket:rules.sockets()->sockets(bench.character()))there|=std::size_t(socket.first)==stone;
+                        check(there,"a stone is carried only where a socket is");
+                    }
+                }
+                bench.move(1);
+            }
+            {Bench other(module); // going through what has fewer sockets and back loses nothing
+             const auto before=other.character();
+             for(std::size_t k=0;k<=rules.equipment()->count(0);++k){
+                 other.change(1);
+                 if(other.character().worn==before.worn)break;
+             }
+             check(other.character().worn==before.worn&&[&]{
+                 for(std::size_t k=0;k<before.stones.size();++k)if(other.character().stones[k].kind!=before.stones[k].kind||other.character().stones[k].points!=before.stones[k].points)return false;
+                 return true;}(),"what was put in waits for its socket to come back");}
+            // A stone in the first socket: every kind in turn, and its levels.
+            if(bench.rows()>3){
+                const auto at=std::size_t(rules.sockets()->sockets(bench.character())[0].first);
+                std::vector<bool> seen(rules.stones()->count(),false);
+                bool empty=false;
+                for(std::size_t k=0;k<=rules.stones()->count();++k){
+                    bench.change(1);
+                    const auto& stone=bench.character().stones[at];
+                    if(stone.kind<0)empty=true;else{seen[std::size_t(stone.kind)]=true;check(stone.points==0,"a stone put in is new");}
+                }
+                check(empty&&std::count(seen.begin(),seen.end(),true)==std::ptrdiff_t(seen.size()),"every kind of stone comes by, and the empty socket");
+                while(bench.character().stones[at].kind<0||rules.stones()->levels(bench.character().stones[at].kind)<3)bench.change(1);
+                const int kind=bench.character().stones[at].kind,most=rules.stones()->levels(kind);
+                bench.level(1);
+                check(rules.stones()->level(kind,bench.character().stones[at].points)==2,"a level up");
+                for(int k=0;k<8;++k)bench.level(1);
+                check(rules.stones()->level(kind,bench.character().stones[at].points)==most,"never above its last");
+                for(int k=0;k<8;++k)bench.level(-1);
+                check(bench.character().stones[at].points==0,"and down to the first");
+            }
+            bench.who(1);
+            check(bench.character().row==1&&has(bench.screen().left[0].text,"(2 of 3)"),"the next character");
+            bench.who(-1);bench.who(-1);
+            check(bench.character().row==2,"and round the other way");
+            // Whatever the keys do, the rules take what stands there.
+            std::uint32_t dice=12345;
+            for(int k=0;k<3000;++k){
+                dice=dice*1664525u+1013904223u;
+                switch(dice>>28&7){
+                case 0:bench.move(1);break;case 1:bench.move(-1);break;case 2:case 3:bench.change(1);break;case 4:bench.change(-1);break;
+                case 5:bench.level(dice>>20&1?1:-1);break;case 6:bench.who(1);break;default:bench.order(1);break;
+                }
+                if(k%50==0){
+                    const auto shown=bench.screen();
+                    check(!shown.left.empty()&&!has(shown.left.size()>1?shown.left[1].text:"","rules refuse")&&!shown.right.empty(),"the rules take what the bench puts together");
+                }
+            }
+            // Without the cheats: the party the module begins with, and nothing to change.
+            auto plain=module;
+            plain.ruleset.cheats.clear();
+            Bench quiet(plain);
+            const auto before=quiet.character();
+            quiet.change(1);quiet.move(3);quiet.change(-1);quiet.level(1);
+            check(quiet.characters()==2&&!quiet.mayChange()&&quiet.character().worn==before.worn&&!has(quiet.screen().keys,"change"),"without the cheats nothing is changed and only the party is seen");
+            plain.ruleset.cheats={"party"};
+            check(Bench(plain).characters()==3&&!Bench(plain).mayChange(),"each cheat by itself");
         }
 
         // --- The command line.

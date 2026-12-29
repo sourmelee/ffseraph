@@ -30,6 +30,11 @@ public:
     const StonesDoor* stones() const {return doors_.stones;}
     // A character of the sizes these rules ask for, with nothing in it.
     Character blank() const;
+    // A row of the table `characters` as that character joins: every
+    // provider fills in its part.
+    Character begin(int row) const;
+    // Of each of the player's choices, how many there are to choose from (0: these rules have no such choice).
+    Choices choices() const;
     // What the character is worth: every provider's stage in turn, the
     // numbers, then what each settles.
     Worth worth(const Character&,const Choices& ={}) const;

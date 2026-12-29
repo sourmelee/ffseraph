@@ -24,9 +24,15 @@ namespace seraph::neutral {
 struct Command {int number=0,all=0,beside=0;}; // a command of battle: how often it may be aimed at all; bits of what it does besides
 struct Spell {int number=0,cost=0,targets=0,all=0,fourfold=0,times=0,beside=0,turbo=0;};
 struct Reaction {int when=0,number=0,chance=0;}; // what is done unasked, when, and how likely
-struct SpellList {std::string name;std::vector<std::optional<Spell>> places;}; // a menu of spells, place for place
+struct SpellList { // a menu of spells, place for place
+    std::string name;
+    std::vector<std::optional<Spell>> places;
+    std::string table; // row `first` + a spell's number of this table of the module says what the spell is called
+    int first=0;
+};
 struct Abilities {
     std::vector<std::optional<Command>> menu; // the menu of commands, place for place
+    std::string commands;                     // the table of the module whose rows are the commands, by number
     int columns=1;                            // of that menu
     std::vector<SpellList> lists;
     std::vector<Reaction> reactions;
@@ -67,6 +73,9 @@ struct Place {std::string name,table;bool mayBeEmpty=false;};
 struct EquipmentDoor {
     virtual ~EquipmentDoor()=default;
     virtual const std::vector<Place>& places() const=0;
+    virtual std::size_t count(std::size_t place) const=0; // rows of the place's table
+    // Whether this character may wear that row there (-1: nothing).
+    virtual bool mayWear(int characterRow,std::size_t place,int row) const=0;
 };
 // Door "sockets": the places for stones that what a character wears has.
 struct Socket {
@@ -89,6 +98,9 @@ struct StonesDoor {
     virtual ~StonesDoor()=default;
     virtual int level(int kind,std::uint32_t points) const=0;
     virtual int levels(int kind) const=0; // how many it has
+    virtual std::size_t count() const=0;  // kinds of stones there are
+    virtual std::string_view table() const=0; // the table of the module whose rows they are
+    virtual std::uint32_t pointsFor(int kind,int level) const=0; // the points at which it reaches a level
     struct Gain {std::uint32_t rose=0;std::vector<int> born;}; // a bit for each stone that rose a level; the kinds of which a new one is born
     // The points of a battle, given to every stone the character carries.
     virtual Gain gain(Character&,std::uint32_t points) const=0;
@@ -102,6 +114,8 @@ public:
     virtual void bring(ValueList&) const {}       // the values it brings
     virtual void bind(const ValueList&) {}         // when all are there: find those it needs, by name
     virtual void meet(const Doors&) {}             // and the doors it needs; throws by name when one is not offered
+    virtual void begin(Character&) const {}        // its part of a character as they join (`row` says who)
+    virtual void choices(Choices& many) const {}   // of each choice that is its own: how many there are to choose from
     virtual void stage(const Character&,Stage&) const {}
     virtual void settle(const Character&,const Stage&,Worth&) const {}
     virtual const LevelsDoor* levels() const {return nullptr;}
