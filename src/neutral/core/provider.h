@@ -41,6 +41,7 @@ struct Abilities {
     std::vector<Reaction> reactions;
     std::uint32_t marks=0;                    // bits their provider gives a meaning (under water, long range ...)
     std::vector<int> party;                   // what the character does for the whole party, as its provider orders it
+    std::vector<int> support;                 // abilities that are set and work by themselves, by the number their provider gives them
 };
 // What the player has chosen that changes what a character is worth.
 struct Choices {int magicOrder=0;};
@@ -51,13 +52,14 @@ struct Stage {
     std::vector<int> fixed;              // by value: the part of `base` that is the character's own and no job scales
     // What is worn says about elements and statuses, as bits of the ruleset's scale.
     std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0; // elements
+    std::uint32_t weakTo=0,strengthens=0;                       // elements: that hurt more; whose attacks grow
     std::uint32_t gives=0,keepsOut=0;                           // statuses: with a hit; never suffered
     Abilities abilities;
 };
 struct Worth {
     std::vector<int> values; // by the ruleset's values
     int hp=0,mp=0;           // now, never above their most
-    std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0,gives=0,keepsOut=0;
+    std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0,gives=0,keepsOut=0,weakTo=0,strengthens=0;
     // Where the rules reckon elements and statuses in hundredths: what of a
     // blow is of the elements it hits with, how likely the statuses are it
     // gives, and what is kept off of each (above 100 of an element: healed).
@@ -127,6 +129,8 @@ struct EquipmentDoor {
     virtual bool mayWear(int characterRow,std::size_t place,int row) const=0;
     // Whether what is worn comes out of the bag and goes back there.
     virtual bool fromBag() const {return true;}
+    // What all that is worn adds to a value of the ruleset, for a game whose levels ask that.
+    virtual int lifts(const Character&,int /*value*/) const {return 0;}
 };
 // Door "sockets": the places for stones that what a character wears has.
 struct Socket {
@@ -176,7 +180,8 @@ struct PointsDoor {
     virtual void pay(Character&,int cost) const=0;
 };
 // Door "uses": what an item or a spell does outside battle.
-struct Someone {Character* who=nullptr;int hpMost=0,mpMost=0;Game* game=nullptr;}; // a place of the party; who nullptr: nobody stands there; game: the one they are in
+struct Someone {Character* who=nullptr;int hpMost=0,mpMost=0;Game* game=nullptr;const Worth* worth=nullptr;}; // a place of the party; who nullptr: nobody stands there; game: the one they are in; worth: by the whole ruleset
+using Throws=std::function<int()>; // the next throw of the game that is played, a byte: 0 to 255
 enum class Used {nothing,done,unknown}; // it would do nothing, and nothing has changed; it is used; it is not for here
 struct UsesDoor {
     virtual ~UsesDoor()=default;
@@ -198,6 +203,34 @@ struct UsesDoor {
     virtual std::string hindered(const Character&) const {return {};}
     // The caster pays when it is done. `target` is where the hand stands, also when the spell is for everybody.
     virtual Used cast(int number,int cost,const std::vector<Someone>&,std::size_t caster,const Worth& casterWorth,std::size_t target,bool everybody) const=0;
+    // The same two with the throws of the game that is played. A door that needs none leaves them as they are.
+    virtual Used use(int row,const std::vector<Someone>& party,std::size_t target,bool savePoint,const Throws&) const {return use(row,party,target,savePoint);}
+    virtual Used cast(int number,int cost,const std::vector<Someone>& party,std::size_t caster,const Worth& casterWorth,std::size_t target,bool everybody,const Throws&) const {
+        return cast(number,cost,party,caster,casterWorth,target,everybody);
+    }
+};
+// Door "abilities": what a character can learn, and what of it is set.
+struct OwnAbility {
+    std::string_view table;int row=0; // what it is called and what it does
+    int number=0;                     // as its game counts it
+    int points=0,need=0;              // gathered, and at how many it is learnt
+    bool learnt=false;                // for good
+    std::vector<std::size_t> given;   // the places of equipment where something worn gives it now
+    bool settable=false,set=false;    // it works by itself once it is set; it is
+    int cost=0;                       // what setting it takes
+    bool here() const {return learnt||!given.empty();}
+};
+struct AbilitiesDoor {
+    virtual ~AbilitiesDoor()=default;
+    virtual std::size_t most() const=0;                                              // `learned` and `chosen` of a character are that long
+    virtual std::vector<std::pair<int,OwnAbility>> list(const Character&) const=0;    // each with its place among them, in the game's order
+    virtual std::string_view gathers() const=0;                                      // what the game calls the points
+    virtual std::string_view currency() const=0;                                     // the value of the ruleset that says how much can be set
+    virtual int left(const Character&,const Worth&) const=0;                         // and how much of it is still free
+    // Sets what is not set, and takes off what is. An empty answer: done; else a sentence for the player, and nothing has changed.
+    virtual std::string turn(Character&,int place,const Worth&) const=0;
+    virtual void changed(Character&) const=0;                                        // something else is worn: what only the old thing gave is no longer set
+    virtual std::vector<int> gain(Character&,int points) const=0;                    // the points of a battle; the places of what is learnt with them
 };
 // Door "stocks": spells a character holds by number.
 struct StocksDoor {
@@ -325,6 +358,7 @@ public:
     virtual const JunctionDoor* junction() const {return nullptr;}
     virtual const LimitDoor* limit() const {return nullptr;}
     virtual const ShopsDoor* shops() const {return nullptr;}
+    virtual const AbilitiesDoor* learning() const {return nullptr;} // the door `abilities` (JobsDoor has that name for a table)
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -343,6 +377,7 @@ struct Doors {
     std::function<Worth(const Character&)> worth;
     const LimitDoor* limit=nullptr;
     const ShopsDoor* shops=nullptr;
+    const AbilitiesDoor* abilities=nullptr;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

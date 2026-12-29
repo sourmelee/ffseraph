@@ -40,6 +40,7 @@ public:
     const JunctionDoor* junction() const {return doors_.junction;}
     const LimitDoor* limit() const {return doors_.limit;}
     const ShopsDoor* shops() const {return doors_.shops;}
+    const AbilitiesDoor* abilities() const {return doors_.abilities;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -108,6 +109,12 @@ public:
     // Things of the bag, or the stone at a place of the stock, to a shop. The gil never grows beyond what a game can count.
     std::string sell(Game&,int number,int count) const;
     std::string sellStone(Game&,int stockPlace) const;
+    // An ability of the character (its place in the door `abilities`) is set, or taken off when it is. The answer as above.
+    std::string turn(Game&,int character,int place) const;
+    // The points of a battle for what the character wears; the places of what is learnt with them.
+    std::vector<int> gather(Game&,int character,int points) const;
+    // The cheat `everything`: an ability learnt at once, or forgotten.
+    void teach(Game&,int character,int place,bool learnt) const;
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;
@@ -134,6 +141,7 @@ private:
     std::string spend(Game&,int number,const std::function<Used(int row)>&) const; // one of a thing of the bag, when that did something
     Used onEverybody(Game&,int row) const;
     void cut(Game&,int character,int hp) const; // so many HP, but no more than they can have
+    void keepWithin(Character&,const Choices&) const; // HP and MP not above their most
     ValueList values_;
     std::vector<std::unique_ptr<Provider>> providers_; // in the order of their stages
     std::vector<std::string> waiting_;

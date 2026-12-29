@@ -197,6 +197,24 @@ void all(const Module& module){
         menu.press(Key::back);
     }
     if(to("status")){checked.page(menu,"status");menu.press(Key::right);expect(menu.leaf()==1,"the second leaf");checked.page(menu,"status, second leaf");menu.press(Key::next);checked.page(menu,"status, the next");}
+    if(to("abilities")){
+        checked.page(menu,"abilities");
+        const auto all=menu.learnables();
+        expect(all.size()>1,"there is something to learn");
+        const int left=menu.freeCurrency();
+        std::size_t set=all.size();
+        for(std::size_t i=0;i<all.size()&&set==all.size();++i)if(all[i].second.settable&&all[i].second.cost<=left)set=i;
+        expect(set<all.size()&&menu.stand(set),"something can be paid for");
+        if(menu.cheat("everything")&&!all[set].second.learnt){menu.press(Key::more);expect(menu.learnables()[set].second.learnt,"the cheat teaches it");}
+        const auto before=menu.learnables()[set].second;
+        menu.press(Key::ok);
+        expect(menu.event()==Menu::Event::worn&&menu.learnables()[set].second.set!=before.set&&menu.freeCurrency()==left+(before.set?before.cost:-before.cost),"setting it takes what it costs");
+        checked.page(menu,"abilities, set");
+        menu.press(Key::ok);
+        expect(menu.learnables()[set].second.set==before.set&&menu.freeCurrency()==left,"and taking it off gives that back");
+        menu.stand(all.size()-1);checked.page(menu,"abilities, the last");
+        menu.press(Key::next);checked.page(menu,"abilities, the next");
+    }
     if(to("jobs")){
         expect(menu.inBar(),"the page of jobs begins in its bar");
         checked.page(menu,"jobs, bar");

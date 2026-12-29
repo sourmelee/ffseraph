@@ -478,6 +478,11 @@ it always did.
 | `src/neutral/providers/ff8-junction/` | Final Fantasy VIII: which places the guardians with a character open, a spell at a place, Auto in its three orders, commands and abilities set, what happens when a guardian goes and comes back (801E5800 on), and what all that makes of the values, of elements and of statuses (80022E08, 800231E0). Offers the door `junction` |
 | `src/neutral/providers/ff8-stocks/` | Final Fantasy VIII: thirty-two places of spells held by number, up to a hundred of each; two characters exchange them (801E626C). Offers the door `stocks` |
 | `src/neutral/providers/ff8-use/` | Final Fantasy VIII: what items and spells do outside battle, on characters and on guardians, for one or for everybody the player knows; the statuses kept there; numbers raised for good (801E4394, 801E6DD0) |
+| `src/neutral/providers/ff9-levels/` | Final Fantasy IX: experience and levels; five values of a character's own to which every level won adds a trace of what was worn then; HP and MP of the level by strength and magic; who joins (80032C4C, 801F2560, 800333B0). Asks the door `equipment` what is worn (`lifts`) |
+| `src/neutral/providers/ff9-equipment/` | Final Fantasy IX: weapon, head, wrist, body, add-on, all rows of one table; four values lifted, four of defence, elements laid on each other (80032E84, 801F31B0, 800BC0D0). A weapon can be changed, not taken off |
+| `src/neutral/providers/ff9-abilities/` | Final Fantasy IX: what is worn teaches, points make it learnt for good; support abilities are set and paid with magic stones, and four of them lift HP and MP; the lists of the commands (801F0CC4, 801EFE2C, 801F26C4, 801F1A04). Offers the door `abilities` |
+| `src/neutral/providers/ff9-use/` | Final Fantasy IX: what items and spells do outside battle, throw for throw (800654F8), and the seven statuses that outlast one |
+| `src/neutral/providers/ff9-look/` | Any module: every row of the table `look` as a look to choose from, each with a pattern in its windows; the first is the one a game begins with (`Look::others`) |
 | `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` and the table `menu_sounds` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
 | `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells, whom the player knows, whether the party stands at a save point, and where the game's throws stand |
 | `src/neutral/providers/ffd-levels/` | Final Fantasy Dimensions: experience and levels (AddExp, LevelUp: `rules.h`), and what a level gives: HP, MP and one number for all five values, on top of it seven bytes of a character's own that no job scales (`Stage::fixed`) |
@@ -503,6 +508,7 @@ it always did.
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
 | `tests/fixtures/module_example_vectors.txt` | 3,004 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
+| `tests/neutral_ff9_tests.cpp`, `tests/fixtures/module_example_ff9*` | `neutral_ff9_rules`: 1,193 cases of FFSentinel's reference rules for Final Fantasy IX on made-up tables (its `tools/ff9_module_vectors.py`), and a game played with them: what is worn, set and paid for adds up. `--vectors MODULE VECTORS` runs any module's |
 | `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 625 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 2,680 cases of FFOracle's reference asked through the doors on a made-up module with jobs, changing a job, raising its cap, mastering all, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
 | `tests/neutral_ways_tests.cpp`, `tests/fixtures/module_ways*` | `neutral_ways_contracts`: the traveller against FFSentinel's `tools/module_ways.py` on its made-up module of four maps, 400 steps through 123 ways, the same square of the same map after each; the dark, what is told, damaged maps, walls that stop nobody. `seraph_neutral_ways_tests --route MODULE ROUTE` does it with a module of the owner |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
@@ -688,6 +694,21 @@ without that state, which is a platform door of its own.
   `SERAPH_MODULES` off the build is the same to the letter (sources, commands
   and order), as nothing outside `src/neutral` is touched. There is no battle, no Draw and no shop yet.
 
+- **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
+  spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,
+  `ff9-equipment`, `ff9-abilities`, `ff9-use` and `ff9-look`, equal to
+  FFSentinel's reference rules, which are equal to the game's own programs on
+  its bench (`tools/ff9_rules.py`, `tools/ff9_use.py`). The test
+  `neutral_ff9_rules` runs 1,193 cases on made-up tables; a private run on the
+  disc's own tables 34,434. **New for every game: the door `abilities`** (what
+  a character can learn, how far it is, what gives it now, what is set and
+  what setting costs, in a value of the ruleset) with its page Abilities, and
+  a cheat that gives the points of a battle; with the cheat Z and X forget and
+  learn. Items and spells get the game's throws (`Throws`). A module may bring
+  more looks than one: Final Fantasy IX has its grey windows and its blue ones.
+  The page is laid out in every look for nine screens in the test
+  `neutral_menu_pages_abilities`. There is no battle, no Trance and no shop yet.
+
 ## Steps
 
 The owner tests menu and battle together, so the first thing handed over is
@@ -709,3 +730,4 @@ the test room (M6).
 | M5, the battle (next) | The core's part of a battle; `ff7-atb`, `ff7-battle`, `ff7-ai`; the battle screen; rewards | Equal to the game's own program on the bench; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |
 | M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |
+| M11, the rules of the menu | IX: levels, equipment, abilities with AP and magic stones, items and spells outside battle, the page Abilities, its two looks | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Trance and shops wait for M5 |

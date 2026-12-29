@@ -838,6 +838,59 @@ struct Pages:PageFrame {
         }
     }
 
+    // --- Abilities ---------------------------------------------------------------
+    // What the character can learn, in the game's order: a full mark is set, an empty one can be; at the right what setting takes,
+    // or how far the learning is. What is left to set with stands beside the character.
+    void abilities(){
+        const int person=menu.character();
+        const auto& door=*rules.abilities();
+        const auto all=menu.learnables();
+        const auto* w=worth(person);
+        const auto currency=Menu::word(std::string(door.currency()));
+        const int most=w?w->values[std::size_t(rules.values().find(door.currency()))]:0,left=menu.freeCurrency();
+        const auto stock=std::to_string(left)+slash+std::to_string(most);
+        header("Abilities",{},small?name(person)+"  "+currency+" "+stock:memberHint());
+        Rect at=body;
+        std::vector<Side> side{{currency,stock,left?ink:weak}};
+        for(auto& e:life(person))side.push_back(std::move(e));
+        if(!small){
+            if(plan==2&&!tall){Rect column=split(at,leftColumn()+20);who(cut(column,std::max(stripHeight(),3*s.step+18)),side);window(column);}
+            else who(cut(at,stripHeight()),side);
+        }
+        const int cursor=int(menu.line());
+        const auto called=[&](const OwnAbility& a){return menu.named(a.table,a.row,"Ability");};
+        const auto points=[&](const OwnAbility& a){return std::to_string(a.points)+slash+std::to_string(a.need);};
+        int widest=0;
+        for(const auto& [_,a]:all)widest=std::max(widest,wide(called(a)));
+        lines(91,at,2,int(all.size()),cursor,true,[&](int i,Rect c){
+            const auto& a=all[std::size_t(i)].second;
+            c[2]=std::min(c[2],std::max(220,widest+wide("999/999")+30));
+            if(a.settable){
+                const int y=c[1]+(c[3]-7)/2;
+                const auto color=a.set?accent:a.here()?detail:dim;
+                if(a.set)p.fills.push_back({{c[0]+1,y,7,7},color});
+                else for(const Rect edge:{Rect{c[0]+1,y,7,1},Rect{c[0]+1,y+6,7,1},Rect{c[0]+1,y+1,1,5},Rect{c[0]+7,y+1,1,5}})p.fills.push_back({edge,color});
+            }
+            c[0]+=13;c[2]-=13;
+            labelled(c,-1,called(a),a.learnt?a.settable?std::to_string(a.cost):std::string():points(a),a.set?accent:a.here()?ink:dim);
+        });
+        if(all.empty())put("There is nothing to learn.",{at[0]+pad+(small?0:hand),at[1]+row,at[2]-2*pad-(small?0:hand),row},0,dim);
+        std::string words;
+        if(cursor<int(all.size())){
+            const auto& a=all[std::size_t(cursor)].second;
+            const auto& worn=game.characters[std::size_t(person)].worn;
+            words=menu.help(a.table,a.row);
+            std::string more=a.settable?currency+" "+std::to_string(a.cost):std::string();
+            if(!a.learnt){
+                more+=(more.empty()?"":", ")+std::string(door.gathers())+" "+points(a);
+                for(const auto place:a.given)more+=(place==a.given.front()?" from ":" and ")+menu.named(rules.equipment()->places()[place].table,worn[place],"something worn");
+            }
+            if(a.need>0&&menu.cheat("everything")&&!s.pointer)more+=(more.empty()?"":", ")+std::string("{level}: forget, learn");
+            if(!more.empty())words+=words.empty()?more:"  ("+more+")";
+        }
+        describe(!menu.said().empty()?menu.said():words);
+    }
+
     // --- Status ---------------------------------------------------------------
     void status(){
         const int person=menu.character();
@@ -1207,6 +1260,7 @@ struct Pages:PageFrame {
         else if(page=="limit")limits();
         else if(page=="shops")shops();
         else if(page=="shop")shop();
+        else if(page=="abilities")abilities();
     }
 };
 // Config and Cheats are pages of settings, which the platform has.

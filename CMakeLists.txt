@@ -184,6 +184,8 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff8-levels/levels.cpp src/neutral/providers/ff8-weapons/weapons.cpp src/neutral/providers/ff8-gf/gf.cpp
     src/neutral/providers/ff8-junction/junction.cpp src/neutral/providers/ff8-stocks/stocks.cpp src/neutral/providers/ff8-use/use.cpp
     src/neutral/providers/ff8-look/look.cpp
+    src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
+    src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
@@ -754,6 +756,11 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_ffd_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ffd_rules COMMAND seraph_neutral_ffd_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs_vectors.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs_program.txt")
+  # The rules of Final Fantasy IX against FFSentinel's vectors (tools/ff9_module_vectors.py), on made-up tables.
+  add_executable(seraph_neutral_ff9_tests tests/neutral_ff9_tests.cpp)
+  target_link_libraries(seraph_neutral_ff9_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ff9_rules COMMAND seraph_neutral_ff9_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9_vectors.txt")
 
   # The ways between a module's maps against FFSentinel's rule (tools/module_ways.py), on its made-up module of four maps.
   add_executable(seraph_neutral_ways_tests tests/neutral_ways_tests.cpp)
@@ -765,6 +772,7 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_menu_pages COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
   seraph_test(NAME neutral_menu_pages_jobs COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs")
+  seraph_test(NAME neutral_menu_pages_abilities COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9")
   seraph_test(NAME neutral_menu_pages_pixel COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_pixel")
   seraph_test(NAME neutral_menu_pages_guardians COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff8")

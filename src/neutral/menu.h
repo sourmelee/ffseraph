@@ -7,7 +7,8 @@
 // for the tests and for tools without a window.
 //
 // Pages with their code here: `status`, `equipment`, `materia` (stones in
-// the sockets of what is worn), `items` (the bag, and using what is in it),
+// the sockets of what is worn), `abilities` (what a character can learn, how
+// far it is, and what of it is set), `items` (the bag, and using what is in it),
 // `magic` (a character's spells, casting them and, where spells are held by
 // number, exchanging them), `junction` (guardians with a character, what is
 // set, and which spell stands where), `gf` (the guardians and what each
@@ -73,7 +74,9 @@ public:
     struct Known {std::string table;int row=0;Spell spell;};
     std::vector<Known> spells() const;
     bool spreads() const;                              // the chosen spell may be cast on everybody
-    enum class Cheat {everything,teach,halve,level,jobLevel,limits,gil,shops,party};
+    std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
+    int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
+    enum class Cheat {everything,teach,halve,level,jobLevel,limits,gil,shops,points,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;

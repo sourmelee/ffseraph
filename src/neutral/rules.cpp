@@ -18,6 +18,11 @@
 #include "providers/ff8-stocks/stocks.h"
 #include "providers/ff8-use/use.h"
 #include "providers/ff8-weapons/weapons.h"
+#include "providers/ff9-abilities/abilities.h"
+#include "providers/ff9-equipment/equipment.h"
+#include "providers/ff9-levels/levels.h"
+#include "providers/ff9-look/look.h"
+#include "providers/ff9-use/use.h"
 #include "providers/items/bag.h"
 #include "providers/mp/mp.h"
 #include <algorithm>
@@ -28,14 +33,16 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,21> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,26> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
-    {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},{"look","ff8-look",makeFf8Look}}};
+    {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},{"look","ff8-look",makeFf8Look},
+    {"growth","ff9-levels",makeFf9Levels},{"equipment","ff9-equipment",makeFf9Equipment},{"abilities","ff9-abilities",makeFf9Abilities},
+    {"resources","ff9-use",makeFf9Use},{"look","ff9-look",makeFf9Look}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
@@ -68,6 +75,7 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.junction())doors_.junction=p.junction();
         if(p.limit())doors_.limit=p.limit();
         if(p.shops())doors_.shops=p.shops();
+        if(p.learning())doors_.abilities=p.learning();
         if(p.look())look_=p.look();
     }
     doors_.worth=[this](const Character& c){return worth(c);};
@@ -82,6 +90,7 @@ Character Rules::blank() const {
     if(doors_.sockets)c.stones.assign(doors_.sockets->most(),Stone{});
     if(doors_.stocks)c.heldSpells.assign(doors_.stocks->places(),HeldSpell{});
     if(doors_.junction)c.junctions.assign(doors_.junction->places().size(),-1);
+    if(doors_.abilities){c.learned.assign(doors_.abilities->most(),0);c.chosen.assign(doors_.abilities->most(),false);}
     return c;
 }
 Character Rules::begin(int row) const {
@@ -99,7 +108,8 @@ Worth Rules::worth(const Character& c,const Choices& choices) const {
     const std::size_t n=values_.size();
     if(c.own.size()!=n||c.added.size()!=n||(doors_.equipment&&c.worn.size()!=doors_.equipment->places().size())||
        (doors_.sockets&&c.stones.size()!=doors_.sockets->most())||(doors_.stocks&&c.heldSpells.size()!=doors_.stocks->places())||
-       (doors_.junction&&c.junctions.size()!=doors_.junction->places().size()))
+       (doors_.junction&&c.junctions.size()!=doors_.junction->places().size())||
+       (doors_.abilities&&(c.learned.size()!=doors_.abilities->most()||c.chosen.size()!=doors_.abilities->most())))
         throw std::logic_error("a character that was not made for these rules");
     Stage s;
     s.choices=&choices;
@@ -114,7 +124,7 @@ Worth Rules::worth(const Character& c,const Choices& choices) const {
         w.values[i]=std::clamp(v,rule.least,rule.most);
     }
     w.hp=c.hp;w.mp=c.mp;
-    w.hitsWith=s.hitsWith;w.halves=s.halves;w.nothingFrom=s.nothingFrom;w.healedBy=s.healedBy;w.gives=s.gives;w.keepsOut=s.keepsOut;
+    w.hitsWith=s.hitsWith;w.halves=s.halves;w.nothingFrom=s.nothingFrom;w.healedBy=s.healedBy;w.gives=s.gives;w.keepsOut=s.keepsOut;w.weakTo=s.weakTo;w.strengthens=s.strengthens;
     w.abilities=std::move(s.abilities);
     for(const auto& p:providers_)p->settle(c,s,w);
     for(std::size_t i=0;i<n;++i){
@@ -196,8 +206,35 @@ std::string Rules::wear(Game& game,int character,std::size_t place,int row) cons
     }
     if(outgoing>=0)bag->add(game,outgoing,1); // first back, then out: that says which place of the bag it gets
     if(incoming>=0)bag->take(game,incoming,1);
+    if(doors_.abilities)doors_.abilities->changed(changed);
     c=std::move(changed);
+    if(doors_.abilities){Choices choices;choices.magicOrder=game.magicOrder;keepWithin(c,choices);} // what is set can be what lifts them
     return {};
+}
+void Rules::keepWithin(Character& c,const Choices& choices) const {
+    const auto w=worth(c,choices);
+    c.hp=w.hp;c.mp=w.mp;
+}
+std::string Rules::turn(Game& game,int character,int place) const {
+    if(!doors_.abilities||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("turn: no such door or character");
+    auto& c=game.characters[std::size_t(character)];
+    Choices choices;
+    choices.magicOrder=game.magicOrder;
+    if(auto said=doors_.abilities->turn(c,place,worth(c,choices));!said.empty())return said;
+    keepWithin(c,choices);
+    return {};
+}
+std::vector<int> Rules::gather(Game& game,int character,int points) const {
+    return doors_.abilities?doors_.abilities->gain(game.characters.at(std::size_t(character)),points):std::vector<int>{};
+}
+void Rules::teach(Game& game,int character,int place,bool learnt) const {
+    if(!doors_.abilities)return;
+    auto& c=game.characters.at(std::size_t(character));
+    for(const auto& [at,ability]:doors_.abilities->list(c))if(at==place)c.learned.at(std::size_t(place))=learnt?ability.need:0;
+    doors_.abilities->changed(c); // what is set and no longer there is taken off
+    Choices choices;
+    choices.magicOrder=game.magicOrder;
+    keepWithin(c,choices);
 }
 std::string Rules::put(Game& game,int character,std::size_t stone,int stockPlace) const {
     if(!doors_.sockets||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("put: no such character");
@@ -225,7 +262,7 @@ std::vector<Someone> Rules::people(Game& game,const std::vector<int>& characters
         worths[i]=worth(game,characters[i]);
         auto& c=game.characters[std::size_t(characters[i])];
         c.hp=worths[i].hp;c.mp=worths[i].mp;
-        out[i].who=&c;out[i].game=&game;
+        out[i].who=&c;out[i].game=&game;out[i].worth=&worths[i];
         for(std::size_t v=0;v<values_.size();++v){
             if(values_[v].holds==Holds::hp)out[i].hpMost=worths[i].values[v];
             else if(values_[v].holds==Holds::mp)out[i].mpMost=worths[i].values[v];
@@ -255,7 +292,7 @@ std::string Rules::use(Game& game,int number,std::size_t target) const {
     return spend(game,number,[&](int row){
         if(doors_.uses->beyondParty(row))return onEverybody(game,row);
         std::vector<Worth> worths;
-        return doors_.uses->use(row,party(game,worths),target,game.savePoint);
+        return doors_.uses->use(row,party(game,worths),target,game.savePoint,[&]{return game.throwDice(256);});
     });
 }
 std::string Rules::useOnGuardian(Game& game,int number,int guardian) const {
@@ -270,7 +307,7 @@ Used Rules::onEverybody(Game& game,int row) const {
     const auto took=[&](Used one){if(one==Used::done||out==Used::nothing)out=one;};
     if(doors_.uses->onCharacters(row))for(std::size_t i=0;i<game.characters.size();++i)if(game.known[i]){
         std::vector<Worth> worths;
-        took(doors_.uses->use(row,people(game,{int(i)},worths),0,game.savePoint));
+        took(doors_.uses->use(row,people(game,{int(i)},worths),0,game.savePoint,[&]{return game.throwDice(256);}));
     }
     if(doors_.uses->onGuardians(row))for(std::size_t i=0;i<game.guardians.size();++i)if(game.guardians[i].here)took(doors_.uses->useOnGuardian(game,row,int(i)));
     return out;
@@ -285,7 +322,7 @@ std::string Rules::cast(Game& game,std::size_t caster,const Spell& spell,int row
     if(auto why=uses->hindered(*there[caster].who);!why.empty())return why;
     if(!there[caster].who->hp)return "Who is down cannot cast.";
     if(doors_.points&&!doors_.points->enough(*there[caster].who,spell.cost))return "There are not enough MP.";
-    switch(uses->cast(row,spell.cost,there,caster,worths[caster],target,everybody)){
+    switch(uses->cast(row,spell.cost,there,caster,worths[caster],target,everybody,[&]{return game.throwDice(256);})){
     case Used::unknown:return "That is not built yet.";
     case Used::nothing:return "It would do nothing.";
     case Used::done:break;

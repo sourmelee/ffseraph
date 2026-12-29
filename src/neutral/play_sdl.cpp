@@ -109,8 +109,7 @@ public:
         SDL_QueryTexture(frame_.get(),nullptr,nullptr,&side,nullptr);
         if(side!=2*look->corner+1)throw std::runtime_error("The module's icons/"+look->frame+".png is not the frame its table \"look\" describes.");
         hand_=picture(module,look->hand,&handWidth_,&handHeight_);
-        if(!look->fill.empty())try{pattern_=decodePngPortable(Bytes::load(module.folder/"icons"/(look->fill+".png")));}
-            catch(const std::exception&){throw std::runtime_error("The module's icons/"+look->fill+".png is not there or is not a picture FFSeraph can read.");}
+        if(!look->fill.empty())pattern_=pixels(module,look->fill);
         own_=true;
     }
     bool own() const {return own_;}
@@ -162,11 +161,12 @@ public:
         font.draw(">",x+6,y,scale,{255,255,255,255});
     }
 private:
-    Owned<SDL_Texture,SDL_DestroyTexture> picture(const Module& module,const std::string& name,int* width,int* height){
-        const auto path=module.folder/"icons"/(name+".png");
-        ImagePixels image;
-        try{image=decodePngPortable(Bytes::load(path));}
+    static ImagePixels pixels(const Module& module,const std::string& name){
+        try{return decodePngPortable(Bytes::load(module.folder/"icons"/(name+".png")));}
         catch(const std::exception&){throw std::runtime_error("The module's icons/"+name+".png is not there or is not a picture FFSeraph can read.");}
+    }
+    Owned<SDL_Texture,SDL_DestroyTexture> picture(const Module& module,const std::string& name,int* width,int* height){
+        const auto image=pixels(module,name);
         Owned<SDL_Texture,SDL_DestroyTexture> made(SDL_CreateTexture(renderer_,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,image.width,image.height),SDL_DestroyTexture);
         if(!made||SDL_UpdateTexture(made.get(),nullptr,image.rgba.data(),image.width*4)!=0)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
         SDL_SetTextureBlendMode(made.get(),SDL_BLENDMODE_BLEND);
@@ -174,19 +174,16 @@ private:
         if(height)*height=image.height;
         return made;
     }
-    // The filling of a window: from the four colours of its corners, dot for
-    // dot, or the look's pattern, beside and below itself.
+    // The filling of a window, dot for dot: the look's pattern again and again, or from the four colours of its corners.
     SDL_Texture* filling(int width,int height){
         auto found=fillings_.find({width,height});
         if(found==fillings_.end()){
             if(fillings_.size()>24)fillings_.clear();
             std::vector<std::uint8_t> dots(std::size_t(width)*std::size_t(height)*4,255);
             const long long w=std::max(1,width-1),h=std::max(1,height-1);
-            for(int y=0;y<height;++y)for(int x=0;x<width;++x)for(std::size_t c=0;c<3;++c){
-                if(!pattern_.rgba.empty()){
-                    dots[(std::size_t(y)*std::size_t(width)+std::size_t(x))*4+c]=pattern_.rgba[(std::size_t(y%pattern_.height)*std::size_t(pattern_.width)+std::size_t(x%pattern_.width))*4+c];
-                    continue;
-                }
+            if(!pattern_.rgba.empty())for(int y=0;y<height;++y)for(int x=0;x<width;++x)for(std::size_t c=0;c<3;++c)
+                dots[(std::size_t(y)*std::size_t(width)+std::size_t(x))*4+c]=pattern_.rgba[(std::size_t(y%pattern_.height)*std::size_t(pattern_.width)+std::size_t(x%pattern_.width))*4+c];
+            else for(int y=0;y<height;++y)for(int x=0;x<width;++x)for(std::size_t c=0;c<3;++c){
                 const long long top=look_.corners[0][c]*(w-x)+look_.corners[1][c]*x,bottom=look_.corners[2][c]*(w-x)+look_.corners[3][c]*x;
                 dots[(std::size_t(y)*std::size_t(width)+std::size_t(x))*4+c]=std::uint8_t((top*(h-y)+bottom*y+w*h/2)/(w*h));
             }
@@ -199,9 +196,9 @@ private:
     SDL_Renderer* renderer_;
     Look look_;
     bool own_=false;
+    ImagePixels pattern_; // of the filling; empty: the four colours
     Owned<SDL_Texture,SDL_DestroyTexture> frame_,hand_;
     int handWidth_=0,handHeight_=0;
-    ImagePixels pattern_;
     std::map<std::pair<int,int>,Owned<SDL_Texture,SDL_DestroyTexture>> fillings_;
 };
 
@@ -362,28 +359,32 @@ std::filesystem::path programFolder(){
 class MenuWindow {
 public:
     MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,std::uint32_t chance=1):renderer_(renderer),menu_(module,chance),
-        painter_(renderer,program),frame_(renderer,module,nullptr),portraits_(module),opened_(std::chrono::steady_clock::now()),used_(opened_){
+        painter_(renderer,program),portraits_(module),opened_(std::chrono::steady_clock::now()),used_(opened_){
         if(!painter_.ready())throw std::runtime_error("PixelMplus12-Regular.ttf is not beside the program.");
         // The hand is the game's own in every look: the module's, else that of an imported Dimensions, else a bar marks the line.
-        if(const auto* look=menu_.rules().look())try{
-            frame_=Painter(renderer,module,look);
-            own_.look=*look;
-            own_.window=[this](int x,int y,int width,int height,int scale,int originX,int originY){frame_.box(x,y,width,height,scale,originX,originY);};
-            hand_=decodePngPortable(Bytes::load(module.folder/"icons"/(look->hand+".png")));
-            hasOwn_=true;
-        }catch(const std::exception& error){std::cerr<<"FFSeraph: the module's look is not used: "<<error.what()<<'\n';}
+        if(const auto* first=menu_.rules().look()){
+            std::vector<const Look*> all{first};
+            for(const auto& other:first->others)all.push_back(&other);
+            for(const auto* look:all)try{
+                auto made=std::make_unique<Dress>(Dress{Painter(renderer,module,look),{}});
+                made->own.look=*look;
+                made->own.window=[frame=&made->frame](int x,int y,int width,int height,int scale,int originX,int originY){frame->box(x,y,width,height,scale,originX,originY);};
+                if(hand_.rgba.empty())hand_=decodePngPortable(Bytes::load(module.folder/"icons"/(look->hand+".png")));
+                own_.push_back(std::move(made));
+            }catch(const std::exception& error){std::cerr<<"FFSeraph: the module's look is not used: "<<error.what()<<'\n';}
+        }
         if(hand_.rgba.empty())try{hand_=decodePngPortable(Bytes::load(module.folder/"icons"/"hand.png"));}catch(const std::exception&){}
         if(hand_.rgba.empty())if(const auto data=findDeviceLayout(deviceLayoutBases(program)))hand_=dimensionsHand(data->data);
         // One list of looks (docs/MODULES.md, rule 3); a module with a look of its own begins with it.
         Menu::Option look{"Menu look",{},0,"The style of every window, and how the pages are laid out."};
-        if(hasOwn_)look.values.push_back(own_.look.name.empty()?module.title:own_.look.name);
+        for(const auto& mine:own_)look.values.push_back(mine->own.look.name.empty()?module.title:mine->own.look.name);
         for(const auto name:uiLookNames)look.values.emplace_back(name);
         Menu::Option font{"Font",painter_.fonts(),0,"The letters of the menu. A name the font cannot write is drawn in another."};
         Menu::Option size{"Menu size",{"Smaller","Normal","Larger"},1,"How large the menu is drawn. Always whole dots."};
         menu_.options={std::move(look),std::move(font),std::move(size)};
         // What the player chose before in this run. A module with a look of its own begins with that one, whatever
         // was chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
-        if(hasOwn_){if(const auto chosen=kept().own.find(module.module);chosen!=kept().own.end())menu_.options[0].at=chosen->second;}
+        if(!own_.empty()){if(const auto chosen=kept().own.find(module.module);chosen!=kept().own.end())menu_.options[0].at=std::min(chosen->second,menu_.options[0].values.size()-1);}
         else menu_.options[0].at=kept().look;
         menu_.options[1].at=std::min(kept().font,menu_.options[1].values.size()-1);menu_.options[2].at=kept().size;
         art_.picture=[this](int character,int job,int width,int height,Condition condition){return portraits_.of(character,job,width,height,condition);};
@@ -433,14 +434,14 @@ private:
     static double since(Clock::time_point then){return std::chrono::duration<double,std::milli>(Clock::now()-then).count();}
     struct Kept {std::size_t look=0,font=0,size=1;std::map<std::string,std::size_t> own;}; // own: by module, for those with a look of their own
     static Kept& kept(){static Kept all;return all;} // as long as the program runs: the save of a module's settings is not there yet
-    bool ownLook()const{return hasOwn_&&menu_.options[0].at==0;}
-    int look()const{return ownLook()?1:int(menu_.options[0].at)-(hasOwn_?1:0);} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
+    bool ownLook()const{return menu_.options[0].at<own_.size();}
+    int look()const{return ownLook()?1:int(menu_.options[0].at-own_.size());} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
     void settle(){menu_.entryColumns=menuEntryColumns(look());}
     template<class What> bool act(What key){ // a key, or an entry of the bar
         used_=Clock::now();
         const bool open=menu_.press(key);
         if(menu_.page()=="config"){
-            if(hasOwn_)kept().own[menu_.module().module]=menu_.options[0].at;else kept().look=menu_.options[0].at;
+            if(!own_.empty())kept().own[menu_.module().module]=menu_.options[0].at;else kept().look=menu_.options[0].at;
             kept().font=menu_.options[1].at;kept().size=menu_.options[2].at;
         }
         settle();
@@ -450,7 +451,7 @@ private:
         PagePainter::Setting setting;
         setting.look=look();setting.font=int(menu_.options[1].at);
         setting.percent=menu_.options[2].at==0?60:menu_.options[2].at==2?150:100;
-        setting.own=ownLook()?&own_:nullptr;
+        setting.own=ownLook()?&own_[menu_.options[0].at]->own:nullptr;
         setting.hand=&hand_;setting.pointer=pointer_;setting.pad=pad_;setting.clock=since(used_);
         auto style=painter_.begin(width_,height_,setting);
         style.location=menu_.module().title;
@@ -461,12 +462,12 @@ private:
     SDL_Renderer* renderer_;
     Menu menu_;
     PagePainter painter_;
-    Painter frame_;
+    struct Dress {Painter frame;PagePainter::Own own;}; // one of the module's own looks
+    std::vector<std::unique_ptr<Dress>> own_;
     Portraits portraits_;
     PageArt art_;
-    PagePainter::Own own_;
     ImagePixels hand_;
-    bool hasOwn_=false,pointer_=false,pad_=false;
+    bool pointer_=false,pad_=false;
     int width_=0,height_=0;
     Clock::time_point opened_,used_;
 };
@@ -685,6 +686,12 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
                 window.press(Key::back,false);window.press(Key::right,false);window.press(Key::ok,false);window.press(Key::ok,false);shot("jobs-raise");
                 window.press(Key::back,false);
             }
+        }
+        if(to("abilities")){
+            shot("abilities");
+            for(std::size_t i=0,set=0;set<=look&&menu.stand(i);++i){window.press(Key::ok,false);set+=menu.event()==Menu::Event::worn;} // one more in every look
+            shot("abilities-set");
+            home();
         }
         if(to("status")){shot("status");for(int leaf=1;leaf<menu.leaves();++leaf){window.press(Key::right,false);shot("status-"+std::to_string(leaf+1));}}
         if(to("limit")){

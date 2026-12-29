@@ -45,5 +45,7 @@ struct Character {
     std::uint32_t guardians=0;            // a bit for each guardian that goes with the character (door `gf`)
     std::vector<int> bonds;               // by guardian: how the two stand to each other, a number its provider gives a meaning
     Limits limits;
+    std::vector<int> learned;  // by the places of what the character can learn (door `abilities`): the points gathered
+    std::vector<bool> chosen;  // by the same places: whether the ability is set
 };
 }

@@ -1,0 +1,231 @@
+// The providers of Final Fantasy IX (src/neutral/providers/ff9-*) against the
+// reference rules of FFSentinel, tools/ff9_module_vectors.py: each line is a
+// rule, what goes in, "=", what must come out.
+//
+//   seraph_neutral_ff9_tests FIXTURE_FOLDER VECTORS          the example with made-up tables, and what is refused
+//   seraph_neutral_ff9_tests --vectors MODULE_FOLDER VECTORS  any module (the owner's built one, on his machine)
+#include "neutral/module.h"
+#include "neutral/rules.h"
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+
+using namespace seraph::neutral;
+namespace {
+void check(bool ok,const std::string& what){if(!ok)throw std::runtime_error(what);}
+std::string text(const std::string& path){
+    std::ifstream in(path,std::ios::binary);
+    check(bool(in),"cannot read "+path);
+    return {std::istreambuf_iterator<char>(in),{}};
+}
+template<class F> std::string refusal(F&& f){
+    try{f();}catch(const std::exception& e){return e.what();}
+    return {};
+}
+struct Reader {
+    const std::vector<long long>& given;
+    std::size_t at=0;
+    int next(){check(at<given.size(),"a vector is too short");return int(given[at++]);}
+};
+constexpr std::array<const char*,5> kept{"speed","strength","magic","spirit","magic_stones"};
+
+class Vectors {
+public:
+    explicit Vectors(const Rules& rules):rules_(rules){
+        check(rules.levels()&&rules.equipment()&&rules.abilities()&&rules.uses(),"the rules lack a door");
+        for(std::size_t i=0;i<kept.size();++i)kept_[i]=at(kept[i]);
+    }
+    std::map<std::string,int> equal(const std::string& lines){
+        std::map<std::string,int> done;
+        std::istringstream in(lines);
+        for(std::string line;std::getline(in,line);){
+            if(line.empty()||line[0]=='#')continue;
+            std::istringstream words(line);
+            std::string provider,rule,word;
+            words>>provider>>rule;
+            std::vector<long long> given,wanted;
+            for(bool after=false;words>>word;){if(word=="=")after=true;else(after?wanted:given).push_back(std::stoll(word));}
+            const auto got=answer(provider+" "+rule,given);
+            if(got!=wanted){
+                std::string said="not what the reference rule gives: "+line+"\n  here:";
+                for(const auto v:got)said+=" "+std::to_string(v);
+                throw std::runtime_error(said);
+            }
+            ++done[provider+" "+rule];
+        }
+        return done;
+    }
+private:
+    std::size_t at(const char* name) const {const int v=rules_.values().find(name);check(v>=0,std::string("the rules bring no value ")+name);return std::size_t(v);}
+    Character state(Reader& in) const {
+        auto c=rules_.blank();
+        c.row=in.next();c.level=in.next();c.hp=in.next();c.mp=in.next();c.mood=in.next();
+        for(const auto v:kept_)c.added[v]=in.next();
+        for(auto& item:c.worn)item=in.next();
+        for(int n=in.next();n>0;--n){const auto place=std::size_t(in.next());c.learned.at(place)=in.next();}
+        for(int n=in.next();n>0;--n)c.chosen.at(std::size_t(in.next()))=true;
+        return c;
+    }
+    static void set(const Character& c,std::vector<long long>& got){
+        std::vector<long long> places;
+        for(std::size_t i=0;i<c.chosen.size();++i)if(c.chosen[i])places.push_back((long long)i);
+        got.push_back((long long)places.size());got.insert(got.end(),places.begin(),places.end());
+    }
+    std::vector<long long> answer(const std::string& which,const std::vector<long long>& given){
+        Reader in{given};
+        std::vector<long long> got;
+        const auto &levels=*rules_.levels();const auto& equipment=*rules_.equipment();const auto& abilities=*rules_.abilities();const auto& uses=*rules_.uses();
+        if(which=="ff9-levels start"){const auto c=rules_.begin(in.next());got={c.level,c.experience,c.hp,c.mp};}
+        else if(which=="ff9-levels experience")got={levels.experience(0,in.next())};
+        else if(which=="ff9-levels level"){got={levels.levelAt(0,std::uint32_t(given.at(0)))};++in.at;}
+        else if(which=="ff9-levels gain"){
+            auto c=state(in);
+            c.experience=std::uint32_t(in.next());
+            const int many=levels.gain(c,std::uint32_t(in.next()));
+            got={many,c.level,c.experience};
+            for(const auto v:kept_)got.push_back(c.added[v]);
+        }
+        else if(which=="ff9-levels join"){
+            auto c=rules_.begin(in.next());
+            std::vector<int> known;
+            for(int n=in.next();n>0;--n)known.push_back(in.next());
+            levels.join(c,known,0,[]{return 0;});
+            got={c.level,c.experience};
+        }else if(which=="ff9-equipment start"){const auto c=rules_.begin(in.next());got.assign(c.worn.begin(),c.worn.end());}
+        else if(which=="ff9-equipment wears"){
+            const int who=in.next();const auto place=std::size_t(in.next());
+            for(std::size_t row=0;row<equipment.count(place);++row)if(equipment.mayWear(who,place,int(row)))got.push_back((long long)row);
+        }else if(which=="ff9 worth"){
+            const auto c=state(in);
+            const auto w=rules_.worth(c);
+            for(const char* name:{"speed","strength","magic","spirit","magic_stones","hp","mp","attack","defence","evade","magic_defence","magic_evade"})got.push_back(w.values[at(name)]);
+            for(const auto v:{w.hitsWith,w.halves,w.nothingFrom,w.healedBy,w.weakTo,w.strengthens,w.gives})got.push_back(v);
+            got.push_back(abilities.left(c,w));
+        }else if(which=="ff9 change"){
+            auto c=state(in);
+            const auto place=std::size_t(in.next());
+            c.worn.at(place)=in.next();
+            abilities.changed(c);
+            const auto w=rules_.worth(c);
+            got={w.hp,w.mp};set(c,got);
+        }else if(which=="ff9-abilities turn"){
+            auto c=state(in);
+            const bool done=abilities.turn(c,in.next(),rules_.worth(c)).empty();
+            const auto w=rules_.worth(c);
+            got={int(done),w.hp,w.mp};set(c,got);
+        }else if(which=="ff9-abilities gain"){
+            auto c=state(in);
+            const auto learnt=abilities.gain(c,in.next());
+            got={0};
+            for(std::size_t i=0;i<c.learned.size();++i)if(c.learned[i]){++got[0];got.push_back((long long)i);got.push_back(c.learned[i]);}
+            got.push_back((long long)learnt.size());got.insert(got.end(),learnt.begin(),learnt.end());
+        }else if(which=="ff9-abilities lists"){
+            const auto w=rules_.worth(state(in));
+            got.push_back((long long)w.abilities.menu.size());
+            for(const auto& command:w.abilities.menu)got.push_back(command?command->number:-1);
+            for(const auto& list:w.abilities.lists){
+                got.push_back((long long)list.places.size());
+                for(const auto& spell:list.places){got.push_back(spell?spell->number:-1);got.push_back(spell?spell->cost:0);got.push_back(spell&&spell->all);}
+            }
+        }else if(which=="ff9-use offers"){for(int row=0;row<256;++row)if(uses.offers(row))got.push_back(row);}
+        else if(which=="ff9-use casts"){for(int n=0;n<256;++n)if(uses.casts(n))got.push_back(n);}
+        else if(which=="ff9-use spreads"){for(int n=0;n<256;++n)if(uses.spreads(n))got.push_back(n);}
+        else if(which=="ff9-use item"||which=="ff9-use cast"){
+            const bool cast=which=="ff9-use cast";
+            const int number=in.next(),cost=cast?in.next():0,by=cast?in.next():0,on=cast?in.next():0;
+            std::vector<Character> team;
+            team.resize(cast?std::size_t(in.next()):1);
+            for(auto& c:team)c=state(in);
+            std::vector<Worth> worths;
+            for(const auto& c:team)worths.push_back(rules_.worth(c));
+            std::vector<Someone> party;
+            for(std::size_t i=0;i<team.size();++i){Someone one;one.who=&team[i];one.hpMost=worths[i].values[at("hp")];one.mpMost=worths[i].values[at("mp")];one.worth=&worths[i];party.push_back(one);}
+            const int a=in.next(),b=in.next();
+            int count=0;
+            const Throws next=[&]{const int v=(a*(count+1)+b+count*count/3)&255;++count;return v;};
+            const auto did=cast?uses.cast(number,cost,party,std::size_t(by),worths.at(std::size_t(by)),std::size_t(on<0?0:on),on<0,next):uses.use(number,party,0,false,next);
+            check(did!=Used::unknown,"something the menu offers is unknown to the rule");
+            got={int(did==Used::done)};
+            for(const auto& c:team){got.push_back(c.hp);got.push_back(c.mp);got.push_back(c.mood);}
+            got.push_back(count);
+        }else check(false,"a rule these tests do not know: "+which);
+        check(in.at==given.size(),"a vector of "+which+" is longer than its rule");
+        return got;
+    }
+    const Rules& rules_;
+    std::array<std::size_t,5> kept_{};
+};
+
+// A game played with these rules: what the menus do, through the one door the menus have.
+void played(const Module& module,const Rules& rules){
+    auto game=rules.newGame();
+    check(game.party.size()==4&&game.party[0]==0&&game.party[2]==6,"the party of the example is not the card's");
+    rules.everything(game);
+    const auto& abilities=*rules.abilities();
+    int worn=0,set=0,refused=0;
+    for(int who=0;who<int(game.characters.size());++who){
+        for(std::size_t place=0;place<rules.equipment()->places().size();++place)for(std::size_t row=0;row<rules.equipment()->count(place);row+=7){
+            if(!rules.equipment()->mayWear(who,place,int(row)))continue;
+            check(rules.wear(game,who,place,int(row)).empty(),"something that may be worn was refused");
+            ++worn;
+            auto& c=game.characters[std::size_t(who)];
+            for(const auto& [at,ability]:abilities.list(c)){ // everything it teaches can be set while it is worn
+                if(!ability.settable||ability.set)continue;
+                const auto before=abilities.left(c,rules.worth(c));
+                const auto said=rules.turn(game,who,at);
+                check(said.empty()==(ability.here()&&ability.cost<=before),"an ability was set or refused against its own list: "+said);
+                said.empty()?++set:++refused;
+                check(abilities.left(c,rules.worth(c))==before-(said.empty()?ability.cost:0),"the magic stones do not add up");
+            }
+            const auto w=rules.worth(c);
+            check(abilities.left(c,w)>=0,"more is set than there are magic stones");
+            check(c.hp<=w.values[std::size_t(rules.values().find("hp"))]&&c.mp<=w.values[std::size_t(rules.values().find("mp"))],"more HP or MP than the most");
+            check(!w.abilities.support.empty()||std::none_of(c.chosen.begin(),c.chosen.end(),[](bool b){return b;}),"what is set is not told to who asks");
+        }
+        for(const auto& [at,ability]:abilities.list(game.characters[std::size_t(who)]))if(!ability.settable){check(!rules.turn(game,who,at).empty(),"something that acts was set");break;}
+    }
+    check(worn>100&&set>10&&refused>50,"too little happened in the example: "+std::to_string(worn)+" worn, "+std::to_string(set)+" set, "+std::to_string(refused)+" refused");
+    check(!rules.wear(game,0,0,-1).empty(),"a weapon was taken out of the hand");
+    // Petrified or silent: no spell; the menu says why.
+    auto& caster=game.characters[0];
+    caster.hp=1;caster.mood=8;
+    Spell spell;spell.number=0;spell.cost=0;
+    int number=0;
+    while(number<256&&!rules.uses()->casts(number))++number;
+    check(rules.cast(game,0,spell,number,0,false).find("silenced")!=std::string::npos,"who is silenced cast a spell");
+    // The look: the first row at first, the others to choose from, each with its pattern.
+    const auto* look=rules.look();
+    check(look&&look->fill=="fill"&&look->others.size()==1&&look->others[0].fill=="fill-2"&&!look->sounds.empty(),"the looks of the example are not there");
+    // A row that is not there is refused in words.
+    auto broken=module.tables;
+    for(const auto& table:broken.all())if(table.name=="items")const_cast<Column*>(table.find("bonus"))->numbers[3]=255;
+    check(refusal([&]{Rules r(module.ruleset,broken);}).find("item 3")!=std::string::npos,"an item whose bonus is not there was not refused by name");
+    broken=module.tables;
+    for(const auto& table:broken.all())if(table.name=="starting_characters")const_cast<Column*>(table.find("set"))->numbers[2]=99;
+    check(refusal([&]{Rules r(module.ruleset,broken);}).find("starting_characters")!=std::string::npos,"a set of commands that is not there was not refused by name");
+}
+}
+
+int main(int argc,char** argv){
+    try{
+        const bool any=argc==4&&std::string(argv[1])=="--vectors";
+        check(any||argc==3,"usage: seraph_neutral_ff9_tests FIXTURE_FOLDER VECTORS   or   --vectors MODULE_FOLDER VECTORS");
+        const auto module=loadModule(argv[any?2:1]);
+        const Rules rules(module.ruleset,module.tables);
+        const auto equal=Vectors(rules).equal(text(argv[any?3:2]));
+        for(const auto& [rule,cases]:equal)std::cout<<rule<<": "<<cases<<" cases equal\n";
+        if(any)return 0;
+        for(const char* rule:{"ff9-levels start","ff9-levels experience","ff9-levels level","ff9-levels gain","ff9-levels join","ff9-equipment start","ff9-equipment wears","ff9 worth","ff9 change",
+                              "ff9-abilities turn","ff9-abilities gain","ff9-abilities lists","ff9-use offers","ff9-use casts","ff9-use spreads","ff9-use item","ff9-use cast"})
+            check(equal.count(rule)==1,std::string("no vectors for ")+rule);
+        played(module,rules);
+        std::cout<<"the providers of Final Fantasy IX are what their reference rules say\n";
+        return 0;
+    }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}
