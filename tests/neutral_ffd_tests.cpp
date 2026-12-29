@@ -177,7 +177,7 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
     else if(which=="ffd-levels level")out.number(levels->levelAt(c.row,std::uint32_t(in.next())));
     else if(which=="ffd-levels gain"){
         c.experience=std::uint32_t(in.next());c.level=levels->levelAt(c.row,c.experience);
-        const int rose=levels->gain(c,std::uint32_t(in.next()));
+        const int rose=levels->gain(c,std::uint32_t(in.next()),{});
         out.number(c.experience);out.number(c.level);out.number(rose);
     }else if(which=="ffd-jobs start"){
         out.number(c.job);out.number(c.jobs.at(0).most);out.number(jobs->changes(c));out.row(c.abilities);out.row(c.spells);

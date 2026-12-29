@@ -83,9 +83,10 @@ struct LevelsDoor {
     // (-1: none). `next` gives the throws.
     virtual void join(Character&,const std::vector<int>& known,int noted,const std::function<int()>& next) const=0;
     // The experience of a battle, and the levels it brings; says how many.
-    // `gains`: whether this provider has that rule yet.
+    // `gains`: whether this provider has that rule yet. `next` gives the
+    // throws (0 to 7), for a game whose levels are not all alike.
     virtual bool gains() const {return false;}
-    virtual int gain(Character&,std::uint32_t) const {return 0;}
+    virtual int gain(Character&,std::uint32_t,const std::function<int()>& /*next*/) const {return 0;}
 };
 // Door "jobs": a character's job, the levels of their jobs and what a job
 // gives. What a level teaches is a Lesson; its row is of the table that
@@ -397,6 +398,10 @@ struct RemodelDoor {
     virtual void learn(Game&) const=0;
     virtual std::vector<int> shows(int itemRow) const=0;          // what a magazine teaches to make: a row of `items`; empty: it is none
 };
+// The doors of a battle: core/battle.h.
+struct TimeDoor;
+struct MindsDoor;
+struct ActionsDoor;
 // The doors of a ruleset, for a provider that needs one of another.
 struct Doors;
 
@@ -428,6 +433,9 @@ public:
     virtual const RefiningDoor* refining() const {return nullptr;}
     virtual const RemodelDoor* remodel() const {return nullptr;}
     virtual const AbilitiesDoor* learning() const {return nullptr;} // the door `abilities` (JobsDoor has that name for a table)
+    virtual const TimeDoor* time() const {return nullptr;}
+    virtual const MindsDoor* minds() const {return nullptr;}
+    virtual const ActionsDoor* actions() const {return nullptr;}
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -450,6 +458,9 @@ struct Doors {
     const AbilitiesDoor* abilities=nullptr;
     const RefiningDoor* refining=nullptr;
     const RemodelDoor* remodel=nullptr;
+    const TimeDoor* time=nullptr;
+    const MindsDoor* minds=nullptr;
+    const ActionsDoor* actions=nullptr;
 };
 // Whether a guardian the player has knows an ability, whomever it goes with; and the highest level among those that do, 0 none.
 int levelOfKnowing(const GuardiansDoor&,const Game&,int ability);

@@ -169,7 +169,7 @@ public:
             const auto won=std::uint32_t(in.next());
             for(auto& v:c.setAbilities)v=in.some();
             c.added[value("hp")]=int(in.next());for(const auto* name:valueOrder)c.added[value(name)]=int(in.next());
-            levels.gain(c,won);
+            levels.gain(c,won,{});
             out={c.experience,c.level,c.added[value("hp")]};for(const auto* name:valueOrder)out.push_back(c.added[value(name)]);
             return out;
         }

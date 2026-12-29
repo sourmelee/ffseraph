@@ -395,7 +395,7 @@ void Menu::gain(Cheat what){
             const auto* levels=rules_.levels();
             if(c.level>=levels->topLevel())continue;
             const auto next=levels->experience(c.row,c.level);
-            if(!levels->gain(c,next>c.experience?next-c.experience:0))continue;
+            if(!levels->gain(c,next>c.experience?next-c.experience:0,[&]{return game_.throwDice(8);}))continue;
             told+=(risen++?", ":"")+named("characters",who,"Character")+" "+std::to_string(c.level);
         }else if(what==Cheat::points){
             const auto before=rules_.abilities()->list(c);

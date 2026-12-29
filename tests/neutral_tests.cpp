@@ -330,13 +330,13 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items limits look magic_menu_orders magic_order materia materia_effects materia_prices menu_sounds new_game prices shops stalls starting_bag starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks bag battle_scripts battles character_scripts characters commands curves element_bits figures growth_steps items limits look magic_menu_orders magic_order materia materia_effects materia_prices menu_sounds monster_attacks monster_scripts monsters new_game prices random_table shops stalls starting_bag starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
-        check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
+        check(items.rows==16&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
         const auto& characters=tables.table("characters");
         const auto& weapon=characters.column("weapon",ColumnKind::ref);
-        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==9,"a ref names a row of another table, or none");
+        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==tables.find("items")-tables.all().data(),"a ref names a row of another table, or none");
         const auto& carries=characters.column("carries",ColumnKind::list);
         check(carries.element==ColumnKind::ref&&carries.listSize(0)==3&&carries.listValue(0,2)==2&&carries.listSize(1)==0&&carries.listSize(2)==1,
             "a list of refs");
@@ -441,7 +441,7 @@ int main(int argc,char** argv){
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
 
         // --- The list of slots, doors and providers.
-        check(slots().size()==10&&doors().size()==21&&cheats().size()==2,"ten slots, twenty-one doors, two cheats");
+        check(slots().size()==10&&doors().size()==22&&cheats().size()==2,"ten slots, twenty-two doors, two cheats");
         for(const auto& p:providers()){
             check(findProvider(p.slot,p.name)==&p,"a provider is listed once");
             bool slot=false;
@@ -491,10 +491,10 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==25,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==33,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
-              has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
+              has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
               has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 5 rows, 5 columns; stalls 1 rows, 3 columns; starting_bag 4 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
@@ -620,7 +620,7 @@ int main(int argc,char** argv){
             for(const auto& p:providers())check(hasProvider(p.slot,p.name)==p.built,"providers.def says built of "+std::string(p.name)+" as the code has it");
             const auto& waiting=rules.waiting();
             const auto waits=[&](const char* name){return std::find(waiting.begin(),waiting.end(),name)!=waiting.end();};
-            check(waits("ff7-battle")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment")&&!waits("ff7-materia")&&!waits("mp")&&!waits("ff7-use"),"which providers have their code");
+            check(!waits("ff7-battle")&&!waits("ff7-atb")&&!waits("ff7-ai")&&rules.actions()&&!waits("ff7-levels")&&!waits("ff7-equipment")&&!waits("ff7-materia")&&!waits("mp")&&!waits("ff7-use"),"which providers have their code");
             const auto& values=rules.values();
             check(values.size()==14&&values.find("strength")==0&&values.find("hp")==6&&values[std::size_t(values.find("attack"))].plus==0&&values.find("cover")==13&&
                   values[6].holds==Holds::hp&&values[6].atRest==10&&values.find("gil")<0,"the values the providers bring, by name");
@@ -687,7 +687,7 @@ int main(int argc,char** argv){
             const auto fresh=rules.newGame();
             check(fresh.characters[0].level==rules.begin(0).level&&fresh.known==std::vector<bool>({true,true,false})&&fresh.characters[1].hp==rules.worth(fresh,1).values[6]&&
                   rules.newGame(7).characters[0].experience==fresh.characters[0].experience,"the first of the party is as recorded, the second joins, the third is not known");
-            check(fresh.characters.size()==3&&fresh.party==std::vector<int>({0,1,-1})&&fresh.bag.size()==59&&rules.bag()->places()==59&&
+            check(fresh.characters.size()==3&&fresh.party==std::vector<int>({0,1,-1})&&fresh.bag.size()==72&&rules.bag()->places()==72&&
                   fresh.bag[0].number==0&&fresh.bag[0].count==3&&fresh.bag[2].number<0&&fresh.bag[3].number==258&&fresh.bag[3].count==9&&
                   fresh.stock.size()==200&&rules.stones()->stock()==200&&fresh.stock[1].kind==14&&fresh.stock[1].points==700&&fresh.stock[3].kind<0,
                 "a new game: everybody as they join, the party of the card, the bag and the stock of the tables");
@@ -829,7 +829,7 @@ int main(int argc,char** argv){
             check(menu.character()==1,"and of the next");
             // Equipment: the list offers what the bag holds for this character, and shows what it would do.
             to("Cheats");
-            check(menu.page()=="cheats"&&menu.screen().left.size()==7,"both cheats are offered, and what goes with the first");
+            check(menu.page()=="cheats"&&menu.screen().left.size()==8,"both cheats are offered, and what goes with the first");
             menu.press(Key::ok);
             menu.press(Key::down);menu.press(Key::ok);
             {const auto w=menu.rules().worth(menu.game(),1);

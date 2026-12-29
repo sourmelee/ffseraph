@@ -3,6 +3,7 @@
 // as far as this FFSeraph has their code, and what a character is worth by
 // them (docs/MODULES.md, rule 5). This is the one place of the neutral core
 // that knows every provider; they know only the core.
+#include "core/battle.h"
 #include "core/provider.h"
 #include "core/ruleset.h"
 #include <functional>
@@ -44,6 +45,7 @@ public:
     const AbilitiesDoor* abilities() const {return doors_.abilities;}
     const RefiningDoor* refining() const {return doors_.refining;}
     const RemodelDoor* remodel() const {return doors_.remodel;}
+    const ActionsDoor* actions() const {return doors_.actions;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -131,6 +133,12 @@ public:
     std::vector<int> gather(Game&,int character,int points) const;
     // The cheat `everything`: an ability learnt at once, or forgotten.
     void teach(Game&,int character,int place,bool learnt) const;
+    // The party goes into a battle of the module (a row of its table
+    // `battles`), by the ruleset's own rules. Throws with a sentence when
+    // nobody of the party can fight or nobody waits there. `speed` as the
+    // player set it, 0 fast to 255. The rules must outlive the battle; what
+    // it leaves and brings goes into the game with Battle::settle.
+    std::unique_ptr<Battle> fight(Game&,std::size_t battle,int speed=128) const;
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;

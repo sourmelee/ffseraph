@@ -93,7 +93,7 @@ public:
     void join(Character&,const std::vector<int>&,int,const std::function<int()>&) const override {} // as their record has them
     // What a level gives for good is said by the abilities the character has set.
     bool gains() const override {return true;}
-    int gain(Character& c,std::uint32_t won) const override {
+    int gain(Character& c,std::uint32_t won,const std::function<int()>&) const override {
         const int before=c.level;
         const auto marks=worth_(c).abilities.marks;
         c.experience+=won&0xFFFF;c.level=levelAt(c.row,c.experience);

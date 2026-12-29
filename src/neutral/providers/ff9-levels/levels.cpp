@@ -80,7 +80,7 @@ public:
         c.level=level;
     }
     bool gains() const override {return true;}
-    int gain(Character& c,std::uint32_t much) const override {
+    int gain(Character& c,std::uint32_t much,const std::function<int()>&) const override {
         if(!much)return 0;
         if(c.experience>=enough){c.experience=enough;return 0;}
         c.experience=std::min(enough,c.experience+std::min(enough,much));

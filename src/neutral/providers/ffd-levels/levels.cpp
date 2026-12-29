@@ -60,7 +60,7 @@ public:
     // Who joins later comes as their record has them; the story sets another level where it wants one.
     void join(Character&,const std::vector<int>&,int,const std::function<int()>&) const override {}
     bool gains() const override {return true;}
-    int gain(Character& c,std::uint32_t experience) const override {
+    int gain(Character& c,std::uint32_t experience,const std::function<int()>&) const override {
         c.experience=std::uint32_t(ffd::gained(totals_,std::int32_t(c.experience),std::int32_t(std::min<std::uint32_t>(experience,INT32_MAX))));
         const int now=levelAt(c.row,c.experience),rose=now-c.level;
         if(rose<=0)return 0; // a level is never lost

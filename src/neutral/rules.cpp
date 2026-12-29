@@ -8,6 +8,9 @@
 #include "providers/ff7-look/look.h"
 #include "providers/ff7-materia/materia.h"
 #include "providers/ff7-shops/shops.h"
+#include "providers/ff7-ai/minds.h"
+#include "providers/ff7-atb/clock.h"
+#include "providers/ff7-battle/battle.h"
 #include "providers/ff7-use/use.h"
 #include "providers/ffd-abilities/abilities.h"
 #include "providers/ffd-jobs/jobs.h"
@@ -37,10 +40,11 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,30> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,33> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
+    {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
@@ -84,6 +88,9 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.refining())doors_.refining=p.refining();
         if(p.remodel())doors_.remodel=p.remodel();
         if(p.learning())doors_.abilities=p.learning();
+        if(p.time())doors_.time=p.time();
+        if(p.minds())doors_.minds=p.minds();
+        if(p.actions())doors_.actions=p.actions();
         if(p.look())look_=p.look();
     }
     doors_.worth=[this](const Character& c){return worth(c);};
@@ -440,6 +447,18 @@ int Rules::everyAbility(Game& game) const {
     return learned;
 }
 
+std::unique_ptr<Battle> Rules::fight(Game& game,std::size_t battle,int speed) const {
+    if(!doors_.actions)throw std::logic_error("fight: no such door");
+    std::vector<Worth> worths;
+    bool stands=false;
+    for(const int who:game.party){
+        worths.push_back(who<0?Worth{}:worth(game,who));
+        stands=stands||(who>=0&&worths.back().hp>0);
+    }
+    if(!stands)throw std::runtime_error("Nobody of the party can fight.");
+    const auto chance=std::uint32_t(game.throwDice(0x10000))<<16|std::uint32_t(game.throwDice(0x10000));
+    return doors_.actions->begin(game,worths,battle,chance,speed);
+}
 std::string Rules::buy(Game& game,const Good& good,int count) const {
     const auto* shops=doors_.shops;
     if(!shops||count<1)throw std::logic_error("buy: no such door, or nothing");

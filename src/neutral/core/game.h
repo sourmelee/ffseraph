@@ -45,5 +45,8 @@ struct Game {
     bool savePoint=false;              // whether the party stands where the game can be saved
     std::uint32_t chance=1;            // where the throws of this game stand
     int magicOrder=0;                  // the player's choices that change what a character is worth
+    std::vector<std::uint8_t> shared;  // bytes the scripts of battles and maps leave each other
+    std::uint32_t fled=0;              // battles run from
+    std::uint32_t seconds=0;           // played, as a battle that asks for it is told; what counts them is who runs the game
 };
 }

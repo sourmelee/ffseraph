@@ -177,7 +177,11 @@ if(SERAPH_MODULES)
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/providers/ff7-limits/limits.cpp
-    src/neutral/providers/ff7-shops/shops.cpp src/neutral/core/look.cpp
+    src/neutral/providers/ff7-shops/shops.cpp src/neutral/providers/ff7-atb/clock.cpp src/neutral/providers/ff7-ai/minds.cpp
+    src/neutral/providers/ff7-battle/ask.cpp
+    src/neutral/providers/ff7-battle/battle.cpp src/neutral/providers/ff7-battle/book.cpp src/neutral/providers/ff7-battle/fight.cpp
+    src/neutral/providers/ff7-battle/scene.cpp src/neutral/providers/ff7-battle/deed.cpp src/neutral/providers/ff7-battle/blow.cpp
+    src/neutral/providers/ff7-battle/spoils.cpp src/neutral/core/look.cpp
     src/neutral/providers/ff4-pixel-levels/levels.cpp src/neutral/providers/ff4-pixel-equipment/equipment.cpp src/neutral/providers/ff4-pixel-magic/magic.cpp
     src/neutral/providers/ff4-pixel-battle/rules.cpp src/neutral/providers/ff4-pixel-atb/rules.cpp
     src/neutral/providers/ffd-levels/levels.cpp src/neutral/providers/ffd-jobs/jobs.cpp src/neutral/providers/ffd-jobs/rules.cpp
@@ -739,6 +743,12 @@ if(Python3_Interpreter_FOUND)
     "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 if(SERAPH_MODULES)
+  add_executable(seraph_neutral_battle_trace tests/neutral_battle_trace.cpp)
+  target_link_libraries(seraph_neutral_battle_trace PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ff7_battles COMMAND seraph_neutral_battle_trace "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_battles.txt")
+  add_executable(seraph_neutral_battle_tests tests/neutral_battle_tests.cpp)
+  target_link_libraries(seraph_neutral_battle_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_battles_by_lot COMMAND seraph_neutral_battle_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" 200)
   add_executable(seraph_neutral_tests tests/neutral_tests.cpp)
   target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"

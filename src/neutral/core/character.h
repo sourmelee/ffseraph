@@ -48,5 +48,6 @@ struct Character {
     Limits limits;
     std::vector<int> learned;  // by the places of what the character can learn (door `abilities`): the points gathered
     std::vector<bool> chosen;  // by the same places: whether the ability is set
+    bool back=false;             // stands in the back row, for a game that has rows
 };
 }

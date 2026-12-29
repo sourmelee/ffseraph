@@ -133,6 +133,15 @@ public:
         for(;c.level<top&&c.experience>=experience(c.row,c.level);++c.level)
             for(const int v:at_)c.own[std::size_t(v)]=after(c.row,v,c.own[std::size_t(v)],c.level,next());
     }
+    bool gains() const override {return true;}
+    int gain(Character& c,std::uint32_t won,const std::function<int()>& next) const override { // BATRES.X 801B1204
+        c.experience=std::uint32_t(std::min<std::uint64_t>(999999999u,std::uint64_t(c.experience)+won));
+        const int was=c.level;
+        for(const int v:at_)if(!c.own[std::size_t(v)])c.own[std::size_t(v)]=1;
+        for(;c.level<top&&c.experience>=experience(c.row,c.level);++c.level)
+            for(const int v:at_)c.own[std::size_t(v)]=after(c.row,v,c.own[std::size_t(v)],c.level,next());
+        return c.level-was;
+    }
 private:
     std::pair<int,int> pair(int row,int curve,int level) const {
         if(row<0||std::size_t(row)>=of_.size())throw std::logic_error("ff7-levels: no such character");

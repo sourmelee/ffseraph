@@ -87,7 +87,7 @@ private:
         else if(which=="ff9-levels gain"){
             auto c=state(in);
             c.experience=std::uint32_t(in.next());
-            const int many=levels.gain(c,std::uint32_t(in.next()));
+            const int many=levels.gain(c,std::uint32_t(in.next()),{});
             got={many,c.level,c.experience};
             for(const auto v:kept_)got.push_back(c.added[v]);
         }

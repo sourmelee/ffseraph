@@ -169,10 +169,36 @@ jobs, Junction with another party size). So from the first provider on:
 - **Proven like everything here.** Each rule of a provider is compared with
   vectors cut from FFSentinel's reference rules, which are compared with the
   game's own program. Vectors in this repository use made-up tables; the run
-  with a real module happens on the owner's machine.
+  with a real module happens on the owner's machine. A battle has no reference
+  rule in between: the game's own program fights battles on FFSentinel's bench,
+  with made-up numbers or its own, writes down every state after every deed, and
+  the provider must stand the same in each (`tests/neutral_battle_trace.cpp`).
 
 Names in tables, doors and pages follow the owner's ruling of 29 December:
 items, characters, chests (not things, members, boxes).
+
+**A battle.** A game brings its battles by the door `actions`; the screen, the
+bag, the party and the cheats are the core's. What a provider does:
+
+1. `ActionsDoor::begin` gets the game, what each of the party is worth (reckoned
+   by the ruleset, so whatever equipment, Materia or jobs a mix has is in it),
+   the number of the battle, a chance and the speed, and gives a `Battle`.
+2. `tick` lets one step of the clock go by (60 in a second); a game with rounds
+   does nothing there and puts everybody into `ready` at the start of a round.
+   `act` carries out one order that waits. `take` hands over what happened, in
+   the order in which it is shown.
+3. The menu asks and never reckons: `abilities` and `besides` (the commands),
+   `can`, `choices`, `twice`, `sum`, `wheels`, `aims`, `order`. A command a
+   game has alone needs nothing new here: it opens a list, a second list, a sum
+   or wheels, or it is aimed at once.
+4. `settle` writes back into the game, once: HP, MP, the bag, what was won.
+   Growth goes through the doors `levels`, `materia`, `limit`.
+5. Gauges, monsters' own acts and throws stand in providers of their own where
+   another game could use them (`time`, `minds`); the names of statuses are the
+   ruleset's.
+
+What outlives a battle and no other door has (bytes a script keeps, how often
+the party ran) stands in `Game` and is saved with it (chunk `BTLS`).
 
 ### 6. Saves
 
@@ -196,11 +222,12 @@ theirs, thirty places a module.
   compile until it is compared there. **For whoever adds one:** compare it,
   and add an `Extra`, a chunk of its own with a version, written only where
   there is any of it: saves of every other module stay as they are. There are
-  eight: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
+  nine: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
   set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
   is learned from what is worn (`LRND`), cards, what the player knows how to
   make and the shops visited (`MADE`), the chests that are opened, by the mark
-  the game itself knows them by (`CHST`). Give `played()` in the test something to
+  the game itself knows them by (`CHST`), what battles leave behind and who
+  stands in the back row (`BTLS`). Give `played()` in the test something to
   put there. A member that changes how old saves are read raises the version
   of its chunk, not of the file. `tests/fixtures/saves/` holds files of made-up
   games as this version wrote them; the test reads them for good. When a new
@@ -209,7 +236,7 @@ theirs, thirty places a module.
   A second version of a chunk gets a file beside the first
   (`module_example_jobs-2.ffmsave`: `JOBS` 2, with abilities in cells), and so
   does a chunk that comes to an example later (`module_example_ff8-2.ffmsave`:
-  `MADE`).
+  `MADE`; `module_example-2.ffmsave`: `BTLS`).
 - **Nothing is half taken.** Any damage, a newer kind of file, another
   module's, Dimensions', a thing the tables do not have: each is refused with
   a sentence, and the game that is played stays as it was. Every file is read
@@ -567,6 +594,10 @@ it always did.
 | `src/neutral/providers/mp/` | Any game: magic points (door `mp`): are there enough, and paying them |
 | `src/neutral/providers/ff7-use/` | Final Fantasy VII: what items and spells do outside battle (door `uses`; ITEMMENU.MNU 801D1C08 to 801D2750, MGICMENU.MNU 801D1A08 to 801D2728), and the moods fury and sadness. It knows the items and spells by their numbers, as that game's menu programs do; the module's table says what the menu lets be chosen. What reads like a fault is the game's and is kept |
 | `src/neutral/providers/ff7-limits/` | Final Fantasy VII: the limit breaks (door `limit`; BATTLE.X 800AD0FC, BATRES.X 801B17CC, LIMTMENU.MNU 801D042C, ITEMMENU.MNU 801D0D24): the gauge that an enemy's blow fills, the four levels, what is learned by beating enemies, by using a level's first break and from a book |
+| `src/neutral/core/battle.h` | A battle as the core knows it, for every game: who stands there, orders, what a command opens (choices, wheels, a sum, a second choice), whom it can be aimed at, what happened, how it ended and what it brings. The doors `time` (gauges), `actions` (a battle by a game's rules) and `minds` (what a monster does of itself, and what its script sees of the scene). It has no window and no constant of a game. The section "A battle" says how to fill it |
+| `src/neutral/providers/ff7-atb/` | Final Fantasy VII: the clock of a battle and the gauges (door `time`; BATTLE.X 800AE954, BATINI.X 801B0668, 801B085C) |
+| `src/neutral/providers/ff7-ai/` | Final Fantasy VII: the scripts of monsters, battles and characters (door `minds`; the stack machine of BATTLE.X). It knows the language, not what a battle is made of: that it reads through `MindScene` |
+| `src/neutral/providers/ff7-battle/` | Final Fantasy VII: its battles (door `actions`). `book` the module's tables; `fight` who stands there, the rows of orders, the clock, statuses that come and go; `deed` what an order becomes; `blow` hits, damage, statuses, stealing, transformations; `scene` what a script sees; `spoils` what a battle brings (BATRES.X); `ask` what a screen asks. What reads like a fault is the game's and is kept |
 | `src/neutral/providers/ff7-shops/` | Final Fantasy VII: its shops (door `shops`; SHOPMENU.MNU 801D1CC4): what each sells, how many can be bought beside what the bag holds and the known characters wear, what is paid for a thing and for a Materia. Buying and selling themselves are the core's (`Rules::buy`, `sell`, `sellStone`), so another game brings only its goods and prices |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
 | `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `save` (the places for saved games, when the window gives them: an empty one is saved to at once, a full one asks what to do), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
@@ -759,6 +790,24 @@ neither.
   pages show them, spells on the second leaf of Status. No battle yet; using items and spells outside battle
   (`uses`) is not built for this game either.
 
+- **M5, the rules of a battle** (30 December): `ff7-atb`, `ff7-ai` and
+  `ff7-battle` against Final Fantasy VII's own program (BATTLE.X, BATINI.X,
+  BATRES.X on FFSentinel's bench, `tools/ff7_battle_bench.py`): the same
+  characters, bag, battle and throws; then after every deed the same HP, MP,
+  statuses, marks, gauges, waiting orders, bag, gil, words of the scripts and
+  places in the table of throws, and at the end the same experience, AP, gil,
+  items, levels, Materia and limit breaks. In private runs
+  on the game's own tables 6,000 battles, 117,456 states and 5,733 results, and
+  on made-up tables 1,500 battles, 23,236 states and 1,477 results: none different.
+  The repository keeps 80 battles with made-up tables
+  (`tests/fixtures/module_example_battles.txt`, test `neutral_ff7_battles`), and
+  `neutral_battles_by_lot` plays battles as a screen does, through `core/battle.h`
+  alone: whatever is offered must be taken, nobody acts twice on one gauge,
+  nothing is brought twice. **Not proven or not built:** the third bit of a
+  thrown weapon's row (MEDIUM); commands with target bits the game's own
+  commands do not have; the chance to meet first (it belongs to the field); the
+  countdown some battles run under. There is no screen yet.
+
 - **Final Fantasy VIII's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII module"): seven providers, `ff8-levels`, `ff8-weapons`,
   `ff8-gf`, `ff8-junction`, `ff8-stocks`, `ff8-use` and `ff8-look`, equal to
@@ -856,7 +905,8 @@ the test room (M6).
 | Maps, people and chests | Everybody on a module's maps, what they say, what lies in the chests | A route of the reference agrees step by step, made-up and the owner's; what is opened is saved | done 30 December 2026 |
 | M4c, the rest | The module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
 | M5, first part | `ff7-limits` and `ff7-shops`, the pages Limit and a shop; monsters, attacks, battles and scripts as tables of the module | Equal to the reference rules on every vector; a level is set, things are bought and sold | done 29 December 2026 |
-| M5, the battle (next) | The core's part of a battle; `ff7-atb`, `ff7-battle`, `ff7-ai`; the battle screen; rewards | Equal to the game's own program on the bench; a battle is won and lost | |
+| M5, the battle's rules | The core's part of a battle (`core/battle.h`); `ff7-atb`, `ff7-battle`, `ff7-ai`; rewards | Equal to the game's own program on the bench; battles are won, lost and run from | done 30 December 2026 |
+| M5, the battle's screen (next) | One screen for every game that has the door `actions`, on the page canvas in the chosen look; reached from the cheats | A battle is won and lost by hand | |
 | M6 | The test room as a Windows test program | The owner plays it | |
 | M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |
 | M11, the rules of the menu | IX: levels, equipment, abilities with AP and magic stones, items and spells outside battle, the page Abilities, its two looks | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Trance and shops wait for M5 |
