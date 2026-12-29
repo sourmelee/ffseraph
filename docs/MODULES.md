@@ -356,7 +356,18 @@ the module's own look**: for Final Fantasy VII the blue windows, the frame
 and the hand of the owner's disc.
 There are no menus in a module's own look yet, and no battles.
 
-    ffseraph_desktop --module modules/ff7     arrow keys, W A S D or a controller; Esc leaves
+    ffseraph_desktop                          the list of the modules in modules/ beside the program
+    ffseraph_desktop --modules FOLDER         the same list of another folder
+    ffseraph_desktop --module modules/ff7     one module; arrow keys, W A S D or a controller; Esc leaves
+
+**Started without arguments, the program lists the modules beside it** (owner,
+29 December): Up and Down, a controller or the mouse choose, Enter or a second
+click opens, Esc in a module comes back to the list, R reads the folder again.
+A module that cannot be opened stands in the list with the reason (no card:
+its builder was older than the card, build it again). Final Fantasy Dimensions
+is the first entry when its own files lie beside the program, and choosing it
+starts the game as always. With no module in `modules/` the program starts as
+it always did.
 
 | File | What |
 | --- | --- |
@@ -380,6 +391,7 @@ There are no menus in a module's own look yet, and no battles.
 | `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order, each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; using waits for battle), `order` (the party's places; with `cheat=party` anybody), `cheats`. The others say that they are not built. It names no game |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
+| `src/neutral/shelf.*` | What lies in `modules/`: every folder that holds a module or was meant to, by its title or with the reason why it cannot be opened; never throws. Folders whose name begins with `_` or `.` are left out |
 | `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu over the map, drawn as plain text in two plain boxes with FFSeraph's reference font from beside the program (12 dots, enlarged by whole numbers); a box too small for all lines shows those around the chosen one. Enter opens and takes, Backspace or Esc goes back. **With a look of the module's own the windows are drawn by it** (`Painter`): filled dot for dot from the four colours, framed by the picture from `icons/`, the hand before the chosen line, words in the look's inks over their shadow; words are cut at the frame. Without one, or when a picture is missing, plain windows. A third window below holds what the chosen thing is and the keys. This is still the module's own window and its two-window layout, not FFSeraph's pages |
 | `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` (`--module FOLDER` is the window's) |
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |

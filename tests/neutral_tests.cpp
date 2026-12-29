@@ -2,6 +2,7 @@
 // a ruleset. The module read here is made up (FFSentinel docs/modules/example,
 // packed by its tools/module_check.py); no game's content is in it.
 #include "game_card.h"
+#include "neutral/shelf.h"
 #include "neutral/command_line.h"
 #include "neutral/field_map.h"
 #include "neutral/walk.h"
@@ -698,6 +699,25 @@ int main(int argc,char** argv){
                 check(quiet.game().characters[0].stones[at].points==was,"no level by hand");
             }
             check(!quiet.press(Key::back)||!quiet.press(Key::back),"back on the first page leaves the menu");
+        }
+
+        // --- The list of modules beside the program.
+        {
+            const auto shelfRoot=root/"shelf"/"modules";
+            check(readShelf(shelfRoot).empty(),"no folder, no list");
+            make("shelf/modules/example",card,&packed);
+            make("shelf/modules/_to_delete",card,&packed);
+            make("shelf/modules/older","",&packed);
+            write(shelfRoot/"older"/"module.json","{}");
+            {auto bad=packed;bad[0]='X';make("shelf/modules/broken",swapped(swapped(card,"id=module-example","id=module-broken"),"module=example","module=broken"),&bad);}
+            fs::create_directories(shelfRoot/"pictures of mine");
+            write(shelfRoot/"notes.txt","not a folder");
+            const auto shelf=readShelf(shelfRoot);
+            check(shelf.size()==3&&shelf[0].name=="broken"&&shelf[1].name=="example"&&shelf[2].name=="older","the list has every module, whole or not, and nothing else");
+            check(shelf[1].wrong.empty()&&shelf[1].title==module.title&&!shelf[1].about.empty(),"a module that can be opened has its own title");
+            check(has(shelf[0].wrong,"tables are damaged"),"a damaged one says what is wrong");
+            check(shelf[2].title=="older"&&has(shelf[2].wrong,"no ffseraph-game.txt")&&has(shelf[2].wrong,"Build the module again"),
+                "one from a builder older than the card says that it has to be built again");
         }
 
         // --- The command line.

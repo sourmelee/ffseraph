@@ -1,5 +1,6 @@
 // Playing a game module in a window (docs/MODULES.md, M3b): the module's first
-// map, walked by the first character of its party.
+// map, walked by the first character of its party. Started without arguments,
+// the program first lists the modules that lie beside it (shelf.h).
 //
 // This is a plain window of its own for now: whole-number scale, arrow keys,
 // W A S D or a controller, Esc to leave. FFSeraph's display options, bindings
@@ -11,7 +12,9 @@
 #include "play.h"
 #include "command_line.h"
 #include "menu.h"
+#include "shelf.h"
 #include "walk.h"
+#include "../device_layout.h"
 #include "../frame_pacing.h"
 #include "../image_assets.h"
 #include <SDL.h>
@@ -23,6 +26,9 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -184,6 +190,21 @@ private:
     std::map<std::pair<int,int>,Owned<SDL_Texture,SDL_DestroyTexture>> fillings_;
 };
 
+// Where the menu's windows and lines stand in a picture of width x height dots.
+struct MenuShape {
+    MenuShape(const Words& words,int width,int height):line(words.lineHeight()),below(2*line+2*pad),leftWidth(std::min(width-2*margin,340)),
+        boxHeight(height-below-3*margin),room(std::size_t(std::max(1,(boxHeight-2*pad)/line))){}
+    // A window too small for all lines shows those around the chosen one.
+    std::size_t first(const std::vector<Menu::Line>& lines) const {
+        std::size_t first=0;
+        for(std::size_t i=0;i<lines.size();++i)if(lines[i].chosen&&i+2>room)first=std::min(i+2-room,lines.size()>room?lines.size()-room:0);
+        return first;
+    }
+    static constexpr int margin=4,pad=7,top=margin;
+    int line,below,leftWidth,boxHeight;
+    std::size_t room;
+};
+
 // The menu over the map, in a picture of width x height dots shown `scale` times as large:
 // two windows side by side, and one below for what the chosen thing is and for the keys.
 void drawMenu(SDL_Renderer* renderer,Words& words,Painter& painter,const Menu::Screen& screen,int width,int height,int scale){
@@ -191,15 +212,12 @@ void drawMenu(SDL_Renderer* renderer,Words& words,Painter& painter,const Menu::S
     SDL_SetRenderDrawColor(renderer,0,0,0,150);
     SDL_RenderFillRect(renderer,nullptr);
     SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
-    const int line=words.lineHeight(),margin=4,pad=7,below=2*line+2*pad;
-    const int leftWidth=std::min(width-2*margin,340),top=margin,boxHeight=height-below-2*margin-top;
+    const MenuShape shape(words,width,height);
+    const int line=shape.line,margin=shape.margin,pad=shape.pad,below=shape.below,leftWidth=shape.leftWidth,top=shape.top,boxHeight=shape.boxHeight;
     const auto column=[&](const std::vector<Menu::Line>& lines,int x,int boxWidth){
         if(boxWidth<40)return;
         painter.box(x,top,boxWidth,boxHeight,scale);
-        // A window too small for all lines shows those around the chosen one.
-        const std::size_t room=std::size_t(std::max(1,(boxHeight-2*pad)/line));
-        std::size_t first=0;
-        for(std::size_t i=0;i<lines.size();++i)if(lines[i].chosen&&i+2>room)first=std::min(i+2-room,lines.size()>room?lines.size()-room:0);
+        const std::size_t room=shape.room,first=shape.first(lines);
         if(first>0)painter.words(words,"^",x+boxWidth-pad-6,top+pad,scale,false,true);
         if(first+room<lines.size())painter.words(words,"v",x+boxWidth-pad-6,top+pad+int(room-1)*line,scale,false,true);
         int y=top+pad;
@@ -233,19 +251,46 @@ std::optional<unsigned> heldDirection(SDL_GameController* pad){
     return std::nullopt;
 }
 
-int play(const std::filesystem::path& folder){
+// The window, kept while one goes from the list of modules to a module and back.
+struct GameWindow {
+    explicit GameWindow(const std::string& title):window(nullptr,SDL_DestroyWindow),renderer(nullptr,SDL_DestroyRenderer),pad(nullptr,SDL_GameControllerClose){
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"0"); // dots stay dots: whole-number scale, nearest neighbour
+        window.reset(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,768,SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI));
+        if(!window)throw std::runtime_error(std::string("The window could not be opened: ")+SDL_GetError());
+        renderer.reset(SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC));
+        if(!renderer)renderer.reset(SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_SOFTWARE));
+        if(!renderer)throw std::runtime_error(std::string("The window could not be drawn into: ")+SDL_GetError());
+    }
+    // A controller that comes or goes, whoever reads the events.
+    bool padEvent(const SDL_Event& e){
+        if(e.type==SDL_CONTROLLERDEVICEADDED&&!pad){pad.reset(SDL_GameControllerOpen(e.cdevice.which));return true;}
+        if(e.type==SDL_CONTROLLERDEVICEREMOVED&&pad&&e.cdevice.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get()))){pad.reset();return true;}
+        return false;
+    }
+    // The picture that fills the window: as many dots as it holds at a whole-number scale.
+    struct Size {int width=0,height=0,scale=1;};
+    Size size() const {
+        Size out;
+        int outputWidth=0,outputHeight=0;
+        SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+        if(outputWidth<=0||outputHeight<=0)return out;
+        out.scale=std::max(1,std::min(outputWidth/640,outputHeight/384));
+        out.width=std::min(16384,(outputWidth+out.scale-1)/out.scale);out.height=std::min(16384,(outputHeight+out.scale-1)/out.scale);
+        return out;
+    }
+    Sdl sdl;
+    Owned<SDL_Window,SDL_DestroyWindow> window;
+    Owned<SDL_Renderer,SDL_DestroyRenderer> renderer;
+    Owned<SDL_GameController,SDL_GameControllerClose> pad;
+};
+
+enum class Left {closed,back}; // the window was closed, or the player only left the module
+
+Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     const auto module=loadModule(folder);
     Walker walker(module);
-    Sdl sdl;
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY,"0"); // dots stay dots: whole-number scale, nearest neighbour
-    const std::string title=module.title+" - FFSeraph modules test";
-    Owned<SDL_Window,SDL_DestroyWindow> window(SDL_CreateWindow(title.c_str(),SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,768,
-        SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI),SDL_DestroyWindow);
-    if(!window)throw std::runtime_error(std::string("The window could not be opened: ")+SDL_GetError());
-    Owned<SDL_Renderer,SDL_DestroyRenderer> renderer(SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC),SDL_DestroyRenderer);
-    if(!renderer)renderer.reset(SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_SOFTWARE));
-    if(!renderer)throw std::runtime_error(std::string("The window could not be drawn into: ")+SDL_GetError());
-    Owned<SDL_GameController,SDL_GameControllerClose> pad(nullptr,SDL_GameControllerClose);
+    auto& renderer=stage.renderer;
+    SDL_SetWindowTitle(stage.window.get(),(module.title+" - FFSeraph modules test").c_str());
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
     int textureWidth=0,textureHeight=0;
     // The menu: there when the module's rules can be run and the font lies beside the program.
@@ -289,15 +334,13 @@ int play(const std::filesystem::path& folder){
                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_START);
             const bool leaves=(e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_ESCAPE)||
                               (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK);
-            if(e.type==SDL_QUIT)running=false;
+            if(e.type==SDL_QUIT)return Left::closed;
             else if(toggles&&menu){
                 menuOpen=!menuOpen;
                 if(menuOpen)screen=menu->screen();
             }
-            else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it closes the window
-            else if(e.type==SDL_CONTROLLERDEVICEADDED&&!pad)pad.reset(SDL_GameControllerOpen(e.cdevice.which));
-            else if(e.type==SDL_CONTROLLERDEVICEREMOVED&&pad&&
-                    e.cdevice.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get())))pad.reset();
+            else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it leaves the module
+            else if(stage.padEvent(e))continue;
             else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
             else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
                 case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP);break;
@@ -316,14 +359,10 @@ int play(const std::filesystem::path& folder){
         int due=0;
         while(next<=now&&due<4){next+=gameTick;++due;}
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
-        for(int step=0;step<due;++step)walker.tick(menuOpen?std::nullopt:heldDirection(pad.get())); // nobody walks while the menu is open
+        for(int step=0;step<due;++step)walker.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get())); // nobody walks while the menu is open
 
-        int outputWidth=0,outputHeight=0;
-        SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
-        if(outputWidth>0&&outputHeight>0){
-            // As many dots as the window holds at a whole-number scale; a larger window shows more of the map.
-            const int scale=std::max(1,std::min(outputWidth/640,outputHeight/384));
-            const int width=std::min(16384,(outputWidth+scale-1)/scale),height=std::min(16384,(outputHeight+scale-1)/scale);
+        const auto [width,height,scale]=stage.size(); // a larger window shows more of the map
+        if(width>0&&height>0){
             if(!texture||width!=textureWidth||height!=textureHeight){
                 texture.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,width,height));
                 if(!texture)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
@@ -336,8 +375,8 @@ int play(const std::filesystem::path& folder){
             SDL_RenderClear(renderer.get());
             SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
             if(menuOpen)drawMenu(renderer.get(),words,*painter,screen,width,height,scale);
-            else if(menu){ // say that it is there
-                const std::string hint="Tab: menu";
+            else if(words.ready()&&(menu||fromList)){ // say what is there
+                const std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
                 const int high=words.lineHeight()+10,wide=words.width(hint)+18;
                 painter->box(2,height-high-2,wide,high,scale);
                 painter->words(words,hint,11,height-high+3,scale);
@@ -346,15 +385,151 @@ int play(const std::filesystem::path& folder){
         }
         SDL_Delay(1);
     }
-    return 0;
+    return Left::back;
+}
+
+// A sentence in lines no wider than `width` dots.
+std::vector<Menu::Line> wrapped(const Words& words,const std::string& text,int width){
+    std::vector<Menu::Line> lines;
+    std::string line;
+    std::istringstream in(text);
+    for(std::string word;in>>word;){
+        // A word wider than the window (a folder's path) is cut where it is full.
+        while(words.width(word)>width&&word.size()>1){
+            if(!line.empty()){lines.push_back({line});line.clear();}
+            std::size_t n=word.size();
+            while(n>1&&(words.width(word.substr(0,n))>width||(n<word.size()&&(static_cast<unsigned char>(word[n])&0xC0)==0x80)))--n;
+            lines.push_back({word.substr(0,n)});word.erase(0,n);
+        }
+        if(!line.empty()&&words.width(line+" "+word)>width){lines.push_back({line});line.clear();}
+        line+=(line.empty()?"":" ")+word;
+    }
+    if(!line.empty())lines.push_back({line});
+    return lines;
+}
+
+// The list of the modules in a folder. Chooses one, plays it, and comes back to the list when the player leaves it.
+// No answer: Final Fantasy Dimensions was chosen, which is not the neutral core's; the shell goes on.
+std::optional<int> list(const std::filesystem::path& folder,bool dimensions){
+    const std::string title="FFSeraph - game modules";
+    GameWindow stage(title);
+    Words words(stage.renderer.get());
+    if(!words.ready())throw std::runtime_error("The list of modules needs PixelMplus12-Regular.ttf beside the program.");
+    Painter painter(stage.renderer.get(),Module{},nullptr);
+    std::vector<ShelfEntry> shelf;
+    const auto read=[&]{
+        shelf=readShelf(folder);
+        // Dimensions is always the first and always chosen at the start, as in the launcher's library (owner, 25 December).
+        if(dimensions)shelf.insert(shelf.begin(),{{},{},"Final Fantasy Dimensions",{"FFSeraph's own game, with your own files beside the program"},{}});
+    };
+    read();
+    std::size_t at=0;
+    for(;;){
+        int width=0,height=0,scale=1;
+        Menu::Screen screen;
+        const auto build=[&]{
+            screen={};
+            screen.left.push_back({"Game modules",false,true});
+            for(std::size_t i=0;i<shelf.size();++i)screen.left.push_back({shelf[i].title+(shelf[i].wrong.empty()?"":"  (cannot be opened)"),i==at});
+            screen.keys="Up, Down: choose   Enter: open   R: read the folder again   Esc: close";
+            if(shelf.empty()){screen.note="There is no module in "+folder.u8string();return;}
+            const auto& chosen=shelf[at];
+            screen.right.push_back({chosen.title,false,true});
+            const int room=std::max(60,width-3*MenuShape::margin-MenuShape(words,width,height).leftWidth-painter.indent()-2*MenuShape::pad);
+            const auto say=[&](const std::string& text){for(auto& line:wrapped(words,text,room))screen.right.push_back(std::move(line));};
+            for(const auto& line:chosen.about)say(line);
+            if(!chosen.name.empty())say("Folder: "+chosen.name);
+            if(!chosen.wrong.empty()){screen.right.push_back({});say(chosen.wrong);}
+            screen.note=!chosen.wrong.empty()?"This module cannot be opened; the reason stands on the right.":
+                chosen.name.empty()?"Starts the game.":"Opens its first map: arrow keys or W A S D walk.";
+        };
+        bool open=false;
+        for(SDL_Event e;SDL_PollEvent(&e);){
+            const auto step=[&](int by){if(!shelf.empty())at=(at+shelf.size()+std::size_t(by+int(shelf.size())))%shelf.size();};
+            // The entry under the mouse, if there is one.
+            const auto under=[&](int x,int y)->std::optional<std::size_t>{
+                const auto size=stage.size();
+                int windowWidth=0,windowHeight=0,outputWidth=0,outputHeight=0;
+                SDL_GetWindowSize(stage.window.get(),&windowWidth,&windowHeight);
+                SDL_GetRendererOutputSize(stage.renderer.get(),&outputWidth,&outputHeight);
+                if(!size.width||!windowWidth||!windowHeight)return std::nullopt;
+                width=size.width;height=size.height;build();
+                const MenuShape shape(words,width,height);
+                const int dotX=x*outputWidth/windowWidth/size.scale,dotY=y*outputHeight/windowHeight/size.scale;
+                if(dotX<shape.margin||dotX>=shape.margin+shape.leftWidth||dotY<shape.top+shape.pad)return std::nullopt;
+                const auto row=std::size_t((dotY-shape.top-shape.pad)/shape.line);
+                if(row>=shape.room)return std::nullopt;
+                const auto line=shape.first(screen.left)+row; // the first line is the heading
+                return line>=1&&line<=shelf.size()?std::optional(line-1):std::nullopt;
+            };
+            if(e.type==SDL_QUIT)return 0;
+            if(stage.padEvent(e))continue;
+            if(e.type==SDL_KEYDOWN)switch(e.key.keysym.sym){
+                case SDLK_UP:case SDLK_w:step(-1);break;
+                case SDLK_DOWN:case SDLK_s:step(1);break;
+                case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:open=open||!e.key.repeat;break;
+                case SDLK_r:if(!e.key.repeat){read();at=std::min(at,shelf.empty()?0:shelf.size()-1);}break;
+                case SDLK_ESCAPE:if(!e.key.repeat)return 0;break;
+                default:break;
+            }
+            else if(e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
+                case SDL_CONTROLLER_BUTTON_DPAD_UP:step(-1);break;
+                case SDL_CONTROLLER_BUTTON_DPAD_DOWN:step(1);break;
+                case SDL_CONTROLLER_BUTTON_A:case SDL_CONTROLLER_BUTTON_START:open=true;break;
+                case SDL_CONTROLLER_BUTTON_B:case SDL_CONTROLLER_BUTTON_BACK:return 0;
+                default:break;
+            }
+            else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){
+                // A click chooses, a second click or a double click opens.
+                if(const auto entry=under(e.button.x,e.button.y)){open=open||*entry==at||e.button.clicks>1;at=*entry;}
+            }else if(e.type==SDL_MOUSEWHEEL&&e.wheel.y)step(e.wheel.y>0?-1:1);
+        }
+        if(open&&!shelf.empty()){
+            if(shelf[at].name.empty())return std::nullopt;
+            if(shelf[at].wrong.empty()){
+                const auto chosen=shelf[at].name;
+                std::string wrong;
+                try{if(play(stage,shelf[at].folder,true)==Left::closed)return 0;}
+                catch(const std::exception& error){wrong=error.what();std::cerr<<"FFSeraph: "<<wrong<<'\n';}
+                SDL_SetWindowTitle(stage.window.get(),title.c_str());
+                read(); // it may have been built again meanwhile
+                for(std::size_t i=0;i<shelf.size();++i)if(shelf[i].name==chosen){at=i;if(!wrong.empty())shelf[i].wrong=wrong;}
+                at=std::min(at,shelf.empty()?0:shelf.size()-1);
+            }
+        }
+        const auto size=stage.size();
+        width=size.width;height=size.height;scale=size.scale;
+        if(width>0&&height>0){
+            build();
+            SDL_SetRenderDrawColor(stage.renderer.get(),0,0,0,255);
+            SDL_RenderClear(stage.renderer.get());
+            drawMenu(stage.renderer.get(),words,painter,screen,width,height,scale);
+            SDL_RenderPresent(stage.renderer.get());
+        }
+        SDL_Delay(8);
+    }
 }
 }
 
 std::optional<int> shellCommandLine(int argc,char** argv){
     if(const auto code=commandLine(argc,argv))return code;
-    if(argc!=3||std::string(argv[1])!="--module")return std::nullopt;
-    try{return play(std::filesystem::u8path(argv[2]));}
-    catch(const std::exception& error){
+    namespace fs=std::filesystem;
+    try{
+        if(argc==1){
+            // Started without arguments, and modules lie beside the program: the player chooses. Without any, the shell goes on as it always did.
+            const std::unique_ptr<char,void(*)(void*)> base(SDL_GetBasePath(),SDL_free);
+            const auto beside=base?fs::u8path(base.get()):fs::path(".");
+            if(readShelf(beside/"modules").empty())return std::nullopt;
+            return list(beside/"modules",findDeviceLayout(deviceLayoutBases(beside)).has_value());
+        }
+        if(argc!=3)return std::nullopt;
+        const std::string first=argv[1];
+        if(first=="--modules")return list(fs::u8path(argv[2]),false);
+        if(first!="--module")return std::nullopt;
+        GameWindow stage("FFSeraph modules test");
+        play(stage,fs::u8path(argv[2]),false);
+        return 0;
+    }catch(const std::exception& error){
         // A game program for players has no console on Windows: say it in a window too.
         std::cerr<<"FFSeraph: "<<error.what()<<'\n';
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"FFSeraph",error.what(),nullptr);
