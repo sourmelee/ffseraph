@@ -16,13 +16,52 @@ std::size_t stepped(std::size_t at,int by,std::size_t many){
     const auto n=int(many);
     return std::size_t(((int(at)+by)%n+n)%n);
 }
-constexpr std::string_view forOne[]={"status","equipment","materia"}; // pages about one of the party
+constexpr std::string_view forOne[]={"status","equipment","materia","magic"}; // pages about one of the party
 bool aboutOne(std::string_view page){return std::find(std::begin(forOne),std::end(forOne),page)!=std::end(forOne);}
 }
 
-Menu::Menu(const Module& module):module_(module),rules_(module.ruleset,module.tables),game_(rules_.newGame()){
+Menu::Menu(const Module& module,std::uint32_t chance):module_(module),rules_(module.ruleset,module.tables),game_(rules_.newGame(chance)){
     for(const auto name:module.ruleset.of("menus"))entries_.emplace_back(name);
     if(entries_.empty())throw std::runtime_error("The module \""+module.title+"\" names no page for its menu.");
+    game_.savePoint=cheat("everything"); // the maps have no save points yet: what needs one can be tried with the cheat
+}
+std::string_view Menu::eventName(Event event){
+    switch(event){
+    case Event::move:return "move";
+    case Event::ok:return "ok";
+    case Event::refused:return "refused";
+    case Event::back:return "back";
+    case Event::used:return "used";
+    case Event::worn:return "worn";
+    case Event::none:break;
+    }
+    return {};
+}
+std::vector<Menu::Cheat> Menu::cheats() const {
+    std::vector<Cheat> out;
+    if(cheat("everything")){out.push_back(Cheat::everything);out.push_back(Cheat::halve);}
+    if(cheat("party"))out.push_back(Cheat::party);
+    return out;
+}
+const BagPlace* Menu::lying() const {
+    std::size_t at=0;
+    for(const auto& place:game_.bag)if(place.number>=0&&at++==cursor_)return &place;
+    return nullptr;
+}
+std::vector<Menu::Known> Menu::spells() const {
+    std::vector<Known> out;
+    const int who=character();
+    if(who<0)return out;
+    try{
+        const auto w=rules_.worth(game_,who);
+        for(const auto& list:w.abilities.lists)for(const auto& s:list.places)if(s)out.push_back({list.table,list.first+s->number,*s});
+    }catch(const std::exception&){} // the status page says what the rules refuse
+    return out;
+}
+bool Menu::spreads() const {
+    if(page_!="magic"||!rules_.uses())return false;
+    const auto all=spells();
+    return cursor_<all.size()&&all[cursor_].spell.all&&rules_.uses()->spreads(all[cursor_].row);
 }
 bool Menu::cheat(std::string_view name) const {
     const auto& cheats=module_.ruleset.cheats;
@@ -57,19 +96,23 @@ std::size_t Menu::rows() const {
     if(page_=="materia")return sockets().size();
     if(page_=="items")return std::size_t(std::count_if(game_.bag.begin(),game_.bag.end(),[](const BagPlace& p){return p.number>=0;}));
     if(page_=="order")return game_.party.size();
-    if(page_=="cheats")return std::size_t(cheat("everything"))+std::size_t(cheat("party"));
+    if(page_=="cheats")return cheats().size();
+    if(page_=="magic")return spells().size();
     return 0;
 }
 void Menu::enter(const std::string& page){
     const bool built=page=="status"||page=="order"||page=="cheats"||(page=="equipment"&&rules_.equipment())||
-        (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag());
+        (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses());
+    event_=Event::refused;
     if(!built){said_="The page \""+capital(page)+"\" is not built yet.";return;}
     if(aboutOne(page)&&members().empty()){said_="Nobody is in the party.";return;}
+    event_=Event::ok;
     page_=page;cursor_=0;list_=false;
     who_=std::min(who_,members().empty()?0:members().size()-1);
 }
 void Menu::open(){
-    offered_.clear();
+    offered_.clear();everybody_=false;
+    event_=Event::refused;
     const int who=character();
     if(page_=="equipment"){
         const auto& c=game_.characters[std::size_t(who)];
@@ -94,46 +137,100 @@ void Menu::open(){
         }else for(const int place:members())if(game_.party[std::size_t(place)]!=there)offered_.push_back(game_.party[std::size_t(place)]);
         if(offered_.empty()){said_="There is nobody else.";return;}
     }else if(page_=="items"){
-        said_="Using an item is not built yet: it comes with the rules of battle.";return;
+        const auto* place=lying();
+        if(!place){said_="The bag is empty.";return;}
+        const auto* uses=rules_.uses();
+        if(!uses){said_="Using an item is not built for these rules yet.";return;}
+        const auto* kind=rules_.bag()->kindOf(place->number);
+        const int row=place->number-kind->first;
+        if(kind->table!=uses->table()||!uses->offers(row)){said_="That cannot be used here.";return;}
+        offered_=members();everybody_=uses->forAll(row);
+        if(offered_.empty()){said_="Nobody is in the party.";return;}
+    }else if(page_=="magic"){
+        const auto all=spells();
+        if(all.empty()){said_="No spell is known.";return;}
+        if(!rules_.uses()->casts(all[cursor_].row)){said_="That spell is for battle only.";return;}
+        offered_=members();
     }else if(page_=="cheats"){
-        if(rows()==0)return;
-        if(cheat("everything")&&cursor_==0){
+        const auto all=cheats();
+        if(all.empty())return;
+        event_=Event::ok;
+        if(all[cursor_]==Cheat::everything){
             const auto [things,stones]=rules_.everything(game_);
             said_="Added: "+std::to_string(things)+" kinds of things to the bag, "+std::to_string(stones)+" stones to the stock.";
+        }else if(all[cursor_]==Cheat::halve){
+            for(const int place:members()){
+                auto& c=game_.characters[std::size_t(game_.party[std::size_t(place)])];
+                try{const auto w=rules_.worth(game_,game_.party[std::size_t(place)]);c.hp=w.hp/2;c.mp=w.mp/2;}catch(const std::exception&){}
+            }
+            said_="HP and MP of the party are halved.";
         }else{page_="order";cursor_=0;}
         return;
     }else return;
+    event_=Event::ok;
     list_=true;listCursor_=0;
 }
 void Menu::choose(){
     const int who=character(),what=offered_[listCursor_];
+    if(page_=="items"||page_=="magic"){ // the list stays open: often one is not enough
+        if(page_=="items"){
+            const auto thing=*lying();
+            said_=rules_.use(game_,thing.number,std::size_t(what));
+            if(said_.empty()){
+                const int left=rules_.bag()->count(game_,thing.number);
+                said_=left?"Used; "+std::to_string(left)+" left.":"Used; that was the last.";
+                event_=Event::used;
+                if(!left){list_=false;cursor_=std::min(cursor_,rows()?rows()-1:0);}
+            }else event_=Event::refused;
+        }else{
+            const auto spell=spells()[cursor_];
+            const auto caster=std::size_t(members()[who_]);
+            said_=rules_.cast(game_,caster,spell.spell,spell.row,std::size_t(what),everybody_);
+            event_=said_.empty()?Event::used:Event::refused;
+            if(said_.empty())said_=named(spell.table,spell.row,"The spell")+" is cast.";
+        }
+        return;
+    }
+    event_=Event::worn;
     if(page_=="equipment")said_=rules_.wear(game_,who,cursor_,what);
     else if(page_=="materia"){
         said_=rules_.put(game_,who,std::size_t(sockets()[cursor_].first),what);
     }else if(page_=="order"){
+        event_=Event::ok;
         const auto other=std::find(game_.party.begin(),game_.party.end(),what);
         if(what>=0&&other!=game_.party.end())std::swap(*other,game_.party[cursor_]);
         else game_.party[cursor_]=what;
         who_=0;
+        if(what>=0&&rules_.join(game_,what)){
+            said_=named("characters",what,"Somebody")+" joins at level "+std::to_string(game_.characters[std::size_t(what)].level)+".";
+            list_=false;
+            return;
+        }
     }
     if(said_.empty())list_=false;
+    else event_=Event::refused;
 }
 bool Menu::press(Key key){
-    said_.clear();
+    said_.clear();event_=Event::none;
     if(list_){
+        if(key==Key::up||key==Key::down)event_=Event::move;
         if(key==Key::up)listCursor_=stepped(listCursor_,-1,offered_.size());
         else if(key==Key::down)listCursor_=stepped(listCursor_,1,offered_.size());
         else if(key==Key::ok)choose();
-        else if(key==Key::back)list_=false;
+        else if(key==Key::back){list_=false;event_=Event::back;}
+        else if(key==Key::order&&spreads()){everybody_=!everybody_;event_=Event::ok;}
         return true;
     }
     auto& at=page_.empty()?entry_:cursor_;
     switch(key){
-    case Key::up:at=stepped(at,-1,rows());break;
-    case Key::down:at=stepped(at,1,rows());break;
+    case Key::up:case Key::down:
+        if(rows())event_=Event::move;
+        at=stepped(at,key==Key::up?-1:1,rows());
+        break;
     case Key::previous:case Key::next:
         if(aboutOne(page_)){
             who_=stepped(who_,key==Key::next?1:-1,members().size());
+            event_=Event::move;
             cursor_=std::min(cursor_,rows()?rows()-1:0);
         }
         break;
@@ -144,17 +241,19 @@ bool Menu::press(Key key){
             if(stone.kind>=0){
                 const auto* stones=rules_.stones();
                 stone.points=stones->pointsFor(stone.kind,std::clamp(stones->level(stone.kind,stone.points)+(key==Key::more?1:-1),1,stones->levels(stone.kind)));
+                event_=Event::move;
             }
         }
         break;
     case Key::order:
-        if(const int many=rules_.choices().magicOrder;many>1&&(page_=="status"||page_=="materia"))game_.magicOrder=(game_.magicOrder+1)%many;
+        if(const int many=rules_.choices().magicOrder;many>1&&(page_=="status"||page_=="materia"||page_=="magic")){game_.magicOrder=(game_.magicOrder+1)%many;event_=Event::ok;}
         break;
     case Key::ok:
         if(page_.empty())enter(entries_[entry_]);
         else open();
         break;
     case Key::back:
+        event_=Event::back;
         if(page_.empty())return false;
         page_.clear();cursor_=0;
         break;
@@ -162,19 +261,31 @@ bool Menu::press(Key key){
     return true;
 }
 
+std::string Menu::held(const Game& game,int who) const {
+    std::string line;
+    try{
+        const auto w=rules_.worth(game,who);
+        const auto& values=rules_.values();
+        for(std::size_t v=0;v<values.size();++v)if(values[v].holds!=Holds::nothing)
+            line+=padded(capital(values[v].name)+" "+std::to_string(values[v].holds==Holds::hp?w.hp:w.mp)+"/"+std::to_string(w.values[v]),13);
+    }catch(const std::exception&){}
+    if(rules_.uses())for(const auto& mood:rules_.uses()->moods(game.characters[std::size_t(who)]))line+=mood+" ";
+    return line;
+}
+void Menu::targets(std::vector<Line>& out) const {
+    out.push_back({everybody_?"For everybody":"For whom",false,true});
+    for(std::size_t i=0;i<offered_.size();++i){
+        const int who=game_.party[std::size_t(offered_[i])];
+        out.push_back({padded(named("characters",who,"Character"),10)+held(game_,who),everybody_||i==listCursor_});
+    }
+}
 void Menu::party(std::vector<Line>& out) const {
     out.push_back({"Party",false,true});
     for(std::size_t i=0;i<game_.party.size();++i){
         const int who=game_.party[i];
         if(who<0){out.push_back({std::to_string(i+1)+"  -"});continue;}
         const auto& c=game_.characters[std::size_t(who)];
-        std::string line=std::to_string(i+1)+"  "+padded(named("characters",who,"Character"),10)+padded("Lv "+std::to_string(c.level),6);
-        try{
-            const auto w=rules_.worth(game_,who);
-            const auto& values=rules_.values();
-            for(std::size_t v=0;v<values.size();++v)if(values[v].holds!=Holds::nothing)
-                line+=padded(capital(values[v].name)+" "+std::to_string(values[v].holds==Holds::hp?w.hp:w.mp)+"/"+std::to_string(w.values[v]),13);
-        }catch(const std::exception&){}
+        std::string line=std::to_string(i+1)+"  "+padded(named("characters",who,"Character"),10)+padded("Lv "+std::to_string(c.level),6)+held(game_,who);
         out.push_back({line});
     }
 }
@@ -185,6 +296,7 @@ void Menu::person(const Character& c,const Worth& w,std::vector<Line>& L) const 
     {std::string held; // what the character has now of the values that are a most
      for(std::size_t i=0;i<values.size();++i)if(values[i].holds!=Holds::nothing)
          held+=capital(values[i].name)+" "+std::to_string(values[i].holds==Holds::hp?w.hp:w.mp)+" / "+std::to_string(w.values[i])+"   ";
+     if(rules_.uses())for(const auto& mood:rules_.uses()->moods(c))held+=mood+" ";
      if(!held.empty())L.push_back({held});}
     // Every value the rules bring, three to a line, in their own order and under their own names.
     std::string line;
@@ -257,12 +369,31 @@ Menu::Screen Menu::screen() const {
         std::size_t at=0;
         for(const auto& place:game_.bag)if(place.number>=0){
             const auto* kind=rules_.bag()->kindOf(place.number);
-            L.push_back({padded(named(kind->table,place.number-kind->first,capital(kind->table)),24)+"x "+std::to_string(place.count),at==cursor_});
+            const auto* uses=rules_.uses();
+            const bool here=uses&&kind->table==uses->table()&&uses->offers(place.number-kind->first);
+            L.push_back({padded(named(kind->table,place.number-kind->first,capital(kind->table)),24)+"x "+std::to_string(place.count),at==cursor_,false,!here});
             if(at==cursor_)out.note=help(kind->table,place.number-kind->first);
             ++at;
         }
-        party(R);
-        out.keys="Up Down: choose"+back;
+        if(list_)targets(R);
+        else party(R);
+        out.keys=list_?"Up Down: choose   Enter: use   Backspace: close the list":"Up Down: choose   Enter: use"+back;
+    }else if(page_=="magic"){
+        const int who=character();
+        const auto all=spells();
+        L.push_back({named("characters",who,"Character")+"   ("+std::to_string(who_+1)+" of "+std::to_string(members().size())+")",false,true});
+        L.push_back({held(game_,who)});
+        L.push_back({""});
+        if(all.empty())L.push_back({"No spell is known."});
+        for(std::size_t i=0;i<all.size();++i){
+            const auto& s=all[i].spell;
+            L.push_back({padded(named(all[i].table,all[i].row,"Spell"),20)+padded("MP "+std::to_string(s.cost),8)+(s.all?"All x"+std::to_string(s.all==255?0:s.all):""),i==cursor_,false,!rules_.uses()->casts(all[i].row)});
+            if(i==cursor_)out.note=help(all[i].table,all[i].row);
+        }
+        if(list_)targets(R);
+        else party(R);
+        out.keys=list_?"Up Down: choose   Enter: cast   "+std::string(spreads()?"O: one or everybody   ":"")+"Backspace: close the list":
+            "Up Down: choose   Enter: cast   "+std::string(members().size()>1?"Q E: character   ":"")+(rules_.choices().magicOrder>1?"O: order   ":"")+"Backspace: back";
     }else if(page_=="order"){
         L.push_back({"Party",false,true});
         for(std::size_t i=0;i<game_.party.size();++i)
@@ -275,10 +406,10 @@ Menu::Screen Menu::screen() const {
         out.keys=list_?"Up Down: choose   Enter: take   Backspace: close the list":"Up Down: choose   Enter: change"+back;
     }else if(page_=="cheats"){
         L.push_back({"Cheats",false,true});
-        std::size_t at=0;
-        if(cheat("everything"))L.push_back({"Everything: fill the bag and the stock",at++==cursor_});
-        if(cheat("party"))L.push_back({"Party: choose from everybody",at++==cursor_});
-        if(at==0)L.push_back({"This module switches no cheat on."});
+        const auto all=cheats();
+        for(std::size_t at=0;at<all.size();++at)
+            L.push_back({all[at]==Cheat::everything?"Everything: fill the bag and the stock":all[at]==Cheat::halve?"Halve the party's HP and MP (to try healing)":"Party: choose from everybody",at==cursor_});
+        if(all.empty())L.push_back({"This module switches no cheat on."});
         party(R);
         out.keys="Up Down: choose   Enter: do it"+back;
     }else{

@@ -190,6 +190,58 @@ private:
     std::map<std::pair<int,int>,Owned<SDL_Texture,SDL_DestroyTexture>> fillings_;
 };
 
+// The sounds of the module's own look: the file its table names for what a key
+// made happen. Without a device for sound, or without sounds, it is silent.
+class Sounds {
+public:
+    Sounds(const Module& module,const Look* look){
+        if(!look||look->sounds.empty())return;
+        if(SDL_InitSubSystem(SDL_INIT_AUDIO)!=0){say(SDL_GetError());return;}
+        started_=true;
+        SDL_AudioSpec want{};
+        want.freq=44100;want.format=AUDIO_S16SYS;want.channels=2;want.samples=512;
+        device_=SDL_OpenAudioDevice(nullptr,0,&want,nullptr,0);
+        if(!device_){say(SDL_GetError());return;}
+        for(const auto& [event,name]:look->sounds){
+            if(!validModuleName(name)){say("\""+name+"\" is not a name a module can give");continue;}
+            SDL_AudioSpec is{};
+            Uint8* samples=nullptr;
+            Uint32 size=0;
+            if(!SDL_LoadWAV((module.folder/"sounds"/(name+".wav")).u8string().c_str(),&is,&samples,&size)){say("sounds/"+name+".wav: "+SDL_GetError());continue;}
+            SDL_AudioCVT change;
+            std::vector<Uint8> made;
+            if(size>0&&size<16u<<20&&SDL_BuildAudioCVT(&change,is.format,is.channels,is.freq,want.format,want.channels,want.freq)>=0){
+                made.resize(std::size_t(size)*std::size_t(std::max(1,change.len_mult)));
+                std::copy(samples,samples+size,made.begin());
+                change.buf=made.data();change.len=int(size);change.len_cvt=int(size);
+                if(change.needed&&SDL_ConvertAudio(&change)!=0)made.clear();
+                else made.resize(std::size_t(change.len_cvt));
+            }
+            SDL_FreeWAV(samples);
+            if(made.empty())say("sounds/"+name+".wav cannot be played");
+            else heard_[event]=std::move(made);
+        }
+        SDL_PauseAudioDevice(device_,0);
+    }
+    ~Sounds(){
+        if(device_)SDL_CloseAudioDevice(device_);
+        if(started_)SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    }
+    Sounds(const Sounds&)=delete;
+    Sounds& operator=(const Sounds&)=delete;
+    void play(std::string_view event){ // the newest sound takes the place of the one before
+        const auto found=heard_.find(std::string(event));
+        if(!device_||found==heard_.end())return;
+        SDL_ClearQueuedAudio(device_);
+        SDL_QueueAudio(device_,found->second.data(),Uint32(found->second.size()));
+    }
+private:
+    static void say(const std::string& why){std::cerr<<"FFSeraph: a sound of the menu is missing: "<<why<<'\n';}
+    bool started_=false;
+    SDL_AudioDeviceID device_=0;
+    std::map<std::string,std::vector<Uint8>> heard_;
+};
+
 // Where the menu's windows and lines stand in a picture of width x height dots.
 struct MenuShape {
     MenuShape(const Words& words,int width,int height):line(words.lineHeight()),below(2*line+2*pad),leftWidth(std::min(width-2*margin,340)),
@@ -226,7 +278,7 @@ void drawMenu(SDL_Renderer* renderer,Words& words,Painter& painter,const Menu::S
             if(each.chosen)painter.chosen(words,x,y,boxWidth,line,scale);
             const SDL_Rect inside{(x+painter.edge())*scale,top*scale,(boxWidth-2*painter.edge())*scale,boxHeight*scale};
             SDL_RenderSetClipRect(renderer,&inside); // words never run over the frame
-            painter.words(words,each.text,x+painter.indent(),y,scale,each.heading);
+            painter.words(words,each.text,x+painter.indent(),y,scale,each.heading,each.dim);
             SDL_RenderSetClipRect(renderer,nullptr);
             y+=line;
         }
@@ -298,7 +350,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     std::unique_ptr<Menu> menu;
     std::string noMenu;
     if(!words.ready())noMenu="PixelMplus12-Regular.ttf is not beside the program.";
-    else try{menu=std::make_unique<Menu>(module);}
+    else try{menu=std::make_unique<Menu>(module,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
     catch(const std::exception& error){noMenu=error.what();}
     if(!menu)std::cerr<<"FFSeraph: no menu: "<<noMenu<<'\n';
     // The module's own look, where it brings one that this FFSeraph can draw; else plain windows.
@@ -306,6 +358,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     if(menu)try{painter=std::make_unique<Painter>(renderer.get(),module,menu->rules().look());}
     catch(const std::exception& error){std::cerr<<"FFSeraph: the module's look is not used: "<<error.what()<<'\n';}
     if(!painter)painter=std::make_unique<Painter>(renderer.get(),module,nullptr);
+    Sounds sounds(module,menu&&painter->own()?menu->rules().look():nullptr);
     bool menuOpen=false;
     Menu::Screen screen;
     const auto act=[&](int key){ // what a key or a button does in the open menu
@@ -323,6 +376,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         default:return;
         }
         if(!menu->press(pressed))menuOpen=false; // back on the first page closes it
+        sounds.play(Menu::eventName(menu->event()));
         screen=menu->screen();
     };
 
@@ -337,6 +391,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
             if(e.type==SDL_QUIT)return Left::closed;
             else if(toggles&&menu){
                 menuOpen=!menuOpen;
+                sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
                 if(menuOpen)screen=menu->screen();
             }
             else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it leaves the module

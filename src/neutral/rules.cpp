@@ -3,7 +3,9 @@
 #include "providers/ff7-levels/levels.h"
 #include "providers/ff7-look/look.h"
 #include "providers/ff7-materia/materia.h"
+#include "providers/ff7-use/use.h"
 #include "providers/items/bag.h"
+#include "providers/mp/mp.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -12,8 +14,9 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,5> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
-    {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},{"look","ff7-look",makeFf7Look}}};
+constexpr std::array<Made,7> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+    {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
+    {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
@@ -38,6 +41,8 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.sockets())doors_.sockets=p.sockets();
         if(p.stones())doors_.stones=p.stones();
         if(p.bag())doors_.bag=p.bag();
+        if(p.points())doors_.points=p.points();
+        if(p.uses())doors_.uses=p.uses();
         if(p.look())look_=p.look();
     }
     for(const auto& p:providers_)p->bring(values_);
@@ -97,14 +102,22 @@ std::string Rules::name(std::string_view table,long long row) const {
     const auto* column=t?t->find("name"):nullptr;
     return row>=0&&column&&column->kind==ColumnKind::text&&std::size_t(row)<t->rows?column->text(std::size_t(row)):std::string();
 }
-Game Rules::newGame() const {
+Game Rules::newGame(std::uint32_t chance) const {
     Game game;
+    game.chance=chance;
     const auto* characters=tables_->find("characters");
     for(std::size_t row=0;characters&&row<characters->rows;++row)game.characters.push_back(begin(int(row)));
     game.party.assign(active_,-1);
     for(std::size_t i=0;i<startParty_.size()&&i<game.party.size();++i)
         if(startParty_[i]>=0&&std::size_t(startParty_[i])<game.characters.size())game.party[i]=startParty_[i];
+    game.known.assign(game.characters.size(),false);
     for(const auto& p:providers_)p->begin(game);
+    bool first=true;
+    for(const int who:game.party)if(who>=0){
+        if(first)game.known[std::size_t(who)]=true;
+        else join(game,who);
+        first=false;
+    }
     return game;
 }
 Worth Rules::worth(const Game& game,int character) const {
@@ -128,8 +141,7 @@ std::string Rules::wear(Game& game,int character,std::size_t place,int row) cons
     if(outgoing>=0){ // what was worn must fit back: onto its own or into an empty place
         const auto* kind=bag->kindOf(outgoing);
         const int there=bag->count(game,outgoing);
-        const bool room=there>0||(incoming>=0&&bag->count(game,incoming)==1)||
-            std::any_of(game.bag.begin(),game.bag.end(),[](const BagPlace& p){return p.number<0;});
+        const bool room=there>0||std::any_of(game.bag.begin(),game.bag.end(),[](const BagPlace& p){return p.number<0;});
         if(there>=kind->most||!room)return "The bag has no room for what is worn now.";
     }
     // Stones whose socket is gone with the change go to the stock.
@@ -148,8 +160,8 @@ std::string Rules::wear(Game& game,int character,std::size_t place,int row) cons
         game.stock[free[i]]=changed.stones[loose[i]];
         changed.stones[loose[i]]=Stone{};
     }
+    if(outgoing>=0)bag->add(game,outgoing,1); // first back, then out: that says which place of the bag it gets
     if(incoming>=0)bag->take(game,incoming,1);
-    if(outgoing>=0)bag->add(game,outgoing,1);
     c=std::move(changed);
     return {};
 }
@@ -170,6 +182,72 @@ std::string Rules::put(Game& game,int character,std::size_t stone,int stockPlace
     if(std::size_t(stockPlace)>=game.stock.size())throw std::logic_error("put: no such place of the stock");
     std::swap(c.stones[stone],game.stock[std::size_t(stockPlace)]);
     return {};
+}
+// The party for the door `uses`: each with the most HP and MP they can have, and what they have now not above it.
+std::vector<Someone> Rules::party(Game& game,std::vector<Worth>& worths) const {
+    std::vector<Someone> out(game.party.size());
+    worths.assign(game.party.size(),Worth{});
+    for(std::size_t i=0;i<game.party.size();++i)if(game.party[i]>=0){
+        worths[i]=worth(game,game.party[i]);
+        auto& c=game.characters[std::size_t(game.party[i])];
+        c.hp=worths[i].hp;c.mp=worths[i].mp;
+        out[i].who=&c;
+        for(std::size_t v=0;v<values_.size();++v){
+            if(values_[v].holds==Holds::hp)out[i].hpMost=worths[i].values[v];
+            else if(values_[v].holds==Holds::mp)out[i].mpMost=worths[i].values[v];
+        }
+    }
+    return out;
+}
+std::string Rules::use(Game& game,int number,std::size_t target) const {
+    const auto *uses=doors_.uses;const auto* bag=doors_.bag;
+    if(!uses||!bag||target>=game.party.size())throw std::logic_error("use: no such door or place");
+    const auto* kind=bag->kindOf(number);
+    if(!kind||bag->count(game,number)<1)return "The bag holds none of it.";
+    const int row=number-kind->first;
+    if(kind->table!=uses->table()||!uses->offers(row))return "That cannot be used here.";
+    if(uses->wantsSavePoint(row)&&!game.savePoint)return "That needs a save point.";
+    std::vector<Worth> worths;
+    switch(uses->use(row,party(game,worths),target,game.savePoint)){
+    case Used::unknown:return "That is not built yet.";
+    case Used::nothing:return "It would do nothing.";
+    case Used::done:break;
+    }
+    bag->take(game,number,1);
+    return {};
+}
+std::string Rules::cast(Game& game,std::size_t caster,const Spell& spell,int row,std::size_t target,bool everybody) const {
+    const auto* uses=doors_.uses;
+    if(!uses||caster>=game.party.size()||game.party[caster]<0||target>=game.party.size())throw std::logic_error("cast: no such door or place");
+    if(!uses->casts(row))return "That spell is for battle only.";
+    if(everybody&&(!spell.all||!uses->spreads(row)))return "It cannot be cast on everybody.";
+    std::vector<Worth> worths;
+    const auto there=party(game,worths);
+    if(!there[caster].who->hp)return "Who is down cannot cast.";
+    if(doors_.points&&!doors_.points->enough(*there[caster].who,spell.cost))return "There are not enough MP.";
+    switch(uses->cast(row,spell.cost,there,caster,worths[caster],target,everybody)){
+    case Used::unknown:return "That is not built yet.";
+    case Used::nothing:return "It would do nothing.";
+    case Used::done:break;
+    }
+    return {};
+}
+bool Rules::join(Game& game,int character) const {
+    const auto who=std::size_t(character);
+    if(character<0||who>=game.characters.size())throw std::logic_error("join: no such character");
+    if(game.known[who])return false;
+    std::vector<int> known;
+    for(std::size_t i=0;i<game.characters.size();++i)if(game.known[i])known.push_back(game.characters[i].level);
+    auto& c=game.characters[who];
+    if(doors_.levels)doors_.levels->join(c,known,-1,[&]{return game.throwDice(8);});
+    game.known[who]=true;
+    Worth w;
+    try{w=worth(game,character);}catch(const std::runtime_error&){return true;} // their record wears what these rules refuse: the pages say so
+    for(std::size_t v=0;v<values_.size();++v){
+        if(values_[v].holds==Holds::hp)c.hp=w.values[v];
+        else if(values_[v].holds==Holds::mp)c.mp=w.values[v];
+    }
+    return true;
 }
 std::pair<int,int> Rules::everything(Game& game) const {
     int things=0,stones=0;

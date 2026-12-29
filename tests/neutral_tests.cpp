@@ -75,6 +75,14 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
                 for(std::size_t i=0;i<6;++i)got.push_back(c.own[at(moved[i])]);
                 for(std::size_t i=0;i<6;++i)got.push_back(c.added[at(moved[i])]);
                 for(const int v:{c.hp,c.own[at("hp")],c.mp,c.own[at("mp")]})got.push_back(v);
+            }else if(rule=="join"){
+                auto c=rules.begin(g(0));
+                const auto known=std::vector<int>(given.begin()+2,given.begin()+2+g(1));
+                const std::size_t rest=std::size_t(2+g(1));
+                int k=0;
+                levels->join(c,known,g(rest),[&]{const int v=(g(rest+1)*(k+1)+g(rest+2)+k*k/3)%8;++k;return v;});
+                got={c.level,c.experience};
+                for(const char* name:moved)got.push_back(c.own[at(name)]);
             }else if(rule=="experience")got={levels->experience(g(0),g(1))};
             else if(rule=="level")got={levels->levelAt(g(0),std::uint32_t(given.at(1)))};
             else if(rule=="after")got={levels->after(g(0),int(at(moved.at(std::size_t(g(1))))),g(2),g(3),g(4))};
@@ -89,6 +97,42 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
             for(const char* name:{"attack","defence","magic_attack","magic_defence","hp","mp"})got.push_back(w.values[at(name)]);
             for(const long long v:{(long long)w.hp,(long long)w.mp,(long long)w.hitsWith,(long long)w.halves,(long long)w.nothingFrom,(long long)w.healedBy,
                                    (long long)w.gives,(long long)w.keepsOut})got.push_back(v);
+        }else if(provider=="mp"&&rule=="pay"){
+            const auto* points=rules.points();
+            check(points,"the rules have no door mp");
+            Character c;c.mp=g(0);
+            got={points->enough(c,g(1))};
+            points->pay(c,g(1));
+            got.push_back(c.mp);
+        }else if(provider=="ff7-use"){
+            const auto* uses=rules.uses();
+            check(uses,"the rules have no door uses");
+            if(rule=="start")got={rules.begin(g(0)).mood};
+            else if(rule=="offers"||rule=="casts")for(int n=0;n<g(0);++n)got.push_back(rule=="offers"?uses->offers(n):uses->casts(n));
+            else if(rule=="item"||rule=="cast"){
+                const bool item=rule=="item";
+                const std::size_t first=item?3:7,each=item?12:5;
+                std::vector<Character> people(3,rules.blank());
+                std::vector<Someone> party(3);
+                for(std::size_t i=0;i<3;++i)if(const auto p=first+each*i;g(p)){
+                    people[i].hp=g(p+1);people[i].mp=g(p+3);
+                    party[i]={&people[i],g(p+2),g(p+4)};
+                    if(item){people[i].mood=g(p+5);for(std::size_t k=0;k<6;++k)people[i].added[at(moved[k])]=g(p+6+k);}
+                }
+                Used done;
+                if(item)done=uses->use(g(0),party,std::size_t(g(2)),g(1)!=0);
+                else{
+                    Worth w;w.values.assign(values.size(),0);
+                    w.values[at("magic_attack")]=g(6);
+                    people[std::size_t(g(2))].level=g(5);
+                    done=uses->cast(g(0),g(1),party,std::size_t(g(2)),w,std::size_t(g(3)),g(4)!=0);
+                }
+                got={done==Used::unknown?2:done==Used::done?1:0};
+                for(const auto& c:people){
+                    got.push_back(c.hp);got.push_back(c.mp);
+                    if(item){got.push_back(c.mood);for(std::size_t k=0;k<6;++k)got.push_back(c.added[at(moved[k])]);}
+                }
+            }else check(false,"a rule of ff7-use these tests do not know: "+rule);
         }else if(provider=="items"&&rule=="bag"){
             auto game=rules.newGame();
             for(int k=0;k<g(0);++k){
@@ -208,7 +252,7 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items look magic_menu_orders magic_order materia materia_effects new_game shops starting_bag starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items look magic_menu_orders magic_order materia materia_effects menu_sounds new_game shops starting_bag starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
@@ -314,7 +358,7 @@ int main(int argc,char** argv){
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
 
         // --- The list of slots, doors and providers.
-        check(slots().size()==10&&doors().size()==16&&cheats().size()==2,"ten slots, sixteen doors, two cheats");
+        check(slots().size()==10&&doors().size()==17&&cheats().size()==2,"ten slots, seventeen doors, two cheats");
         for(const auto& p:providers()){
             check(findProvider(p.slot,p.name)==&p,"a provider is listed once");
             bool slot=false;
@@ -332,7 +376,7 @@ int main(int argc,char** argv){
         const auto rules=readRuleset(card);
         check(rules.name=="example"&&rules.active==3&&rules.reserve==6&&rules.parties==1&&rules.cheats.size()==2&&
               rules.startParty==std::vector<int>({0,1})&&rules.of("menus").size()==10&&rules.of("menus")[2]=="materia"&&
-              rules.of("resources").size()==2&&rules.offers("sockets")&&!rules.offers("junction"),"the card's lines of a module");
+              rules.of("resources").size()==3&&rules.offers("sockets")&&!rules.offers("junction"),"the card's lines of a module");
         checkRuleset(rules);
         const auto wrong=[&](const std::string& changed){return refusal([&]{checkRuleset(readRuleset(changed));});};
         check(has(wrong(swapped(card,"slot.equipment=ff7-equipment","slot.equipment=ff8-weapons")),"\"ff7-materia\" needs \"sockets\""),
@@ -364,7 +408,7 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==20,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==21,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
@@ -459,7 +503,7 @@ int main(int argc,char** argv){
             for(const auto& p:providers())check(hasProvider(p.slot,p.name)==p.built,"providers.def says built of "+std::string(p.name)+" as the code has it");
             const auto& waiting=rules.waiting();
             const auto waits=[&](const char* name){return std::find(waiting.begin(),waiting.end(),name)!=waiting.end();};
-            check(waits("ff7-battle")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment")&&!waits("ff7-materia"),"which providers have their code");
+            check(waits("ff7-battle")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment")&&!waits("ff7-materia")&&!waits("mp")&&!waits("ff7-use"),"which providers have their code");
             const auto& values=rules.values();
             check(values.size()==14&&values.find("strength")==0&&values.find("hp")==6&&values[std::size_t(values.find("attack"))].plus==0&&values.find("cover")==13&&
                   values[6].holds==Holds::hp&&values[6].atRest==10&&values.find("gil")<0,"the values the providers bring, by name");
@@ -468,7 +512,8 @@ int main(int argc,char** argv){
             // The module's own look: its one row, and the pictures it names as FFSeraph reads them.
             {const auto* look=rules.look();
              check(look&&look->name=="Example look"&&look->frame=="frame"&&look->corner==3&&look->inset==2&&look->hand=="pointer"&&
-                   look->corners[0]==Ink{20,90,60}&&look->corners[3]==Ink{50,10,70}&&look->ink==Ink{240,240,220}&&look->heading==Ink{250,200,90}&&!look->shadow&&!waits("ff7-look"),
+                   look->corners[0]==Ink{20,90,60}&&look->corners[3]==Ink{50,10,70}&&look->ink==Ink{240,240,220}&&look->heading==Ink{250,200,90}&&!look->shadow&&!waits("ff7-look")&&
+                   look->sounds.size()==6&&look->sounds[2]==std::make_pair(std::string("refused"),std::string("refused")),
                  "the look of the module's table");
              const auto frame=decodePngPortable(Bytes::load(module.folder/"icons"/(look->frame+".png"))),hand=decodePngPortable(Bytes::load(module.folder/"icons"/(look->hand+".png")));
              check(frame.width==2*look->corner+1&&frame.height==frame.width&&frame.rgba[3]==0&&frame.rgba[4*1+3]==255&&hand.width==8&&hand.height==7,
@@ -505,7 +550,9 @@ int main(int argc,char** argv){
             const auto cases=[&](const char* rule){const auto at=equal.find(rule);return at==equal.end()?0:at->second;};
             check(cases("ff7-levels experience")==297&&cases("ff7-levels level")==99&&cases("ff7-levels after")==900&&cases("ff7-equipment worth")==300&&
                   cases("ff7-materia worth")==150&&cases("ff7-materia ap")==150&&cases("ff7-levels start")==3&&cases("ff7-equipment start")==3&&
-                  cases("ff7-materia start")==3&&cases("ff7-materia begins")==3&&cases("items bag")==300&&cases("ff7-materia stock")==1,"every vector of the reference rules is met");
+                  cases("ff7-materia start")==3&&cases("ff7-materia begins")==3&&cases("items bag")==300&&cases("ff7-materia stock")==1&&
+                  cases("ff7-levels join")==90&&cases("mp pay")==100&&cases("ff7-use start")==3&&cases("ff7-use offers")==1&&cases("ff7-use casts")==1&&
+                  cases("ff7-use item")==300&&cases("ff7-use cast")==300,"every vector of the reference rules is met");
             // What the rules refuse by name.
             {auto c=blank;c.worn={0,0,-1};c.stones[3].kind=96;
              check(has(refusal([&]{rules.worth(c);}),"carries Materia number 96, and the module has 96"),"a Materia that is not there is named");
@@ -521,6 +568,8 @@ int main(int argc,char** argv){
         {
             const Rules rules(module.ruleset,module.tables);
             const auto fresh=rules.newGame();
+            check(fresh.characters[0].level==rules.begin(0).level&&fresh.known==std::vector<bool>({true,true,false})&&fresh.characters[1].hp==rules.worth(fresh,1).values[6]&&
+                  rules.newGame(7).characters[0].experience==fresh.characters[0].experience,"the first of the party is as recorded, the second joins, the third is not known");
             check(fresh.characters.size()==3&&fresh.party==std::vector<int>({0,1,-1})&&fresh.bag.size()==59&&rules.bag()->places()==59&&
                   fresh.bag[0].number==0&&fresh.bag[0].count==3&&fresh.bag[2].number<0&&fresh.bag[3].number==258&&fresh.bag[3].count==9&&
                   fresh.stock.size()==200&&rules.stones()->stock()==200&&fresh.stock[1].kind==14&&fresh.stock[1].points==700&&fresh.stock[3].kind<0,
@@ -576,6 +625,34 @@ int main(int argc,char** argv){
              if(none<16)check(has(rules.put(game,0,none,1),"no socket"),"nothing is put where no socket is");}
         }
 
+        // --- Using things and casting spells: what the rules say to the game.
+        {
+            const Rules rules(module.ruleset,module.tables);
+            auto game=rules.newGame();
+            const int most=rules.worth(game,1).values[6],mostMp=rules.worth(game,1).values[7];
+            check(has(rules.use(game,1,0),"holds none")&&has(rules.use(game,129,0),"cannot be used")&&rules.bag()->count(game,129)==1,"what the bag has not got, and what is no item");
+            check(rules.bag()->add(game,2,1)==1&&has(rules.use(game,2,0),"cannot be used"),"what the module's table keeps for battle");
+            check(has(rules.use(game,0,2),"would do nothing")&&rules.bag()->count(game,0)==3,"nobody stands there");
+            game.characters[1].hp=0;
+            check(has(rules.use(game,0,1),"would do nothing"),"who is down is not healed");
+            const Spell cure{0,10,0,1,0,0,0,0},life{7,20,0,0,0,0,0,0},fire{0x1B,4,0,1,0,0,0,0};
+            auto& caster=game.characters[0];
+            caster.mp=9;
+            check(has(rules.cast(game,0,cure,0,0,false),"not enough MP"),"a spell must be paid");
+            caster.mp=rules.worth(game,0).values[7];caster.hp=10;
+            const int had=caster.mp;
+            check(has(rules.cast(game,0,fire,0x1B,0,false),"battle only")&&has(rules.cast(game,0,life,7,1,true),"on everybody")&&has(rules.cast(game,1,cure,0,0,false),"is down")&&
+                  has(rules.cast(game,0,cure,0,1,false),"would do nothing")&&caster.mp==had,"what cannot be cast costs nothing");
+            const auto w=rules.worth(game,0);
+            const int base=6*(caster.level+w.values[std::size_t(rules.values().find("magic_attack"))])+110;
+            check(rules.cast(game,0,cure,0,0,false).empty()&&caster.hp==std::min(w.values[6],10+base)&&caster.mp==had-10,"a cure, by level and magic attack");
+            caster.mp=had;
+            if(had>=20)check(rules.cast(game,0,life,7,1,false).empty()&&game.characters[1].hp==most/4,"life gives a quarter");
+            game.characters[1].hp=1;caster.hp=1;caster.mp=had;
+            check(rules.cast(game,0,cure,0,1,true).empty()&&game.characters[1].hp==std::min(most,1+base*2/3)&&caster.hp==std::min(w.values[6],1+base*2/3)&&caster.mp==had-10,"two thirds of it for everybody, paid once");
+            check(game.characters[1].mp<=mostMp,"nobody has more than the most");
+        }
+
         // --- The menu: the card's pages, and the two cheats as the card allows them.
         {
             using Key=Menu::Key;
@@ -589,16 +666,57 @@ int main(int argc,char** argv){
                 for(int k=0;k<12&&menu.screen().left[menu.cursor()+1].text!=page;++k)menu.press(Key::down);
                 menu.press(Key::ok);
             };
+            to("Limit");
+            check(menu.page().empty()&&has(menu.screen().note,"\"Limit\" is not built yet")&&menu.event()==Menu::Event::refused,"a page without its code says so, and sounds so");
+            // Items: only what the module's table lets be used here, for whom, and one of it gone each time.
+            to("Items");
+            check(menu.page()=="items"&&menu.event()==Menu::Event::ok&&menu.screen().left.size()==5&&!menu.screen().left[1].dim&&menu.screen().left[2].dim,"the bag, and what of it can be used");
+            menu.press(Key::down);
+            check(menu.event()==Menu::Event::move,"the hand's move is told");
+            menu.press(Key::ok);
+            check(!menu.listOpen()&&has(menu.screen().note,"cannot be used here")&&menu.event()==Menu::Event::refused,"a weapon is not used");
+            menu.press(Key::up);menu.press(Key::ok);
+            check(menu.listOpen()&&!menu.everybody()&&menu.offered()==std::vector<int>({0,1})&&menu.screen().right.size()==3&&has(menu.screen().right[1].text,"HP"),"an item asks for whom");
+            {auto& c=menu.game().characters[0];
+             const int most=menu.rules().worth(menu.game(),0).values[6];
+             check(most>250,"the first character has HP to lose");
+             c.hp=most-150;
+             menu.press(Key::ok);
+             check(c.hp==most-50&&menu.game().bag[0].count==2&&menu.listOpen()&&menu.event()==Menu::Event::used,"it heals, one is gone, and the list stays open");
+             menu.press(Key::ok);
+             check(c.hp==most&&menu.game().bag[0].count==1,"never above the most");
+             menu.press(Key::ok);
+             check(menu.game().bag[0].count==1&&has(menu.screen().note,"would do nothing")&&menu.event()==Menu::Event::refused,"what would do nothing is not used up");
+             c.hp=1;menu.press(Key::ok);
+             check(menu.game().bag[0].number<0&&!menu.listOpen()&&has(menu.screen().note,"the last"),"the last one closes the list");}
+            menu.press(Key::back);
+            check(menu.event()==Menu::Event::back,"back is told");
+            // Magic: the spells the character's stones bring, cast here or refused by name.
             to("Magic");
-            check(menu.page().empty()&&has(menu.screen().note,"\"Magic\" is not built yet"),"a page without its code says so");
+            check(menu.page()=="magic"&&menu.character()==0&&menu.spells().size()+4==menu.screen().left.size()+std::size_t(menu.spells().empty()?0:1)&&has(menu.screen().left[1].text,"MP"),"the spells of the first of the party");
+            for(std::size_t i=0;i<menu.spells().size();++i){
+                const auto known=menu.spells()[menu.cursor()];
+                menu.press(Key::ok);
+                check(menu.listOpen()==menu.rules().uses()->casts(known.row),"exactly the spells of the menu ask for whom");
+                if(menu.listOpen()){
+                    menu.press(Key::order);
+                    check(menu.everybody()==(known.spell.all&&menu.rules().uses()->spreads(known.row)),"it is spread when something lets it");
+                    menu.press(Key::back);
+                }
+                menu.press(Key::down);
+            }
             to("Status");
             check(menu.page()=="status"&&menu.character()==0&&has(menu.screen().left[0].text,"(1 of 2)")&&!menu.screen().right.empty(),"the status of the first of the party");
             menu.press(Key::next);
             check(menu.character()==1,"and of the next");
             // Equipment: the list offers what the bag holds for this character, and shows what it would do.
             to("Cheats");
-            check(menu.page()=="cheats"&&menu.screen().left.size()==3,"both cheats are offered");
+            check(menu.page()=="cheats"&&menu.screen().left.size()==4,"both cheats are offered, and halving with the first");
             menu.press(Key::ok);
+            menu.press(Key::down);menu.press(Key::ok);
+            {const auto w=menu.rules().worth(menu.game(),1);
+             check(has(menu.screen().note,"halved")&&menu.game().characters[1].hp==w.hp&&w.hp<w.values[6],"the party can be hurt to try healing");}
+            menu.press(Key::up);menu.press(Key::ok);
             check(has(menu.screen().note,"Added: ")&&menu.rules().bag()->count(menu.game(),0)==99,"the cheat everything, from the menu");
             to("Equipment");
             const auto who=std::size_t(menu.character());
@@ -636,6 +754,16 @@ int main(int argc,char** argv){
             check(menu.page()=="order"&&menu.listOpen()&&menu.offered()==std::vector<int>({0,1,2}),"the third place can take anybody");
             menu.press(Key::ok);
             check(menu.game().party==std::vector<int>({-1,1,0}),"who stands elsewhere changes places");
+            // Somebody new joins with a level of their own, once.
+            {check(!menu.game().known[2],"the third is not known yet");
+             menu.press(Key::ok);
+             check(menu.offered()==std::vector<int>({1,2,-1}),"anybody else, or nobody");
+             menu.press(Key::down);menu.press(Key::ok);
+             const auto& c=menu.game().characters[2];
+             const auto w=menu.rules().worth(menu.game(),2);
+             check(menu.game().known[2]&&c.level>6&&has(menu.screen().note,"joins at level "+std::to_string(c.level))&&c.hp==w.values[6]&&c.mp==w.values[7],"who joins is brought to a level, with full HP and MP");
+             auto again=menu.game();
+             check(!menu.rules().join(again,2)&&again.characters[2].experience==c.experience,"and only once");}
             // Whatever the keys do, the rules take the game, and nothing is lost.
             const auto count=[&]{
                 long long things=0,stones=0;
@@ -647,15 +775,21 @@ int main(int argc,char** argv){
                 for(const auto& stone:menu.game().stock)stones+=stone.kind>=0;
                 return std::make_pair(things,stones);
             };
-            const auto all=count();
+            auto all=count();
+            int usedUp=0;
             std::uint32_t dice=4711;
             for(int k=0;k<6000;++k){
                 dice=dice*1664525u+1013904223u;
                 auto key=Key((dice>>24)%9);
                 if(key==Key::back&&(dice>>8)%3)key=Key::ok;
                 if(key==Key::ok&&menu.page()=="cheats")key=Key::back; // the cheat makes things: that is what it is for
+                if(key==Key::ok&&menu.page()=="items"&&!menu.listOpen()) // to something that can be used, or the keys hardly ever meet one
+                    for(int n=0;n<100&&menu.screen().left[menu.cursor()+1].dim;++n)menu.press(Key::down);
+                const bool using_=menu.page()=="items"&&menu.listOpen();
                 if(!menu.press(key))menu.press(Key::ok);
+                else if(using_&&menu.event()==Menu::Event::used){--all.first;++usedUp;}
                 if(k%40==0){
+                    for(auto& c:menu.game().characters)c.hp=std::max(1,c.hp/2); // so that there is something to heal
                     const auto shown=menu.screen();
                     check(!shown.left.empty()&&!shown.keys.empty(),"every page has something to show");
                     for(const auto& line:shown.left)check(!has(line.text,"rules refuse"),"the rules take what the menu puts together");
@@ -663,6 +797,7 @@ int main(int argc,char** argv){
                     for(const int who:menu.game().party)check(who<int(menu.game().characters.size()),"the party is of the module's characters");
                 }
             }
+            check(usedUp>10,"things were used on the way: "+std::to_string(usedUp));
             // A module whose rules have no code here still has its menu: nothing to wear or to put in, and no fault.
             {auto bare=module;
              for(auto& c:bare.ruleset.chosen)if(c.first!="menus")c.second="planned-elsewhere";

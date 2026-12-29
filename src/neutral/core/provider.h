@@ -15,6 +15,7 @@
 #include "tables.h"
 #include "values.h"
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -69,6 +70,10 @@ struct LevelsDoor {
     // A value (of the ruleset's list) after the step from `level` to the
     // next, when it was `now`; chance is the game's own throw (0 to 7 here).
     virtual int after(int characterRow,int value,int now,int level,int chance) const=0;
+    // Somebody joins later: the level the game gives them, from the levels of
+    // those the player knows and, for some, a level the story has noted
+    // (-1: none). `next` gives the throws.
+    virtual void join(Character&,const std::vector<int>& known,int noted,const std::function<int()>& next) const=0;
 };
 // Door "equipment": where a character wears something.
 struct Place {std::string name,table;bool mayBeEmpty=false;};
@@ -120,6 +125,28 @@ struct BagDoor {
     virtual int add(Game&,int number,int count) const=0;         // says how many went in
     virtual int take(Game&,int number,int count) const=0;        // all of them or none
 };
+// Door "mp": magic points to pay with.
+struct PointsDoor {
+    virtual ~PointsDoor()=default;
+    virtual bool enough(const Character&,int cost) const=0;
+    virtual void pay(Character&,int cost) const=0;
+};
+// Door "uses": what an item or a spell does outside battle.
+struct Someone {Character* who=nullptr;int hpMost=0,mpMost=0;}; // a place of the party; who nullptr: nobody stands there
+enum class Used {nothing,done,unknown}; // it would do nothing, and nothing has changed; it is used; it is not for here
+struct UsesDoor {
+    virtual ~UsesDoor()=default;
+    virtual std::string_view table() const=0;            // of the things that can be used: its rows are the numbers below
+    virtual bool offers(int row) const=0;                // the menu lets it be chosen
+    virtual bool forAll(int row) const=0;                // it is for everybody at once
+    virtual bool wantsSavePoint(int row) const=0;
+    virtual bool casts(int number) const=0;              // the spell can be cast in the menu
+    virtual bool spreads(int number) const=0;            // and on everybody, when something lets it
+    virtual std::vector<std::string> moods(const Character&) const=0; // what the character carries, in words
+    virtual Used use(int row,const std::vector<Someone>&,std::size_t target,bool savePoint) const=0;
+    // The caster pays when it is done. `target` is where the hand stands, also when the spell is for everybody.
+    virtual Used cast(int number,int cost,const std::vector<Someone>&,std::size_t caster,const Worth& casterWorth,std::size_t target,bool everybody) const=0;
+};
 // The doors of a ruleset, for a provider that needs one of another.
 struct Doors;
 
@@ -139,6 +166,8 @@ public:
     virtual const SocketsDoor* sockets() const {return nullptr;}
     virtual const StonesDoor* stones() const {return nullptr;}
     virtual const BagDoor* bag() const {return nullptr;}
+    virtual const PointsDoor* points() const {return nullptr;}
+    virtual const UsesDoor* uses() const {return nullptr;}
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -147,6 +176,8 @@ struct Doors {
     const SocketsDoor* sockets=nullptr;
     const StonesDoor* stones=nullptr;
     const BagDoor* bag=nullptr;
+    const PointsDoor* points=nullptr;
+    const UsesDoor* uses=nullptr;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

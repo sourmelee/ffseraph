@@ -17,6 +17,7 @@ struct Character {
     std::vector<int> own;      // by the ruleset's values: what the character has of each by itself
     std::vector<int> added;    // by the ruleset's values: what items have added for good
     int hp=0,mp=0;             // now
+    int mood=0;                // bits a provider gives a meaning: what a character carries from battle to battle (fury)
     std::vector<int> worn;     // by the places of equipment: a row of the place's table, -1 nothing
     std::vector<Stone> stones; // by socket
 };

@@ -29,6 +29,8 @@ public:
     const SocketsDoor* sockets() const {return doors_.sockets;}
     const StonesDoor* stones() const {return doors_.stones;}
     const BagDoor* bag() const {return doors_.bag;}
+    const PointsDoor* points() const {return doors_.points;}
+    const UsesDoor* uses() const {return doors_.uses;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -42,22 +44,37 @@ public:
     // numbers, then what each settles.
     Worth worth(const Character&,const Choices& ={}) const;
 
-    // A new game: every character as they join, the party the card begins
-    // with, and what each provider fills in (the bag, the stock).
-    Game newGame() const;
+    // A new game: every character as their record has them, the party the
+    // card begins with, and what each provider fills in (the bag, the
+    // stock). The first of the party is as recorded; the others join them,
+    // as anybody later does. `chance` begins the game's throws.
+    Game newGame(std::uint32_t chance=1) const;
     // What a character of a game is worth, with the player's choices.
     Worth worth(const Game&,int character) const;
     // Something else in a place of equipment (-1: nothing), as the rules
     // allow it: the character may wear it; with a bag in the ruleset the
-    // bag must hold it, and what was worn goes back there; stones whose
-    // socket is gone go to the stock [MEDIUM: as the game is played; its
-    // menu program is not read for this]. An empty answer: done. Otherwise
-    // a sentence for the player, and nothing has changed.
+    // bag must hold it, and what was worn goes back there first, then the
+    // new one is taken out; stones whose socket is gone go to the stock in
+    // the order of the sockets [HIGH: Final Fantasy VII's EQIPMENU.MNU
+    // 801D1908 to 801D1B40. When the stock is full or the bag holds the most
+    // of a thing, that game loses a stone or the thing; here nothing is
+    // changed]. An empty answer: done. Otherwise a sentence for the player,
+    // and nothing has changed.
     std::string wear(Game&,int character,std::size_t place,int row) const;
     // The stone of a place of the stock into a socket the character has
     // (`stone` among its stones); what sat there goes to that place. With
     // place -1 the stone is taken out, to the first free place of the stock.
     std::string put(Game&,int character,std::size_t stone,int stockPlace) const;
+    // Something of the bag, by its number there, on a place of the party (door
+    // `uses`); one of it is gone when it did something. The answer as above.
+    std::string use(Game&,int number,std::size_t target) const;
+    // A spell somebody of the party has, cast outside battle; `row` is its
+    // number in the door `uses`. `everybody`: something lets it be spread,
+    // and the player wants that.
+    std::string cast(Game&,std::size_t caster,const Spell&,int row,std::size_t target,bool everybody) const;
+    // Somebody whom the player did not know joins: with the level the rules
+    // give them and full HP and MP. Says whether they were new.
+    bool join(Game&,int character) const;
     // The cheat `everything`: of every thing the bag's tables name as many
     // as the bag holds, counting what is worn (so that whatever is taken
     // off fits back), and one of every kind of stone the stock does not
@@ -67,6 +84,7 @@ public:
     // What a row of a table of the module is called; empty when it has no name.
     std::string name(std::string_view table,long long row) const;
 private:
+    std::vector<Someone> party(Game&,std::vector<Worth>&) const;
     ValueList values_;
     std::vector<std::unique_ptr<Provider>> providers_; // in the order of their stages
     std::vector<std::string> waiting_;

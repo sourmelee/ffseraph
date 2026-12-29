@@ -5,9 +5,12 @@
 // curve stands), 801B1564 to 801B16D8 (the step to the next level). A curve
 // is eight pairs, one for each stretch of levels; the gain of a step is
 // looked up by how far the value is from its curve, with a throw of 0 to 7.
+// Who joins later is brought to a level as NAMEMENU.MNU does it (801D14E8;
+// tools/ff7_use.py, join).
 #include "levels.h"
 #include <algorithm>
 #include <array>
+#include <numeric>
 #include <stdexcept>
 
 namespace seraph::neutral {
@@ -52,6 +55,7 @@ public:
         mp_=&reads(tables,me,"starting_characters","mp");mpOwn_=&reads(tables,me,"starting_characters","mp_own");
         for(std::size_t row=0;row<characters;++row)if(sources_->listSize(row)!=6)
             throw std::runtime_error("The module's table \"starting_characters\" has a row whose \"sources\" is not six long.");
+        joining_=&reads(tables,me,"characters","level_when_joining");
         of_.resize(characters);
         for(std::size_t c=0;c<curveColumns.size();++c){
             const auto& column=reads(tables,me,"characters",curveColumns[c]);
@@ -116,16 +120,34 @@ public:
         }
         return std::min(100,now+gains_[0][std::size_t(std::clamp(chance+1+aim(level+1)-now,0,11))]);
     }
+    void join(Character& c,const std::vector<int>& known,int noted,const std::function<int()>& next) const override {
+        if(c.row<0||std::size_t(c.row)>=of_.size())throw std::logic_error("ff7-levels: no such character");
+        const int offset=int(joining_->number(std::size_t(c.row)));
+        const int average=known.empty()?c.level:std::accumulate(known.begin(),known.end(),0)/int(known.size());
+        // An odd number says: the level the story has noted. While no story notes one, the others' level stands for it.
+        const bool byStory=offset%2!=0;
+        const int aim=std::max(1,byStory?(noted>=0?noted:average):average+offset/2);
+        if(byStory){c.level=1;c.experience=0;for(const int v:at_)c.own[std::size_t(v)]=1;}
+        for(const int v:at_)if(!c.own[std::size_t(v)])c.own[std::size_t(v)]=1;
+        c.experience=std::uint32_t(std::min<std::uint64_t>(999999999u,std::uint64_t(c.experience)+experience(c.row,aim-1)));
+        for(;c.level<top&&c.experience>=experience(c.row,c.level);++c.level)
+            for(const int v:at_)c.own[std::size_t(v)]=after(c.row,v,c.own[std::size_t(v)],c.level,next());
+    }
 private:
     std::pair<int,int> pair(int row,int curve,int level) const {
         if(row<0||std::size_t(row)>=of_.size())throw std::logic_error("ff7-levels: no such character");
-        return curves_[std::size_t(of_[std::size_t(row)][std::size_t(curve)])][std::size_t(stretch(level))];
+        auto which=std::size_t(of_[std::size_t(row)][std::size_t(curve)]),at=std::size_t(stretch(level));
+        // Past level 100 (who joins a party of 99s may be brought to 101) the
+        // game reads on into the next curve; the last curve's own end stands
+        // for what is behind the table.
+        if(at>7){at=which+1<curves_.size()?0:7;which=std::min(which+1,curves_.size()-1);}
+        return curves_[which][at];
     }
     std::vector<std::array<std::pair<int,int>,8>> curves_;
     std::array<std::array<int,12>,3> gains_{};
     std::vector<std::array<int,9>> of_; // a character's curves: the eight values, then experience
     std::array<int,8> at_{};            // the eight values among the ruleset's
-    const Column *level_=nullptr,*experience_=nullptr,*sources_=nullptr,*hp_=nullptr,*hpOwn_=nullptr,*mp_=nullptr,*mpOwn_=nullptr;
+    const Column *level_=nullptr,*experience_=nullptr,*sources_=nullptr,*hp_=nullptr,*hpOwn_=nullptr,*mp_=nullptr,*mpOwn_=nullptr,*joining_=nullptr;
     std::array<const Column*,6> own_{}; // the characters as they join
 };
 }

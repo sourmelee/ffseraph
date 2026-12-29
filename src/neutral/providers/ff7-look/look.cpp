@@ -1,5 +1,6 @@
 // The look of a module's menus (provider `ff7-look` of the slot `look`): the
-// one row of the module's table `look`. For Final Fantasy VII the builder
+// one row of the module's table `look`, and the table `menu_sounds`, which says
+// what is heard when something happens in a menu. For Final Fantasy VII the builder
 // cuts the frame and the hand from the disc's sheet of the window and reads
 // the window's four colours from the main program; this code knows none of
 // that and takes any module's table of these columns.
@@ -30,6 +31,9 @@ public:
         for(std::size_t k=0;k<12;++k)look_.corners[k/3][k%3]=std::uint8_t(corners.listValue(0,k));
         look_.ink=ink("ink");look_.heading=ink("ink_heading");look_.dim=ink("ink_dim");
         if(reads(t,me,"look","ink_shadow").listSize(0)!=0)look_.shadow=ink("ink_shadow");
+        const auto& event=reads(t,me,"menu_sounds","event");
+        const auto& sound=reads(t,me,"menu_sounds","sound");
+        for(std::size_t row=0;row<t.table("menu_sounds").rows;++row)look_.sounds.emplace_back(event.text(row),sound.text(row));
     }
     const Look* look() const override {return &look_;}
 private:

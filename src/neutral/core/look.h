@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace seraph::neutral {
 using Ink=std::array<std::uint8_t,3>; // red, green, blue
@@ -20,5 +22,6 @@ struct Look {
     std::string hand;                 // icons/NAME.png: points at the chosen line
     Ink ink{},heading{},dim{};        // plain words, headings, words that are less important
     std::optional<Ink> shadow;        // under every letter, where the look has one
+    std::vector<std::pair<std::string,std::string>> sounds; // what a menu says happened (menu.h), and the sounds/NAME.wav heard then
 };
 }

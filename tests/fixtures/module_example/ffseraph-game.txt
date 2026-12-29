@@ -15,6 +15,7 @@ slot.growth=ff7-levels
 slot.abilities=ff7-materia
 slot.resources=mp
 slot.resources=items
+slot.resources=ff7-use
 slot.equipment=ff7-equipment
 slot.battle=ff7-battle
 slot.limits=ff7-limits
