@@ -94,7 +94,7 @@ public:
             const auto growth=(place==weapon?wGrowth_:aGrowth_).number(r);
             for(std::size_t k=0;k<8;++k){
                 if(slots.listValue(r,k)==0)continue;
-                Socket socket;socket.place=place;socket.growth=growth<4?int(growth):1;
+                Socket socket;socket.place=place;socket.growth=growth<4?int(growth):1;socket.guards=place==armour;
                 const std::size_t first=k&~std::size_t(1);
                 const auto left=slots.listValue(r,first),right=slots.listValue(r,first+1);
                 if((left==2&&right==3)||(left==6&&right==7))socket.partner=int(place*8+int(k^1));
@@ -108,6 +108,10 @@ public:
             entry.second.partner=at==out.end()?-1:int(at-out.begin());
         }
         return out;
+    }
+    int growthAt(const Character& c,std::size_t stone) const override {
+        const auto growth=stone<8?wGrowth_.number(row(c,weapon,weapons_)):aGrowth_.number(row(c,armour,armours_));
+        return growth<4?int(growth):1;
     }
 private:
     static std::size_t row(const Character& c,int place,std::size_t rows){

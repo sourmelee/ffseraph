@@ -1,6 +1,7 @@
 #include "rules.h"
 #include "providers/ff7-equipment/equipment.h"
 #include "providers/ff7-levels/levels.h"
+#include "providers/ff7-materia/materia.h"
 #include <algorithm>
 #include <array>
 #include <stdexcept>
@@ -9,7 +10,7 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view name;Maker make;};
-constexpr std::array<Made,2> made{{{"ff7-levels",makeFf7Levels},{"ff7-equipment",makeFf7Equipment}}};
+constexpr std::array<Made,3> made{{{"ff7-levels",makeFf7Levels},{"ff7-equipment",makeFf7Equipment},{"ff7-materia",makeFf7Materia}}};
 Maker makerOf(std::string_view name){
     for(const auto& m:made)if(m.name==name)return m.make;
     return nullptr;
@@ -29,25 +30,29 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables){
         if(!make){waiting_.push_back(name);continue;}
         providers_.push_back(make(tables));
         const auto& p=*providers_.back();
-        if(p.levels())levels_=p.levels();
-        if(p.equipment())equipment_=p.equipment();
-        if(p.sockets())sockets_=p.sockets();
+        if(p.levels())doors_.levels=p.levels();
+        if(p.equipment())doors_.equipment=p.equipment();
+        if(p.sockets())doors_.sockets=p.sockets();
+        if(p.stones())doors_.stones=p.stones();
     }
     for(const auto& p:providers_)p->bring(values_);
     for(const auto& p:providers_)p->bind(values_);
+    for(const auto& p:providers_)p->meet(doors_);
 }
 Character Rules::blank() const {
     Character c;
     c.own.assign(values_.size(),0);c.added.assign(values_.size(),0);
-    if(equipment_)c.worn.assign(equipment_->places().size(),-1);
-    if(sockets_)c.stones.assign(sockets_->most(),Stone{});
+    if(doors_.equipment)c.worn.assign(doors_.equipment->places().size(),-1);
+    if(doors_.sockets)c.stones.assign(doors_.sockets->most(),Stone{});
     return c;
 }
-Worth Rules::worth(const Character& c) const {
+Worth Rules::worth(const Character& c,const Choices& choices) const {
     const std::size_t n=values_.size();
-    if(c.own.size()!=n||c.added.size()!=n||(equipment_&&c.worn.size()!=equipment_->places().size())||(sockets_&&c.stones.size()!=sockets_->most()))
+    if(c.own.size()!=n||c.added.size()!=n||(doors_.equipment&&c.worn.size()!=doors_.equipment->places().size())||
+       (doors_.sockets&&c.stones.size()!=doors_.sockets->most()))
         throw std::logic_error("a character that was not made for these rules");
     Stage s;
+    s.choices=&choices;
     s.base.assign(n,0);s.percent.assign(n,0);s.plain.assign(n,0);
     for(const auto& p:providers_)p->stage(c,s);
     Worth w;
@@ -60,6 +65,7 @@ Worth Rules::worth(const Character& c) const {
     }
     w.hp=c.hp;w.mp=c.mp;
     w.hitsWith=s.hitsWith;w.halves=s.halves;w.nothingFrom=s.nothingFrom;w.healedBy=s.healedBy;w.gives=s.gives;w.keepsOut=s.keepsOut;
+    w.abilities=std::move(s.abilities);
     for(const auto& p:providers_)p->settle(c,s,w);
     for(std::size_t i=0;i<n;++i){
         const auto& rule=values_[i];

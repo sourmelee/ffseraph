@@ -24,20 +24,19 @@ public:
     const ValueList& values() const {return values_;}
     // The providers of the ruleset this FFSeraph has no code for yet.
     const std::vector<std::string>& waiting() const {return waiting_;}
-    const LevelsDoor* levels() const {return levels_;}
-    const EquipmentDoor* equipment() const {return equipment_;}
-    const SocketsDoor* sockets() const {return sockets_;}
+    const LevelsDoor* levels() const {return doors_.levels;}
+    const EquipmentDoor* equipment() const {return doors_.equipment;}
+    const SocketsDoor* sockets() const {return doors_.sockets;}
+    const StonesDoor* stones() const {return doors_.stones;}
     // A character of the sizes these rules ask for, with nothing in it.
     Character blank() const;
     // What the character is worth: every provider's stage in turn, the
     // numbers, then what each settles.
-    Worth worth(const Character&) const;
+    Worth worth(const Character&,const Choices& ={}) const;
 private:
     ValueList values_;
     std::vector<std::unique_ptr<Provider>> providers_; // in the order of their stages
     std::vector<std::string> waiting_;
-    const LevelsDoor* levels_=nullptr;
-    const EquipmentDoor* equipment_=nullptr;
-    const SocketsDoor* sockets_=nullptr;
+    Doors doors_;
 };
 }

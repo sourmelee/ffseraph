@@ -13,21 +13,42 @@
 #include "tables.h"
 #include "values.h"
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace seraph::neutral {
+// What a character can do, as the stages of a ruleset put it together.
+struct Command {int number=0,all=0,beside=0;}; // a command of battle: how often it may be aimed at all; bits of what it does besides
+struct Spell {int number=0,cost=0,targets=0,all=0,fourfold=0,times=0,beside=0,turbo=0;};
+struct Reaction {int when=0,number=0,chance=0;}; // what is done unasked, when, and how likely
+struct SpellList {std::string name;std::vector<std::optional<Spell>> places;}; // a menu of spells, place for place
+struct Abilities {
+    std::vector<std::optional<Command>> menu; // the menu of commands, place for place
+    int columns=1;                            // of that menu
+    std::vector<SpellList> lists;
+    std::vector<Reaction> reactions;
+    std::uint32_t marks=0;                    // bits their provider gives a meaning (under water, long range ...)
+    std::vector<int> party;                   // what the character does for the whole party, as its provider orders it
+};
+// What the player has chosen that changes what a character is worth.
+struct Choices {int magicOrder=0;};
+
 struct Stage {
+    const Choices* choices=nullptr;
     std::vector<int> base,percent,plain; // by value: what it starts from, hundredths added, a plain sum on top
     // What is worn says about elements and statuses, as bits of the ruleset's scale.
     std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0; // elements
     std::uint32_t gives=0,keepsOut=0;                           // statuses: with a hit; never suffered
+    Abilities abilities;
 };
 struct Worth {
     std::vector<int> values; // by the ruleset's values
     int hp=0,mp=0;           // now, never above their most
     std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0,gives=0,keepsOut=0;
+    Abilities abilities;
 };
 
 // Door "levels": experience and what a level brings.
@@ -49,27 +70,50 @@ struct EquipmentDoor {
 };
 // Door "sockets": the places for stones that what a character wears has.
 struct Socket {
-    int place=0;    // of equipment
-    int partner=-1; // the socket it forms a pair with (an index of the same list), -1 none
-    int growth=1;   // how many times the points of a battle a stone gains here
+    int place=0;       // of equipment
+    int partner=-1;    // the socket it forms a pair with (an index of the same list), -1 none
+    int growth=1;      // how many times the points of a battle a stone gains here
+    bool guards=false; // what is worn there protects (armour); else it strikes (a weapon)
 };
 struct SocketsDoor {
     virtual ~SocketsDoor()=default;
     virtual std::size_t most() const=0; // sockets a character can have at all; `stones` is that long
     // The sockets there are now, each with its number among `stones`.
     virtual std::vector<std::pair<int,Socket>> sockets(const Character&) const=0;
+    // How many times the points of a battle a stone gains at a number among
+    // `stones`, whether a socket is there or not.
+    virtual int growthAt(const Character&,std::size_t stone) const=0;
 };
+// Door "materia": the stones themselves.
+struct StonesDoor {
+    virtual ~StonesDoor()=default;
+    virtual int level(int kind,std::uint32_t points) const=0;
+    virtual int levels(int kind) const=0; // how many it has
+    struct Gain {std::uint32_t rose=0;std::vector<int> born;}; // a bit for each stone that rose a level; the kinds of which a new one is born
+    // The points of a battle, given to every stone the character carries.
+    virtual Gain gain(Character&,std::uint32_t points) const=0;
+};
+// The doors of a ruleset, for a provider that needs one of another.
+struct Doors;
 
 class Provider {
 public:
     virtual ~Provider()=default;
     virtual void bring(ValueList&) const {}       // the values it brings
     virtual void bind(const ValueList&) {}         // when all are there: find those it needs, by name
+    virtual void meet(const Doors&) {}             // and the doors it needs; throws by name when one is not offered
     virtual void stage(const Character&,Stage&) const {}
     virtual void settle(const Character&,const Stage&,Worth&) const {}
     virtual const LevelsDoor* levels() const {return nullptr;}
     virtual const EquipmentDoor* equipment() const {return nullptr;}
     virtual const SocketsDoor* sockets() const {return nullptr;}
+    virtual const StonesDoor* stones() const {return nullptr;}
+};
+struct Doors {
+    const LevelsDoor* levels=nullptr;
+    const EquipmentDoor* equipment=nullptr;
+    const SocketsDoor* sockets=nullptr;
+    const StonesDoor* stones=nullptr;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

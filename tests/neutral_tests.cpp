@@ -80,6 +80,46 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
             for(const char* name:{"attack","defence","magic_attack","magic_defence","hp","mp"})got.push_back(w.values[at(name)]);
             for(const long long v:{(long long)w.hp,(long long)w.mp,(long long)w.hitsWith,(long long)w.halves,(long long)w.nothingFrom,(long long)w.healedBy,
                                    (long long)w.gives,(long long)w.keepsOut})got.push_back(v);
+        }else if(provider=="ff7-materia"&&rule=="worth"){
+            auto c=rules.blank();
+            for(std::size_t i=0;i<6;++i){c.own[at(moved[i])]=g(i);c.added[at(moved[i])]=g(6+i);}
+            c.worn={g(12),g(13),g(14)};
+            c.hp=g(15);c.own[at("hp")]=g(16);c.mp=g(17);c.own[at("mp")]=g(18);
+            Choices choices;choices.magicOrder=g(19);
+            for(std::size_t k=0;k<16;++k){c.stones[k].kind=g(20+2*k);c.stones[k].points=std::uint32_t(given.at(21+2*k));}
+            const auto w=rules.worth(c,choices);
+            const auto& a=w.abilities;
+            for(std::size_t i=0;i<6;++i)got.push_back(w.values[at(moved[i])]);
+            for(const char* name:{"attack","defence","magic_attack","magic_defence","hp","mp"})got.push_back(w.values[at(name)]);
+            for(const long long v:{(long long)w.hp,(long long)w.mp,(long long)w.hitsWith,(long long)w.halves,(long long)w.nothingFrom,(long long)w.healedBy,
+                                   (long long)w.gives,(long long)w.keepsOut,(long long)w.values[at("experience_more")],(long long)w.values[at("cover")],
+                                   (long long)a.marks,(long long)a.columns})got.push_back(v);
+            for(const int v:a.party)got.push_back(v);
+            got.push_back((long long)a.reactions.size());
+            for(const auto& r:a.reactions)for(const int v:{r.when,r.number,r.chance})got.push_back(v);
+            long long there=0;
+            for(const auto& m:a.menu)there+=bool(m);
+            got.push_back(there);
+            for(std::size_t k=0;k<a.menu.size();++k)if(a.menu[k])for(const int v:{int(k),a.menu[k]->number,a.menu[k]->all,a.menu[k]->beside})got.push_back(v);
+            check(a.lists.size()==3&&a.lists[0].name=="magic"&&a.lists[1].name=="summons"&&a.lists[2].name=="skills","the three lists of spells");
+            for(const auto& list:a.lists){
+                there=0;
+                for(const auto& p:list.places)there+=bool(p);
+                got.push_back(there);
+                for(std::size_t k=0;k<list.places.size();++k)if(const auto& p=list.places[k]){
+                    for(const int v:{int(k),p->number,p->cost,p->targets})got.push_back(v);
+                    if(list.name!="skills")for(const int v:{p->all,p->fourfold,p->times,p->beside,p->turbo})got.push_back(v);
+                }
+            }
+        }else if(provider=="ff7-materia"&&rule=="ap"){
+            check(rules.stones(),"the rules have no door materia");
+            auto c=rules.blank();
+            c.worn={g(0),g(1),-1};
+            for(std::size_t k=0;k<16;++k){c.stones[k].kind=g(2+2*k);c.stones[k].points=std::uint32_t(given.at(3+2*k));}
+            const auto gained=rules.stones()->gain(c,std::uint32_t(given.at(34)));
+            for(const auto& stone:c.stones){got.push_back(stone.kind);got.push_back(stone.kind<0?0:stone.points);}
+            got.push_back(gained.rose);got.push_back((long long)gained.born.size());
+            for(const int kind:gained.born)got.push_back(kind);
         }else check(false,"a vector of a rule these tests do not know: "+line);
         if(got!=wanted){
             std::string said;
@@ -110,13 +150,13 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour characters curves figures growth_steps items shops weapons ","nine tables in the order of their names");}
+         check(names=="accessories armour attacks characters curves element_bits figures growth_steps items magic_menu_orders magic_order materia materia_effects shops weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
         const auto& characters=tables.table("characters");
         const auto& weapon=characters.column("weapon",ColumnKind::ref);
-        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==6,"a ref names a row of another table, or none");
+        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==8,"a ref names a row of another table, or none");
         const auto& carries=characters.column("carries",ColumnKind::list);
         check(carries.element==ColumnKind::ref&&carries.listSize(0)==3&&carries.listValue(0,2)==2&&carries.listSize(1)==0&&carries.listSize(2)==1,
             "a list of refs");
@@ -196,7 +236,7 @@ int main(int argc,char** argv){
                 check(known,"a provider names doors that are listed");
             }
         }
-        check(has(listProviders(),"provider abilities ff7-materia offers [materia spells commands] needs [sockets mp] scale ff7 planned\n"),"the list as text");
+        check(has(listProviders(),"provider abilities ff7-materia offers [materia spells commands] needs [sockets mp] scale ff7 built\n"),"the list as text");
 
         // --- A ruleset: the card's lines, and what makes one wrong.
         const auto rules=readRuleset(card);
@@ -234,11 +274,11 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==9,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==15,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
-              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
-              has(said,"characters 3 rows, 22 columns; ")&&has(said,"items 3 rows, 3 columns; shops 1 rows, 3 columns; weapons 16 rows, 27 columns;\n")&&
+              has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
+              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 1 rows, 3 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -329,14 +369,14 @@ int main(int argc,char** argv){
             for(const auto& p:providers())check(hasProvider(p.name)==p.built,"providers.def says built of "+std::string(p.name)+" as the code has it");
             const auto& waiting=rules.waiting();
             const auto waits=[&](const char* name){return std::find(waiting.begin(),waiting.end(),name)!=waiting.end();};
-            check(waits("ff7-materia")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment"),"which providers have their code");
+            check(waits("ff7-battle")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment")&&!waits("ff7-materia"),"which providers have their code");
             const auto& values=rules.values();
-            check(values.size()==12&&values.find("strength")==0&&values.find("hp")==6&&values[std::size_t(values.find("attack"))].plus==0&&
+            check(values.size()==14&&values.find("strength")==0&&values.find("hp")==6&&values[std::size_t(values.find("attack"))].plus==0&&values.find("cover")==13&&
                   values[6].holds==Holds::hp&&values[6].atRest==10&&values.find("gil")<0,"the values the providers bring, by name");
             check(rules.levels()&&rules.levels()->topLevel()==99&&rules.equipment()&&rules.equipment()->places().size()==3&&
-                  rules.equipment()->places()[2].mayBeEmpty&&rules.sockets()&&rules.sockets()->most()==16,"the doors they offer");
+                  rules.equipment()->places()[2].mayBeEmpty&&rules.sockets()&&rules.sockets()->most()==16&&rules.stones(),"the doors they offer");
             const auto blank=rules.blank();
-            check(blank.own.size()==12&&blank.added.size()==12&&blank.worn==std::vector<int>({-1,-1,-1})&&blank.stones.size()==16&&blank.stones[0].kind==-1,
+            check(blank.own.size()==14&&blank.added.size()==14&&blank.worn==std::vector<int>({-1,-1,-1})&&blank.stones.size()==16&&blank.stones[0].kind==-1,
                 "a character of the sizes the rules ask for");
             check(has(refusal([&]{rules.worth(blank);}),"wears number -1 as weapon"),"a character without a weapon is refused by name");
             check(has(refusal([&]{Character other;rules.worth(other);}),"not made for these rules"),"and one of another shape");
@@ -362,8 +402,17 @@ int main(int argc,char** argv){
             // Case for case what FFSentinel's reference rules give on these tables.
             const auto equal=equalToVectors(rules,text(argv[2]));
             const auto cases=[&](const char* rule){const auto at=equal.find(rule);return at==equal.end()?0:at->second;};
-            check(cases("ff7-levels experience")==297&&cases("ff7-levels level")==99&&cases("ff7-levels after")==900&&cases("ff7-equipment worth")==300,
-                "every vector of the reference rules is met");
+            check(cases("ff7-levels experience")==297&&cases("ff7-levels level")==99&&cases("ff7-levels after")==900&&cases("ff7-equipment worth")==300&&
+                  cases("ff7-materia worth")==150&&cases("ff7-materia ap")==150,"every vector of the reference rules is met");
+            // What the rules refuse by name.
+            {auto c=blank;c.worn={0,0,-1};c.stones[3].kind=96;
+             check(has(refusal([&]{rules.worth(c);}),"carries Materia number 96, and the module has 96"),"a Materia that is not there is named");
+             c.stones[3].kind=-1;Choices choices;choices.magicOrder=6;
+             check(has(refusal([&]{rules.worth(c,choices);}),"no order number 6"),"and an order of the magic menu that is not there");}
+            {auto bare=module.ruleset;
+             bare.chosen.erase(std::remove_if(bare.chosen.begin(),bare.chosen.end(),[](const auto& c){return c.first=="equipment";}),bare.chosen.end());
+             check(has(refusal([&]{Rules r(bare,module.tables);}),"needs the value \"attack\"")||has(refusal([&]{Rules r(bare,module.tables);}),"needs the door sockets"),
+                 "Materia without anything that carries it is refused by name");}
         }
 
         // --- The command line.
