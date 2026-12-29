@@ -5,6 +5,7 @@
 // that knows every provider; they know only the core.
 #include "core/provider.h"
 #include "core/ruleset.h"
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -21,6 +22,8 @@ public:
     // player when a table or a column a provider reads is not there, or a
     // provider needs a value that none of the ruleset brings.
     Rules(const Ruleset&,const Tables&);
+    Rules(const Rules&)=delete; // the providers ask these very rules back
+    Rules& operator=(const Rules&)=delete;
     const ValueList& values() const {return values_;}
     // The providers of the ruleset this FFSeraph has no code for yet.
     const std::vector<std::string>& waiting() const {return waiting_;}
@@ -32,6 +35,9 @@ public:
     const PointsDoor* points() const {return doors_.points;}
     const UsesDoor* uses() const {return doors_.uses;}
     const JobsDoor* jobs() const {return doors_.jobs;}
+    const StocksDoor* stocks() const {return doors_.stocks;}
+    const GuardiansDoor* guardians() const {return doors_.guardians;}
+    const JunctionDoor* junction() const {return doors_.junction;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -69,6 +75,10 @@ public:
     // Something of the bag, by its number there, on a place of the party (door
     // `uses`); one of it is gone when it did something. The answer as above.
     std::string use(Game&,int number,std::size_t target) const;
+    // The same on a guardian. What is for everybody is used on everybody the
+    // player knows and, where the door says so, on every guardian they have,
+    // whomever the hand stands on.
+    std::string useOnGuardian(Game&,int number,int guardian) const;
     // A spell somebody of the party has, cast outside battle; `row` is its
     // number in the door `uses`. `everybody`: something lets it be spread,
     // and the player wants that.
@@ -77,6 +87,19 @@ public:
     // the job may not allow it; when the bag has no room for all of it nothing
     // is changed. The answer as above.
     std::string change(Game&,int character,int job) const;
+    // The doors `junction` and `stocks`, for a page. After each the HP are cut
+    // to the new most; `before` is the character as the page was entered: the
+    // HP begin again from what they had there, so that a guardian taken away
+    // and given back costs nothing.
+    std::string give(Game&,int character,int guardian,const Character& before) const; // a guardian goes with them, or, when it does already, no more
+    std::string junction(Game&,int character,std::size_t place,int spell,const Character& before) const; // spell -1: what stands there is taken off
+    std::string automatic(Game&,int character,std::size_t wish,const Character& before) const;
+    std::string set(Game&,int character,std::size_t place,int ability,const Character& before) const;
+    void leave(Game&,int character) const; // the page is left, or it is about somebody else now
+    // What a place of their stocks holds changes hands; a place without a spell of its own there takes what comes.
+    std::string exchange(Game&,int character,std::size_t place,int other,std::size_t there) const;
+    std::string giveAll(Game&,int character,int other) const;
+    std::string learn(Game&,int guardian,int ability) const;
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;
@@ -86,10 +109,21 @@ public:
     // have yet. Rows without a name are no things of the game. Says how many
     // kinds of things and how many stones were added.
     std::pair<int,int> everything(Game&) const;
+    // Of these rules' own, for the same cheat: every guardian comes, and
+    // everybody holds as many of each spell as they can, each from another
+    // place of the table on. And a cheat of its own: every guardian the
+    // player has knows all it can come to. Each says how many.
+    int everyGuardian(Game&) const;
+    int everySpell(Game&) const;
+    int everyAbility(Game&) const;
     // What a row of a table of the module is called; empty when it has no name.
     std::string name(std::string_view table,long long row) const;
 private:
     std::vector<Someone> party(Game&,std::vector<Worth>&) const;
+    std::vector<Someone> people(Game&,const std::vector<int>& characters,std::vector<Worth>&) const;
+    std::string spend(Game&,int number,const std::function<Used(int row)>&) const; // one of a thing of the bag, when that did something
+    Used onEverybody(Game&,int row) const;
+    void cut(Game&,int character,int hp) const; // so many HP, but no more than they can have
     ValueList values_;
     std::vector<std::unique_ptr<Provider>> providers_; // in the order of their stages
     std::vector<std::string> waiting_;

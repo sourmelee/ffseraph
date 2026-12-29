@@ -467,7 +467,12 @@ it always did.
 | `src/neutral/providers/ff7-equipment/` | Final Fantasy VII: what weapon, armour and accessory do (80020058): they lift the six, say with which elements and statuses a blow comes and which are kept out, give attack and defence their start. Brings attack, defence, magic attack and magic defence; offers the sockets of weapon and armour with their pairs |
 | `src/neutral/providers/ff4-pixel-levels/`, `ff4-pixel-equipment/`, `ff4-pixel-magic/` | Final Fantasy IV, Pixel Remaster (its tables are not the cartridge's, so its rules have names of their own): experience by a table of totals, what a level brings (above level 70 one of eight sets by one throw), who may wear what, the nine numbers of battle that follow from it in the program's own single reals, the commands and the spells known from the start and by level. What is worn is a row of the table `items` |
 | `src/neutral/providers/ff7-materia/` | Final Fantasy VII: Materia. Every Materia by itself (800197B8), pairs of a support Materia and another through the door `sockets` (80017E68), the menu of commands (8001B944), the numbers as hundredths and plain sums for the core (8001AEE4, 8001786C), Mega All (80019690), the magic menu in the player's order with what each costs (8001C0EC), summons, enemy skills, reactions, and the AP of a battle (8001726C, the door `materia`). Brings the values `experience_more` and `cover`. What reads like a fault is the game's and is kept |
-| `src/neutral/core/look.h` | A module's own look of the menus, with nothing of one game in it: the four colours of a window's corners, the frame's picture with the size of its corner and where the filling begins, the hand's picture, the inks and the shadow, and the sounds by what happened in a menu |
+| `src/neutral/core/look.*` | A module's own look of the menus, with nothing of one game in it: the four colours of a window's corners, the frame's picture with the size of its corner and where the filling begins, the hand's picture, the inks and the shadow, and the sounds by what happened in a menu. It may name a ground: a picture laid beside and below itself over the whole window. `readLook` reads the row for whichever provider asks |
+| `src/neutral/providers/ff8-levels/`, `ff8-weapons/` | Final Fantasy VIII: experience and level up to 100, the HP and values a level gives by the character's own numbers, what a level brings for good with a Bonus ability set (80021A64, 80021C10, 8002257C); one weapon a character with its strength and hit. Weapons lie in no bag (`EquipmentDoor::fromBag`): a shop makes them, and until there is one the cheat `everything` lets them be tried |
+| `src/neutral/providers/ff8-gf/` | Final Fantasy VIII: the guardians: level, HP with their own abilities, what each knows and can learn now (800369CC: a level opens an ability, or another ability does), whom they go with. Offers the door `gf` |
+| `src/neutral/providers/ff8-junction/` | Final Fantasy VIII: which places the guardians with a character open, a spell at a place, Auto in its three orders, commands and abilities set, what happens when a guardian goes and comes back (801E5800 on), and what all that makes of the values, of elements and of statuses (80022E08, 800231E0). Offers the door `junction` |
+| `src/neutral/providers/ff8-stocks/` | Final Fantasy VIII: thirty-two places of spells held by number, up to a hundred of each; two characters exchange them (801E626C). Offers the door `stocks` |
+| `src/neutral/providers/ff8-use/` | Final Fantasy VIII: what items and spells do outside battle, on characters and on guardians, for one or for everybody the player knows; the statuses kept there; numbers raised for good (801E4394, 801E6DD0) |
 | `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` and the table `menu_sounds` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
 | `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells, whom the player knows, whether the party stands at a save point, and where the game's throws stand |
 | `src/neutral/providers/ffd-levels/` | Final Fantasy Dimensions: experience and levels (AddExp, LevelUp: `rules.h`), and what a level gives: HP, MP and one number for all five values, on top of it seven bytes of a character's own that no job scales (`Stage::fixed`) |
@@ -634,6 +639,24 @@ without that state, which is a platform door of its own.
   pages show them, spells on the second leaf of Status. No battle yet; using items and spells outside battle
   (`uses`) is not built for this game either.
 
+- **Final Fantasy VIII's rules and menu** (29 December, owner: "in the same
+  spirit as the FFVII module"): seven providers, `ff8-levels`, `ff8-weapons`,
+  `ff8-gf`, `ff8-junction`, `ff8-stocks`, `ff8-use` and `ff8-look`, equal to
+  FFSentinel's reference rules, which are equal to the game's own menu programs
+  on its bench (`tools/ff8_junction.py`, `tools/ff8_use.py`). The test
+  `neutral_ff8_contracts` runs 375 cases on made-up tables; larger runs, 7,042
+  on these and 34,606 on the disc's own tables, are equal too. The doors are new and
+  name no game: guardians, spells held by number, places where a spell stands.
+  **The menu got two pages and more of the old ones:** Junction with three
+  leaves (guardians; commands and abilities; spells at their places, with Auto),
+  each choice shown with what it would make of the values; GF with what each
+  learns next; Magic counts spells instead of MP and exchanges them (O, or Swap
+  with a pointer); items on guardians; elements and statuses as a third leaf of
+  Status. The test `neutral_menu_pages_guardians` lays all of them out in three
+  looks for nine screens, with two fonts and for buttons, mouse and finger. With
+  `SERAPH_MODULES` off the build is the same to the letter (sources, commands
+  and order), as nothing outside `src/neutral` is touched. There is no battle, no Draw and no shop yet.
+
 ## Steps
 
 The owner tests menu and battle together, so the first thing handed over is
@@ -653,3 +676,4 @@ the test room (M6).
 | M4c, the rest (next) | The menu's sounds; saves; `mp`; using an item; the level of somebody who joins later; the module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |
+| M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |

@@ -9,6 +9,9 @@ namespace seraph::neutral {
 // What sits in a socket: a row of the table its provider reads (a Materia),
 // and the points it has gathered. kind -1: nothing.
 struct Stone {int kind=-1;std::uint32_t points=0;};
+// Spells held by number (door `stocks`): a row of the table its provider
+// names, and how many. spell -1: an empty place.
+struct HeldSpell {int spell=-1;int count=0;};
 
 // What a character has of one job (door `jobs`): how far they have mastered
 // it, how far they may, and the points gathered toward the next level.
@@ -28,5 +31,10 @@ struct Character {
     std::vector<JobState> jobs;  // by job, for those a character can have levels of
     int jobPoints=0;             // to spend on how far a job can be mastered
     std::vector<bool> abilities,spells; // learned for good, by the rows of the tables that door names
+    std::vector<HeldSpell> heldSpells;    // by number, place for place (door `stocks`)
+    std::vector<int> junctions;           // by the places of the door `junction`: the spell that stands there, -1 none
+    std::vector<int> setCommands,setAbilities; // what the player has set (door `junction`): rows of its table, -1 nothing
+    std::uint32_t guardians=0;            // a bit for each guardian that goes with the character (door `gf`)
+    std::vector<int> bonds;               // by guardian: how the two stand to each other, a number its provider gives a meaning
 };
 }

@@ -8,18 +8,23 @@
 //
 // Pages with their code here: `status`, `equipment`, `materia` (stones in
 // the sockets of what is worn), `items` (the bag, and using what is in it),
-// `magic` (a character's spells, and casting them), `order` (who stands in
-// the party), `jobs` (another job, and how far one may be mastered),
-// `config` (what the window offers to choose: the menu look and so on) and
-// `cheats`. The two cheats do what the card switches on:
-// `everything` fills the bag and the stock, lets a stone's level be set, can
-// halve everybody's HP and MP so that there is something to heal, gives the
-// party levels where the rules know how, and takes every place for a save
-// point; `party` lets the party be chosen from every
+// `magic` (a character's spells, casting them and, where spells are held by
+// number, exchanging them), `junction` (guardians with a character, what is
+// set, and which spell stands where), `gf` (the guardians and what each
+// learns), `order` (who stands in the party), `jobs` (another job, and how
+// far one may be mastered), `config` (what the window offers to choose: the
+// menu look and so on) and `cheats`. The two cheats do what the card switches
+// on: `everything` fills the bag and the stock, lets a stone's level be set,
+// brings every guardian and all spells, can teach the guardians all they can
+// come to, can halve everybody's HP and MP so that there is something to
+// heal, gives the party levels where the rules know how, lets what is worn
+// be tried where it lies in no bag, and takes every place for a save point;
+// `party` lets the party be chosen from every
 // row of `characters`.
 #include "core/game.h"
 #include "module.h"
 #include "rules.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -65,7 +70,7 @@ public:
     struct Known {std::string table;int row=0;Spell spell;};
     std::vector<Known> spells() const;
     bool spreads() const;                              // the chosen spell may be cast on everybody
-    enum class Cheat {everything,halve,level,jobLevel,party};
+    enum class Cheat {everything,teach,halve,level,jobLevel,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -87,7 +92,6 @@ public:
     std::vector<std::pair<int,Socket>> sockets() const;
     std::vector<int> offers() const;                                   // what the list for the cursor's line would offer
     bool usable(const BagPlace&) const;                                // the menu lets it be used here
-    int leaf() const {return leaf_;}                                   // of the status: 0 the values, 1 what is worn and what can be done; of a job looked at: 0 the values, 1 its lessons
     // The page `jobs`: what is done with a job is chosen in the bar at the top, then the job.
     enum class JobAct {change,raise};
     JobAct jobAct() const {return jobAct_;}
@@ -95,6 +99,20 @@ public:
     bool press(JobAct);                                                // as an entry of the bar is tapped; as press(Key)
     std::vector<int> jobs() const;                                     // the cells of the page: rows of the jobs' table
     int job() const;                                                   // the one under its cursor, -1 none
+    // Of the status: 0 the values, 1 what is worn and what can be done, 2 elements and statuses in hundredths; of a job looked at: 0 the values, 1 its lessons.
+    // Of `junction`: 0 the guardians, 1 what is set, 2 where the spells stand.
+    int leaf() const {return leaf_;}
+    int leaves() const;                                                // how many the page has
+    std::vector<int> guardians() const;                                // those the player has: rows of their table
+    // The lines of the leaf where the spells stand: a place of the door `junction`, or -1 and less for what it can be asked to choose by itself.
+    std::vector<int> stands() const;
+    static int wish(int line){return -1-line;}                         // of such a line: which
+    static int guardian(int offered){return offered<=-2?-2-offered:-1;} // of a line of the open list on `items`: the guardian, -1 a place of the party
+    enum class Asks {nothing,whom,where};                              // while spells are exchanged: which character, which of their places (-1: they get all)
+    Asks asks() const {return asks_;}
+    int partner() const {return partner_;}                             // whom they are exchanged with
+    // The character as the open list's line would leave them; nothing when the rules refuse it.
+    std::optional<Character> tried() const;
     int columns() const;                                               // the cells side by side on what is open
     std::string named(std::string_view table,long long row,std::string_view otherwise) const;
     std::string help(std::string_view table,long long row) const;
@@ -104,6 +122,7 @@ private:
     std::size_t rows() const;                         // what the cursor of the page can stand on
     void open();                                      // the list for what the cursor is on
     void choose();                                    // the chosen line of the open list
+    void exchangeWith();                              // the list of those spells can be exchanged with
     void enter(const std::string& page);
     void person(const Character&,const Worth&,std::vector<Line>&) const;
     void abilities(const Worth&,std::vector<Line>&) const;
@@ -113,6 +132,10 @@ private:
     const BagPlace* lying() const;                     // the place of the bag the cursor is on
     void look();                                       // the page about jobs is open, or shows another character
     void gain(Cheat);                                  // a level for the party
+    std::string change(Game&,int what) const;          // on `junction` and `equipment`: what a line of the open list does
+    std::size_t spellPlace() const;                    // on `magic`: the place of the character's stock the cursor is on
+    void junctions(Screen&) const;
+    void beings(Screen&) const;
 
     const Module& module_;
     Rules rules_;
@@ -123,6 +146,9 @@ private:
     bool list_=false,everybody_=false,choosing_=false,bar_=false;
     JobAct jobAct_=JobAct::change;
     int leaf_=0;
+    Asks asks_=Asks::nothing;
+    int partner_=-1;
+    Character before_;                                 // on `junction`: the character as the page was entered
     Event event_=Event::none;
     std::vector<int> offered_;
 };

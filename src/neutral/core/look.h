@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -19,9 +20,15 @@ struct Look {
     int corner=0;                     // dots of a corner of the frame
     int inset=0;                      // the filling begins so many dots inside the window
     std::array<Ink,4> corners{};      // the filling: top left, top right, bottom left, bottom right
+    std::string ground;               // icons/NAME.png laid over the filling, beside and below itself; empty: the look has none
     std::string hand;                 // icons/NAME.png: points at the chosen line
     Ink ink{},heading{},dim{};        // plain words, headings, words that are less important
     std::optional<Ink> shadow;        // under every letter, where the look has one
     std::vector<std::pair<std::string,std::string>> sounds; // what a menu says happened (menu.h), and the sounds/NAME.wav heard then
 };
+// The one row of the module's table `look`, with its table `menu_sounds`, as
+// the provider `provider` of the slot `look` reads them. Throws with a
+// sentence when something of it cannot be.
+class Tables;
+Look readLook(const Tables&,std::string_view provider);
 }

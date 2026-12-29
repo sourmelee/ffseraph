@@ -175,6 +175,17 @@ struct Pages:PageFrame {
         if(active)p.lists.push_back(r);
         const auto shown=active?menu.offered():menu.members();
         if(shown.empty())return;
+        if(active&&Menu::guardian(shown.back())>=0){ // guardians may be many: a list
+            p.windows.pop_back();p.lists.pop_back();
+            lines(5,r,1,int(shown.size()),int(menu.cursor()),true,[&](int i,Rect c){
+                const int one=Menu::guardian(shown[std::size_t(i)]);
+                if(one>=0){labelled(c,-1,being(one),std::to_string(game.guardians[std::size_t(one)].hp)+slash+std::to_string(rules.guardians()->hpMost(game,one)),menu.everybody()?accent:ink);return;}
+                const int person=game.party[std::size_t(shown[std::size_t(i)])];
+                const auto side=life(person);
+                labelled(c,-1,name(person),side.empty()?"":side[0].value,menu.everybody()?accent:ink);
+            });
+            return;
+        }
         const int h=std::min(tall?84:small?64:70,(r[3]-8)/int(shown.size()));
         for(std::size_t i=0;i<shown.size();++i){
             const Rect at{r[0]+2+s.handBody,r[1]+4+int(i)*h,r[2]-8-s.handBody,h};
@@ -182,6 +193,9 @@ struct Pages:PageFrame {
             card(game.party[std::size_t(shown[i])],{at[0]+s.handTip+2,at[1],at[2]-s.handTip-8,h});
         }
     }
+    std::string being(int guardian)const{return menu.named(rules.guardians()->table(),guardian,"Guardian");}
+    // What a spell costs, or how many there are where they are held by number.
+    static std::string price(const Spell& spell){return spell.held>=0?"x"+std::to_string(spell.held):"MP "+std::to_string(spell.cost);}
     // The thing or spell that is about to be used, in a window of its own.
     void about(Rect r,const std::string& name,const std::string& note){window(r);labelled({r[0]+pad,r[1]+3,r[2]-2*pad,r[3]-6},-1,name,note,ink);}
     std::string moods(int who)const{
@@ -359,12 +373,19 @@ struct Pages:PageFrame {
         const auto called=[&](const Menu::Known& known){return menu.named(known.table,known.row,"Spell");};
         const int cursor=int(menu.line());
         const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
-        const auto words=chosen?menu.help(chosen->table,chosen->row):std::string();
-        const bool open=menu.listOpen();
-        header("Magic",{},small?name(person):open?"":memberHint());
+        auto words=chosen?menu.help(chosen->table,chosen->row):std::string();
+        const bool open=menu.listOpen(),held=rules.stocks()!=nullptr;
+        if(menu.asks()!=Menu::Asks::nothing&&chosen){exchange(called(*chosen),price(chosen->spell),words);return;}
+        // Where a spell stands, with a door `junction`.
+        const auto& stands=game.characters[std::size_t(person)].junctions;
+        const auto place=[&](const Menu::Known& known){const auto at=std::find(stands.begin(),stands.end(),known.spell.number);return at==stands.end()?-1:int(at-stands.begin());};
+        if(const int at=chosen&&rules.junction()?place(*chosen):-1;at>=0)words+=(words.empty()?"":"  ")+std::string("Junctioned: ")+Menu::word(rules.junction()->places()[std::size_t(at)].name)+".";
+        const auto hint=memberHint();
+        header("Magic",s.pointer&&held&&!open?std::vector<Entry>{{"Exchange","Swap",pageOrderKey}}:std::vector<Entry>{},
+            small?name(person):open?"":held&&!s.pointer?keys("{order}: exchange")+(hint.empty()?"":"   "+hint):hint);
         Rect at=body;
         if(open&&chosen){
-            const auto cost="MP "+std::to_string(chosen->spell.cost);
+            const auto cost=price(chosen->spell);
             if(small||tall){about(cut(at,small?s.line+9:bar),called(*chosen),cost);targets(at);}
             else if(plan==0){who(cut(at,stripHeight()));about(cut(at,bar),called(*chosen),cost);targets(at);}
             else if(plan==1){targets(split(at,W*60/100));about(cut(at,bar),called(*chosen),cost);who(cut(at,stripHeight()+s.step));window(at);}
@@ -383,10 +404,164 @@ struct Pages:PageFrame {
             const auto& known=all[std::size_t(i)];
             c[2]=std::min(c[2],std::max(200,widest+wide("999")+16));
             const bool here=rules.uses()&&rules.uses()->casts(known.row)&&(!w||w->mp>=known.spell.cost);
-            labelled(c,-1,called(known),std::to_string(known.spell.cost),here?ink:dim);
+            labelled(c,-1,called(known),known.spell.held<0?std::to_string(known.spell.cost):(rules.junction()&&place(known)>=0?"J ":"")+std::to_string(known.spell.held),here?ink:dim);
         });
         if(all.empty())put("No spell is known.",{at[0]+pad+(small?0:hand),at[1]+row,at[2]-2*pad-(small?0:hand),row},0,dim);
         describe(!menu.said().empty()?menu.said():words);
+    }
+
+    // Spells that are held by number change hands: with whom, then for what of theirs.
+    void exchange(const std::string& spell,const std::string& many,const std::string& words){
+        const int person=menu.character();
+        const bool whom=menu.asks()==Menu::Asks::whom;
+        header("Exchange",{},small?name(person):"");
+        Rect at=body;
+        if(!small){who(cut(at,stripHeight()));}
+        about(cut(at,small?s.line+9:bar),spell,many);
+        const auto& offered=menu.offered();
+        const auto* theirs=menu.partner()>=0?&game.characters[std::size_t(menu.partner())]:nullptr;
+        lines(whom?44:45,at,whom||small?1:2,int(offered.size()),int(menu.cursor()),true,[&](int i,Rect c){
+            const int one=offered[std::size_t(i)];
+            if(whom){labelled(c,-1,name(one),level(one),ink);return;}
+            if(one<0){put("Give all spells",c);return;}
+            const auto& h=theirs->heldSpells[std::size_t(one)];
+            if(h.spell<0)put("Nothing",c,0,detail);
+            else labelled(c,-1,menu.named(rules.stocks()->table(),h.spell,"Spell"),std::to_string(h.count),ink);
+        });
+        describe(!menu.said().empty()?menu.said():whom?"Exchange with whom?":"For what of "+name(menu.partner())+"?");
+        (void)words;
+    }
+
+    // --- Guardians, and where spells stand -------------------------------------------
+    std::vector<Entry> leafEntry()const{return s.pointer?std::vector<Entry>{{"Page","",pageLeafKey}}:std::vector<Entry>{};}
+    std::string leafHint()const{return s.pointer?std::string():keys("{horizontal}: page")+(menu.members().size()>1?"   "+keys("{members}: character"):"");}
+    void junctions(){
+        const int person=menu.character(),leaf=menu.leaf(),part=int(menu.line());
+        const auto& c=game.characters[std::size_t(person)];
+        const auto& door=*rules.junction();
+        const auto& guardians=*rules.guardians();
+        const auto& stocks=*rules.stocks();
+        const bool open=menu.listOpen();
+        header(leaf==0?"Guardians":leaf==1?"Abilities":"Junction",leafEntry(),small?name(person):open?"":leafHint());
+        const auto beings=menu.guardians();
+        const auto places=menu.stands();
+        const auto slots=door.opened(game,person);
+        const int count=leaf==0?int(beings.size()):leaf==1?int(slots.commands+slots.abilities):int(places.size());
+        const auto set=[&](int i){return std::size_t(i)<slots.commands?c.setCommands[std::size_t(i)]:c.setAbilities[std::size_t(i)-slots.commands];};
+        const auto label=[&](int i){
+            if(leaf==1)return std::size_t(i)<slots.commands?"Command "+std::to_string(i+1):"Ability "+std::to_string(i+1-int(slots.commands));
+            const int place=places[std::size_t(i)];
+            return place<0?"Auto: "+door.wishes()[std::size_t(Menu::wish(place))]:Menu::word(door.places()[std::size_t(place)].name);
+        };
+        int labelW=0;
+        for(int i=0;leaf&&i<count;++i)if(leaf==1||places[std::size_t(i)]>=0)labelW=std::max(labelW,wide(label(i))+10);
+        const auto page=[&](Rect r){
+            if(open)parked=part;
+            lines(81+leaf,r,1,count,part,!open,[&](int i,Rect cell){
+                const auto tone=open&&i==part?accent:ink;
+                if(leaf==0){
+                    const int one=beings[std::size_t(i)],with=guardians.with(game,one);
+                    labelled(cell,-1,being(one),with<0?"":name(with),with==person?accent:with<0?ink:dim);
+                    return;
+                }
+                const int place=leaf==2?places[std::size_t(i)]:0;
+                if(place<0){put(label(i),cell,0,tone);return;}
+                put(label(i),cell,0,detail);cell[0]+=labelW;cell[2]-=labelW;
+                const int one=leaf==1?set(i):c.junctions[std::size_t(place)];
+                if(one<0)put("-",cell,0,dim);
+                else labelled(cell,-1,menu.named(leaf==1?door.abilities():stocks.table(),one,"-"),leaf==2?std::to_string(stocks.held(c,one)):"",tone);
+            });
+            if(!count)put(leaf==0?"There is no guardian yet.":"No guardian opens a place.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        const auto& offered=menu.offered();
+        const std::string table(leaf==1?door.abilities():stocks.table());
+        const auto choices=[&](Rect r){
+            lines(84+leaf,r,1,int(offered.size()),int(menu.cursor()),true,[&](int i,Rect cell){
+                const int one=offered[std::size_t(i)];
+                if(one<0){put("Take out",cell);return;}
+                labelled(cell,-1,menu.named(table,one,"-"),leaf==2?std::to_string(stocks.held(c,one)):"",ink);
+            });
+        };
+        std::optional<Worth> after;
+        if(const auto tried=menu.tried())try{after=rules.worth(*tried);}catch(const std::exception&){}
+        const auto numbers=[&](Rect r){stats(r,worth(person),after?&*after:nullptr);};
+        Rect at=body;
+        const int statsW=std::min(std::max(statsWidth()+4,small?0:W*32/100),W/2),statRows=int(rules.values().size());
+        if(small&&!open)page(at);
+        else if(tall){
+            who(cut(at,stripHeight()));
+            const int h=std::min(statRows*row+8,at[3]*40/100);
+            numbers({at[0],at[1]+at[3]-h,at[2],h});at[3]-=h;
+            if(open)choices(at);else page(at);
+        }else if(plan==2&&!small){
+            Rect left=split(at,statsW);
+            who(cut(left,std::max(stripHeight(),3*s.step+14)));numbers(left);
+            if(open)choices(at);else page(at);
+        }else{
+            if(!small)who(cut(at,stripHeight()));
+            Rect left=split(at,W-statsW);
+            numbers(at);
+            if(open)choices(left);else page(left);
+        }
+        const auto words=[&]()->std::string{
+            if(open)return menu.cursor()<offered.size()&&offered[menu.cursor()]>=0?menu.help(table,offered[menu.cursor()]):"Take it out.";
+            if(part>=count)return {};
+            if(leaf==0){
+                const int with=guardians.with(game,beings[std::size_t(part)]);
+                return with<0?"Goes with nobody. It opens places and brings abilities.":with==person?"Goes with "+name(with)+". Choose it again to part them.":"Goes with "+name(with)+".";
+            }
+            if(leaf==1)return set(part)<0?(std::size_t(part)<slots.commands?"A command of battle.":"An ability."):menu.help(table,set(part));
+            const int place=places[std::size_t(part)];
+            if(place<0)return "Every spell that helps is put somewhere, the most for this first.";
+            return c.junctions[std::size_t(place)]<0?"No spell stands here.":menu.help(table,c.junctions[std::size_t(place)]);
+        }();
+        describe(!menu.said().empty()?menu.said():words);
+    }
+    void beings(){
+        const auto& door=*rules.guardians();
+        const auto all=menu.guardians();
+        const bool open=menu.listOpen();
+        const int part=int(menu.line());
+        const int one=part<int(all.size())?all[std::size_t(part)]:-1;
+        header("GF",{},small&&open&&one>=0?being(one):"");
+        const auto life=[&](int g){return std::to_string(game.guardians[std::size_t(g)].hp)+slash+std::to_string(door.hpMost(game,g));};
+        const auto list_=[&](Rect r){
+            if(open)parked=part;
+            lines(91,r,1,int(all.size()),part,!open,[&](int i,Rect cell){
+                const int g=all[std::size_t(i)];
+                labelled(cell,-1,being(g),life(g),open&&i==part?accent:game.guardians[std::size_t(g)].hp?ink:danger);
+            });
+            if(all.empty())put("There is no guardian yet.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        const auto known=one<0?std::vector<Learnable>{}:door.list(game,one);
+        const int learns=one<0?-1:game.guardians[std::size_t(one)].learning;
+        const auto called=[&](int ability){return menu.named(door.abilities(),ability,"Ability");};
+        const auto points=[&](int ability){return std::to_string(door.gathered(game,one,ability))+slash+std::to_string(door.price(ability));};
+        const auto abilities=[&](Rect r){
+            lines(open?92:93,r,!small&&!tall&&r[2]>=2*(wide("MMMMMMMMMMMMMM")+hand+wide("255/255")+pad)?2:1,int(known.size()),open?int(menu.cursor()):0,open,[&](int i,Rect cell){
+                const auto& a=known[std::size_t(i)];
+                labelled(cell,-1,called(a.ability),a.known?"":points(a.ability),a.known?ink:a.ability==learns?accent:dim);
+            });
+            if(known.empty())put("It knows nothing yet.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+        };
+        std::vector<Side> facts;
+        if(one>=0){
+            const auto& g=game.guardians[std::size_t(one)];
+            const int level=door.level(one,g.experience),with=door.with(game,one);
+            facts={{"Level",std::to_string(level)},{"HP",life(one),g.hp?ink:danger},{"Experience",std::to_string(g.experience)}};
+            if(level<door.topLevel())facts.push_back({"Next level",std::to_string(door.experience(one,level)-g.experience)});
+            facts.push_back({"With",with<0?"nobody":name(with),with<0?dim:ink});
+        }
+        const auto about=[&](Rect r){window(r);pairs(in(r),facts);};
+        Rect at=body;
+        const int factsH=int(std::max<std::size_t>(4,facts.size()))*std::min(row,24)+10;
+        if(small){if(open)abilities(at);else list_(at);}
+        else if(tall){list_(cut(at,at[3]*38/100));about(cut(at,factsH));abilities(at);}
+        else{list_(split(at,W*42/100));about(cut(at,factsH));abilities(at);}
+        const int pointed=open&&menu.cursor()<known.size()?known[menu.cursor()].ability:-1;
+        const auto words=pointed>=0?menu.help(door.abilities(),pointed):std::string();
+        describe(!menu.said().empty()?menu.said():pointed>=0?(words.empty()?called(pointed):words):one<0?std::string():
+            learns>=0&&!game.guardians[std::size_t(one)].knows[std::size_t(learns)]?"It learns "+called(learns)+", "+points(learns)+".":"Choose it to say what it learns.");
     }
 
     // --- Equipment --------------------------------------------------------------
@@ -664,6 +839,7 @@ struct Pages:PageFrame {
         const int person=menu.character();
         const auto& c=game.characters[std::size_t(person)];
         const auto* w=worth(person);
+        if(menu.leaf()==2){shares();return;}
         const bool second=menu.leaf()==1;
         const auto hint=keys("{horizontal}: page")+(menu.members().size()>1?"   "+keys("{members}: character"):"");
         header("Status",s.pointer?std::vector<Entry>{{"Page","",pageLeafKey}}:std::vector<Entry>{},s.pointer?"":hint,false);
@@ -732,7 +908,7 @@ struct Pages:PageFrame {
                     if(!any)spells.push_back({Menu::word(list.name),"",true});
                     any=true;
                     spells.push_back({menu.named(list.table,list.first+spell->number,Menu::word(list.name)),
-                        marks(spell->all,spell->fourfold,spell->beside,spell->turbo)+(spell->cost?" "+std::to_string(spell->cost):""),false});
+                        marks(spell->all,spell->fourfold,spell->beside,spell->turbo)+(spell->held>=0?" "+std::to_string(spell->held):spell->cost?" "+std::to_string(spell->cost):""),false});
                 }
             }
             if(!w->abilities.reactions.empty())able.push_back({"Reactions",std::to_string(w->abilities.reactions.size())});
@@ -741,7 +917,7 @@ struct Pages:PageFrame {
             window(r);
             if(spells.empty()){put("No spells.",{r[0]+pad,r[1]+4,r[2]-2*pad,row},0,dim);return;}
             const Rect inside=in(r);
-            const int columnsMost=std::max(1,inside[2]/std::max(small?96:130,wide("MMMMMMMMMMMMM"))),h=std::clamp(inside[3]/std::max(1,(int(spells.size())+columnsMost-1)/columnsMost),s.line+1,row);
+            const int columnsMost=std::max(1,inside[2]/std::max(small?96:130,wide("MMMMMMMMMMMMM")+(rules.stocks()?wide("100"):0))),h=std::clamp(inside[3]/std::max(1,(int(spells.size())+columnsMost-1)/columnsMost),s.line+1,row);
             const int down=std::max(1,inside[3]/h),columnW=inside[2]/columnsMost,room=down*columnsMost;
             const bool cutShort=int(spells.size())>room;
             for(int i=0;i<std::min(room,int(spells.size()));++i){
@@ -766,6 +942,37 @@ struct Pages:PageFrame {
         const int wornH=std::min(at[3]/2,std::max(1,int(worn.size()))*row+s.step+16);
         if(tall){block(cut(at,wornH),"Equipment",worn,"Nothing to wear.");block(cut(at,std::min(at[3]/2,std::max(1,int(able.size()))*row+s.step+16)),"Commands",able,"No commands.");known(at);}
         else{Rect left=split(at,W*(small?50:42)/100);block(cut(left,wornH),"Equipment",worn,"Nothing to wear.");block(left,"Commands",able,"No commands.");known(at);}
+    }
+    // The third leaf: elements and statuses in hundredths, where the rules reckon them so.
+    void shares(){
+        const int person=menu.character();
+        const auto* w=worth(person);
+        const auto* door=rules.junction();
+        header("Status",leafEntry(),leafHint(),false);
+        Rect at=body;
+        if(!small)who(cut(at,stripHeight()));
+        const auto block=[&](Rect r,const std::string& title,const std::vector<std::string>& names,const std::vector<int>& all,std::uint32_t with,int share){
+            window(r);heading(title,r);
+            // Two numbers a line: what a blow brings along, and what is kept off.
+            const int number=wide("Kept off")+8;
+            const Rect inside{r[0]+pad,r[1]+s.step+8,r[2]-2*pad,r[3]-s.step-12};
+            const int count=int(names.size()),columns=inside[3]/std::max(1,count)<s.line+1?2:1,down=(count+columns-1)/columns,h=std::min(row,inside[3]/std::max(1,down)),gap=16,columnW=(inside[2]-gap*(columns-1))/columns;
+            for(int i=0;i<count;++i){
+                const Rect cell{inside[0]+(i/down)*(columnW+gap),inside[1]+(i%down)*h,columnW,h};
+                const int off=i<int(all.size())?all[std::size_t(i)]:0;
+                put(names[std::size_t(i)],cell,0,with>>i&1?accent:detail);
+                put(std::to_string(off)+"%",cell,4,off?ink:dim);
+                if(with>>i&1)put(std::to_string(share)+"%",{cell[0],cell[1],cell[2]-number,cell[3]},4,accent);
+            }
+            if(columns==1&&wide(title)+number+wide("Attack")+10<=inside[2]){
+                const Rect top{inside[0],r[1]+4,inside[2],s.step};
+                put("Kept off",top,4,detail);put("Attack",{top[0],top[1],top[2]-number,top[3]},4,detail);
+            }
+        };
+        if(!w||!door){window(at);return;}
+        const Rect left=tall?cut(at,at[3]*42/100):split(at,W/2);
+        block(left,"Elements",door->elements(),w->elements,w->hitsWith,w->hitsShare);
+        block(at,"Statuses",door->statuses(),w->statuses,w->gives,w->givesChance);
     }
     static std::string marks(int all,int fourfold,int beside,int turbo){
         std::string t;
@@ -823,6 +1030,8 @@ struct Pages:PageFrame {
         else if(page=="status")status();
         else if(page=="order")order();
         else if(page=="jobs")jobs();
+        else if(page=="junction")junctions();
+        else if(page=="gf")beings();
     }
 };
 // Config and Cheats are pages of settings, which the platform has.

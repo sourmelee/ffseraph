@@ -249,11 +249,11 @@ int main(int argc,char** argv){
             return 0;
         }
         if((argc==3||argc==4)&&std::string(argv[1])=="--menu"){
-            // The menu of any module as text, after keys: u d (cursor), k (enter), b (back), q e (character), z x (level), o (order of spells).
+            // The menu of any module as text, after keys: u d (cursor), k (enter), b (back), q e (character), z x (level), o (order of spells, exchange), l r (left, right).
             const auto module=loadModule(argv[2]);
             Menu menu(module);
             for(const char key:std::string(argc==4?argv[3]:"")){
-                const std::string keys="udkbqezxo";
+                const std::string keys="udkbqezxolr";
                 const auto at=keys.find(key);
                 if(at==std::string::npos)throw std::runtime_error(std::string("no key ")+key);
                 if(!menu.press(Menu::Key(at)))std::cout<<"(the menu was left)\n";

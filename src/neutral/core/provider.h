@@ -25,7 +25,7 @@
 namespace seraph::neutral {
 // What a character can do, as the stages of a ruleset put it together.
 struct Command {int number=0,all=0,beside=0;}; // a command of battle: how often it may be aimed at all; bits of what it does besides
-struct Spell {int number=0,cost=0,targets=0,all=0,fourfold=0,times=0,beside=0,turbo=0;};
+struct Spell {int number=0,cost=0,targets=0,all=0,fourfold=0,times=0,beside=0,turbo=0;int held=-1;}; // held: how many there are of a spell that is held by number, -1 when it is not
 struct Reaction {int when=0,number=0,chance=0;}; // what is done unasked, when, and how likely
 struct SpellList { // a menu of spells, place for place
     std::string name;
@@ -58,6 +58,11 @@ struct Worth {
     std::vector<int> values; // by the ruleset's values
     int hp=0,mp=0;           // now, never above their most
     std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0,gives=0,keepsOut=0;
+    // Where the rules reckon elements and statuses in hundredths: what of a
+    // blow is of the elements it hits with, how likely the statuses are it
+    // gives, and what is kept off of each (above 100 of an element: healed).
+    int hitsShare=0,givesChance=0;
+    std::vector<int> elements,statuses; // in the order of the door `junction`; empty: these rules have no such numbers
     Abilities abilities;
 };
 
@@ -120,6 +125,8 @@ struct EquipmentDoor {
     virtual std::size_t count(std::size_t place) const=0; // rows of the place's table
     // Whether this character may wear that row there (-1: nothing).
     virtual bool mayWear(int characterRow,std::size_t place,int row) const=0;
+    // Whether what is worn comes out of the bag and goes back there.
+    virtual bool fromBag() const {return true;}
 };
 // Door "sockets": the places for stones that what a character wears has.
 struct Socket {
@@ -169,7 +176,7 @@ struct PointsDoor {
     virtual void pay(Character&,int cost) const=0;
 };
 // Door "uses": what an item or a spell does outside battle.
-struct Someone {Character* who=nullptr;int hpMost=0,mpMost=0;}; // a place of the party; who nullptr: nobody stands there
+struct Someone {Character* who=nullptr;int hpMost=0,mpMost=0;Game* game=nullptr;}; // a place of the party; who nullptr: nobody stands there; game: the one they are in
 enum class Used {nothing,done,unknown}; // it would do nothing, and nothing has changed; it is used; it is not for here
 struct UsesDoor {
     virtual ~UsesDoor()=default;
@@ -181,8 +188,83 @@ struct UsesDoor {
     virtual bool spreads(int number) const=0;            // and on everybody, when something lets it
     virtual std::vector<std::string> moods(const Character&) const=0; // what the character carries, in words
     virtual Used use(int row,const std::vector<Someone>&,std::size_t target,bool savePoint) const=0;
+    // Whom a thing is for besides one of the party: everybody the player
+    // knows (with forAll), a guardian, or no character at all.
+    virtual bool beyondParty(int) const {return false;}
+    virtual bool onGuardians(int) const {return false;}
+    virtual bool onCharacters(int) const {return true;}
+    virtual Used useOnGuardian(Game&,int /*row*/,int /*guardian*/) const {return Used::unknown;}
+    // Why this character cannot cast now, a sentence; empty: they can.
+    virtual std::string hindered(const Character&) const {return {};}
     // The caster pays when it is done. `target` is where the hand stands, also when the spell is for everybody.
     virtual Used cast(int number,int cost,const std::vector<Someone>&,std::size_t caster,const Worth& casterWorth,std::size_t target,bool everybody) const=0;
+};
+// Door "stocks": spells a character holds by number.
+struct StocksDoor {
+    virtual ~StocksDoor()=default;
+    virtual std::size_t places() const=0;     // a character has
+    virtual int most() const=0;               // of one spell
+    virtual std::string_view table() const=0; // the spells are its rows
+    virtual int held(const Character&,int spell) const=0;
+    virtual int add(Character&,int spell,int count) const=0;   // says how many went in
+    virtual void take(Character&,int spell,int count) const=0; // with the last one the place is empty and the spell is junctioned nowhere
+    // Places with nothing left are emptied; what is not held is junctioned nowhere.
+    virtual void tidy(Character&) const=0;
+    // Two characters change what a place of each holds; a spell the other has already is put together with it.
+    virtual bool mayExchange(const Character&,std::size_t place,const Character& other,std::size_t there) const=0;
+    virtual void exchange(Character&,std::size_t place,Character& other,std::size_t there) const=0;
+    virtual bool giveAll(Character& from,Character& to) const=0; // as far as there is room; says whether any went
+};
+// Door "gf": the guardians.
+struct Learnable {int ability=0,place=-1;bool known=false;}; // place: in the guardian's own list, -1 when it is not known from there
+struct GuardiansDoor {
+    virtual ~GuardiansDoor()=default;
+    virtual std::size_t count() const=0;
+    virtual std::string_view table() const=0;     // the guardians are its rows
+    virtual std::string_view abilities() const=0; // and what they learn the rows of this one
+    virtual int topLevel() const=0;
+    virtual int level(int guardian,std::uint32_t experience) const=0;
+    virtual std::uint32_t experience(int guardian,int level) const=0; // all it needs to leave that level
+    virtual int hpMost(const Game&,int guardian) const=0;
+    // What it knows and, with `offered`, what it can learn now, in the order of the abilities.
+    virtual std::vector<Learnable> list(const Game&,int guardian,bool offered=true) const=0;
+    virtual std::vector<int> own(int guardian) const=0;              // every ability of its own list
+    virtual int price(int ability) const=0;                          // the points it takes to learn it
+    virtual int gathered(const Game&,int guardian,int ability) const=0; // of those
+    virtual int with(const Game&,int guardian) const=0;              // the character it goes with, -1 nobody
+    virtual bool learn(Game&,int guardian,int ability) const=0;      // the next points go to that ability
+    virtual bool teach(Game&,int guardian,int ability) const=0;      // it knows it now, whatever would open it
+};
+// Door "junction": spells that stand at places of a character and lift it, and
+// what else the guardians that go with a character open.
+struct JunctionPlace {
+    enum class Kind {value,hitsElement,hitsStatus,againstElement,againstStatus};
+    std::string name;
+    Kind kind=Kind::value;
+    int value=-1; // of the ruleset's values
+};
+struct Opened {std::vector<bool> places;std::size_t commands=0,abilities=0;AbilitySet known;}; // places by number; how many commands and abilities can be set; what the guardians know
+struct JunctionDoor {
+    virtual ~JunctionDoor()=default;
+    virtual const std::vector<JunctionPlace>& places() const=0;
+    virtual const std::vector<int>& order() const=0;                // in which a page lists them
+    virtual const std::vector<std::string>& elements() const=0;     // of Worth::elements
+    virtual const std::vector<std::string>& statuses() const=0;     // of Worth::statuses
+    virtual const std::vector<std::string>& wishes() const=0;       // what `automatic` can be asked for
+    virtual std::string_view abilities() const=0;                   // what can be set: rows of this table
+    virtual Opened opened(const Game&,int character) const=0;
+    virtual bool fits(int spell,std::size_t place) const=0;         // whether it gives anything there
+    // A spell the character holds goes to a place; there already, it is taken off.
+    virtual bool junction(Game&,int character,std::size_t place,int spell) const=0;
+    virtual void automatic(Game&,int character,std::size_t wish) const=0;
+    // What can be set at a place: the commands' places first, then those of the abilities.
+    virtual std::vector<int> offers(const Game&,int character,std::size_t place) const=0;
+    virtual bool set(Game&,int character,std::size_t place,int ability) const=0; // what is there already is taken out; -1 empties the place
+    // A guardian goes with a character, or no more. `before`: the character
+    // as the page was entered; what was set then comes back with it.
+    virtual bool give(Game&,int character,int guardian,const Character* before=nullptr) const=0;
+    virtual bool take(Game&,int character,int guardian) const=0;
+    virtual void leave(Game&,int character) const=0;                // the page is left
 };
 // The doors of a ruleset, for a provider that needs one of another.
 struct Doors;
@@ -206,6 +288,9 @@ public:
     virtual const PointsDoor* points() const {return nullptr;}
     virtual const UsesDoor* uses() const {return nullptr;}
     virtual const JobsDoor* jobs() const {return nullptr;}
+    virtual const StocksDoor* stocks() const {return nullptr;}
+    virtual const GuardiansDoor* guardians() const {return nullptr;}
+    virtual const JunctionDoor* junction() const {return nullptr;}
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -217,6 +302,11 @@ struct Doors {
     const PointsDoor* points=nullptr;
     const UsesDoor* uses=nullptr;
     const JobsDoor* jobs=nullptr;
+    const StocksDoor* stocks=nullptr;
+    const GuardiansDoor* guardians=nullptr;
+    const JunctionDoor* junction=nullptr;
+    // What a character is worth by the whole ruleset; not to be asked in a stage.
+    std::function<Worth(const Character&)> worth;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

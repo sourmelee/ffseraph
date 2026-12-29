@@ -4,11 +4,24 @@
 // providers of the ruleset say how large each part is and fill it for a new
 // game.
 #include "character.h"
+#include <bitset>
 #include <vector>
 
 namespace seraph::neutral {
 // A place of the bag: a number the bag's provider knows, and how many.
 struct BagPlace {int number=-1;int count=0;}; // number -1: empty
+
+// A being that goes with a character, grows and learns (door `gf`).
+using AbilitySet=std::bitset<128>; // rows of the table of abilities
+struct Guardian {
+    bool here=false;             // the player has it
+    std::uint32_t experience=0;
+    int hp=0;                    // now
+    AbilitySet knows;
+    std::vector<int> points;     // by the places of its list: gathered for what is learned there
+    int learning=-1;             // the ability the next points go to, -1 none
+    std::uint32_t forgotten=0;   // a bit for each place of its list that is not offered again
+};
 
 struct Game {
     // The next throw, 0 to below-1 (xorshift; FFSeraph's own, no game's list of numbers).
@@ -21,6 +34,7 @@ struct Game {
     std::vector<int> party;            // the places of those who fight: a row of `characters`, -1 nobody
     std::vector<BagPlace> bag;         // place for place, in the player's order
     std::vector<Stone> stock;          // stones owned and not worn, place for place
+    std::vector<Guardian> guardians;   // every row of the table the door `gf` names
     std::vector<bool> known;           // by character: whether the player has met them; who is not yet known joins with a level of their own
     std::vector<bool> jobs;            // by row of the table of the door `jobs`: those the party can choose from
     bool savePoint=false;              // whether the party stands where the game can be saved

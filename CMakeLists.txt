@@ -176,10 +176,13 @@ if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
-    src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp
+    src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/core/look.cpp
     src/neutral/providers/ff4-pixel-levels/levels.cpp src/neutral/providers/ff4-pixel-equipment/equipment.cpp src/neutral/providers/ff4-pixel-magic/magic.cpp
     src/neutral/providers/ff4-pixel-battle/rules.cpp src/neutral/providers/ff4-pixel-atb/rules.cpp
     src/neutral/providers/ffd-levels/levels.cpp src/neutral/providers/ffd-jobs/jobs.cpp src/neutral/providers/ffd-jobs/rules.cpp
+    src/neutral/providers/ff8-levels/levels.cpp src/neutral/providers/ff8-weapons/weapons.cpp src/neutral/providers/ff8-gf/gf.cpp
+    src/neutral/providers/ff8-junction/junction.cpp src/neutral/providers/ff8-stocks/stocks.cpp src/neutral/providers/ff8-use/use.cpp
+    src/neutral/providers/ff8-look/look.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
@@ -734,6 +737,11 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_vectors.txt")
+  # The providers ff8-* against FFSentinel's reference rules, on a made-up module; on a built one: MODULE FILE of tools/ff8_module_vectors.py.
+  add_executable(seraph_neutral_ff8_tests tests/neutral_ff8_tests.cpp)
+  target_link_libraries(seraph_neutral_ff8_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ff8_contracts COMMAND seraph_neutral_ff8_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff8"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff8_vectors.txt")
   # Every page of a module's menu in the three looks, for every screen; with a folder of modules as a second argument also with those.
   # The rules of the Pixel Remasters against FFSentinel's vectors (tools/pr_module_vectors.py), on made-up tables.
   add_executable(seraph_neutral_pixel_tests tests/neutral_pixel_tests.cpp)
@@ -750,6 +758,8 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_menu_pages COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
   seraph_test(NAME neutral_menu_pages_jobs COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs")
+  seraph_test(NAME neutral_menu_pages_guardians COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff8")
   # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.
   add_executable(seraph_neutral_dump tools/neutral_tables_dump.cpp)
   target_link_libraries(seraph_neutral_dump PRIVATE seraph_neutral)

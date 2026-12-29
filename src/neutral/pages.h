@@ -29,7 +29,7 @@ struct PageArt {std::function<const ImagePixels*(int character,int job,int mostW
 
 // Entries of the bar a tap can press (FieldMenuPresentation::commands). The
 // frame's own Back is pageBackKey.
-inline constexpr std::uint32_t pageBackKey=0x400000U,pageMemberKey=0x1U,pageLeafKey=0x2U,pageChangeKey=0x4U,pageRaiseKey=0x8U,pageAcceptKey=0x10U;
+inline constexpr std::uint32_t pageBackKey=0x400000U,pageMemberKey=0x1U,pageLeafKey=0x2U,pageChangeKey=0x4U,pageRaiseKey=0x8U,pageAcceptKey=0x10U,pageOrderKey=0x20U;
 
 // How many columns a family of layouts lists the first page's entries in: give it to Menu::entryColumns.
 int menuEntryColumns(int look);

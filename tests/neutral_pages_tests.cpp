@@ -2,13 +2,14 @@
 // layouts, for the screens FFSeraph runs on, both font widths and buttons,
 // mouse and finger: windows on the page without overlapping, text, cursor
 // and pictures inside it, no text cut, what a tap finds, and drawing that
-// changes nothing. With the made-up module of the fixtures; with a folder
-// of modules as the second argument also with each of those.
+// changes nothing. With the made-up module of the fixtures, and with a
+// second module; with a folder of modules in its stead with each of those.
 #include "neutral/pages.h"
 #include "neutral/portraits.h"
 #include "neutral/shelf.h"
 #include "page_checks.h"
 #include <algorithm>
+#include <filesystem>
 #include <iostream>
 #include <map>
 #include <set>
@@ -115,6 +116,41 @@ void all(const Module& module){
         for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)menu.press(Key::ok);
         if(menu.listOpen())checked.page(menu,"magic, whom");
     }
+    if(to("magic")&&menu.rules().stocks()){ // held by number: they change hands
+        menu.press(Key::order);
+        if(menu.asks()==Menu::Asks::whom){
+            checked.page(menu,"magic, exchange with whom");
+            menu.press(Key::ok);expect(menu.asks()==Menu::Asks::where,"it is asked for what");checked.page(menu,"magic, exchange for what");
+            menu.press(Key::up);checked.page(menu,"magic, exchange, the list's end");
+            menu.press(Key::back);expect(menu.asks()==Menu::Asks::whom,"back asks whom again");
+            menu.press(Key::ok);menu.stand(1);menu.press(Key::ok);checked.page(menu,"magic, exchanged");
+        }
+    }
+    if(to("gf")){
+        checked.page(menu,"gf");menu.press(Key::ok);
+        if(menu.listOpen()){checked.page(menu,"gf, abilities");menu.press(Key::up);checked.page(menu,"gf, the last ability");menu.press(Key::ok);checked.page(menu,"gf, learns");}
+    }
+    if(to("junction")){
+        checked.page(menu,"junction, nobody goes along");
+        for(std::size_t i=0;menu.stand(i)&&i<9;++i)if(menu.rules().guardians()->with(menu.game(),menu.guardians()[i])<0)menu.press(Key::ok);
+        checked.page(menu,"junction, guardians");
+        const auto character=menu.character();
+        for(int leaf=1;leaf<3;++leaf){
+            menu.press(Key::right);expect(menu.leaf()==leaf,"the next leaf");checked.page(menu,"junction, leaf "+std::to_string(leaf));
+            for(std::size_t i=0;menu.stand(i);i+=2){
+                menu.press(Key::ok);
+                if(!menu.listOpen())continue;
+                checked.page(menu,"junction, leaf "+std::to_string(leaf)+", list "+std::to_string(i));
+                menu.press(Key::down);menu.press(Key::ok);
+                if(menu.listOpen())menu.press(Key::back);
+            }
+            checked.page(menu,"junction, leaf "+std::to_string(leaf)+", set");
+        }
+        expect(menu.character()==character,"the page stays with its character");
+        menu.press(Key::next);checked.page(menu,"junction, the next");
+        if(to("magic"))checked.page(menu,"magic, some of it junctioned");
+        if(to("status")){menu.press(Key::left);expect(menu.leaf()==2,"the third leaf");checked.page(menu,"status, third leaf");}
+    }
     for(const std::string page:{"equipment","materia","order"})if(to(page)){
         for(int k=0;k<3;++k){
             checked.page(menu,page+" "+std::to_string(k));
@@ -201,7 +237,8 @@ void all(const Module& module){
 int main(int argc,char** argv){try{
     if(argc<2)throw std::runtime_error("Expected the example module");
     all(loadModule(argv[1]));
-    if(argc>2)for(const auto& entry:readShelf(argv[2])){
+    if(argc>2&&std::filesystem::exists(std::filesystem::path(argv[2])/"ffseraph-game.txt"))all(loadModule(argv[2])); // another module, not a folder of them
+    else if(argc>2)for(const auto& entry:readShelf(argv[2])){
         if(!entry.wrong.empty()){std::cout<<entry.name<<": left out: "<<entry.wrong<<'\n';continue;}
         const int before=wrong;
         all(loadModule(entry.folder));
