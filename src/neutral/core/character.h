@@ -1,0 +1,23 @@
+#pragma once
+// A character of a game module as the neutral core keeps it: nothing here is
+// one game's. Which values there are, where equipment is worn and what a
+// socket holds, the providers of the ruleset say (docs/MODULES.md, rule 5).
+#include <cstdint>
+#include <vector>
+
+namespace seraph::neutral {
+// What sits in a socket: a row of the table its provider reads (a Materia),
+// and the points it has gathered. kind -1: nothing.
+struct Stone {int kind=-1;std::uint32_t points=0;};
+
+struct Character {
+    int row=0;                 // of the table `characters`
+    int level=1;
+    std::uint32_t experience=0;
+    std::vector<int> own;      // by the ruleset's values: what the character has of each by itself
+    std::vector<int> added;    // by the ruleset's values: what items have added for good
+    int hp=0,mp=0;             // now
+    std::vector<int> worn;     // by the places of equipment: a row of the place's table, -1 nothing
+    std::vector<Stone> stones; // by socket
+};
+}

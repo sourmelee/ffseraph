@@ -174,6 +174,7 @@ target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/
 option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OFF)
 if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
+    src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
@@ -725,7 +726,8 @@ endif()
 if(SERAPH_MODULES)
   add_executable(seraph_neutral_tests tests/neutral_tests.cpp)
   target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)
-  seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
+  seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_vectors.txt")
   # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.
   add_executable(seraph_neutral_dump tools/neutral_tables_dump.cpp)
   target_link_libraries(seraph_neutral_dump PRIVATE seraph_neutral)

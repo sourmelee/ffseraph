@@ -267,8 +267,10 @@ Doors that are already there (read on `f2a561f`):
 `SERAPH_MODULES=ON` builds the library `seraph_neutral` and links it into the
 SDL game. So far (M3) it reads and judges a module, and **walks its first map
 in a window**: the map and the figure drawn from the module's own sheets,
-every step decided by the shared field's own rule. There are no menus, no
-rules of a game and no battles in it yet.
+every step decided by the shared field's own rule. **The first rules of a
+game are in** (M4a): a character's values, levels and what equipment does
+for Final Fantasy VII, each equal to the reference rule case for case.
+Nothing the player sees uses them yet: there are no menus and no battles.
 
     ffseraph_desktop --module modules/ff7     arrow keys, W A S D or a controller; Esc leaves
 
@@ -280,6 +282,12 @@ rules of a game and no battles in it yet.
 | `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size |
 | `src/neutral/field_map.*` | The module's map as the shared field's own map in memory: walls become the field's marks on squares, so `fieldMapPass` (the original's `CheckMovePass`) decides every step. No file of Dimensions is read for it. The field holds two sheets a map; a map that names more is refused by name |
 | `src/neutral/core/figure.*` | A walking figure from the module's table `figures`: its sheet's cells (four rows: up, down, left, right), its foot, the columns of its walk |
+| `src/neutral/core/values.h` | The values of a character, by name: a provider brings them, none is built in. A value is reckoned from what it starts from, hundredths added to it and a plain sum on top; the final of another value may be added (attack: strength); it has a least and a most, and a least in the end. Division is toward zero |
+| `src/neutral/core/character.h` | A character as the core keeps it: what it has of each value by itself, what items added, HP and MP now, what it wears in each place, the stones in its sockets. Nothing of one game |
+| `src/neutral/core/provider.*` | What a provider is: it brings values, adds its part to a `Stage` in turn, may settle what its game does after the numbers, and offers doors as interfaces (`LevelsDoor`, `EquipmentDoor`, `SocketsDoor`). `reads` hands out a column only if `providers.def` lists it for that provider |
+| `src/neutral/rules.*` | The one place that knows every provider: puts those of a ruleset together (growth, then equipment, then the rest), says which have no code yet, and reckons what a character is worth |
+| `src/neutral/providers/ff7-levels/` | Final Fantasy VII: experience, the level at so much of it, the step of a value to the next level with its throw (BATRES.X, 801B1320 to 801B16D8). Brings the six values and the most of HP and MP |
+| `src/neutral/providers/ff7-equipment/` | Final Fantasy VII: what weapon, armour and accessory do (80020058): they lift the six, say with which elements and statuses a blow comes and which are kept out, give attack and defence their start. Brings attack, defence, magic attack and magic defence; offers the sockets of weapon and armour with their pairs |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it |
@@ -287,7 +295,8 @@ rules of a game and no battles in it yet.
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
-| `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the command line. Its module is made up |
+| `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
+| `tests/fixtures/module_example_vectors.txt` | 1,596 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
 
 A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
@@ -330,6 +339,16 @@ of M3:
   back, since Record Keeper draws one stride to the side. That is the
   builder's work; the walker shows the cells in the order the table
   `figures` gives (`walk` 1, 0, 2, 0).
+- **M4a, the first providers** (29 December): `ff7-levels` and
+  `ff7-equipment` give what FFSentinel's reference rules give, which are
+  compared with the game's own program there: on all 1,596 cases of the
+  fixture's made-up tables (in the test), on 17,506 more of them with other
+  throws, and on 33,618 cases of the owner's built module with the game's own
+  tables (a private run). A changed vector fails the test. The gate
+  after it: with the neutral core left out, the same as the record and the
+  programs to the byte; built in, the same tests, pixels, saves and times,
+  and the game program has the size it had after M3, because nothing in it
+  uses the rules yet.
 - For Windows the branch builds and links with all of this (MinGW, the
   command of rule 9). **It was not run by the agent**: no
   Windows program starts in its workspace. The owner runs it in his test
@@ -357,6 +376,7 @@ the test room (M6).
 | M3a | `SERAPH_MODULES`, `src/neutral/` with the list of providers and the check of doors, the include test, the card's switch, readers for the card and `FFMD` | The gate passes with the option on and off; a module with an unmet need is refused by name | done 29 December 2026 |
 | M3b, the map | A module's own map file, read and walked by the field's own rule | A made-up room: every step agrees with its walls; both readers agree on damaged files | done 29 December 2026 |
 | M3b, the rest | Figures by name and their sheets; drawing a map from its own sheets; the loop in the game shell (`--module FOLDER`); the reactor's bridge built into `modules/ff7/` | The reactor map is walked from `modules/ff7/`; no file of Dimensions is changed or named | done 29 December 2026 |
-| M4 (next) | The core's party, values, abilities, resources and equipment; `ff7-levels`, `ff7-equipment`, `ff7-materia`, `mp`, `items`; the menu pages; `ff7-look` and the menu's sounds; saves; both cheats | Vectors equal; a party is equipped, saved and loaded | |
+| M4a | A character's values by name in stages; the doors `levels`, `equipment`, `sockets`; `ff7-levels`, `ff7-equipment` | Equal to the reference rules on every vector, made-up tables and the owner's | done 29 December 2026 |
+| M4b, M4c (next) | `ff7-materia`, `mp`, `items`; then the party, the menu pages, `ff7-look` and the menu's sounds, saves, both cheats | Vectors equal; a party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |

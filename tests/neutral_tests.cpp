@@ -6,6 +6,10 @@
 #include "neutral/field_map.h"
 #include "neutral/walk.h"
 #include "neutral/module.h"
+#include "neutral/rules.h"
+#include <map>
+#include <sstream>
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -41,25 +45,78 @@ std::string swapped(std::string s,const std::string& from,const std::string& to)
     return s.replace(at,from.size(),to);
 }
 std::string without(std::string s,const std::string& line){return swapped(std::move(s),line+"\n","");}
+// The cases of FFSentinel tools/module_vectors.py: the reference rules there,
+// run on this module's own tables. Each line is a rule, what goes in, "=",
+// what must come out. Returns how many cases of each rule were equal; throws
+// at the first that is not.
+std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& lines){
+    static const std::array<const char*,8> moved{"strength","vitality","magic","spirit","dexterity","luck","hp","mp"};
+    const auto& values=rules.values();
+    const auto at=[&](const char* name){const int v=values.find(name);check(v>=0,std::string("the rules bring no value ")+name);return std::size_t(v);};
+    std::map<std::string,int> equal;
+    std::istringstream in(lines);
+    for(std::string line;std::getline(in,line);){
+        if(line.empty()||line[0]=='#')continue;
+        std::istringstream words(line);
+        std::string provider,rule,word;
+        words>>provider>>rule;
+        std::vector<long long> given,wanted,got;
+        for(bool after=false;words>>word;){if(word=="=")after=true;else(after?wanted:given).push_back(std::stoll(word));}
+        const auto g=[&](std::size_t i){check(i<given.size(),"a vector is too short: "+line);return int(given[i]);};
+        if(provider=="ff7-levels"){
+            const auto* levels=rules.levels();
+            check(levels,"the rules have no door levels");
+            if(rule=="experience")got={levels->experience(g(0),g(1))};
+            else if(rule=="level")got={levels->levelAt(g(0),std::uint32_t(given.at(1)))};
+            else if(rule=="after")got={levels->after(g(0),int(at(moved.at(std::size_t(g(1))))),g(2),g(3),g(4))};
+            else check(false,"a rule of ff7-levels these tests do not know: "+rule);
+        }else if(provider=="ff7-equipment"&&rule=="worth"){
+            auto c=rules.blank();
+            for(std::size_t i=0;i<6;++i){c.own[at(moved[i])]=g(i);c.added[at(moved[i])]=g(6+i);}
+            c.worn={g(12),g(13),g(14)};
+            c.hp=g(15);c.own[at("hp")]=g(16);c.mp=g(17);c.own[at("mp")]=g(18);
+            const auto w=rules.worth(c);
+            for(std::size_t i=0;i<6;++i)got.push_back(w.values[at(moved[i])]);
+            for(const char* name:{"attack","defence","magic_attack","magic_defence","hp","mp"})got.push_back(w.values[at(name)]);
+            for(const long long v:{(long long)w.hp,(long long)w.mp,(long long)w.hitsWith,(long long)w.halves,(long long)w.nothingFrom,(long long)w.healedBy,
+                                   (long long)w.gives,(long long)w.keepsOut})got.push_back(v);
+        }else check(false,"a vector of a rule these tests do not know: "+line);
+        if(got!=wanted){
+            std::string said;
+            for(const auto v:got)said+=" "+std::to_string(v);
+            check(false,"not what the reference rule gives: "+line+"; FFSeraph gives"+said);
+        }
+        ++equal[provider+" "+rule];
+    }
+    return equal;
+}
 }
 
 int main(int argc,char** argv){
     try{
-        check(argc==2,"usage: seraph_neutral_tests FIXTURE_FOLDER");
+        if(argc==4&&std::string(argv[1])=="--vectors"){
+            // Any module against vectors cut from it (the owner's built module, on his machine).
+            const auto module=loadModule(argv[2]);
+            const Rules rules(module.ruleset,module.tables);
+            for(const auto& [rule,cases]:equalToVectors(rules,text(argv[3])))std::cout<<rule<<": "<<cases<<" cases equal\n";
+            return 0;
+        }
+        check(argc==3,"usage: seraph_neutral_tests FIXTURE_FOLDER VECTORS   or   --vectors MODULE_FOLDER VECTORS");
         const fs::path fixture=argv[1];
         const auto packed=bytes(fixture/moduleTablesName);
         const auto card=text(fixture/gameCardName);
 
         // --- The packed tables come back as they were written.
         const auto tables=Tables::read(packed);
-        check(tables.all().size()==4&&tables.all()[0].name=="characters"&&tables.all()[1].name=="figures"&&tables.all()[2].name=="items"&&tables.all()[3].name=="shops",
-            "four tables in the order of their names");
+        {std::string names;
+         for(const auto& t:tables.all())names+=t.name+" ";
+         check(names=="accessories armour characters curves figures growth_steps items shops weapons ","nine tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
         const auto& characters=tables.table("characters");
         const auto& weapon=characters.column("weapon",ColumnKind::ref);
-        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==2,"a ref names a row of another table, or none");
+        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==6,"a ref names a row of another table, or none");
         const auto& carries=characters.column("carries",ColumnKind::list);
         check(carries.element==ColumnKind::ref&&carries.listSize(0)==3&&carries.listValue(0,2)==2&&carries.listSize(1)==0&&carries.listSize(2)==1,
             "a list of refs");
@@ -177,10 +234,11 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==4,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==9,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
-              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"Tables: characters 3 rows, 6 columns; figures 1 rows, 7 columns; items 3 rows, 3 columns; shops 1 rows, 3 columns;\n")&&
+              has(said,"abilities: ff7-materia (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
+              has(said,"characters 3 rows, 22 columns; ")&&has(said,"items 3 rows, 3 columns; shops 1 rows, 3 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -264,6 +322,49 @@ int main(int argc,char** argv){
         }
 
         fs::remove_all(root);
+
+        // --- The rules: the providers of the ruleset put together, and what a character is worth by them.
+        {
+            const Rules rules(module.ruleset,module.tables);
+            for(const auto& p:providers())check(hasProvider(p.name)==p.built,"providers.def says built of "+std::string(p.name)+" as the code has it");
+            const auto& waiting=rules.waiting();
+            const auto waits=[&](const char* name){return std::find(waiting.begin(),waiting.end(),name)!=waiting.end();};
+            check(waits("ff7-materia")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment"),"which providers have their code");
+            const auto& values=rules.values();
+            check(values.size()==12&&values.find("strength")==0&&values.find("hp")==6&&values[std::size_t(values.find("attack"))].plus==0&&
+                  values[6].holds==Holds::hp&&values[6].atRest==10&&values.find("gil")<0,"the values the providers bring, by name");
+            check(rules.levels()&&rules.levels()->topLevel()==99&&rules.equipment()&&rules.equipment()->places().size()==3&&
+                  rules.equipment()->places()[2].mayBeEmpty&&rules.sockets()&&rules.sockets()->most()==16,"the doors they offer");
+            const auto blank=rules.blank();
+            check(blank.own.size()==12&&blank.added.size()==12&&blank.worn==std::vector<int>({-1,-1,-1})&&blank.stones.size()==16&&blank.stones[0].kind==-1,
+                "a character of the sizes the rules ask for");
+            check(has(refusal([&]{rules.worth(blank);}),"wears number -1 as weapon"),"a character without a weapon is refused by name");
+            check(has(refusal([&]{Character other;rules.worth(other);}),"not made for these rules"),"and one of another shape");
+            {auto bare=module.ruleset;
+             bare.chosen.erase(std::remove_if(bare.chosen.begin(),bare.chosen.end(),[](const auto& c){return c.first=="growth";}),bare.chosen.end());
+             check(has(refusal([&]{Rules r(bare,module.tables);}),"ff7-equipment needs the value \"strength\", which no provider of the ruleset brings"),
+                 "a value that nobody brings is named");}
+            // Sockets as the weapon and the armour of the module's tables have them.
+            {auto c=blank;c.worn={0,0,-1};
+             const auto& w=module.tables.table("weapons").column("slots",ColumnKind::list);
+             const auto& a=module.tables.table("armour").column("slots",ColumnKind::list);
+             std::size_t there=0;
+             for(std::size_t k=0;k<8;++k)there+=(w.listValue(0,k)!=0)+(a.listValue(0,k)!=0);
+             const auto sockets=rules.sockets()->sockets(c);
+             check(sockets.size()==there&&there>0,"a socket for each slot that is there");
+             bool pairs=false;
+             for(std::size_t i=0;i<sockets.size();++i)if(const int p=sockets[i].second.partner;p>=0){
+                 pairs=true;
+                 check(std::size_t(p)<sockets.size()&&sockets[std::size_t(p)].second.partner==int(i)&&sockets[std::size_t(p)].second.place==sockets[i].second.place&&
+                       (sockets[std::size_t(p)].first^sockets[i].first)==1,"a pair is two sockets side by side that name each other");
+             }
+             check(pairs,"the made-up weapon has a pair");}
+            // Case for case what FFSentinel's reference rules give on these tables.
+            const auto equal=equalToVectors(rules,text(argv[2]));
+            const auto cases=[&](const char* rule){const auto at=equal.find(rule);return at==equal.end()?0:at->second;};
+            check(cases("ff7-levels experience")==297&&cases("ff7-levels level")==99&&cases("ff7-levels after")==900&&cases("ff7-equipment worth")==300,
+                "every vector of the reference rules is met");
+        }
 
         // --- The command line.
         const auto run=[&](std::vector<std::string> words){

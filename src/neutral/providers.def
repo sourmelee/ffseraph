@@ -10,6 +10,14 @@
 // This list equals FFSentinel data/module_providers.json (its tools/verify.py
 // compares the two). A provider is listed here before its code exists, so a
 // module can be checked; `built` says whether this FFSeraph can run it.
+//
+// SERAPH_COLUMN lists the columns a built provider reads, each with its kind:
+// a provider reads no other (core/provider.h, reads), and a module that names
+// the provider must bring them.
+#ifndef SERAPH_COLUMN
+#define SERAPH_COLUMN(provider,table,column,kind)
+#define SERAPH_COLUMN_NOT_ASKED
+#endif
 
 //          name          required many
 SERAPH_SLOT("turns",      true,    false)
@@ -43,7 +51,7 @@ SERAPH_DOOR("limit")
 SERAPH_PROVIDER("turns",      "ff7-atb",       "time",                     "",                                   "ff7",  false)
 SERAPH_PROVIDER("turns",      "ff4-atb",       "time",                     "",                                   "ff4",  false)
 SERAPH_PROVIDER("turns",      "ff8-atb",       "time",                     "",                                   "ff8",  false)
-SERAPH_PROVIDER("growth",     "ff7-levels",    "levels",                   "",                                   "ff7",  false)
+SERAPH_PROVIDER("growth",     "ff7-levels",    "levels",                   "",                                   "ff7",  true)
 SERAPH_PROVIDER("growth",     "ff4-levels",    "levels",                   "",                                   "ff4",  false)
 SERAPH_PROVIDER("growth",     "ff8-levels",    "levels",                   "",                                   "ff8",  false)
 SERAPH_PROVIDER("abilities",  "ff7-materia",   "materia spells commands",  "sockets mp",                         "ff7",  false)
@@ -53,7 +61,7 @@ SERAPH_PROVIDER("abilities",  "ff8-gf",        "gf",                       "",  
 SERAPH_PROVIDER("resources",  "mp",            "mp",                       "",                                   "any",  false)
 SERAPH_PROVIDER("resources",  "items",         "items",                    "",                                   "any",  false)
 SERAPH_PROVIDER("resources",  "ff8-stocks",    "stocks spells",            "",                                   "ff8",  false)
-SERAPH_PROVIDER("equipment",  "ff7-equipment", "equipment sockets",        "",                                   "ff7",  false)
+SERAPH_PROVIDER("equipment",  "ff7-equipment", "equipment sockets",        "",                                   "ff7",  true)
 SERAPH_PROVIDER("equipment",  "ff4-equipment", "equipment",                "",                                   "ff4",  false)
 SERAPH_PROVIDER("equipment",  "ff8-weapons",   "equipment",                "",                                   "ff8",  false)
 SERAPH_PROVIDER("battle",     "ff7-battle",    "actions",                  "time mp items equipment",            "ff7",  false)
@@ -83,3 +91,41 @@ SERAPH_PROVIDER("look",       "ff8-look",      "",                         "",  
 //           name
 SERAPH_CHEAT("everything")
 SERAPH_CHEAT("party")
+
+//            provider         table          column              kind
+SERAPH_COLUMN("ff7-levels", "characters", "strength_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "vitality_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "magic_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "spirit_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "dexterity_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "luck_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "hp_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "mp_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "characters", "exp_curve", "u8")
+SERAPH_COLUMN("ff7-levels", "curves", "steps", "list:u8")
+SERAPH_COLUMN("ff7-levels", "growth_steps", "gain", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "weapons", "attack", "u8")
+SERAPH_COLUMN("ff7-equipment", "weapons", "status", "u8")
+SERAPH_COLUMN("ff7-equipment", "weapons", "growth", "u8")
+SERAPH_COLUMN("ff7-equipment", "weapons", "elements", "u16")
+SERAPH_COLUMN("ff7-equipment", "weapons", "attributes", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "weapons", "gains", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "weapons", "slots", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "element_effect", "u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "defence", "u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "status", "u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "growth", "u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "elements", "u16")
+SERAPH_COLUMN("ff7-equipment", "armour", "attributes", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "gains", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "armour", "slots", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "accessories", "attributes", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "accessories", "gains", "list:u8")
+SERAPH_COLUMN("ff7-equipment", "accessories", "element_effect", "u8")
+SERAPH_COLUMN("ff7-equipment", "accessories", "elements", "u16")
+SERAPH_COLUMN("ff7-equipment", "accessories", "statuses", "u32")
+
+#ifdef SERAPH_COLUMN_NOT_ASKED
+#undef SERAPH_COLUMN
+#undef SERAPH_COLUMN_NOT_ASKED
+#endif
