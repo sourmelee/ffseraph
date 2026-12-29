@@ -132,8 +132,15 @@ std::vector<long long> battle(const std::string& rule,const std::vector<long lon
     return got;
 }
 std::map<std::string,int> equalToVectors(const Rules& rules,const Tables& tables,const std::string& lines){
-    const auto battleConstants=ff4pixel::BattleConstants::of(tables);
-    const auto timeConstants=ff4pixel::TimeConstants::of(tables);
+    const auto& constants=tables.table("game_constant_int");
+    const auto *key=constants.find("key_name"),*one=constants.find("value1"),*two=constants.find("value2");
+    check(key&&one&&two,"the module has no constants of the game");
+    const auto both=[&](const std::string& name){
+        for(std::size_t row=0;row<constants.rows;++row)if(key->text(row)==name)return std::pair(int(one->number(row)),int(two->number(row)));
+        throw std::runtime_error("the module does not say "+name);
+    };
+    const auto battleConstants=ff4pixel::BattleConstants::of([&](const std::string& name){return both(name).first;});
+    const auto timeConstants=ff4pixel::TimeConstants::of(both);
     static const std::array<const char*,7> grown{"strength","vitality","agility","intelligence","spirit","hp","mp"};
     static const std::array<const char*,9> brought{"attack","blows","accuracy","defence","dodges","evasion","magic_defence","guards","magic_evasion"};
     const auto& values=rules.values();

@@ -2,34 +2,26 @@
 // escape, gauge, gauge_start, gauge_limit), which are equal to the Steam
 // program (BattlePopPlug, BattleFucntion16, BattleProgressATB) on the bench.
 #include "rules.h"
-#include "../../core/provider.h"
 #include <algorithm>
 #include <numeric>
 #include <stdexcept>
 
 namespace seraph::neutral::ff4pixel {
 namespace {
-constexpr std::string_view me="ff4-pixel-atb";
 constexpr std::array<const char*,4> states{"NORMAL","PREEMPTIVE_ATTACK","BACK_ATTACK","ENEMY_PREEMPTIVE_ATTACK"};
 double mean(const std::vector<int>& v){return std::accumulate(v.begin(),v.end(),0)/double(v.size());}
 }
-TimeConstants TimeConstants::of(const Tables& t){
-    const auto &key=reads(t,me,"game_constant_int","key_name"),&one=reads(t,me,"game_constant_int","value1"),&two=reads(t,me,"game_constant_int","value2");
-    const auto row=[&](const std::string& name){
-        for(std::size_t r=0;r<key.texts.size();++r)if(key.text(r)==name)return r;
-        throw std::runtime_error("The module's table \"game_constant_int\" does not say "+name+".");
-    };
-    const auto number=[&](const std::string& name){return int(one.number(row(name)));};
+TimeConstants TimeConstants::of(const ConstantPair& row){
+    const auto number=[&](const std::string& name){return row(name).first;};
     TimeConstants k;
     for(std::size_t i=0;i<4;++i){
         const std::string s=states[i];
         k.quick[i]=number("HIGH_WALKING_"+s);k.slow[i]=number("LOW_WALKING_"+s);
-        const auto ours=row("ACCUMULATION_ATB_"+s),theirs=row("ENEMY_ACCUMULATION_ATB_"+s);
-        k.starts[i]={int(one.number(ours)),int(two.number(ours))};k.theirStarts[i]={int(one.number(theirs)),int(two.number(theirs))};
+        k.starts[i]=row("ACCUMULATION_ATB_"+s);k.theirStarts[i]=row("ENEMY_ACCUMULATION_ATB_"+s);
     }
     k.away=number("HIGH_GETAWAY_PROBABILISTIC");k.awayLow=number("GETAWAY_PROBABILITY_IS_LOW");k.awayMost=number("MAX_GETAWAY_PROBABILITY_RATE");
     k.coefficient=number("ATP_COEFFICIENT");k.theirCoefficient=number("ENEMY_ATP_COEFFICIENT");
-    if(k.coefficient<1||k.theirCoefficient<1)throw std::runtime_error("The module's table \"game_constant_int\" has a gauge that would never fill.");
+    if(k.coefficient<1||k.theirCoefficient<1)throw std::invalid_argument("a gauge that would never fill");
     k.haste=number("MAX_HIGH_SPEED");k.slowness=number("MAX_LOW_SPEED");
     for(std::size_t i=0;i<9;++i)k.inARow[i]=number("ENEMY_CONTINUOUS_ACT_TIMES_LIMIT_"+std::to_string(i+1));
     return k;

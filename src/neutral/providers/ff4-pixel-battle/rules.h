@@ -4,10 +4,10 @@
 // what a battle brings. Plain rules: numbers in, numbers out, chance through
 // a throw. The provider `ff4-pixel-battle` puts them to work when the core
 // has its part of a battle (who stands there, the list of events; M5).
-#include "../../core/tables.h"
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -18,10 +18,13 @@ using Numbers=std::vector<int>;
 using Pairs=std::vector<std::pair<int,int>>; // element: how somebody stands to it; status: how likely, or what withstands it
 enum class Hit {hit=0,critical=1,miss=2};
 
-struct BattleConstants { // of the table `game_constant_int`
+// The game's numbers of the table `game_constant_int`, asked for by name; the
+// provider will read them, and until then whoever calls the rules does.
+using Constant=std::function<int(const std::string&)>;
+struct BattleConstants {
     std::array<int,3> stealRates{};
     std::array<int,8> dropRates{};
-    static BattleConstants of(const Tables&);
+    static BattleConstants of(const Constant&);
 };
 
 struct Weapon {bool there=false;int attack=0;Numbers elements,races;Pairs adds;}; // adds: status, chance in a hundred

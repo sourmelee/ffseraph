@@ -4,13 +4,10 @@
 // are equal to the Steam program (Last.Battle.ClacExecuteFF4 and the plugs
 // for rewards) on the bench, throw for throw.
 #include "rules.h"
-#include "../../core/provider.h"
 #include <algorithm>
-#include <stdexcept>
 
 namespace seraph::neutral::ff4pixel {
 namespace {
-constexpr std::string_view me="ff4-pixel-battle";
 // Statuses, as the program numbers their kinds.
 enum {defends=1,fallen=5,blind=9,child=401,frog=402,cursed=406,berserk=410,gathers=421,paired=430,struckAlways=443,neverDodged=444};
 enum {white=1,summon=9,darkness=14,aimed=18,twin=22}; // kinds of ability
@@ -33,12 +30,7 @@ std::pair<int,int> chances(const Caster& a,const Enchanted& b,const SpellRule& s
 }
 }
 
-BattleConstants BattleConstants::of(const Tables& t){
-    const auto &key=reads(t,me,"game_constant_int","key_name"),&value=reads(t,me,"game_constant_int","value1");
-    const auto number=[&](const std::string& name){
-        for(std::size_t row=0;row<key.texts.size();++row)if(key.text(row)==name)return int(value.number(row));
-        throw std::runtime_error("The module's table \"game_constant_int\" does not say "+name+".");
-    };
+BattleConstants BattleConstants::of(const Constant& number){
     BattleConstants k;
     for(std::size_t i=0;i<3;++i)k.stealRates[i]=number("MONSTER_STEAL_RATE_"+std::to_string(i+1));
     for(std::size_t i=0;i<8;++i)k.dropRates[i]=number("MONSTER_DROP_RATE_"+std::to_string(i+1));

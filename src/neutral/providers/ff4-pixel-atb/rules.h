@@ -4,9 +4,9 @@
 // one after the other. Plain rules, as those of ff4-pixel-battle; the
 // provider `ff4-pixel-atb` puts them to work when the core has its part of a
 // battle (M5).
-#include "../../core/tables.h"
 #include <array>
 #include <functional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -14,13 +14,15 @@ namespace seraph::neutral::ff4pixel {
 using Throw=std::function<int(int,int)>;
 enum class Beginning {plain=0,strikeFirst=1,fromBehind=2,theyStrikeFirst=3};
 
-struct TimeConstants { // of the table `game_constant_int`
+// The game's numbers of the table `game_constant_int`: both values of a row, asked for by name.
+using ConstantPair=std::function<std::pair<int,int>(const std::string&)>;
+struct TimeConstants {
     std::array<int,4> quick{},slow{};                          // weights of the beginnings, for a party above the monsters' level and for another
     int away=0,awayLow=0,awayMost=0;                           // running
     int coefficient=1,theirCoefficient=1,haste=0,slowness=0;   // of the gauge
     std::array<std::pair<int,int>,4> starts{},theirStarts{};   // of the gauge, by the beginning
     std::array<int,9> inARow{};                                // by the number of monsters that can act, from 1
-    static TimeConstants of(const Tables&);
+    static TimeConstants of(const ConstantPair&);
 };
 // may: battle_pattern1 to 6 of the formation, 0 where a beginning is not allowed.
 Beginning beginning(const TimeConstants&,const std::vector<int>& levels,const std::vector<int>& theirLevels,const std::array<int,6>& may,const Throw&);
