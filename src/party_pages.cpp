@@ -1,3 +1,4 @@
+#include "party_pages.h"
 #include "page_frame.h"
 #include "artwork_overlay.h"
 #include "battle_hud.h"

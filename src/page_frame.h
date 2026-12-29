@@ -3,7 +3,7 @@
 // lists and questions, measured for the font. party_pages.cpp (the party
 // menu and the settings pages) and menu_pages.cpp (saves, command menus and
 // the title) lay their pages out with it.
-#include "party_pages.h"
+#include "page_style.h"
 #include <algorithm>
 #include <cmath>
 #include <sstream>
