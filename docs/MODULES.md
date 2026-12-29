@@ -593,8 +593,8 @@ without that state, which is a platform door of its own.
   bring; how a battle begins, running, the gauges. They are no providers yet,
   because the core has no part of a battle that would ask them (M5). The test
   `neutral_pixel_rules` runs 3,302 cases on made-up tables, throw for throw; a
-  private run on the game's own tables 81,371. The module's Status, Equipment and
-  Magic pages show them. No battle yet; using items and spells outside battle
+  private run on the game's own tables 81,371. The module's Status and Equipment
+  pages show them, spells on the second leaf of Status. No battle yet; using items and spells outside battle
   (`uses`) is not built for this game either.
 
 ## Steps
