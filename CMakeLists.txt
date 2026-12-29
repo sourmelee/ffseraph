@@ -175,8 +175,8 @@ option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OF
 if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
-    src/neutral/providers/ff7-materia/materia.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/bench.cpp)
+    src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
   set_property(SOURCE src/game_card.cpp APPEND PROPERTY COMPILE_DEFINITIONS SERAPH_MODULES)

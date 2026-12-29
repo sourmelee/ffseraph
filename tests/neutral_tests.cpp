@@ -7,7 +7,7 @@
 #include "neutral/walk.h"
 #include "neutral/module.h"
 #include "neutral/rules.h"
-#include "neutral/bench.h"
+#include "neutral/menu.h"
 #include <map>
 #include <sstream>
 #include <algorithm>
@@ -87,6 +87,26 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
             for(const char* name:{"attack","defence","magic_attack","magic_defence","hp","mp"})got.push_back(w.values[at(name)]);
             for(const long long v:{(long long)w.hp,(long long)w.mp,(long long)w.hitsWith,(long long)w.halves,(long long)w.nothingFrom,(long long)w.healedBy,
                                    (long long)w.gives,(long long)w.keepsOut})got.push_back(v);
+        }else if(provider=="items"&&rule=="bag"){
+            auto game=rules.newGame();
+            for(int k=0;k<g(0);++k){
+                const int number=g(std::size_t(2+3*k)),count=g(std::size_t(3+3*k));
+                got.push_back(g(std::size_t(1+3*k))?rules.bag()->take(game,number,count):rules.bag()->add(game,number,count));
+            }
+            std::vector<long long> held;
+            for(std::size_t place=0;place<game.bag.size();++place)if(game.bag[place].number>=0){
+                held.push_back((long long)place);held.push_back(game.bag[place].number);held.push_back(game.bag[place].count);
+            }
+            got.push_back((long long)held.size()/3);
+            got.insert(got.end(),held.begin(),held.end());
+        }else if(provider=="ff7-materia"&&rule=="stock"){
+            const auto game=rules.newGame();
+            std::vector<long long> held;
+            for(std::size_t place=0;place<game.stock.size();++place)if(game.stock[place].kind>=0){
+                held.push_back((long long)place);held.push_back(game.stock[place].kind);held.push_back(game.stock[place].points);
+            }
+            got.push_back((long long)held.size()/3);
+            got.insert(got.end(),held.begin(),held.end());
         }else if(provider=="ff7-equipment"&&rule=="start"){
             const auto c=rules.begin(g(0));
             got.assign(c.worn.begin(),c.worn.end());
@@ -158,25 +178,26 @@ int main(int argc,char** argv){
             for(const auto& [rule,cases]:equalToVectors(rules,text(argv[3])))std::cout<<rule<<": "<<cases<<" cases equal\n";
             return 0;
         }
-        if((argc==3||argc==4)&&std::string(argv[1])=="--bench"){
-            // The test bench of any module as text, after keys: u d (cursor), l r (change), q e (character), z x (level), o (order of spells).
+        if((argc==3||argc==4)&&std::string(argv[1])=="--menu"){
+            // The menu of any module as text, after keys: u d (cursor), k (enter), b (back), q e (character), z x (level), o (order of spells).
             const auto module=loadModule(argv[2]);
-            Bench bench(module);
+            Menu menu(module);
             for(const char key:std::string(argc==4?argv[3]:"")){
-                if(key=='u')bench.move(-1);else if(key=='d')bench.move(1);else if(key=='l')bench.change(-1);else if(key=='r')bench.change(1);
-                else if(key=='q')bench.who(-1);else if(key=='e')bench.who(1);else if(key=='z')bench.level(-1);else if(key=='x')bench.level(1);
-                else if(key=='o')bench.order(1);else throw std::runtime_error(std::string("no key ")+key);
+                const std::string keys="udkbqezxo";
+                const auto at=keys.find(key);
+                if(at==std::string::npos)throw std::runtime_error(std::string("no key ")+key);
+                if(!menu.press(Menu::Key(at)))std::cout<<"(the menu was left)\n";
             }
-            const auto screen=bench.screen();
+            const auto screen=menu.screen();
             for(std::size_t i=0;i<std::max(screen.left.size(),screen.right.size());++i){
                 std::string left=i<screen.left.size()?std::string(screen.left[i].chosen?"> ":"  ")+screen.left[i].text:"";
-                if(left.size()<56)left.append(56-left.size(),' ');
-                std::cout<<left<<(i<screen.right.size()?"| "+screen.right[i].text:"")<<'\n';
+                if(left.size()<58)left.append(58-left.size(),' ');
+                std::cout<<left<<(i<screen.right.size()?std::string(screen.right[i].chosen?"|> ":"|  ")+screen.right[i].text:"")<<'\n';
             }
             std::cout<<screen.note<<'\n'<<screen.keys<<'\n';
             return 0;
         }
-        check(argc==3,"usage: seraph_neutral_tests FIXTURE_FOLDER VECTORS   or   --vectors MODULE_FOLDER VECTORS   or   --bench MODULE_FOLDER [KEYS]");
+        check(argc==3,"usage: seraph_neutral_tests FIXTURE_FOLDER VECTORS   or   --vectors MODULE_FOLDER VECTORS   or   --menu MODULE_FOLDER [KEYS]");
         const fs::path fixture=argv[1];
         const auto packed=bytes(fixture/moduleTablesName);
         const auto card=text(fixture/gameCardName);
@@ -185,13 +206,13 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks characters curves element_bits figures growth_steps items magic_menu_orders magic_order materia materia_effects shops starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks bag characters curves element_bits figures growth_steps items magic_menu_orders magic_order materia materia_effects new_game shops starting_bag starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==3&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
         const auto& characters=tables.table("characters");
         const auto& weapon=characters.column("weapon",ColumnKind::ref);
-        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==8,"a ref names a row of another table, or none");
+        check(characters.rows==3&&weapon.number(0)==1&&weapon.number(1)==noRow&&weapon.target==9,"a ref names a row of another table, or none");
         const auto& carries=characters.column("carries",ColumnKind::list);
         check(carries.element==ColumnKind::ref&&carries.listSize(0)==3&&carries.listValue(0,2)==2&&carries.listSize(1)==0&&carries.listSize(2)==1,
             "a list of refs");
@@ -309,11 +330,11 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==16,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==19,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle (planned)\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
-              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 1 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
+              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 1 rows, 3 columns; starting_bag 4 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -401,7 +422,7 @@ int main(int argc,char** argv){
         // --- The rules: the providers of the ruleset put together, and what a character is worth by them.
         {
             const Rules rules(module.ruleset,module.tables);
-            for(const auto& p:providers())check(hasProvider(p.name)==p.built,"providers.def says built of "+std::string(p.name)+" as the code has it");
+            for(const auto& p:providers())check(hasProvider(p.slot,p.name)==p.built,"providers.def says built of "+std::string(p.name)+" as the code has it");
             const auto& waiting=rules.waiting();
             const auto waits=[&](const char* name){return std::find(waiting.begin(),waiting.end(),name)!=waiting.end();};
             check(waits("ff7-battle")&&waits("ff7-atb")&&!waits("ff7-levels")&&!waits("ff7-equipment")&&!waits("ff7-materia"),"which providers have their code");
@@ -439,7 +460,7 @@ int main(int argc,char** argv){
             const auto cases=[&](const char* rule){const auto at=equal.find(rule);return at==equal.end()?0:at->second;};
             check(cases("ff7-levels experience")==297&&cases("ff7-levels level")==99&&cases("ff7-levels after")==900&&cases("ff7-equipment worth")==300&&
                   cases("ff7-materia worth")==150&&cases("ff7-materia ap")==150&&cases("ff7-levels start")==3&&cases("ff7-equipment start")==3&&
-                  cases("ff7-materia start")==3&&cases("ff7-materia begins")==3,"every vector of the reference rules is met");
+                  cases("ff7-materia start")==3&&cases("ff7-materia begins")==3&&cases("items bag")==300&&cases("ff7-materia stock")==1,"every vector of the reference rules is met");
             // What the rules refuse by name.
             {auto c=blank;c.worn={0,0,-1};c.stones[3].kind=96;
              check(has(refusal([&]{rules.worth(c);}),"carries Materia number 96, and the module has 96"),"a Materia that is not there is named");
@@ -451,94 +472,177 @@ int main(int argc,char** argv){
                  "Materia without anything that carries it is refused by name");}
         }
 
-        // --- The test bench: the two cheats of a module, as the card allows them.
+        // --- A game: the party, the bag, the stock, and what the rules let be changed.
         {
-            Bench bench(module);
             const Rules rules(module.ruleset,module.tables);
-            const auto first=bench.screen();
-            check(bench.characters()==3&&bench.mayChange()&&bench.character().row==0&&bench.cursor()==0&&first.left.size()>4&&first.left[0].heading&&
-                  has(first.left[0].text,"First")&&has(first.left[0].text,"(1 of 3)")&&has(first.keys,"Tab: close"),"with both cheats: every character, and everything can be changed");
-            {const auto begun=rules.begin(0);
-             check(bench.character().level==begun.level&&bench.character().own==begun.own&&bench.character().worn==begun.worn,"a character stands there as they join");
-             const auto w=bench.worth(),r=rules.worth(bench.character());
-             check(w.values==r.values&&w.hp==r.hp&&w.mp==r.mp,"and is worth what the rules say");}
-            std::size_t chosen=0;
-            for(const auto& line:first.left)chosen+=line.chosen;
-            check(chosen==1&&bench.rows()==3+rules.sockets()->sockets(bench.character()).size(),"one line is chosen: a place of equipment or a socket");
-            check(first.note==module.tables.table("weapons").column("help",ColumnKind::text).text(std::size_t(bench.character().worn[0]))&&!first.note.empty(),
-                "and the tables' own words about it are shown");
-            bench.move(-1);
-            check(bench.cursor()==bench.rows()-1,"the cursor goes round");
-            bench.move(1);
-            // What is worn changes only to what the rules let this character wear.
-            for(std::size_t place=0;place<3;++place){
-                for(int k=0;k<40;++k){
-                    bench.change(k%3?1:-1);
-                    const int worn=bench.character().worn[place];
-                    check(rules.equipment()->mayWear(bench.character().row,place,worn),"nothing is put on that the character may not wear");
-                    for(std::size_t stone=0;stone<bench.character().stones.size();++stone)if(bench.character().stones[stone].kind>=0){
-                        bool there=false;
-                        for(const auto& socket:rules.sockets()->sockets(bench.character()))there|=std::size_t(socket.first)==stone;
-                        check(there,"a stone is carried only where a socket is");
-                    }
+            const auto fresh=rules.newGame();
+            check(fresh.characters.size()==3&&fresh.party==std::vector<int>({0,1,-1})&&fresh.bag.size()==59&&rules.bag()->places()==59&&
+                  fresh.bag[0].number==0&&fresh.bag[0].count==3&&fresh.bag[2].number<0&&fresh.bag[3].number==258&&fresh.bag[3].count==9&&
+                  fresh.stock.size()==200&&rules.stones()->stock()==200&&fresh.stock[1].kind==14&&fresh.stock[1].points==700&&fresh.stock[3].kind<0,
+                "a new game: everybody as they join, the party of the card, the bag and the stock of the tables");
+            check(rules.bag()->kinds().size()==4&&rules.bag()->number("armour",2)==258&&rules.bag()->number("armour",8)==-1&&rules.bag()->number("figures",0)==-1&&
+                  rules.bag()->kindOf(300)->table=="accessories"&&!rules.bag()->kindOf(200)&&rules.bag()->kindOf(258)->most==9,"the bag's numbers are the module's own");
+            // How many there are of each thing and of each kind of stone, wherever they are.
+            const auto census=[&](const Game& game){
+                std::map<int,int> things,stones;
+                for(const auto& place:game.bag)if(place.number>=0)things[place.number]+=place.count;
+                for(const auto& c:game.characters){
+                    for(std::size_t place=0;place<c.worn.size();++place)if(c.worn[place]>=0)++things[rules.bag()->number(rules.equipment()->places()[place].table,c.worn[place])];
+                    for(const auto& stone:c.stones)if(stone.kind>=0)++stones[stone.kind];
                 }
-                bench.move(1);
+                for(const auto& stone:game.stock)if(stone.kind>=0)++stones[stone.kind];
+                return std::make_pair(things,stones);
+            };
+            auto game=fresh;
+            const auto before=census(game);
+            // Wearing: only what the character may wear and the bag holds; what was worn goes back.
+            const int worn=game.characters[0].worn[0];
+            check(has(rules.wear(game,0,0,-1),"Something must be worn")&&rules.wear(game,0,0,worn).empty()&&census(game)==before,"a weapon cannot be left out");
+            int refused=0,done=0;
+            for(std::size_t place=0;place<3;++place)for(int row=-1;row<int(rules.equipment()->count(place));++row){
+                const bool may=rules.equipment()->mayWear(0,place,row),same=row==game.characters[0].worn[place];
+                const bool held=row<0||rules.bag()->count(game,rules.bag()->number(rules.equipment()->places()[place].table,row))>0;
+                const auto said=rules.wear(game,0,place,row);
+                check(said.empty()==(same||(may&&held)),"worn exactly when the rules allow it and the bag holds it");
+                check(said.empty()?game.characters[0].worn[place]==row:game.characters[0].worn[place]!=row,"and otherwise nothing changes");
+                said.empty()?++done:++refused;
+                check(census(game)==before,"nothing is lost or made by changing what is worn");
             }
-            {Bench other(module); // going through what has fewer sockets and back loses nothing
-             const auto before=other.character();
-             for(std::size_t k=0;k<=rules.equipment()->count(0);++k){
-                 other.change(1);
-                 if(other.character().worn==before.worn)break;
-             }
-             check(other.character().worn==before.worn&&[&]{
-                 for(std::size_t k=0;k<before.stones.size();++k)if(other.character().stones[k].kind!=before.stones[k].kind||other.character().stones[k].points!=before.stones[k].points)return false;
-                 return true;}(),"what was put in waits for its socket to come back");}
-            // A stone in the first socket: every kind in turn, and its levels.
-            if(bench.rows()>3){
-                const auto at=std::size_t(rules.sockets()->sockets(bench.character())[0].first);
-                std::vector<bool> seen(rules.stones()->count(),false);
-                bool empty=false;
-                for(std::size_t k=0;k<=rules.stones()->count();++k){
-                    bench.change(1);
-                    const auto& stone=bench.character().stones[at];
-                    if(stone.kind<0)empty=true;else{seen[std::size_t(stone.kind)]=true;check(stone.points==0,"a stone put in is new");}
+            check(done>3&&refused>10,"some were worn and many refused");
+            // The cheat: everything the tables name.
+            const auto added=rules.everything(game);
+            check(added.first>40&&added.second>80&&rules.everything(game)==std::make_pair(0,0),"the cheat fills the bag and the stock once");
+            {auto things=census(game).first;
+             for(const auto& kind:rules.bag()->kinds())for(int row=0;row<kind.many;++row)
+                 check(things[kind.first+row]==(rules.name(kind.table,row).empty()?0:kind.most),"with what is worn, as many of each named thing as the bag holds");}
+            // Stones: in and out of a socket, through the stock.
+            const auto full=census(game);
+            const auto sockets=rules.sockets()->sockets(game.characters[0]);
+            check(!sockets.empty(),"the first character has a socket");
+            const auto socket=std::size_t(sockets[0].first);
+            const auto held=game.characters[0].stones[socket],lying=game.stock[1];
+            check(rules.put(game,0,socket,1).empty()&&game.characters[0].stones[socket].kind==lying.kind&&game.characters[0].stones[socket].points==lying.points&&
+                  game.stock[1].kind==held.kind&&census(game)==full,"a stone of the stock changes places with the one in the socket");
+            check(rules.put(game,0,socket,-1).empty()&&game.characters[0].stones[socket].kind<0&&census(game)==full,"and is taken out into the stock");
+            {std::size_t none=0;
+             std::vector<bool> there(16,false);
+             for(const auto& s:sockets)there[std::size_t(s.first)]=true;
+             while(none<16&&there[none])++none;
+             if(none<16)check(has(rules.put(game,0,none,1),"no socket"),"nothing is put where no socket is");}
+        }
+
+        // --- The menu: the card's pages, and the two cheats as the card allows them.
+        {
+            using Key=Menu::Key;
+            Menu menu(module);
+            const auto first=menu.screen();
+            check(menu.page().empty()&&first.left.size()==11&&first.left[0].heading&&first.left[0].text=="Example room"&&first.left[1].text=="Items"&&first.left[1].chosen&&
+                  first.left[3].text=="Materia"&&first.left[10].text=="Cheats"&&first.right.size()==4&&has(first.right[1].text,"First")&&has(first.right[3].text,"-"),
+                "the first page: the pages the card names, in its order, and the party");
+            const auto to=[&](const std::string& page){
+                while(!menu.page().empty()||menu.listOpen())menu.press(Key::back);
+                for(int k=0;k<12&&menu.screen().left[menu.cursor()+1].text!=page;++k)menu.press(Key::down);
+                menu.press(Key::ok);
+            };
+            to("Magic");
+            check(menu.page().empty()&&has(menu.screen().note,"\"Magic\" is not built yet"),"a page without its code says so");
+            to("Status");
+            check(menu.page()=="status"&&menu.character()==0&&has(menu.screen().left[0].text,"(1 of 2)")&&!menu.screen().right.empty(),"the status of the first of the party");
+            menu.press(Key::next);
+            check(menu.character()==1,"and of the next");
+            // Equipment: the list offers what the bag holds for this character, and shows what it would do.
+            to("Cheats");
+            check(menu.page()=="cheats"&&menu.screen().left.size()==3,"both cheats are offered");
+            menu.press(Key::ok);
+            check(has(menu.screen().note,"Added: ")&&menu.rules().bag()->count(menu.game(),0)==99,"the cheat everything, from the menu");
+            to("Equipment");
+            const auto who=std::size_t(menu.character());
+            menu.press(Key::ok);
+            check(menu.page()=="equipment"&&menu.listOpen()&&!menu.offered().empty(),"the list of the bag for the weapon");
+            for(const int row:menu.offered())check(menu.rules().equipment()->mayWear(int(who),0,row)&&row!=menu.game().characters[who].worn[0],"only what this character can wear, and not what is worn");
+            {const auto shown=menu.screen();
+             bool with=false;
+             for(const auto& line:shown.left)with|=line.heading&&has(line.text,"With ");
+             check(with&&shown.right.size()==menu.offered().size()+1&&shown.right[1].chosen,"what the chosen thing would do is shown beside the list");}
+            menu.press(Key::down);
+            const int taken=menu.offered()[menu.cursor()];
+            menu.press(Key::ok);
+            check(!menu.listOpen()&&menu.game().characters[who].worn[0]==taken,"the chosen one is worn");
+            menu.press(Key::down);menu.press(Key::down);menu.press(Key::ok);
+            check(menu.listOpen(),"the accessory's list");
+            menu.press(Key::back);
+            check(!menu.listOpen()&&menu.page()=="equipment","back closes the list first");
+            // Materia: from the stock into a socket, and its level with the cheat.
+            to("Materia");
+            const auto sockets=menu.rules().sockets()->sockets(menu.game().characters[who]);
+            check(menu.page()=="materia"&&!sockets.empty(),"the page of the stones");
+            const auto socket=std::size_t(sockets[0].first);
+            menu.press(Key::ok);
+            check(menu.listOpen(),"the stock is listed");
+            while(menu.offered()[menu.cursor()]<0||menu.rules().stones()->levels(menu.game().stock[std::size_t(menu.offered()[menu.cursor()])].kind)<3)menu.press(Key::down);
+            const int place=menu.offered()[menu.cursor()],kind=menu.game().stock[std::size_t(place)].kind;
+            menu.press(Key::ok);
+            check(!menu.listOpen()&&menu.game().characters[who].stones[socket].kind==kind,"a stone of the stock is put in");
+            menu.press(Key::more);
+            check(menu.rules().stones()->level(kind,menu.game().characters[who].stones[socket].points)==2,"with the cheat its level is set by hand");
+            // Order: with the cheat, anybody.
+            to("Order");
+            menu.press(Key::down);menu.press(Key::down);menu.press(Key::ok);
+            check(menu.page()=="order"&&menu.listOpen()&&menu.offered()==std::vector<int>({0,1,2}),"the third place can take anybody");
+            menu.press(Key::ok);
+            check(menu.game().party==std::vector<int>({-1,1,0}),"who stands elsewhere changes places");
+            // Whatever the keys do, the rules take the game, and nothing is lost.
+            const auto count=[&]{
+                long long things=0,stones=0;
+                for(const auto& p:menu.game().bag)if(p.number>=0)things+=p.count;
+                for(const auto& c:menu.game().characters){
+                    for(const int row:c.worn)things+=row>=0;
+                    for(const auto& stone:c.stones)stones+=stone.kind>=0;
                 }
-                check(empty&&std::count(seen.begin(),seen.end(),true)==std::ptrdiff_t(seen.size()),"every kind of stone comes by, and the empty socket");
-                while(bench.character().stones[at].kind<0||rules.stones()->levels(bench.character().stones[at].kind)<3)bench.change(1);
-                const int kind=bench.character().stones[at].kind,most=rules.stones()->levels(kind);
-                bench.level(1);
-                check(rules.stones()->level(kind,bench.character().stones[at].points)==2,"a level up");
-                for(int k=0;k<8;++k)bench.level(1);
-                check(rules.stones()->level(kind,bench.character().stones[at].points)==most,"never above its last");
-                for(int k=0;k<8;++k)bench.level(-1);
-                check(bench.character().stones[at].points==0,"and down to the first");
-            }
-            bench.who(1);
-            check(bench.character().row==1&&has(bench.screen().left[0].text,"(2 of 3)"),"the next character");
-            bench.who(-1);bench.who(-1);
-            check(bench.character().row==2,"and round the other way");
-            // Whatever the keys do, the rules take what stands there.
-            std::uint32_t dice=12345;
-            for(int k=0;k<3000;++k){
+                for(const auto& stone:menu.game().stock)stones+=stone.kind>=0;
+                return std::make_pair(things,stones);
+            };
+            const auto all=count();
+            std::uint32_t dice=4711;
+            for(int k=0;k<6000;++k){
                 dice=dice*1664525u+1013904223u;
-                switch(dice>>28&7){
-                case 0:bench.move(1);break;case 1:bench.move(-1);break;case 2:case 3:bench.change(1);break;case 4:bench.change(-1);break;
-                case 5:bench.level(dice>>20&1?1:-1);break;case 6:bench.who(1);break;default:bench.order(1);break;
-                }
-                if(k%50==0){
-                    const auto shown=bench.screen();
-                    check(!shown.left.empty()&&!has(shown.left.size()>1?shown.left[1].text:"","rules refuse")&&!shown.right.empty(),"the rules take what the bench puts together");
+                auto key=Key((dice>>24)%9);
+                if(key==Key::back&&(dice>>8)%3)key=Key::ok;
+                if(key==Key::ok&&menu.page()=="cheats")key=Key::back; // the cheat makes things: that is what it is for
+                if(!menu.press(key))menu.press(Key::ok);
+                if(k%40==0){
+                    const auto shown=menu.screen();
+                    check(!shown.left.empty()&&!shown.keys.empty(),"every page has something to show");
+                    for(const auto& line:shown.left)check(!has(line.text,"rules refuse"),"the rules take what the menu puts together");
+                    check(count()==all,"nothing is lost or made in the menu");
+                    for(const int who:menu.game().party)check(who<int(menu.game().characters.size()),"the party is of the module's characters");
                 }
             }
-            // Without the cheats: the party the module begins with, and nothing to change.
+            // Without the cheats: the party as it is, no level by hand, nobody from outside.
             auto plain=module;
             plain.ruleset.cheats.clear();
-            Bench quiet(plain);
-            const auto before=quiet.character();
-            quiet.change(1);quiet.move(3);quiet.change(-1);quiet.level(1);
-            check(quiet.characters()==2&&!quiet.mayChange()&&quiet.character().worn==before.worn&&!has(quiet.screen().keys,"change"),"without the cheats nothing is changed and only the party is seen");
-            plain.ruleset.cheats={"party"};
-            check(Bench(plain).characters()==3&&!Bench(plain).mayChange(),"each cheat by itself");
+            Menu quiet(plain);
+            const auto go=[&](const std::string& page){
+                while(!quiet.page().empty()||quiet.listOpen())quiet.press(Key::back);
+                for(int k=0;k<12&&quiet.screen().left[quiet.cursor()+1].text!=page;++k)quiet.press(Key::down);
+                quiet.press(Key::ok);
+            };
+            go("Cheats");
+            check(quiet.page()=="cheats"&&has(quiet.screen().left[1].text,"no cheat"),"a module without cheats offers none");
+            quiet.press(Key::ok);
+            check(quiet.rules().bag()->count(quiet.game(),0)==3,"and gives nothing");
+            go("Order");
+            quiet.press(Key::ok);
+            check(quiet.offered()==std::vector<int>({1}),"the party can only change places among itself");
+            quiet.press(Key::back);
+            go("Materia");
+            if(!quiet.rules().sockets()->sockets(quiet.game().characters[0]).empty()){
+                const auto at=std::size_t(quiet.rules().sockets()->sockets(quiet.game().characters[0])[0].first);
+                const auto was=quiet.game().characters[0].stones[at].points;
+                quiet.press(Key::more);
+                check(quiet.game().characters[0].stones[at].points==was,"no level by hand");
+            }
+            check(!quiet.press(Key::back)||!quiet.press(Key::back),"back on the first page leaves the menu");
         }
 
         // --- The command line.

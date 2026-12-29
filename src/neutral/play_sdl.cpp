@@ -5,12 +5,12 @@
 // W A S D or a controller, Esc to leave. FFSeraph's display options, bindings
 // and touch come when the game shell's window gets a door for the neutral core.
 //
-// Tab (Start on a controller) opens the test bench of the module's rules
-// (bench.h) over the map. It is drawn here as plain text in two plain boxes:
-// the menu pages in the module's own look take its place (M4c).
+// Tab (Start on a controller) opens the module's menu (menu.h) over the map.
+// It is drawn here as plain text in two plain boxes for now: the pages in
+// the module's own look take the place of this drawing (M4c).
 #include "play.h"
-#include "bench.h"
 #include "command_line.h"
+#include "menu.h"
 #include "walk.h"
 #include "../frame_pacing.h"
 #include <SDL.h>
@@ -63,7 +63,7 @@ public:
         const auto key=std::to_string(int(ink.r)<<16|int(ink.g)<<8|int(ink.b))+":"+text;
         auto found=drawn_.find(key);
         if(found==drawn_.end()){
-            if(drawn_.size()>600)drawn_.clear(); // lines come and go with every change on the bench
+            if(drawn_.size()>600)drawn_.clear(); // lines come and go with every change in the menu
             Owned<SDL_Surface,SDL_FreeSurface> surface(TTF_RenderUTF8_Solid(font_.get(),text.c_str(),ink),SDL_FreeSurface);
             if(!surface)return;
             Line line{Owned<SDL_Texture,SDL_DestroyTexture>(SDL_CreateTextureFromSurface(renderer_,surface.get()),SDL_DestroyTexture),surface->w,surface->h};
@@ -88,8 +88,8 @@ void box(SDL_Renderer* renderer,int x,int y,int width,int height,int scale){
     SDL_SetRenderDrawColor(renderer,16,24,72,255);
     SDL_RenderFillRect(renderer,&inner);
 }
-// The bench over the map, in a picture of width x height dots shown `scale` times as large.
-void drawBench(SDL_Renderer* renderer,Words& words,const Bench::Screen& screen,int width,int height,int scale){
+// The menu over the map, in a picture of width x height dots shown `scale` times as large.
+void drawMenu(SDL_Renderer* renderer,Words& words,const Menu::Screen& screen,int width,int height,int scale){
     SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer,0,0,0,150);
     SDL_RenderFillRect(renderer,nullptr);
@@ -97,7 +97,7 @@ void drawBench(SDL_Renderer* renderer,Words& words,const Bench::Screen& screen,i
     const int line=words.lineHeight(),margin=4,pad=6,keys=2*line+2*margin; // below the boxes: what the chosen thing is, and the keys
     const int leftWidth=std::min(width-2*margin,348),top=margin,boxHeight=height-keys-top;
     const SDL_Color plain{240,240,248,255},heading{255,216,96,255},chosen{255,255,255,255},dim{176,184,216,255};
-    const auto column=[&](const std::vector<Bench::Line>& lines,int x,int boxWidth){
+    const auto column=[&](const std::vector<Menu::Line>& lines,int x,int boxWidth){
         if(boxWidth<40)return;
         box(renderer,x,top,boxWidth,boxHeight,scale);
         // A window too small for all lines shows those around the chosen one.
@@ -153,30 +153,32 @@ int play(const std::filesystem::path& folder){
     Owned<SDL_GameController,SDL_GameControllerClose> pad(nullptr,SDL_GameControllerClose);
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
     int textureWidth=0,textureHeight=0;
-    // The test bench: there when the module's rules can be run and the font lies beside the program.
+    // The menu: there when the module's rules can be run and the font lies beside the program.
     Words words(renderer.get());
-    std::unique_ptr<Bench> bench;
-    std::string noBench;
-    if(!words.ready())noBench="PixelMplus12-Regular.ttf is not beside the program.";
-    else try{bench=std::make_unique<Bench>(module);}
-    catch(const std::exception& error){noBench=error.what();}
-    if(!bench)std::cerr<<"FFSeraph: no test bench: "<<noBench<<'\n';
-    bool benchOpen=false;
-    Bench::Screen screen;
-    const auto act=[&](int key){ // what a key or a button does on the open bench
+    std::unique_ptr<Menu> menu;
+    std::string noMenu;
+    if(!words.ready())noMenu="PixelMplus12-Regular.ttf is not beside the program.";
+    else try{menu=std::make_unique<Menu>(module);}
+    catch(const std::exception& error){noMenu=error.what();}
+    if(!menu)std::cerr<<"FFSeraph: no menu: "<<noMenu<<'\n';
+    bool menuOpen=false;
+    Menu::Screen screen;
+    const auto act=[&](int key){ // what a key or a button does in the open menu
+        Menu::Key pressed;
         switch(key){
-        case SDLK_UP:bench->move(-1);break;
-        case SDLK_DOWN:bench->move(1);break;
-        case SDLK_LEFT:bench->change(-1);break;
-        case SDLK_RIGHT:bench->change(1);break;
-        case SDLK_q:bench->who(-1);break;
-        case SDLK_e:bench->who(1);break;
-        case SDLK_z:bench->level(-1);break;
-        case SDLK_x:bench->level(1);break;
-        case SDLK_o:bench->order(1);break;
+        case SDLK_UP:case SDLK_w:pressed=Menu::Key::up;break;
+        case SDLK_DOWN:case SDLK_s:pressed=Menu::Key::down;break;
+        case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:pressed=Menu::Key::ok;break;
+        case SDLK_BACKSPACE:case SDLK_ESCAPE:pressed=Menu::Key::back;break;
+        case SDLK_q:pressed=Menu::Key::previous;break;
+        case SDLK_e:pressed=Menu::Key::next;break;
+        case SDLK_z:pressed=Menu::Key::less;break;
+        case SDLK_x:pressed=Menu::Key::more;break;
+        case SDLK_o:pressed=Menu::Key::order;break;
         default:return;
         }
-        screen=bench->screen();
+        if(!menu->press(pressed))menuOpen=false; // back on the first page closes it
+        screen=menu->screen();
     };
 
     using Clock=std::chrono::steady_clock;
@@ -186,28 +188,26 @@ int play(const std::filesystem::path& folder){
             const bool toggles=(e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_TAB)||
                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_START);
             const bool leaves=(e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_ESCAPE)||
-                              (e.type==SDL_CONTROLLERBUTTONDOWN&&(e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK||(benchOpen&&e.cbutton.button==SDL_CONTROLLER_BUTTON_B)));
+                              (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK);
             if(e.type==SDL_QUIT)running=false;
-            else if(toggles&&bench){
-                benchOpen=!benchOpen;
-                if(benchOpen)screen=bench->screen();
+            else if(toggles&&menu){
+                menuOpen=!menuOpen;
+                if(menuOpen)screen=menu->screen();
             }
-            else if(leaves&&benchOpen)benchOpen=false; // Esc closes the bench first, then the window
-            else if(leaves)running=false;
+            else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it closes the window
             else if(e.type==SDL_CONTROLLERDEVICEADDED&&!pad)pad.reset(SDL_GameControllerOpen(e.cdevice.which));
             else if(e.type==SDL_CONTROLLERDEVICEREMOVED&&pad&&
                     e.cdevice.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get())))pad.reset();
-            else if(benchOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: there are many things to go through
-            else if(benchOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
+            else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
+            else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
                 case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP);break;
                 case SDL_CONTROLLER_BUTTON_DPAD_DOWN:act(SDLK_DOWN);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:act(SDLK_LEFT);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:act(SDLK_RIGHT);break;
+                case SDL_CONTROLLER_BUTTON_A:act(SDLK_RETURN);break;
+                case SDL_CONTROLLER_BUTTON_B:act(SDLK_BACKSPACE);break;
                 case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:act(SDLK_q);break;
                 case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:act(SDLK_e);break;
                 case SDL_CONTROLLER_BUTTON_X:act(SDLK_z);break;
-                case SDL_CONTROLLER_BUTTON_A:act(SDLK_x);break;
-                case SDL_CONTROLLER_BUTTON_Y:act(SDLK_o);break;
+                case SDL_CONTROLLER_BUTTON_Y:act(SDLK_x);break;
                 default:break;
             }
         }
@@ -216,7 +216,7 @@ int play(const std::filesystem::path& folder){
         int due=0;
         while(next<=now&&due<4){next+=gameTick;++due;}
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
-        for(int step=0;step<due;++step)walker.tick(benchOpen?std::nullopt:heldDirection(pad.get())); // nobody walks while the bench is open
+        for(int step=0;step<due;++step)walker.tick(menuOpen?std::nullopt:heldDirection(pad.get())); // nobody walks while the menu is open
 
         int outputWidth=0,outputHeight=0;
         SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
@@ -235,9 +235,9 @@ int play(const std::filesystem::path& folder){
             SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
             SDL_RenderClear(renderer.get());
             SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
-            if(benchOpen)drawBench(renderer.get(),words,screen,width,height,scale);
-            else if(bench){ // say that it is there
-                const std::string hint="Tab: test bench of the rules";
+            if(menuOpen)drawMenu(renderer.get(),words,screen,width,height,scale);
+            else if(menu){ // say that it is there
+                const std::string hint="Tab: menu";
                 const SDL_Rect behind{0,(height-words.lineHeight()-4)*scale,(words.width(hint)+8)*scale,(words.lineHeight()+4)*scale};
                 SDL_SetRenderDrawColor(renderer.get(),16,24,72,255);
                 SDL_RenderFillRect(renderer.get(),&behind);

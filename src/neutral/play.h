@@ -4,7 +4,7 @@
 // core's and the shell goes on as it always did.
 //
 //   --module FOLDER         play a game module: walk its first map; Tab opens
-//                           the test bench of its rules (bench.h)
+//                           its menu (menu.h)
 //   --list-providers        (command_line.h)
 //   --check-module FOLDER   (command_line.h)
 #include <optional>

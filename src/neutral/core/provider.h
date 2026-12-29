@@ -10,6 +10,7 @@
 // the core reckons the values (core/values.h), and each provider may settle
 // what its game does after that.
 #include "character.h"
+#include "game.h"
 #include "tables.h"
 #include "values.h"
 #include <cstdint>
@@ -100,10 +101,23 @@ struct StonesDoor {
     virtual int levels(int kind) const=0; // how many it has
     virtual std::size_t count() const=0;  // kinds of stones there are
     virtual std::string_view table() const=0; // the table of the module whose rows they are
+    virtual std::size_t stock() const=0;      // places for stones owned and not worn
     virtual std::uint32_t pointsFor(int kind,int level) const=0; // the points at which it reaches a level
     struct Gain {std::uint32_t rose=0;std::vector<int> born;}; // a bit for each stone that rose a level; the kinds of which a new one is born
     // The points of a battle, given to every stone the character carries.
     virtual Gain gain(Character&,std::uint32_t points) const=0;
+};
+// Door "items": the bag.
+struct BagKind {std::string table;int first=0,many=0,most=0;}; // rows of a table lie in the bag under the numbers from `first` on; so many of one may be held
+struct BagDoor {
+    virtual ~BagDoor()=default;
+    virtual const std::vector<BagKind>& kinds() const=0;
+    virtual std::size_t places() const=0;                        // of a bag
+    virtual const BagKind* kindOf(int number) const=0;           // nullptr: the bag knows no such number
+    virtual int number(std::string_view table,int row) const=0;  // -1: that row lies in no bag
+    virtual int count(const Game&,int number) const=0;
+    virtual int add(Game&,int number,int count) const=0;         // says how many went in
+    virtual int take(Game&,int number,int count) const=0;        // all of them or none
 };
 // The doors of a ruleset, for a provider that needs one of another.
 struct Doors;
@@ -115,6 +129,7 @@ public:
     virtual void bind(const ValueList&) {}         // when all are there: find those it needs, by name
     virtual void meet(const Doors&) {}             // and the doors it needs; throws by name when one is not offered
     virtual void begin(Character&) const {}        // its part of a character as they join (`row` says who)
+    virtual void begin(Game&) const {}             // and its part of a new game: the bag, the stock
     virtual void choices(Choices& many) const {}   // of each choice that is its own: how many there are to choose from
     virtual void stage(const Character&,Stage&) const {}
     virtual void settle(const Character&,const Stage&,Worth&) const {}
@@ -122,12 +137,14 @@ public:
     virtual const EquipmentDoor* equipment() const {return nullptr;}
     virtual const SocketsDoor* sockets() const {return nullptr;}
     virtual const StonesDoor* stones() const {return nullptr;}
+    virtual const BagDoor* bag() const {return nullptr;}
 };
 struct Doors {
     const LevelsDoor* levels=nullptr;
     const EquipmentDoor* equipment=nullptr;
     const SocketsDoor* sockets=nullptr;
     const StonesDoor* stones=nullptr;
+    const BagDoor* bag=nullptr;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

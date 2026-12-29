@@ -39,6 +39,7 @@ public:
         place_(reads(t,me,"magic_order","place")),bits_(reads(t,me,"element_bits","bits")),orders_(reads(t,me,"magic_menu_orders","rows")),
         effects_(t.table("materia_effects").rows),orderCount_(t.table("magic_menu_orders").rows),
         start_{&reads(t,me,"starting_characters","weapon_materia"),&reads(t,me,"starting_characters","armour_materia")},
+        stock_(reads(t,me,"new_game","materia")),
         starts_(t.table("starting_characters").rows){
         const auto wrong=[](const std::string& what){throw std::runtime_error("The module's tables do not fit this game's rules of Materia: "+what+".");};
         if(t.table("attacks").rows<0x48+24)wrong("the table \"attacks\" needs 96 rows");
@@ -47,6 +48,8 @@ public:
         if(orderCount_==0)wrong("the table \"magic_menu_orders\" is empty");
         for(std::size_t row=0;row<effects_;++row)if(worn_.listSize(row)!=8)wrong("a row of \"materia_effects\" is not eight gains");
         for(std::size_t row=0;row<starts_;++row)if(start_[0]->listSize(row)!=8||start_[1]->listSize(row)!=8)wrong("a character of a new game has not eight and eight places for Materia");
+        if(t.table("new_game").rows!=1)wrong("\"new_game\" is not one row");
+        for(std::size_t k=0;k<stock_.listSize(0);++k)if(const auto kind=std::uint32_t(stock_.listValue(0,k))&0xFF;kind!=std::uint32_t(empty)&&kind>=many_)wrong("a new game has a Materia in stock that is not there");
         for(std::size_t row=0;row<orderCount_;++row){
             if(orders_.listSize(row)!=4)wrong("a row of \"magic_menu_orders\" is not four blocks");
             for(std::size_t k=0;k<4;++k)if(orders_.listValue(row,k)>3)wrong("an order of the magic menu names a block above the fourth");
@@ -87,6 +90,14 @@ public:
             c.stones.at(k)=(word&0xFF)==empty?Stone{}:Stone{int(word&0xFF),word>>8};
         }
     }
+    void begin(Game& game) const override { // the stock of a new game: the number in the low byte, AP above; FFh none
+        game.stock.assign(stock_.listSize(0),Stone{});
+        for(std::size_t k=0;k<game.stock.size();++k){
+            const auto word=std::uint32_t(stock_.listValue(0,k));
+            if((word&0xFF)!=std::uint32_t(empty))game.stock[k]=Stone{int(word&0xFF),word>>8};
+        }
+    }
+    std::size_t stock() const override {return stock_.listSize(0);}
     void choices(Choices& many) const override {many.magicOrder=int(orderCount_);}
     const StonesDoor* stones() const override {return this;}
     std::size_t count() const override {return many_;}
@@ -387,6 +398,7 @@ private:
     std::size_t effects_,orderCount_;
     std::array<std::size_t,12> at_{}; // the six, attack, defence, HP, MP, more experience, cover: among the ruleset's values
     std::array<const Column*,2> start_;
+    const Column& stock_;
     std::size_t starts_;
     const SocketsDoor* sockets_=nullptr;
 };

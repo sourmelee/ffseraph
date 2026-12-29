@@ -270,9 +270,10 @@ in a window**: the map and the figure drawn from the module's own sheets,
 every step decided by the shared field's own rule. **The first rules of a
 game are in** (M4a, M4b): a character's values, levels, what equipment does
 and what Materia do for Final Fantasy VII, each equal to the reference rule
-case for case. **They are seen at work on a test bench** (M4c, first part):
-Tab in the module's window shows a character as they join, lets everything
-be put on that the module has, and says what the rules make of it.
+case for case. **They are at work in the module's menu** (M4c): Tab in the
+module's window opens the pages its card names, with the party, the bag and
+the stock of a new game; what is worn comes from the bag, stones from the
+stock, and both cheats do what the card switches on.
 There are no menus in a module's own look yet, and no battles.
 
     ffseraph_desktop --module modules/ff7     arrow keys, W A S D or a controller; Esc leaves
@@ -288,20 +289,22 @@ There are no menus in a module's own look yet, and no battles.
 | `src/neutral/core/values.h` | The values of a character, by name: a provider brings them, none is built in. A value is reckoned from what it starts from, hundredths added to it and a plain sum on top; the final of another value may be added (attack: strength); it has a least and a most, and a least in the end. Division is toward zero |
 | `src/neutral/core/character.h` | A character as the core keeps it: what it has of each value by itself, what items added, HP and MP now, what it wears in each place, the stones in its sockets. Nothing of one game |
 | `src/neutral/core/provider.*` | What a provider is: it brings values, adds its part to a `Stage` in turn, may settle what its game does after the numbers, and offers doors as interfaces (`LevelsDoor`, `EquipmentDoor`, `SocketsDoor`, `StonesDoor`), and meets the doors of others it needs. What a character can do is kept as `Abilities` (the menu of commands, lists of spells place for place, reactions, marks, what it does for the party); what the player chose as `Choices`. `reads` hands out a column only if `providers.def` lists it for that provider |
-| `src/neutral/rules.*` | The one place that knows every provider: puts those of a ruleset together (growth, then equipment, then the rest), says which have no code yet, and reckons what a character is worth |
+| `src/neutral/rules.*` | The one place that knows every provider: puts those of a ruleset together (growth, then equipment, then the rest), says which have no code yet, and reckons what a character is worth. It also begins a game (`newGame`) and holds the three things a menu changes: `wear` (the character may wear it, the bag holds it, what was worn goes back, stones whose socket is gone go to the stock), `put` (a stone between a socket and the stock) and the cheat `everything`. Each answers with a sentence when it refuses, and then nothing has changed. A provider is found by slot and name, because a name is one provider only within its slot |
 | `src/neutral/providers/ff7-levels/` | Final Fantasy VII: experience, the level at so much of it, the step of a value to the next level with its throw (BATRES.X, 801B1320 to 801B16D8). Brings the six values and the most of HP and MP |
 | `src/neutral/providers/ff7-equipment/` | Final Fantasy VII: what weapon, armour and accessory do (80020058): they lift the six, say with which elements and statuses a blow comes and which are kept out, give attack and defence their start. Brings attack, defence, magic attack and magic defence; offers the sockets of weapon and armour with their pairs |
 | `src/neutral/providers/ff7-materia/` | Final Fantasy VII: Materia. Every Materia by itself (800197B8), pairs of a support Materia and another through the door `sockets` (80017E68), the menu of commands (8001B944), the numbers as hundredths and plain sums for the core (8001AEE4, 8001786C), Mega All (80019690), the magic menu in the player's order with what each costs (8001C0EC), summons, enemy skills, reactions, and the AP of a battle (8001726C, the door `materia`). Brings the values `experience_more` and `cover`. What reads like a fault is the game's and is kept |
-| `src/neutral/bench.*` | The test bench of a module's rules, as a model without a window: the characters as they join (`Rules::begin`), a cursor over the places of equipment and the sockets there are, what a key does, and the screen as lines of text. It stands in for the module's two cheats until the menu pages exist and does what the card allows: with `cheat=party` every row of `characters`, otherwise the party the module begins with; with `cheat=everything` every piece the rules let the character wear and every kind of stone at any level, otherwise nothing changes. A stone put in waits for its socket when what is worn has fewer. It names no game: tables, names and counts come through the doors |
+| `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells |
+| `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
+| `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order, each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; using waits for battle), `order` (the party's places; with `cheat=party` anybody), `cheats`. The others say that they are not built. It names no game |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it. Draws into plain pixels, so it is tested without a window |
-| `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the test bench over the map, drawn as plain text in two plain boxes with FFSeraph's reference font from beside the program (12 dots, enlarged by whole numbers); a window too small for all lines shows those around the chosen one. The menu pages in a module's own look take its place |
+| `src/neutral/play.h`, `play_sdl.cpp` | The window (the one file of the neutral core that needs SDL, built into the game program only): 30 steps a second, whole-number scale with nearest dots, a larger window shows more of the map. **A plain window of its own for now**: FFSeraph's display options, bindings and touch are not in it. Tab (Start on a controller) opens the menu over the map, drawn as plain text in two plain boxes with FFSeraph's reference font from beside the program (12 dots, enlarged by whole numbers); a box too small for all lines shows those around the chosen one. Enter opens and takes, Backspace or Esc goes back. Pages drawn in a module's own look take the place of this drawing |
 | `src/neutral/command_line.*` | `--list-providers`, `--check-module FOLDER` (`--module FOLDER` is the window's) |
 | `src/game_card.cpp` | Platform door: with `content=module/1` on the card, rules other than `ffd` are taken. Without the line, and in a build without the neutral core, they are refused as before |
 | `src/linux_desktop.cpp` | Platform door: the one place that asks the neutral core first (three lines) |
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
-| `tests/fixtures/module_example_vectors.txt` | 1,908 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
+| `tests/fixtures/module_example_vectors.txt` | 2,209 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
 
 A module's lines on its card (`ffseraph-game.txt`), beside the card's own:
@@ -377,6 +380,19 @@ of M3:
   tests, pixels, saves and times, and the game program is 6,838,712 bytes
   (368,448 more than the unchanged game), because it now links the rules
   for the bench.
+- **M4c, second part** (29 December): the party, the bag, the stock and
+  the menu. The provider `items` gives what its rule gives (FFSentinel
+  `tools/module_vectors.py`, `Bag`) on the fixture's 300 cases and on 3,000
+  with the game's own tables; with all rules 39,655 cases are equal there.
+  The tests change what is worn in every way the tables allow and walk the
+  menu with 6,000 random keys: something is worn exactly when the rules
+  allow it and the bag holds it, and nothing is lost or made. The menu was
+  looked at in a window on Linux with the game's own tables: the first
+  page, the bag, the cheat, a weapon from the bag with what it would do,
+  Materia from the stock, the party chosen from all nine.
+  The gate after it: left out, the same as the record; built in, the same
+  tests, pixels, saves and times, and the game program is 6,939,352 bytes
+  (469,088 more than the unchanged game).
 - For Windows the branch builds and links with all of this (MinGW, the
   command of rule 9). **It was not run by the agent**: no
   Windows program starts in its workspace. The owner runs it in his test
@@ -407,6 +423,7 @@ the test room (M6).
 | M4a | A character's values by name in stages; the doors `levels`, `equipment`, `sockets`; `ff7-levels`, `ff7-equipment` | Equal to the reference rules on every vector, made-up tables and the owner's | done 29 December 2026 |
 | M4b | `ff7-materia`: every Materia, pairs, the menu of commands, the lists of spells, AP; what a character can do, in the core | Equal to the reference rule on every vector, made-up tables and the owner's | done 29 December 2026 |
 | M4c, first part | Each character as they join (`begin`, `starting_characters`); the doors' answers for a menu; the test bench in the module's window (Tab) | Equal to the reference rules on every vector; every character, piece of equipment and Materia can be tried on the bench | done 29 December 2026 |
-| M4c, the rest (next) | `mp`, `items`; the level of somebody who joins later; the party, the menu pages, `ff7-look` and the menu's sounds, saves, both cheats as menu entries | Vectors equal; a party is equipped, saved and loaded | |
+| M4c, second part | `items` (the bag); the stock; a game with its party; wearing from the bag, stones from the stock; the menu's pages as plain text, both cheats as entries | Equal to the rule on every vector; a party is equipped and given Materia from bag and stock; nothing is lost or made | done 29 December 2026 |
+| M4c, the rest (next) | The pages in a module's look on FFSeraph's canvas, `ff7-look` and the menu's sounds; saves; `mp`; using an item; the level of somebody who joins later | A party is equipped, saved and loaded | |
 | M5 | `ff7-atb`, `ff7-battle`, `ff7-limits`, `ff7-ai`; the battle screen; rewards | Vectors equal; a battle is won and lost | |
 | M6 | The test room as a Windows test program | The owner plays it | |
