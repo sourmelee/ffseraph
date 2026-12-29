@@ -196,7 +196,10 @@ theirs, thirty places a module.
   set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
   is learned from what is worn (`LRND`). Give `played()` in the test something to
   put there. A member that changes how old saves are read raises the version
-  of its chunk, not of the file.
+  of its chunk, not of the file. `tests/fixtures/saves/` holds files of made-up
+  games as this version wrote them; the test reads them for good. When a new
+  chunk has come, `seraph_neutral_save_tests FIXTURES --freeze FOLDER` writes
+  the one for its example; the files that are there are not written again.
 - **Nothing is half taken.** Any damage, a newer kind of file, another
   module's, Dimensions', a thing the tables do not have: each is refused with
   a sentence, and the game that is played stays as it was. Every file is read

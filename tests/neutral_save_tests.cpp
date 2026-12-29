@@ -135,7 +135,7 @@ int roundTrips(const Module& module,int many){
 
 int main(int argc,char** argv){
     try{
-        check(argc>=2,"usage: seraph_neutral_save_tests FIXTURES [MODULES]");
+        check(argc>=2,"usage: seraph_neutral_save_tests FIXTURES [MODULES | --freeze FOLDER]");
         const fs::path fixtures=fs::u8path(argv[1]);
         const auto first=loadModule(fixtures/"module_example"),second=loadModule(fixtures/"module_example_pixel");
         int trips=0,modules=0;
@@ -144,10 +144,35 @@ int main(int argc,char** argv){
         for(const auto& entry:fs::directory_iterator(fixtures))if(fs::is_regular_file(entry.path()/"ffseraph-game.txt")&&fs::is_regular_file(entry.path()/"tables.ffmd"))examples.push_back(entry.path());
         std::sort(examples.begin(),examples.end());
         check(examples.size()>=6,"the made-up modules are there");
+        if(argc==4&&std::string(argv[2])=="--freeze"){
+            // The files that later versions must go on reading (tests/fixtures/saves/), written once for each version of a chunk.
+            for(const auto& example:examples){
+                const auto module=loadModule(example);
+                const Rules rules(module.ruleset,module.tables);
+                Played now{played(module,rules,9),{module.startMap,3,4,2,{{"cellar",1,2}}},3600,"Somewhere"};
+                now.game.gil=123456;now.game.chance=77;
+                write(fs::u8path(argv[3])/(example.filename().u8string()+savedGameExtension),encodeSave(module,rules,now,1700000000));
+            }
+            return 0;
+        }
         for(const auto& example:examples)trips+=roundTrips(loadModule(example),400);
         if(argc>2)for(const auto& entry:fs::directory_iterator(fs::u8path(argv[2])))if(fs::is_regular_file(entry.path()/"ffseraph-game.txt")){
             trips+=roundTrips(loadModule(entry.path()),60);++modules;
         }
+
+        // Files of earlier versions go on, whatever was added since.
+        int old=0;
+        for(const auto& example:examples){
+            const auto path=fixtures/"saves"/(example.filename().u8string()+savedGameExtension);
+            if(!fs::exists(path))continue;
+            const auto module=loadModule(example);
+            const Rules rules(module.ruleset,module.tables);
+            const auto then=decodeSave(module,rules,bytes(path));
+            check(then.game.gil==123456&&then.game.chance==77&&then.seconds==3600&&then.place=="Somewhere"&&then.spot==Whereabouts{module.startMap,3,4,2,{{"cellar",1,2}}},"a file of an earlier version says something else now");
+            check(sameGame(decodeSave(module,rules,encodeSave(module,rules,then,0)).game,then.game)&&!sameGame(then.game,rules.newGame(77)),"a game of an earlier version is saved again as it is");
+            ++old;
+        }
+        check(old>=5,"the files of earlier versions are there");
 
         const Rules rules(first.ruleset,first.tables),others(second.ruleset,second.tables);
         const Played now{played(first,rules,9),{first.startMap,3,4,2,{{"cellar",1,2}}},3600,"Somewhere"};
@@ -330,7 +355,7 @@ int main(int argc,char** argv){
         }
 
         std::cout<<"saved games: "<<trips<<" came back as they were"<<(modules?" ("+std::to_string(modules)+" modules of the owner's among them)":"")<<", "
-                 <<refused<<" damaged files refused, "<<taken<<" changed ones that still make sense taken\n";
+                 <<refused<<" damaged files refused, "<<taken<<" changed ones that still make sense taken, "<<old<<" files of earlier versions read\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"FAILED: "<<error.what()<<'\n';return 1;}
 }

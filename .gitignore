@@ -6,3 +6,4 @@ Run FFSeraph.cmd
 __pycache__/
 /library/
 *.ffmsave
+!/tests/fixtures/saves/*.ffmsave
