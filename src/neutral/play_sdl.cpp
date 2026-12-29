@@ -377,7 +377,7 @@ public:
         if(hasOwn_){if(const auto chosen=kept().own.find(module.module);chosen!=kept().own.end())menu_.options[0].at=chosen->second;}
         else menu_.options[0].at=kept().look;
         menu_.options[1].at=std::min(kept().font,menu_.options[1].values.size()-1);menu_.options[2].at=kept().size;
-        art_.picture=[this](int character,int width,int height,Condition condition){return portraits_.of(character,width,height,condition);};
+        art_.picture=[this](int character,int job,int width,int height,Condition condition){return portraits_.of(character,job,width,height,condition);};
         settle();
     }
     Menu& menu(){return menu_;}
@@ -396,7 +396,7 @@ public:
         pointer_=true;
         const auto shown=page();
         const auto at=painter_.toPage(x,y);
-        if(const auto line=lineAt(shown,at[0],at[1]);line&&*line!=menu_.cursor()&&menu_.stand(*line))used_=std::chrono::steady_clock::now();
+        if(const auto line=lineAt(shown,at[0],at[1]);line&&(*line!=menu_.cursor()||menu_.inBar())&&menu_.stand(*line))used_=std::chrono::steady_clock::now();
     }
     bool click(double x,double y){
         if(!width_)return true;
@@ -407,6 +407,9 @@ public:
         case pageBackKey:return act(Menu::Key::back);
         case pageMemberKey:return act(Menu::Key::next);
         case pageLeafKey:return act(Menu::Key::right);
+        case pageAcceptKey:return act(Menu::Key::ok);
+        case pageChangeKey:return act(Menu::JobAct::change);
+        case pageRaiseKey:return act(Menu::JobAct::raise);
         case settingsLessKey:return act(Menu::Key::left);
         default:return !lineAt(shown,at[0],at[1])||act(Menu::Key::ok);
         }
@@ -421,7 +424,7 @@ private:
     bool ownLook()const{return hasOwn_&&menu_.options[0].at==0;}
     int look()const{return ownLook()?1:int(menu_.options[0].at)-(hasOwn_?1:0);} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
     void settle(){menu_.entryColumns=menuEntryColumns(look());}
-    bool act(Menu::Key key){
+    template<class What> bool act(What key){ // a key, or an entry of the bar
         used_=Clock::now();
         const bool open=menu_.press(key);
         if(menu_.page()=="config"){
@@ -621,6 +624,19 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
         }
         if(to("equipment")){shot("equipment");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("equipment-list");window.press(Key::back,false);}}
         if(to("materia")){shot("materia");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("materia-list");window.press(Key::back,false);}}
+        if(to("jobs")){
+            shot("jobs");
+            window.press(Key::ok,false);
+            if(!menu.inBar()){
+                for(int k=0;k<look+2;++k)window.press(Key::right,false); // another job in every look
+                shot("jobs-cursor");
+                window.press(Key::ok,false);shot("jobs-look");
+                window.press(Key::right,false);shot("jobs-look-2");
+                window.press(Key::ok,false);shot("jobs-taken");
+                window.press(Key::back,false);window.press(Key::right,false);window.press(Key::ok,false);window.press(Key::ok,false);shot("jobs-raise");
+                window.press(Key::back,false);
+            }
+        }
         if(to("status")){shot("status");window.press(Key::right,false);shot("status-2");}
         if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}
         for(const auto& page:menu.entries())if(!menu.built(page)){to(page);shot("not-built");break;}

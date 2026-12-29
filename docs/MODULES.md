@@ -316,7 +316,7 @@ like any other game's and the parts every module needs are built once.
 | D1 | The module as data: FFOracle `tools/ffd_module.py` builds `modules/ffd/` (fifteen tables, the maps with the game's own walls, the figures); the map's marks for sides | The checker finds nothing wrong; both readers agree on its damaged files; the module's walls answer every step as the game's map does; its first map is walked | done 29 December 2026 |
 | D1b | **The pages in Dimensions' layout for every module** (owner, 29 December: "Where are all the menus FFD used to have in FFSeraph? Why are they not in the modules?"): a platform door for the types of a drawn page, the frame the three looks share and the canvas; the neutral core's pages laid out with it, in the look the player chooses | Dimensions draws the same pixels; every page of every module fits every screen in every look | done 29 December 2026 (below) |
 | D1c | Every figure's sheet as Dimensions has its own; the menus' picture is the battle pose; maps with all their layers | All modules built again pass the checker and are walked | done 29 December 2026 (below) |
-| D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | |
+| D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | done 29 December 2026 (below) |
 | D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | |
 | D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
 | D5 | `ffd-atb`, `ffd-battle`, `ffd-ai` on the core's battle events | Equal to FFOracle's battle and action vectors; a battle is won and lost | |
@@ -381,6 +381,40 @@ Measured on 29 December 2026 (D1), on the owner's files:
   built in, the render fingerprints, their times and the opening's files are
   the same.
 
+Measured on 29 December 2026 (D2, levels and jobs):
+
+- **Equal to the original program:** 625 of its own answers on made-up tables
+  (AddAp, IsMemberAddApEnable, SetJobStatus, InitMemberAbilitySlot, the
+  choice of abilities and commands, IsJobAllMaster, AddExp, LevelUp). They
+  are in the test `neutral_ffd_rules`.
+- **Equal to the sealed core on the owner's files** (a private program of the
+  two libraries): all 21 characters of a new game, then 320 lives by chance
+  of eight members and sixty steps each: 3,466 changes of job, 2,968 job
+  levels, 9,410 levels; 1,464,412 values compared, none different. That
+  comparison found a mistake the reference could not: the builder took the
+  highest job level there is (20) for the cap a new game begins with (3).
+- **Not yet what the sealed core gives:** what a set ability adds
+  (`ffd-abilities`, D3), so also Recollect, which writes five remembered
+  numbers over the five values; abilities and spells the whole party has
+  learned together, and jobs the story brings (D4; until then the cheat
+  `everything` lets every job be taken).
+- **The page `jobs`** is laid out as Dimensions' own: what to do in the bar
+  (change a job, raise its cap for JP), the jobs four beside each other with
+  the character dressed for each, then what the job would make of the values
+  and what its levels teach. It asks the door and names no game; another
+  game's jobs get the same page. Two cheats came with it: a level, and a
+  level of the job, for the party.
+- A job is changed in the core (`Rules::change`): what is worn goes back to
+  the bag first, as in the original; HP and MP are kept, never above the new
+  most.
+- 13,608 pages of the example and the built module and 5,670 of the made-up
+  module with jobs fit every screen in every look; the providers' and the
+  pages' tests run clean under the address and undefined-behaviour checkers.
+  The gate after it (nothing outside the neutral core, its tests and the build
+  list changed): all tests answer as before with the neutral core built in,
+  the render fingerprints, their times and the opening's files are the same;
+  left out, the game program is the same to the byte.
+
 ## What is built
 
 `SERAPH_MODULES=ON` builds the library `seraph_neutral` and links it into the
@@ -424,10 +458,10 @@ it always did.
 | `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
 | `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size. A square's mark is free, blocked, open whatever the sides say, or the sides of it that are open (the marks a map of Final Fantasy Dimensions' kind needs). Layers may lie on top of everything, also as light that is added, and a square may say which part of a figure stands before the layers over the figures (Final Fantasy VI's rule); files without these are read as before |
 | `src/neutral/field_map.*` | The walls of the module's map as a map of the shared field in memory, and nothing else of it: the walker draws the squares itself, so a map may use any number of sheets. A square's mark is the layer's effect (the field's own table: 1 blocked, 2 open whatever the sides say), the sides it leaves open the pass bits of its chip (sixteen chips, the first of the first list). So `fieldMapPass` (the original's `CheckMovePass`) decides every step, with nothing of the shared field changed. No file of Dimensions is read for it |
-| `src/neutral/core/figure.*` | A figure from the module's table `figures` and the one layout of every sheet, Dimensions' own (FFSentinel `docs/modules/format.md`): 256 x 512 dots, cells of 48 every 50 from (1, 1); rows down, up, left (right is left turned over) with the standing pose first, then the battle looking left. Or the same with every measure twice as large, for who does not fit a cell |
+| `src/neutral/core/figure.*` | A figure from the module's table `figures` and the one layout of every sheet, Dimensions' own (FFSentinel `docs/modules/format.md`): 256 x 512 dots, cells of 48 every 50 from (1, 1); rows down, up, left (right is left turned over) with the standing pose first, then the battle looking left. Or the same with every measure twice as large, for who does not fit a cell. The table `outfits` says which figure a character has in a job (the menus' pictures); without a row it is the character's own |
 | `src/neutral/core/values.h` | The values of a character, by name: a provider brings them, none is built in. A value is reckoned from what it starts from, hundredths added to it and a plain sum on top; the final of another value may be added (attack: strength); it has a least and a most, and a least in the end. Division is toward zero |
 | `src/neutral/core/character.h` | A character as the core keeps it: what it has of each value by itself, what items added, HP and MP now, what it wears in each place, the stones in its sockets. Nothing of one game |
-| `src/neutral/core/provider.*` | What a provider is: it brings values, adds its part to a `Stage` in turn, may settle what its game does after the numbers, and offers doors as interfaces (`LevelsDoor`, `EquipmentDoor`, `SocketsDoor`, `StonesDoor`), and meets the doors of others it needs. What a character can do is kept as `Abilities` (the menu of commands, lists of spells place for place, reactions, marks, what it does for the party); what the player chose as `Choices`. `reads` hands out a column only if `providers.def` lists it for that provider |
+| `src/neutral/core/provider.*` | What a provider is: it brings values, adds its part to a `Stage` in turn, may settle what its game does after the numbers, and offers doors as interfaces (`LevelsDoor`, `EquipmentDoor`, `SocketsDoor`, `StonesDoor`, `JobsDoor`), and meets the doors of others it needs. What a character can do is kept as `Abilities` (the menu of commands, lists of spells place for place, reactions, marks, what it does for the party); what the player chose as `Choices`. `reads` hands out a column only if `providers.def` lists it for that provider |
 | `src/neutral/rules.*` | The one place that knows every provider: puts those of a ruleset together (growth, then equipment, then the rest), says which have no code yet, and reckons what a character is worth. It also begins a game (`newGame`) and holds what a menu changes: `use` (something of the bag on a place of the party), `cast` (a spell outside battle), `join` (somebody the player did not know, at the level the rules give them), `wear` (the character may wear it, the bag holds it, what was worn goes back first, stones whose socket is gone go to the stock), `put` (a stone between a socket and the stock) and the cheat `everything`. Each answers with a sentence when it refuses, and then nothing has changed. A provider is found by slot and name, because a name is one provider only within its slot |
 | `src/neutral/providers/ff7-levels/` | Final Fantasy VII: experience, the level at so much of it, the step of a value to the next level with its throw (BATRES.X, 801B1320 to 801B16D8), and the level of who joins later (NAMEMENU.MNU, 801D14E8). Brings the six values and the most of HP and MP |
 | `src/neutral/providers/ff7-equipment/` | Final Fantasy VII: what weapon, armour and accessory do (80020058): they lift the six, say with which elements and statuses a blow comes and which are kept out, give attack and defence their start. Brings attack, defence, magic attack and magic defence; offers the sockets of weapon and armour with their pairs |
@@ -436,6 +470,8 @@ it always did.
 | `src/neutral/core/look.h` | A module's own look of the menus, with nothing of one game in it: the four colours of a window's corners, the frame's picture with the size of its corner and where the filling begins, the hand's picture, the inks and the shadow, and the sounds by what happened in a menu |
 | `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` and the table `menu_sounds` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
 | `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells, whom the player knows, whether the party stands at a save point, and where the game's throws stand |
+| `src/neutral/providers/ffd-levels/` | Final Fantasy Dimensions: experience and levels (AddExp, LevelUp: `rules.h`), and what a level gives: HP, MP and one number for all five values, on top of it seven bytes of a character's own that no job scales (`Stage::fixed`) |
+| `src/neutral/providers/ffd-jobs/` | Final Fantasy Dimensions: the job a character has (door `jobs`): its hundredths of what the level gives and one hundredth more for each of its levels, job levels by AP and what each teaches, how far one can be mastered (JP), the slots for abilities, the abilities a job has by itself, the commands. The rules are plain functions (`rules.*`); FFOracle's `docs/formats/job_progression.md` holds the evidence |
 | `src/neutral/providers/mp/` | Any game: magic points (door `mp`): are there enough, and paying them |
 | `src/neutral/providers/ff7-use/` | Final Fantasy VII: what items and spells do outside battle (door `uses`; ITEMMENU.MNU 801D1C08 to 801D2750, MGICMENU.MNU 801D1A08 to 801D2728), and the moods fury and sadness. It knows the items and spells by their numbers, as that game's menu programs do; the module's table says what the menu lets be chosen. What reads like a fault is the game's and is kept |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
@@ -454,6 +490,7 @@ it always did.
 | `tools/check_module_layers.py` | The test of rule 1, 2 and 5 from the includes (`module_layers`, in every build) |
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
 | `tests/fixtures/module_example_vectors.txt` | 3,004 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
+| `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 625 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 2,680 cases of FFOracle's reference asked through the doors on a made-up module with jobs, changing a job, raising its cap, mastering all, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
 | `tools/neutral_walls_check.cpp` | `seraph_neutral_walls ANDROID GROUP MAP FILE ...`, a private run on the owner's files: every step of a map of the module `ffd` asked of the field's rule twice, with the game's own map and chips and with the module's packed map; the answers must be the same |
 

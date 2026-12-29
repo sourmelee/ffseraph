@@ -25,7 +25,7 @@ bool apart(const Box& a,const Box& b){return a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a
 struct Checked {
     const Module& module;
     Portraits portraits{module};
-    PageArt art{[this](int who,int w,int h,Condition c){return portraits.of(who,w,h,c);}};
+    PageArt art{[this](int who,int job,int w,int h,Condition c){return portraits.of(who,job,w,h,c);}};
     std::set<std::string> texts; // of the last page drawn
     void page(Menu& menu,const std::string& name){
         const auto before=std::make_tuple(menu.page(),menu.cursor(),menu.listOpen(),menu.game().bag.size());
@@ -128,6 +128,60 @@ void all(const Module& module){
         }
     }
     if(to("status")){checked.page(menu,"status");menu.press(Key::right);expect(menu.leaf()==1,"the second leaf");checked.page(menu,"status, second leaf");menu.press(Key::next);checked.page(menu,"status, the next");}
+    if(to("jobs")){
+        expect(menu.inBar(),"the page of jobs begins in its bar");
+        checked.page(menu,"jobs, bar");
+        const auto many=menu.jobs().size();
+        expect(many>1&&menu.press(Key::ok)&&!menu.inBar(),"the cheat's jobs are there");
+        checked.page(menu,"jobs");
+        std::set<std::size_t> seen;
+        for(std::size_t k=0;k<many;++k){seen.insert(menu.cursor());menu.press(Key::right);}
+        expect(seen.size()==many,"Right comes to every job");
+        for(std::size_t k=0;k<many;++k){
+            menu.stand(k);
+            if(menu.job()==menu.game().characters[std::size_t(menu.character())].job){menu.press(Key::ok);expect(!menu.listOpen()&&!menu.said().empty(),"the job one has cannot be taken");continue;}
+            menu.press(Key::ok);
+            expect(menu.listOpen(),"a job is looked at before it is taken");
+            if(k>4&&k+2<many){menu.press(Key::back);continue;}
+            checked.page(menu,"job "+std::to_string(k)+", values");
+            menu.press(Key::right);checked.page(menu,"job "+std::to_string(k)+", lessons");
+            menu.press(Key::back);
+            expect(!menu.listOpen()&&!menu.inBar(),"back is at the jobs again");
+        }
+        const int job=menu.job();
+        menu.press(Key::ok);menu.press(Key::ok);
+        expect(menu.game().characters[std::size_t(menu.character())].job==job&&!menu.listOpen(),"the job is taken");
+        checked.page(menu,"jobs, another taken");
+        if(!menu.rules().jobs()->raises().empty()){
+            menu.press(Menu::JobAct::raise);
+            const auto line=menu.cursor();
+            menu.press(Key::ok);
+            expect(menu.listOpen(),"it is asked before a point is spent");
+            checked.page(menu,"jobs, raise");
+            const auto& c=menu.game().characters[std::size_t(menu.character())];
+            const int most=c.jobs[std::size_t(menu.job())].most,points=c.jobPoints;
+            menu.press(Key::right);menu.press(Key::ok);
+            expect(c.jobs[std::size_t(menu.job())].most==most&&c.jobPoints==points,"No spends nothing");
+            menu.press(Key::ok);menu.press(Key::ok);
+            expect(c.jobs[std::size_t(menu.job())].most==most+1&&c.jobPoints==points-1&&menu.cursor()==line,"Yes raises the cap");
+        }
+        menu.press(Key::back);expect(menu.inBar()&&menu.page()=="jobs","back goes to the bar first");
+        menu.press(Key::next);checked.page(menu,"jobs, the next");
+        menu.press(Key::back);expect(menu.page().empty()&&!menu.inBar(),"and then to the first page");
+        // The two cheats that give levels.
+        const auto cheat=[&](Menu::Cheat which){
+            to("cheats");
+            const auto there=menu.cheats();
+            for(std::size_t i=0;i<there.size();++i)if(there[i]==which){menu.stand(i);menu.press(Key::ok);return !menu.said().empty()&&menu.event()==Menu::Event::used;}
+            return false;
+        };
+        const auto level=[&]{return menu.game().characters[std::size_t(menu.game().party[0])].level;};
+        const int before=level();
+        if(menu.rules().levels()->gains())expect(cheat(Menu::Cheat::level)&&level()==before+1,"the cheat gives a level");
+        expect(cheat(Menu::Cheat::jobLevel),"the cheat gives a level of the job");
+        checked.page(menu,"cheats, levels");
+        if(to("status"))checked.page(menu,"status with a job");
+    }
     if(to("config")){
         checked.page(menu,"config");
         menu.press(Key::right);expect(menu.options[0].at==1,"a setting is changed");
@@ -163,11 +217,11 @@ int main(int argc,char** argv){try{
     const Module example=loadModule(argv[1]);
     Portraits portraits(example);
     const auto dot=[](const ImagePixels* p,int x,int y){const auto* d=p?&p->rgba[(std::size_t(y)*std::size_t(p->width)+std::size_t(x))*4]:nullptr;return d?std::array<int,3>{d[0],d[1],d[2]}:std::array<int,3>{-1,-1,-1};};
-    const auto* well=portraits.of(0,64,64);const auto* weak=portraits.of(0,64,64,Condition::weak);const auto* fallen=portraits.of(0,64,64,Condition::fallen);
+    const auto* well=portraits.of(0,-1,64,64);const auto* weak=portraits.of(0,-1,64,64,Condition::weak);const auto* fallen=portraits.of(0,-1,64,64,Condition::fallen);
     expect(well&&well->width==16&&well->height==38&&dot(well,8,20)==std::array<int,3>{150,80,190}&&dot(well,1,5)==std::array<int,3>{240,240,240},"the picture in the menu waits for battle and looks left");
     expect(dot(weak,8,20)==std::array<int,3>{150,80,194},"who is weak kneels");
     expect(fallen&&fallen->width==40&&fallen->height==16&&dot(fallen,30,8)==std::array<int,3>{90,90,100},"who has fallen lies");
-    expect(!portraits.of(0,64,37),"a picture that does not fit is not made smaller");
+    expect(!portraits.of(0,-1,64,37),"a picture that does not fit is not made smaller");
     std::cout<<drawn<<" pages drawn, "<<wrong<<" faults\n";
     return wrong?1:0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -10,6 +10,7 @@ namespace {
 struct Pages:PageFrame {
     const Menu& menu;const Rules& rules;const Game& game;const PageArt& art;
     std::map<int,std::optional<Worth>> worths_;
+    std::optional<std::pair<int,int>> dressed_; // somebody who is shown in another job than theirs
     Pages(const Menu& m,const PartyPageStyle& style,const PageArt& pictures):PageFrame(style),menu(m),rules(m.rules()),game(m.game()),art(pictures){}
 
     // --- What there is to say ----------------------------------------------
@@ -24,8 +25,20 @@ struct Pages:PageFrame {
     // A number whose rules are not built is not shown at all, nor the level of
     // somebody the player has not met: the game gives it when they join.
     std::string level(int who)const{return rules.levels()&&(std::size_t(who)>=game.known.size()||game.known[std::size_t(who)])?"LV "+std::to_string(game.characters[std::size_t(who)].level):std::string();}
-    // The job a character joins with, where the module's table of characters names one.
+    int jobOf(int who)const{return rules.jobs()&&who>=0?dressed_&&dressed_->first==who?dressed_->second:game.characters[std::size_t(who)].job:-1;}
+    std::string jobName(int id)const{return menu.named(rules.jobs()->table(),id,"Job");}
+    // How far somebody has mastered a job, and how far they may.
+    std::string jobLevel(int who,int id)const{
+        const auto& states=game.characters[std::size_t(who)].jobs;
+        if(id<0||std::size_t(id)>=states.size()||!rules.jobs()->hasLevels(id))return {};
+        return std::to_string(states[std::size_t(id)].level)+slash+std::to_string(states[std::size_t(id)].most);
+    }
+    // The job a character has; without rules for jobs the one the module's table of characters names, where it does.
     std::string job(int who)const{
+        if(rules.jobs()){
+            const int had=game.characters[std::size_t(who)].job,now=jobOf(who);
+            return had<0?std::string():now==had?jobName(had):jobName(had)+" > "+jobName(now);
+        }
         const auto& tables=menu.module().tables;
         const auto* characters=tables.find("characters");
         const auto* column=characters?characters->find("job"):nullptr;
@@ -60,7 +73,7 @@ struct Pages:PageFrame {
         const auto [at,fresh]=pictureWidths_.try_emplace(height,0);
         if(fresh)for(std::size_t who=0;who<game.characters.size();++who)
             if(std::find(game.party.begin(),game.party.end(),int(who))!=game.party.end())
-                if(const auto* picture=art.picture(int(who),portraitMost,height,condition(int(who))))at->second=std::max(at->second,picture->width);
+                if(const auto* picture=art.picture(int(who),jobOf(int(who)),portraitMost,height,condition(int(who))))at->second=std::max(at->second,picture->width);
         return at->second;
     }
     void draw(const ImagePixels& from,int x,int y){
@@ -74,7 +87,7 @@ struct Pages:PageFrame {
     }
     void portrait(int who,Rect r){
         p.pictures.push_back(r);
-        if(const auto* picture=art.picture(who,r[2],r[3],condition(who)))draw(*picture,r[0]+(r[2]-picture->width)/2,r[1]+(r[3]-picture->height)/2);
+        if(const auto* picture=art.picture(who,jobOf(who),r[2],r[3],condition(who)))draw(*picture,r[0]+(r[2]-picture->width)/2,r[1]+(r[3]-picture->height)/2);
     }
 
     // --- Characters ------------------------------------------------------------
@@ -133,7 +146,7 @@ struct Pages:PageFrame {
         if(small)return 0;
         int picture=0;
         if(art.picture&&s.sprites)for(int member:game.party)if(member>=0)
-            if(const auto* shown=art.picture(member,portraitMost,std::min(portraitMost,H/5-8),condition(member)))picture=std::max(picture,shown->height+8);
+            if(const auto* shown=art.picture(member,jobOf(member),portraitMost,std::min(portraitMost,H/5-8),condition(member)))picture=std::max(picture,shown->height+8);
         return std::max((tall?3:2)*s.step+14,picture);
     }
     int leftColumn()const{
@@ -543,6 +556,109 @@ struct Pages:PageFrame {
         describe(!menu.said().empty()?menu.said():words+(byHand?(words.empty()?"":"  ")+std::string("{level}: level"):""));
     }
 
+    // --- Jobs --------------------------------------------------------------------
+    // As Dimensions' own page: what to do in the bar, the jobs four beside each other with the character dressed for each,
+    // then what the job would make of them and what its levels teach.
+    void jobs(){
+        const int person=menu.character();
+        const auto& door=*rules.jobs();
+        const auto& c=game.characters[std::size_t(person)];
+        const auto all=menu.jobs();
+        const bool open=menu.listOpen(),raising=menu.jobAct()==Menu::JobAct::raise,looking=open&&!raising,bar_=menu.inBar();
+        const int wanted=menu.job();
+        const std::string jp=door.raises().empty()?std::string():std::string(door.raises())+" "+std::to_string(c.jobPoints);
+        std::vector<Entry> entries;
+        if(looking&&s.pointer)entries.push_back({"Take this job","Take",pageAcceptKey,true,false,true});
+        else{
+            entries.push_back({"Change Job","Change",pageChangeKey,true,bar_&&!raising,!bar_&&!raising});
+            if(!door.raises().empty())entries.push_back({"Raise Job Level Cap","Raise cap",pageRaiseKey,true,bar_&&raising,!bar_&&raising});
+        }
+        if(looking)dressed_=std::pair(person,wanted);
+        header(tall&&W<430?std::string():std::string("Jobs"),entries,small?name(person)+(jp.empty()?"":"  "+jp):memberHint());
+        Rect at=body;
+        const int most=std::min(portraitMost,tall?64:H/5-8);
+        // The cell's picture: as large as the largest of all the jobs, so that the columns stand in line.
+        int pictureW=0,pictureH=0;
+        if(art.picture&&s.sprites)for(const int id:all)if(const auto* shown=art.picture(person,id,portraitMost,most,Condition::well)){pictureW=std::max(pictureW,shown->width);pictureH=std::max(pictureH,shown->height);}
+        int called=0;
+        for(const int id:all)called=std::max(called,wide(jobName(id)));
+        std::vector<Side> side;
+        if(auto t=jobLevel(person,c.job);!t.empty())side.push_back({"Job level",std::move(t)});
+        if(!jp.empty())side.push_back({std::string(door.raises()),std::to_string(c.jobPoints)});
+        const auto who_=[&]{
+            if(small)return;
+            const int column=std::min(leftColumn(),W-4*(s.handBody+pictureW+10+called)-10);
+            if(plan==2&&!tall&&column>=wide("MMMMMMMMMMMMMM")){Rect left=split(at,column);who(cut(left,std::max(stripHeight(),3*s.step+18)),side);window(left);}
+            else who(cut(at,stripHeight()),side);
+        };
+        who_();
+        const auto words=wanted>=0?menu.help(door.table(),wanted):std::string();
+        if(looking){look(at,person,wanted);describe(!menu.said().empty()?menu.said():!words.empty()?words:"{horizontal}: turn the page");return;}
+        const int count=int(all.size()),rows=std::max(1,(count+3)/4),fit=(at[3]-8)/std::max(rows,small?1:5);
+        const int cellW=(at[2]-6)/4-s.handBody+s.handTip; // names beside the pictures, below them, or neither
+        const bool above=tall&&pictureW,beside=!above&&pictureW&&cellW>=pictureW+4+called&&(!small||fit>=pictureH);
+        const bool bare=!above&&!beside&&pictureW&&called>cellW-s.handTip-1;
+        const int least=above?pictureH+2*s.step+6:beside||bare?std::max(pictureH,2*s.step+2):2*s.step+2,cellH=std::max(least,std::min(fit,tall?84:54));
+        if(bar_||open)parked=int(menu.line());
+        list(81,at,4,count,int(menu.line()),!bar_&&!open,[&](int i,Rect cell){
+            const int id=all[std::size_t(i)];
+            cell[0]-=s.handTip;cell[2]+=s.handTip+4; // the picture stands under the hand
+            if(!open)p.members.push_back({i,{cell[0]-2,cell[1],cell[2],cell[3]}});
+            if(above||beside||bare)if(const auto* shown=art.picture(person,id,portraitMost,most,Condition::well)){
+                const Rect r{cell[0],cell[1]+(above?1:0),pictureW,above?pictureH:cell[3]};
+                draw(*shown,r[0]+(r[2]-shown->width)/2,above?r[1]+r[3]-shown->height:r[1]+(r[3]-shown->height)/2);
+            }
+            const int x=cell[0]+(beside||bare?pictureW+4:above?2:s.handTip+2),room=std::min(cell[0]+cell[2]+(beside?0:s.handBody-2),at[0]+at[2]-2)-x,y=above?cell[1]+cell[3]-2*s.step-4:cell[1]+(cell[3]-2*s.step)/2;
+            const auto level=jobLevel(person,id);
+            const bool current=id==c.job;
+            if(bare){put(level.substr(0,level.find_first_of(" /")),{x,cell[1],room,cell[3]},0,current?accent:ink);return;}
+            put(jobName(id),{x,y,room,s.step},0,current?accent:ink);
+            if(!level.empty()){const auto& state=c.jobs[std::size_t(id)];put("LV "+std::to_string(state.level)+"/"+std::to_string(state.most),{x,y+s.step,room,s.step},0,detail);}
+        },cellH,false);
+        if(open)p.lists.push_back(at); // it is still a list behind the question: its names stand still
+        if(!count)put("No jobs for this character.",{at[0]+pad,at[1]+6,at[2]-2*pad,row},0,dim);
+        describe(!menu.said().empty()?menu.said():!bar_&&!words.empty()?(small||bare?jobName(wanted)+": ":"")+words:
+            raising?"Spend "+std::string(door.raises())+" to raise how far a job can be mastered.":"Change this character's job.");
+        if(open){
+            confirm("Spend 1 "+std::string(door.raises())+" to raise "+jobName(wanted)+"'s cap?",{"Yes","No"},int(menu.cursor()),true);
+            for(std::size_t i=0;i<p.answers.size();++i)p.members.push_back({int(i),p.answers[i]});
+        }
+    }
+    // What a job would make of somebody, reckoned by the rules on a copy, beside what its levels teach; where there is no room for both a leaf each.
+    void look(Rect at,int person,int wanted){
+        const auto& door=*rules.jobs();
+        const auto& c=game.characters[std::size_t(person)];
+        const bool second=menu.leaf()==1;
+        window(at);
+        const Rect top{at[0]+pad,at[1]+3,at[2]-2*pad,s.step+(small?4:10)};
+        put(jobName(wanted),top,0,accent);
+        if(auto t=jobLevel(person,wanted);!t.empty())put("Job level "+t,top,4,detail);
+        at[1]+=top[3]+3;at[3]-=top[3]+3;
+        const int values=int(rules.values().size());
+        const bool below=tall&&at[3]>=values*row+12*s.step,both=below||(!small&&!tall&&at[2]>=statsWidth()+wide("MMMMMMMMMMMMMMMMMMMM")+60);
+        if(both||!second){
+            Game tried=game;
+            std::optional<Worth> after;
+            if(rules.change(tried,person,wanted).empty())try{after=rules.worth(tried,person);}catch(const std::exception&){}
+            Rect r=below?cut(at,values*row+14):both?split(at,std::max(statsWidth()+12,at[2]*34/100)):at;
+            const auto keep=p.windows.size();
+            stats(r,worth(person),after?&*after:nullptr);
+            p.windows.resize(keep); // it stands in the page's own window
+        }
+        if(!both&&!second)return;
+        std::vector<std::pair<int,std::string>> taught;
+        for(const auto& lesson:door.lessons(wanted))if(auto what=menu.taught(lesson);!what.empty())taught.push_back({lesson.level,std::move(what)});
+        if(taught.empty()){put("This job has no levels.",{at[0]+pad,at[1]+4,at[2]-2*pad,row},0,dim);return;}
+        const int count=int(taught.size()),number=wide("99"),reached=std::size_t(wanted)<c.jobs.size()?c.jobs[std::size_t(wanted)].level:0;
+        const int columns=(at[3]-6)/count<s.line+2&&count>1?2:1,rows=(count+columns-1)/columns,h=std::min(row,(at[3]-6)/rows),columnW=(at[2]-2*pad)/columns;
+        for(int k=0;k<count;++k){
+            const auto& [level,what]=taught[std::size_t(k)];
+            const Rect cell{at[0]+pad+(k/rows)*columnW,at[1]+4+(k%rows)*h,columnW-6,h};
+            const auto color=level<=reached?ink:dim;
+            put(std::to_string(level),{cell[0],cell[1],number,h},4,color);put(what,{cell[0]+number+8,cell[1],cell[2]-number-8,h},0,color);
+        }
+    }
+
     // --- Status ---------------------------------------------------------------
     void status(){
         const int person=menu.character();
@@ -565,6 +681,15 @@ struct Pages:PageFrame {
                 }
             }
             if(auto t=job(person);!t.empty())growth.insert(growth.begin(),{"Job",std::move(t)});
+            if(const auto* door=rules.jobs()){
+                if(auto t=jobLevel(person,c.job);!t.empty()){
+                    const auto& state=c.jobs[std::size_t(c.job)];
+                    growth.push_back({"Job level",std::move(t)});
+                    growth.push_back({std::string(door->gathers()),state.level<state.most?std::to_string(state.points)+slash+std::to_string(door->cost(c.job,state.level)):"-"});
+                }
+                if(!door->raises().empty())growth.push_back({std::string(door->raises()),std::to_string(c.jobPoints)});
+                if(const int cells=door->slots(c))growth.push_back({"Ability cells",std::to_string(cells)});
+            }
             if(const int orders=rules.choices().magicOrder;orders>1)
                 growth.push_back({s.pointer?"Spell order":keys("Spell order {order}"),std::to_string(game.magicOrder+1)+slash+std::to_string(orders)});
             for(std::size_t i=0;w&&i<values.size();++i)if(values[i].holds==Holds::nothing)other.push_back({valueName(i),std::to_string(w->values[i])});
@@ -697,6 +822,7 @@ struct Pages:PageFrame {
         else if(page=="materia")stones();
         else if(page=="status")status();
         else if(page=="order")order();
+        else if(page=="jobs")jobs();
     }
 };
 // Config and Cheats are pages of settings, which the platform has.
@@ -711,10 +837,8 @@ FieldMenuPresentation settings(const Menu& menu,const PartyPageStyle& style){
     }else{
         page.id=2;page.title="Cheats";
         const auto all=menu.cheats();
-        for(const auto cheat:all)page.rows.push_back({cheat==Menu::Cheat::everything?"Everything":cheat==Menu::Cheat::halve?"Halve HP and MP":"Party"});
-        page.hint=menu.cursor()>=all.size()?"This module switches no cheat on.":
-            all[menu.cursor()]==Menu::Cheat::everything?"Fills the bag with every item, and the stock with one stone of each kind.":
-            all[menu.cursor()]==Menu::Cheat::halve?"Leaves the party half its HP and MP, so that there is something to heal.":"Opens Order, where anybody can take any place.";
+        for(const auto cheat:all)page.rows.push_back({std::string(Menu::cheatName(cheat))});
+        page.hint=menu.cursor()>=all.size()?"This module switches no cheat on.":menu.cheatHelp(all[menu.cursor()]);
     }
     return settingsPage(page,style);
 }

@@ -23,12 +23,13 @@ namespace seraph::neutral {
 // knees with an eighth of their HP or less, lying with none.
 enum class Condition {well,weak,fallen};
 // What the module's pictures give a page: the picture of a row of the table
-// `characters`, no larger than asked for; nullptr when there is none.
-struct PageArt {std::function<const ImagePixels*(int character,int mostWidth,int mostHeight,Condition)> picture;};
+// `characters` in a job (-1: none), no larger than asked for; nullptr when
+// there is none.
+struct PageArt {std::function<const ImagePixels*(int character,int job,int mostWidth,int mostHeight,Condition)> picture;};
 
 // Entries of the bar a tap can press (FieldMenuPresentation::commands). The
 // frame's own Back is pageBackKey.
-inline constexpr std::uint32_t pageBackKey=0x400000U,pageMemberKey=0x1U,pageLeafKey=0x2U;
+inline constexpr std::uint32_t pageBackKey=0x400000U,pageMemberKey=0x1U,pageLeafKey=0x2U,pageChangeKey=0x4U,pageRaiseKey=0x8U,pageAcceptKey=0x10U;
 
 // How many columns a family of layouts lists the first page's entries in: give it to Menu::entryColumns.
 int menuEntryColumns(int look);

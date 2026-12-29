@@ -19,16 +19,18 @@ ImagePixels trimmed(const ImagePixels& from,int x,int y,int width,int height){
     for(int row=top;row<=bottom;++row)out.rgba.insert(out.rgba.end(),at(left,row),at(left,row)+std::size_t(out.width)*4);
     return out;
 }
-const ImagePixels* Portraits::of(int character,int mostWidth,int mostHeight,Condition condition){
+const ImagePixels* Portraits::of(int character,int job,int mostWidth,int mostHeight,Condition condition){
     const auto* characters=module_.tables.find("characters");
     if(!characters||character<0||std::size_t(character)>=characters->rows)return nullptr;
-    const auto [at,fresh]=read_.try_emplace(character);
+    int figure=-1;
+    try{figure=int(figureRowOf(module_.tables,std::size_t(character),job));}catch(const std::exception&){}
+    const auto [at,fresh]=read_.try_emplace(std::pair(character,figure));
     auto& pictures=at->second;
     if(fresh){
         // A picture that is missing or damaged only leaves its place empty: the map said it by name already where it matters.
         const auto row=std::size_t(character);
-        try{
-            const auto sheet=figureSheet(module_.folder,figureOfCharacter(module_.tables,row).name);
+        if(figure>=0)try{
+            const auto sheet=figureSheet(module_.folder,figureOf(module_.tables,std::size_t(figure)).name);
             const int times=FigureSheet::times(sheet.width,sheet.height),size=FigureSheet::cell*times;
             const auto cell=[&](FigureSheet::Cell c){return trimmed(sheet,c.x(times),c.y(times),size,size);};
             pictures.waits=cell(FigureSheet::waits());pictures.kneels=cell(FigureSheet::kneels());pictures.lies=cell(FigureSheet::lies());

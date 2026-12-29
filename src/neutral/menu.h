@@ -9,11 +9,13 @@
 // Pages with their code here: `status`, `equipment`, `materia` (stones in
 // the sockets of what is worn), `items` (the bag, and using what is in it),
 // `magic` (a character's spells, and casting them), `order` (who stands in
-// the party), `config` (what the window offers to choose: the menu look and
-// so on) and `cheats`. The two cheats do what the card switches on:
+// the party), `jobs` (another job, and how far one may be mastered),
+// `config` (what the window offers to choose: the menu look and so on) and
+// `cheats`. The two cheats do what the card switches on:
 // `everything` fills the bag and the stock, lets a stone's level be set, can
-// halve everybody's HP and MP so that there is something to heal, and takes
-// every place for a save point; `party` lets the party be chosen from every
+// halve everybody's HP and MP so that there is something to heal, gives the
+// party levels where the rules know how, and takes every place for a save
+// point; `party` lets the party be chosen from every
 // row of `characters`.
 #include "core/game.h"
 #include "module.h"
@@ -63,7 +65,9 @@ public:
     struct Known {std::string table;int row=0;Spell spell;};
     std::vector<Known> spells() const;
     bool spreads() const;                              // the chosen spell may be cast on everybody
-    enum class Cheat {everything,halve,party};
+    enum class Cheat {everything,halve,level,jobLevel,party};
+    static std::string_view cheatName(Cheat);
+    std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
 
     // What the window lets the player choose on the page `config`; the window
@@ -83,10 +87,18 @@ public:
     std::vector<std::pair<int,Socket>> sockets() const;
     std::vector<int> offers() const;                                   // what the list for the cursor's line would offer
     bool usable(const BagPlace&) const;                                // the menu lets it be used here
-    int leaf() const {return leaf_;}                                   // of the status: 0 the values, 1 what is worn and what can be done
+    int leaf() const {return leaf_;}                                   // of the status: 0 the values, 1 what is worn and what can be done; of a job looked at: 0 the values, 1 its lessons
+    // The page `jobs`: what is done with a job is chosen in the bar at the top, then the job.
+    enum class JobAct {change,raise};
+    JobAct jobAct() const {return jobAct_;}
+    bool inBar() const {return bar_;}                                  // the cursor is in that bar
+    bool press(JobAct);                                                // as an entry of the bar is tapped; as press(Key)
+    std::vector<int> jobs() const;                                     // the cells of the page: rows of the jobs' table
+    int job() const;                                                   // the one under its cursor, -1 none
     int columns() const;                                               // the cells side by side on what is open
     std::string named(std::string_view table,long long row,std::string_view otherwise) const;
     std::string help(std::string_view table,long long row) const;
+    std::string taught(const Lesson&) const;                           // what a level of a job teaches, empty for nothing
     static std::string word(std::string name);                         // "magic_attack" as it is shown: "Magic attack"; "hp": "HP"
 private:
     std::size_t rows() const;                         // what the cursor of the page can stand on
@@ -99,6 +111,8 @@ private:
     std::string held(const Game&,int character) const; // HP, MP and what else is carried, in a line
     void targets(std::vector<Line>&) const;            // whom the chosen thing is for
     const BagPlace* lying() const;                     // the place of the bag the cursor is on
+    void look();                                       // the page about jobs is open, or shows another character
+    void gain(Cheat);                                  // a level for the party
 
     const Module& module_;
     Rules rules_;
@@ -106,7 +120,8 @@ private:
     std::vector<std::string> entries_;
     std::string page_,said_;
     std::size_t entry_=0,who_=0,cursor_=0,listCursor_=0;
-    bool list_=false,everybody_=false,choosing_=false;
+    bool list_=false,everybody_=false,choosing_=false,bar_=false;
+    JobAct jobAct_=JobAct::change;
     int leaf_=0;
     Event event_=Event::none;
     std::vector<int> offered_;

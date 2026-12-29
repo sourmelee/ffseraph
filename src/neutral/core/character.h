@@ -10,6 +10,10 @@ namespace seraph::neutral {
 // and the points it has gathered. kind -1: nothing.
 struct Stone {int kind=-1;std::uint32_t points=0;};
 
+// What a character has of one job (door `jobs`): how far they have mastered
+// it, how far they may, and the points gathered toward the next level.
+struct JobState {int level=0,most=0,points=0;};
+
 struct Character {
     int row=0;                 // of the table `characters`
     int level=1;
@@ -20,5 +24,9 @@ struct Character {
     int mood=0;                // bits a provider gives a meaning: what a character carries from battle to battle (fury)
     std::vector<int> worn;     // by the places of equipment: a row of the place's table, -1 nothing
     std::vector<Stone> stones; // by socket
+    int job=-1;                  // a row of the table of the door `jobs`, -1 none
+    std::vector<JobState> jobs;  // by job, for those a character can have levels of
+    int jobPoints=0;             // to spend on how far a job can be mastered
+    std::vector<bool> abilities,spells; // learned for good, by the rows of the tables that door names
 };
 }

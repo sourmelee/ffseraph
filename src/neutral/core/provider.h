@@ -48,6 +48,7 @@ struct Choices {int magicOrder=0;};
 struct Stage {
     const Choices* choices=nullptr;
     std::vector<int> base,percent,plain; // by value: what it starts from, hundredths added, a plain sum on top
+    std::vector<int> fixed;              // by value: the part of `base` that is the character's own and no job scales
     // What is worn says about elements and statuses, as bits of the ruleset's scale.
     std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0; // elements
     std::uint32_t gives=0,keepsOut=0;                           // statuses: with a hit; never suffered
@@ -74,6 +75,42 @@ struct LevelsDoor {
     // those the player knows and, for some, a level the story has noted
     // (-1: none). `next` gives the throws.
     virtual void join(Character&,const std::vector<int>& known,int noted,const std::function<int()>& next) const=0;
+    // The experience of a battle, and the levels it brings; says how many.
+    // `gains`: whether this provider has that rule yet.
+    virtual bool gains() const {return false;}
+    virtual int gain(Character&,std::uint32_t) const {return 0;}
+};
+// Door "jobs": a character's job, the levels of their jobs and what a job
+// gives. What a level teaches is a Lesson; its row is of the table that
+// `abilities` or `spells` names.
+struct Lesson {enum class Kind {nothing,ability,spell,slot,other};int level=0;Kind kind=Kind::nothing;int row=0;}; // `level`: the one that is reached with it
+struct JobsDoor {
+    virtual ~JobsDoor()=default;
+    virtual std::string_view table() const=0;     // of the module, whose rows are the jobs
+    virtual std::string_view abilities() const=0; // of what a lesson teaches
+    virtual std::string_view spells() const=0;
+    // What the game calls the points a job gathers, and those that raise how far one can be mastered; empty where a game has none.
+    virtual std::string_view gathers() const=0;
+    virtual std::string_view raises() const=0;
+    virtual int topLevel() const=0;
+    virtual bool hasLevels(int job) const=0;
+    virtual std::vector<Lesson> lessons(int job) const=0; // level for level
+    virtual int cost(int job,int level) const=0;          // the points it takes to leave a level of it, 0: none can
+    virtual bool changes(const Character&) const=0;       // whether they can take another job at all
+    // The jobs a character can take now, in the order of the game's menu.
+    virtual std::vector<int> offers(const Game&,const Character&) const=0;
+    virtual int slots(const Character&) const=0;            // for abilities, in the job they have
+    virtual std::vector<int> innate(const Character&) const=0; // the abilities the job has by itself
+    struct Gain {int levels=0;std::vector<Lesson> learned;}; // `learned`: what is new to the character
+    // The points of a battle, to the job they have.
+    virtual Gain gain(Character&,int points) const=0;
+    // Another job. What was worn is put away before (Rules::change).
+    virtual void take(const Game&,Character&,int job) const=0;
+    // A job may be mastered one level further, for one of the points the character has for that. False: it cannot.
+    virtual bool raise(Character&,int job) const=0;
+    // What having mastered every job brings, once; an empty answer: nothing, or not yet.
+    virtual std::string mastered(Character&) const=0;
+    virtual void everything(Game&) const=0;                 // the cheat: every job there is, and points to raise them
 };
 // Door "equipment": where a character wears something.
 struct Place {std::string name,table;bool mayBeEmpty=false;};
@@ -168,6 +205,7 @@ public:
     virtual const BagDoor* bag() const {return nullptr;}
     virtual const PointsDoor* points() const {return nullptr;}
     virtual const UsesDoor* uses() const {return nullptr;}
+    virtual const JobsDoor* jobs() const {return nullptr;}
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -178,6 +216,7 @@ struct Doors {
     const BagDoor* bag=nullptr;
     const PointsDoor* points=nullptr;
     const UsesDoor* uses=nullptr;
+    const JobsDoor* jobs=nullptr;
 };
 
 // The column a provider reads. Throws with a sentence that names all three

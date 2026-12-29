@@ -45,6 +45,8 @@ struct Figure {
 };
 // Throws with a sentence that names the table, the column or the row at fault.
 Figure figureOf(const Tables&,std::size_t row);
-// The figure of a row of the table `characters` (its column `figure`).
-Figure figureOfCharacter(const Tables&,std::size_t character);
+// Which figure a row of the table `characters` has: the one its row of the table `outfits` names for that job, where the
+// module has such a table and such a row, else its own (column `figure`). `job`: a row of the jobs' table, -1 none.
+std::size_t figureRowOf(const Tables&,std::size_t character,int job=-1);
+Figure figureOfCharacter(const Tables&,std::size_t character,int job=-1);
 }

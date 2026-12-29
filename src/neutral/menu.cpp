@@ -26,7 +26,7 @@ std::size_t cell(std::size_t at,Menu::Key key,std::size_t many,int columns){
     do row=stepped(row,key==Menu::Key::up?-1:1,rows);while(row*wide+column>=many);
     return row*wide+column;
 }
-constexpr std::string_view forOne[]={"status","equipment","materia","magic"}; // pages about one of the party
+constexpr std::string_view forOne[]={"status","equipment","materia","magic","jobs"}; // pages about one of the party
 bool aboutOne(std::string_view page){return std::find(std::begin(forOne),std::end(forOne),page)!=std::end(forOne);}
 }
 
@@ -50,9 +50,35 @@ std::string_view Menu::eventName(Event event){
 }
 std::vector<Menu::Cheat> Menu::cheats() const {
     std::vector<Cheat> out;
-    if(cheat("everything")){out.push_back(Cheat::everything);out.push_back(Cheat::halve);}
+    if(cheat("everything")){
+        out.push_back(Cheat::everything);out.push_back(Cheat::halve);
+        if(rules_.levels()&&rules_.levels()->gains())out.push_back(Cheat::level);
+        if(rules_.jobs())out.push_back(Cheat::jobLevel);
+    }
     if(cheat("party"))out.push_back(Cheat::party);
     return out;
+}
+std::string_view Menu::cheatName(Cheat cheat){
+    switch(cheat){
+    case Cheat::everything:return "Everything";
+    case Cheat::halve:return "Halve HP and MP";
+    case Cheat::level:return "Level up";
+    case Cheat::jobLevel:return "Job level up";
+    case Cheat::party:break;
+    }
+    return "Party";
+}
+std::string Menu::cheatHelp(Cheat cheat) const {
+    switch(cheat){
+    case Cheat::everything:
+        return std::string("Fills the bag with every item")+(rules_.stones()?", and the stock with one stone of each kind":"")+
+            (rules_.jobs()?"; every job can be taken"+(rules_.jobs()->raises().empty()?std::string():", with "+std::string(rules_.jobs()->raises())+" to raise them"):"")+".";
+    case Cheat::halve:return "Leaves the party half its HP and MP, so that there is something to heal.";
+    case Cheat::level:return "Everybody in the party gains the experience for their next level.";
+    case Cheat::jobLevel:return "Everybody in the party gains the "+std::string(rules_.jobs()->gathers())+" for the next level of the job they have.";
+    case Cheat::party:break;
+    }
+    return "Opens Order, where anybody can take any place.";
 }
 const BagPlace* Menu::lying() const {
     std::size_t at=0;
@@ -101,6 +127,17 @@ std::string Menu::help(std::string_view table,long long row) const {
     const auto* column=t?t->find("help"):nullptr;
     return row>=0&&column&&column->kind==ColumnKind::text&&std::size_t(row)<t->rows?column->text(std::size_t(row)):std::string();
 }
+std::string Menu::taught(const Lesson& lesson) const {
+    const auto* door=rules_.jobs();
+    switch(lesson.kind){
+    case Lesson::Kind::ability:return named(door->abilities(),lesson.row,"Ability");
+    case Lesson::Kind::spell:return named(door->spells(),lesson.row,"Spell");
+    case Lesson::Kind::slot:return "Ability cell";
+    case Lesson::Kind::other:return "Unknown ("+std::to_string(lesson.row)+")";
+    case Lesson::Kind::nothing:break;
+    }
+    return {};
+}
 std::size_t Menu::rows() const {
     if(choosing_)return members().size();
     if(page_.empty())return entries_.size();
@@ -111,19 +148,21 @@ std::size_t Menu::rows() const {
     if(page_=="cheats")return cheats().size();
     if(page_=="magic")return spells().size();
     if(page_=="config")return options.size();
+    if(page_=="jobs")return jobs().size();
     return 0;
 }
 int Menu::columns() const {
-    return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="items"||page_=="magic"?2:1;
+    return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="jobs"?4:page_=="items"||page_=="magic"?2:1;
 }
 bool Menu::stand(std::size_t line){
     if(line>=(list_?offered_.size():rows()))return false;
     (list_?listCursor_:choosing_?who_:page_.empty()?entry_:cursor_)=line;
+    if(!list_)bar_=false; // a pointer went into the page
     return true;
 }
 bool Menu::built(std::string_view page) const {
     return page=="status"||page=="order"||page=="cheats"||(page=="equipment"&&rules_.equipment())||
-        (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="config"&&!options.empty());
+        (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="jobs"&&rules_.jobs())||(page=="config"&&!options.empty());
 }
 bool Menu::usable(const BagPlace& place) const {
     const auto* uses=rules_.uses();
@@ -139,6 +178,54 @@ void Menu::enter(const std::string& page){
     // Whose? Asked on the first page, where the party stands.
     if(aboutOne(page)&&!choosing_&&members().size()>1){choosing_=true;return;}
     page_=page;cursor_=0;leaf_=0;list_=choosing_=false;
+    if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
+}
+std::vector<int> Menu::jobs() const {
+    const int who=page_=="jobs"&&rules_.jobs()?character():-1;
+    return who<0?std::vector<int>{}:rules_.jobs()->offers(game_,game_.characters[std::size_t(who)]);
+}
+int Menu::job() const {
+    const auto all=jobs();
+    return cursor_<all.size()?all[cursor_]:-1;
+}
+void Menu::look(){
+    auto& c=game_.characters[std::size_t(character())];
+    if(!rules_.jobs()->changes(c))said_="This character cannot change jobs.";
+    else said_=rules_.jobs()->mastered(c);
+}
+bool Menu::press(JobAct act){
+    if(page_!="jobs"||(act==JobAct::raise&&rules_.jobs()->raises().empty()))return true;
+    said_.clear();event_=Event::ok;
+    jobAct_=act;list_=false;bar_=true;
+    if(jobs().empty())look();
+    else bar_=false;
+    return true;
+}
+void Menu::gain(Cheat what){
+    std::string told;
+    int risen=0;
+    for(const int place:members()){
+        const int who=game_.party[std::size_t(place)];
+        auto& c=game_.characters[std::size_t(who)];
+        if(what==Cheat::level){
+            const auto* levels=rules_.levels();
+            if(c.level>=levels->topLevel())continue;
+            const auto next=levels->experience(c.row,c.level);
+            if(!levels->gain(c,next>c.experience?next-c.experience:0))continue;
+            told+=(risen++?", ":"")+named("characters",who,"Character")+" "+std::to_string(c.level);
+        }else{
+            const auto* door=rules_.jobs();
+            if(c.job<0||std::size_t(c.job)>=c.jobs.size()||!door->hasLevels(c.job))continue;
+            const auto& state=c.jobs[std::size_t(c.job)];
+            const auto got=door->gain(c,std::max(0,door->cost(c.job,state.level)-state.points));
+            if(!got.levels)continue;
+            told+=(risen++?"; ":"")+named("characters",who,"Character")+": "+named(door->table(),c.job,"job")+" "+std::to_string(state.level);
+            for(const auto& lesson:got.learned)if(const auto name=lesson.kind==Lesson::Kind::ability?named(door->abilities(),lesson.row,"ability"):
+                lesson.kind==Lesson::Kind::spell?named(door->spells(),lesson.row,"spell"):std::string();!name.empty())told+=", learned "+name;
+        }
+    }
+    said_=risen?told+".":what==Cheat::level?"Nobody can rise further.":"Nobody has a job that can rise: take one, or raise its cap, on the page Jobs.";
+    event_=risen?Event::used:Event::refused;
 }
 std::vector<int> Menu::offers() const {
     std::vector<int> out;
@@ -193,20 +280,35 @@ void Menu::open(){
         if(all.empty()){said_="No spell is known.";return;}
         if(!rules_.uses()->casts(all[cursor_].row)){said_="That spell is for battle only.";return;}
         offered_=members();
+    }else if(page_=="jobs"){
+        // A look at the job, taken with a second press; or the question whether it is worth a point.
+        const auto* door=rules_.jobs();
+        const int who=character(),wanted=job();
+        auto& c=game_.characters[std::size_t(who)];
+        if(wanted<0){look();return;}
+        if(jobAct_==JobAct::change){
+            if(wanted==c.job){said_="This character already has that job.";return;}
+            offered_={wanted};leaf_=0;
+        }else{
+            auto tried=c;
+            if(!door->raise(tried,wanted)){said_="This cap requires 1 "+std::string(door->raises())+" and a job with a cap below "+std::to_string(door->topLevel())+".";return;}
+            offered_={1,0};
+        }
     }else if(page_=="cheats"){
         const auto all=cheats();
         if(all.empty())return;
         event_=Event::ok;
         if(all[cursor_]==Cheat::everything){
             const auto [things,stones]=rules_.everything(game_);
-            said_="Added: "+std::to_string(things)+" kinds of things to the bag, "+std::to_string(stones)+" stones to the stock.";
+            said_="Added: "+std::to_string(things)+" kinds of things to the bag"+(rules_.stones()?", "+std::to_string(stones)+" stones to the stock":"")+(rules_.jobs()?"; every job can be taken":"")+".";
         }else if(all[cursor_]==Cheat::halve){
             for(const int place:members()){
                 auto& c=game_.characters[std::size_t(game_.party[std::size_t(place)])];
                 try{const auto w=rules_.worth(game_,game_.party[std::size_t(place)]);c.hp=w.hp/2;c.mp=w.mp/2;}catch(const std::exception&){}
             }
             said_="HP and MP of the party are halved.";
-        }else{page_="order";cursor_=0;}
+        }else if(all[cursor_]==Cheat::level||all[cursor_]==Cheat::jobLevel)gain(all[cursor_]);
+        else{page_="order";cursor_=0;}
         return;
     }else return;
     event_=Event::ok;
@@ -234,6 +336,21 @@ void Menu::choose(){
         return;
     }
     event_=Event::worn;
+    if(page_=="jobs"){
+        const auto* door=rules_.jobs();
+        const int wanted=job();
+        const auto called=named(door->table(),wanted,"Job");
+        if(jobAct_==JobAct::change){
+            said_=rules_.change(game_,who,what);
+            if(!said_.empty()){event_=Event::refused;return;}
+            said_=named("characters",who,"Character")+" is now: "+called+".";
+        }else if(what){
+            auto& c=game_.characters[std::size_t(who)];
+            if(door->raise(c,wanted))said_=called+" can now be mastered to level "+std::to_string(c.jobs[std::size_t(wanted)].most)+".";
+        }else event_=Event::back;
+        list_=false;
+        return;
+    }
     if(page_=="equipment")said_=rules_.wear(game_,who,cursor_,what);
     else if(page_=="materia"){
         said_=rules_.put(game_,who,std::size_t(sockets()[cursor_].first),what);
@@ -261,6 +378,16 @@ bool Menu::press(Key key){
         else if(key==Key::ok)choose();
         else if(key==Key::back){list_=false;event_=Event::back;}
         else if(key==Key::order&&spreads()){everybody_=!everybody_;event_=Event::ok;}
+        else if((key==Key::left||key==Key::right)&&page_=="jobs"){ // the other half of what a job is, or the other answer
+            if(jobAct_==JobAct::change)leaf_=1-leaf_;else listCursor_=1-listCursor_;
+            event_=Event::move;
+        }
+        return true;
+    }
+    if(bar_&&page_=="jobs"&&key!=Key::previous&&key!=Key::next){
+        if(key==Key::back){event_=Event::back;page_.clear();cursor_=0;bar_=false;}
+        else if(key==Key::ok)return press(jobAct_);
+        else if(key!=Key::order&&!rules_.jobs()->raises().empty()){jobAct_=jobAct_==JobAct::change?JobAct::raise:JobAct::change;event_=Event::move;}
         return true;
     }
     auto& at=choosing_?who_:page_.empty()?entry_:cursor_;
@@ -283,6 +410,7 @@ bool Menu::press(Key key){
             who_=stepped(who_,key==Key::next?1:-1,members().size());
             event_=Event::move;
             cursor_=std::min(cursor_,rows()?rows()-1:0);
+            if(page_=="jobs"){look();if(jobs().empty())bar_=true;}
         }
         break;
     case Key::less:case Key::more:
@@ -307,6 +435,7 @@ bool Menu::press(Key key){
         event_=Event::back;
         if(choosing_){choosing_=false;break;}
         if(page_.empty())return false;
+        if(page_=="jobs"){bar_=true;break;} // to the bar first
         page_.clear();cursor_=0;
         break;
     }
@@ -445,6 +574,41 @@ Menu::Screen Menu::screen() const {
         else party(R);
         out.keys=list_?"Up Down: choose   Enter: cast   "+std::string(spreads()?"O: one or everybody   ":"")+"Backspace: close the list":
             "Up Down: choose   Enter: cast   "+std::string(members().size()>1?"Q E: character   ":"")+(rules_.choices().magicOrder>1?"O: order   ":"")+"Backspace: back";
+    }else if(page_=="jobs"){
+        const auto* door=rules_.jobs();
+        const int who=character(),wanted=job();
+        const auto& c=game_.characters[std::size_t(who)];
+        const auto of=[&](int job){return named(door->table(),job,"Job");};
+        const auto level=[&](int job){
+            if(job<0||std::size_t(job)>=c.jobs.size()||!door->hasLevels(job))return std::string();
+            const auto& state=c.jobs[std::size_t(job)];
+            return "Lv "+std::to_string(state.level)+"/"+std::to_string(state.most);
+        };
+        L.push_back({named("characters",who,"Character")+"   ("+std::to_string(who_+1)+" of "+std::to_string(members().size())+")",false,true});
+        L.push_back({padded(of(c.job),14)+padded(level(c.job),9)+(door->raises().empty()?std::string():std::string(door->raises())+" "+std::to_string(c.jobPoints))});
+        L.push_back({"Change job",bar_&&jobAct_==JobAct::change,false,!bar_&&jobAct_!=JobAct::change});
+        if(!door->raises().empty())L.push_back({"Raise a job's cap",bar_&&jobAct_==JobAct::raise,false,!bar_&&jobAct_!=JobAct::raise});
+        L.push_back({""});
+        const auto all=jobs();
+        for(std::size_t i=0;i<all.size();++i)L.push_back({padded(of(all[i]),14)+level(all[i]),!bar_&&i==cursor_});
+        if(!bar_&&wanted>=0)out.note=help(door->table(),wanted);
+        if(list_&&jobAct_==JobAct::raise)out.note="Spend 1 "+std::string(door->raises())+" to raise "+of(wanted)+"'s cap?   "+(offered_[listCursor_]?"[Yes]  No":"Yes  [No]");
+        else if(list_){
+            // What the change would do, by the rules themselves, and what the job teaches.
+            R.push_back({of(c.job)+" -> "+of(wanted),false,true});
+            Game tried=game_;
+            const auto refused=rules_.change(tried,who,wanted);
+            if(!refused.empty())R.push_back({refused});
+            else try{
+                const auto now=rules_.worth(game_,who),after=rules_.worth(tried,who);
+                for(std::size_t i=0;i<rules_.values().size();++i)
+                    R.push_back({padded(capital(rules_.values()[i].name),16)+std::to_string(now.values[i])+" -> "+std::to_string(after.values[i])});
+            }catch(const std::exception& error){R.push_back({error.what()});}
+            for(const auto& lesson:door->lessons(wanted))if(const auto what=taught(lesson);!what.empty())
+                R.push_back({padded(std::to_string(lesson.level),4)+what,false,false,lesson.level>c.jobs[std::size_t(wanted)].level});
+        }else party(R);
+        out.keys=list_&&jobAct_==JobAct::change?"Enter: take this job   Backspace: back":list_?"Left Right: choose   Enter: answer":
+            bar_?"Left Right: choose   Enter: open"+back:"Arrows: choose   Enter: "+std::string(jobAct_==JobAct::change?"look at it":"raise its cap")+back;
     }else if(page_=="order"){
         L.push_back({"Party",false,true});
         for(std::size_t i=0;i<game_.party.size();++i)
@@ -466,7 +630,8 @@ Menu::Screen Menu::screen() const {
         L.push_back({"Cheats",false,true});
         const auto all=cheats();
         for(std::size_t at=0;at<all.size();++at)
-            L.push_back({all[at]==Cheat::everything?"Everything: fill the bag and the stock":all[at]==Cheat::halve?"Halve the party's HP and MP (to try healing)":"Party: choose from everybody",at==cursor_});
+            L.push_back({std::string(cheatName(all[at])),at==cursor_});
+        if(cursor_<all.size())out.note=cheatHelp(all[cursor_]);
         if(all.empty())L.push_back({"This module switches no cheat on."});
         party(R);
         out.keys="Up Down: choose   Enter: do it"+back;

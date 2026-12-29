@@ -31,6 +31,7 @@ public:
     const BagDoor* bag() const {return doors_.bag;}
     const PointsDoor* points() const {return doors_.points;}
     const UsesDoor* uses() const {return doors_.uses;}
+    const JobsDoor* jobs() const {return doors_.jobs;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -72,6 +73,10 @@ public:
     // number in the door `uses`. `everybody`: something lets it be spread,
     // and the player wants that.
     std::string cast(Game&,std::size_t caster,const Spell&,int row,std::size_t target,bool everybody) const;
+    // Another job for a character. What is worn goes back to the bag first, as
+    // the job may not allow it; when the bag has no room for all of it nothing
+    // is changed. The answer as above.
+    std::string change(Game&,int character,int job) const;
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;

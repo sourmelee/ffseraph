@@ -45,6 +45,12 @@ int ValueList::need(std::string_view name,std::string_view provider) const {
 
 const Column& reads(const Tables& tables,std::string_view provider,std::string_view table,std::string_view column){
     for(const auto& l:listed())if(l.provider==provider&&l.table==table&&l.column==column){
+        if(l.kind.substr(0,4)=="ref:"){
+            const auto& found=tables.table(table).column(column,ColumnKind::ref);
+            if(found.target<0||tables.all()[std::size_t(found.target)].name!=l.kind.substr(4))
+                throw std::runtime_error("The module's column \""+std::string(column)+"\" of \""+std::string(table)+"\" does not lead to the table \""+std::string(l.kind.substr(4))+"\", which "+std::string(provider)+" reads.");
+            return found;
+        }
         const bool list=l.kind.substr(0,5)=="list:";
         const auto& found=tables.table(table).column(column,list?ColumnKind::list:kindOf(l.kind));
         if(list&&found.element!=kindOf(l.kind.substr(5)))

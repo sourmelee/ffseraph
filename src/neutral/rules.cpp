@@ -7,6 +7,8 @@
 #include "providers/ff7-look/look.h"
 #include "providers/ff7-materia/materia.h"
 #include "providers/ff7-use/use.h"
+#include "providers/ffd-jobs/jobs.h"
+#include "providers/ffd-levels/levels.h"
 #include "providers/items/bag.h"
 #include "providers/mp/mp.h"
 #include <algorithm>
@@ -17,10 +19,11 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,10> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,12> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
-    {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic}}};
+    {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
+    {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
@@ -47,6 +50,7 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.bag())doors_.bag=p.bag();
         if(p.points())doors_.points=p.points();
         if(p.uses())doors_.uses=p.uses();
+        if(p.jobs())doors_.jobs=p.jobs();
         if(p.look())look_=p.look();
     }
     for(const auto& p:providers_)p->bring(values_);
@@ -78,7 +82,7 @@ Worth Rules::worth(const Character& c,const Choices& choices) const {
         throw std::logic_error("a character that was not made for these rules");
     Stage s;
     s.choices=&choices;
-    s.base.assign(n,0);s.percent.assign(n,0);s.plain.assign(n,0);
+    s.base.assign(n,0);s.percent.assign(n,0);s.plain.assign(n,0);s.fixed.assign(n,0);
     for(const auto& p:providers_)p->stage(c,s);
     Worth w;
     w.values.assign(n,0);
@@ -122,6 +126,11 @@ Game Rules::newGame(std::uint32_t chance) const {
         else join(game,who);
         first=false;
     }
+    // Nobody begins with more HP or MP than their most.
+    for(std::size_t i=0;i<game.characters.size();++i)try{
+        const auto w=worth(game,int(i));
+        game.characters[i].hp=w.hp;game.characters[i].mp=w.mp;
+    }catch(const std::runtime_error&){} // as in join()
     return game;
 }
 Worth Rules::worth(const Game& game,int character) const {
@@ -253,8 +262,32 @@ bool Rules::join(Game& game,int character) const {
     }
     return true;
 }
+std::string Rules::change(Game& game,int character,int job) const {
+    const auto* jobs=doors_.jobs;
+    if(!jobs||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("change: no such door or character");
+    const auto& c=game.characters[std::size_t(character)];
+    if(!jobs->changes(c))return "This character cannot change jobs.";
+    if(job==c.job)return "This character already has that job.";
+    const auto offered=jobs->offers(game,c);
+    if(std::find(offered.begin(),offered.end(),job)==offered.end())return "That job cannot be taken.";
+    Game tried=game;
+    auto& changed=tried.characters[std::size_t(character)];
+    if(const auto *equipment=doors_.equipment;const auto* bag=doors_.bag){
+        if(equipment)for(std::size_t place=0;place<changed.worn.size();++place)if(changed.worn[place]>=0){
+            const int number=bag->number(equipment->places()[place].table,changed.worn[place]);
+            if(number>=0&&bag->add(tried,number,1)<1)return "The bag has no room for what is worn now.";
+            changed.worn[place]=-1;
+        }
+    }
+    jobs->take(tried,changed,job);
+    const auto w=worth(tried,character);
+    changed.hp=w.hp;changed.mp=w.mp;
+    game=std::move(tried);
+    return {};
+}
 std::pair<int,int> Rules::everything(Game& game) const {
     int things=0,stones=0;
+    if(doors_.jobs)doors_.jobs->everything(game);
     if(const auto* bag=doors_.bag){
         // With what is worn there are never more of a thing than the bag holds, so that whatever is taken off fits back.
         std::vector<std::pair<int,int>> worn;

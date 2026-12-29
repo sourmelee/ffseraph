@@ -179,6 +179,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp
     src/neutral/providers/ff4-pixel-levels/levels.cpp src/neutral/providers/ff4-pixel-equipment/equipment.cpp src/neutral/providers/ff4-pixel-magic/magic.cpp
     src/neutral/providers/ff4-pixel-battle/rules.cpp src/neutral/providers/ff4-pixel-atb/rules.cpp
+    src/neutral/providers/ffd-levels/levels.cpp src/neutral/providers/ffd-jobs/jobs.cpp src/neutral/providers/ffd-jobs/rules.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp)
   target_include_directories(seraph_neutral PUBLIC src)
@@ -739,10 +740,16 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_pixel_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_pixel_rules COMMAND seraph_neutral_pixel_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_pixel"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_pixel_vectors.txt")
+  # The jobs of Final Fantasy Dimensions against the original program's answers and FFOracle's reference (its tools/ffd_module_vectors.py), on made-up tables.
+  add_executable(seraph_neutral_ffd_tests tests/neutral_ffd_tests.cpp)
+  target_link_libraries(seraph_neutral_ffd_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ffd_rules COMMAND seraph_neutral_ffd_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs_vectors.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs_program.txt")
 
   add_executable(seraph_neutral_pages_tests tests/neutral_pages_tests.cpp)
   target_link_libraries(seraph_neutral_pages_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_menu_pages COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example")
+  seraph_test(NAME neutral_menu_pages_jobs COMMAND seraph_neutral_pages_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_jobs")
   # For FFSentinel tools/module_agree.py: the neutral core's reader of packed tables against FFSentinel's own.
   add_executable(seraph_neutral_dump tools/neutral_tables_dump.cpp)
   target_link_libraries(seraph_neutral_dump PRIVATE seraph_neutral)
