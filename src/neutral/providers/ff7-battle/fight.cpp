@@ -731,6 +731,7 @@ Standing Fight::at(std::size_t place) const {
     for(std::size_t i=0;i<words.size();++i)if(f.statuses>>i&1&&!(1u<<i&(status::nearDeath|status::dual)))s.ailments.emplace_back(words[i]);
     s.ready=std::find(ready_.begin(),ready_.end(),int(place))!=ready_.end();
     s.gauge=int((long long)f.gauge*1000/doors_.time->full());
+    for(const auto& l:later_)if(l.what==Later::acted&&leader(l.place)==int(place))s.gauge=0; // the clock empties it when it goes on
     if(!s.foe&&doors_.limit)s.limit=people_[place].limits.gauge*1000/doors_.limit->full();
     if(s.foe&&place-4<meeting_.places.size()){ // the party stands around the middle, 1,200 is as near as they come
         const auto& p=meeting_.places[place-4];
