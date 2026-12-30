@@ -25,19 +25,24 @@
 namespace seraph::neutral {
 // What a character can do, as the stages of a ruleset put it together.
 struct Command {int number=0,all=0,beside=0;}; // a command of battle: how often it may be aimed at all; bits of what it does besides
-struct Spell {int number=0,cost=0,targets=0,all=0,fourfold=0,times=0,beside=0,turbo=0;int held=-1;}; // held: how many there are of a spell that is held by number, -1 when it is not
+struct Spell {int number=0,cost=0,targets=0,all=0,fourfold=0,times=0,beside=0,turbo=0;int held=-1;bool closed=false;}; // held: how many there are of a spell that is held by number, -1 when it is not; closed: it is known, and nothing the character has set lets them cast it
 struct Reaction {int when=0,number=0,chance=0;}; // what is done unasked, when, and how likely
 struct SpellList { // a menu of spells, place for place
     std::string name;
     std::vector<std::optional<Spell>> places;
     std::string table; // row `first` + a spell's number of this table of the module says what the spell is called
     int first=0;
+    // Of a list the menu shows by itself (`listsByCommand`): the command it belongs to, how many spells stand side by side,
+    // and whether anything that is set gives the command. A place without a spell stays free there.
+    int command=-1,columns=2;
+    bool on=true;
 };
 struct Abilities {
     std::vector<std::optional<Command>> menu; // the menu of commands, place for place
     std::string commands;                     // the table of the module whose rows are the commands, by number
     int columns=1;                            // of that menu
     std::vector<SpellList> lists;
+    bool listsByCommand=false;                // the menu asks for a command first and then shows its list, instead of all as one
     std::vector<Reaction> reactions;
     std::uint32_t marks=0;                    // bits their provider gives a meaning (under water, long range ...)
     std::vector<int> party;                   // what the character does for the whole party, as its provider orders it
@@ -121,6 +126,8 @@ struct JobsDoor {
     virtual bool knows(const Character&,int spell) const=0;
     // The cheat: all that the levels of a character's jobs teach; how much of it is new.
     virtual int teach(Character&) const=0;
+    // Whether a spell is one the player's characters learn, from a job or wherever the game sells it.
+    virtual bool learnable(int /*spell*/) const {return false;}
     // What having mastered every job brings, once; an empty answer: nothing, or not yet.
     virtual std::string mastered(Character&) const=0;
     virtual void everything(Game&) const=0;                 // the cheat: every job there is, and points to raise them
@@ -150,6 +157,10 @@ struct CellsDoor {
         friend bool operator==(const Lets& a,const Lets& b){return a.kinds==b.kinds&&a.bothHands==b.bothHands&&a.twoWeapons==b.twoWeapons;}
     };
     virtual Lets lets(const Character&) const {return {};}
+    // For a game whose abilities open its spells: by family of spells, the levels those in use open (bit 0: the first), and
+    // the families (bits) that have a command by what the job brings and what is set, and by any learned ability besides.
+    struct Schools {std::vector<std::uint32_t> opens;std::uint32_t set=0,learned=0;};
+    virtual Schools schools(const Character&) const {return {};}
 };
 // Door "equipment": where a character wears something.
 struct Place {std::string name,table;bool mayBeEmpty=false;};
@@ -247,11 +258,15 @@ struct UsesDoor {
     // Whom a thing is for besides one of the party: everybody the player
     // knows (with forAll), a guardian, or no character at all.
     virtual bool beyondParty(int) const {return false;}
+    // The game would let it be used, and what it does is not built here: a sentence, so that nobody is asked on whom.
+    virtual std::string lacks(int /*row*/) const {return {};}
     virtual bool onGuardians(int) const {return false;}
     virtual bool onCharacters(int) const {return true;}
     virtual Used useOnGuardian(Game&,int /*row*/,int /*guardian*/) const {return Used::unknown;}
     // Why this character cannot cast now, a sentence; empty: they can.
     virtual std::string hindered(const Character&) const {return {};}
+    // The same of one spell: what stops this one and not every other.
+    virtual std::string hinders(const Character&,int /*number*/) const {return {};}
     // The caster pays when it is done. `target` is where the hand stands, also when the spell is for everybody.
     virtual Used cast(int number,int cost,const std::vector<Someone>&,std::size_t caster,const Worth& casterWorth,std::size_t target,bool everybody) const=0;
     // The same two with the throws of the game that is played. A door that needs none leaves them as they are.

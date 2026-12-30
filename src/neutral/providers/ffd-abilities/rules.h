@@ -50,6 +50,10 @@ bool covered(int ability,const std::vector<int>& innate,const Cells&,int count,c
 struct Selection {std::vector<int> chosen;std::array<int,20> opens{};int marks=0;std::uint32_t wears=0,keepsOut=0;};
 void take(Selection&,int ability,const Abilities&,const std::vector<std::uint32_t>& families,const std::function<bool(int)>& learned);
 std::vector<int> commands(const Selection&,const Abilities&);
+// The families of spells (bits) that have a command: by the abilities the job brings and those set in the cells, and by any
+// other that is learned besides (CreateMemberMenuCommand, its first part).
+struct Families {std::uint32_t set=0,learned=0;};
+Families families(const std::vector<int>& innate,const Cells&,int count,const Abilities&,const std::vector<std::uint32_t>& ofCommands,const std::function<bool(int)>& learned);
 // What those in use add to HP, MP and the five values, each share of the value as it was before any.
 std::array<int,7> gains(const std::array<int,7>& values,const std::vector<int>& chosen,const Abilities&);
 }

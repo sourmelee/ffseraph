@@ -906,6 +906,19 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             shot("abilities-set");
             home();
         }
+        if(to("magic")&&menu.byCommand()){ // the first command that is on, its spells, and somebody to cast one on
+            shot("magic-commands");
+            const auto lists=menu.spellLists();
+            for(std::size_t i=0;i<lists.size();++i)if(lists[i].on){menu.stand(i);break;}
+            shot("magic-command");
+            window.press(Key::ok,false);
+            if(!menu.onCommands()){
+                for(int k=0;k<4;++k)window.press(k%2?Key::down:Key::right,false);
+                shot("magic-spells");
+                for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
+                if(menu.listOpen()){shot("magic-target");window.press(Key::order,false);shot("magic-all");window.press(Key::back,false);}
+            }
+        }
         if(to("status")){shot("status");for(int leaf=1;leaf<menu.leaves();++leaf){window.press(Key::right,false);shot("status-"+std::to_string(leaf+1));}}
         if(to("limit")){
             shot("limit");

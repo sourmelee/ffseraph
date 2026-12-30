@@ -16,6 +16,8 @@
 #include "providers/ffd-equipment/equipment.h"
 #include "providers/ffd-jobs/jobs.h"
 #include "providers/ffd-levels/levels.h"
+#include "providers/ffd-magic/magic.h"
+#include "providers/ffd-use/use.h"
 #include "providers/ff8-gf/gf.h"
 #include "providers/ff8-junction/junction.h"
 #include "providers/ff8-levels/levels.h"
@@ -42,13 +44,15 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,35> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr const char* notOpen="No ability that is set opens it.";
+constexpr std::array<Made,37> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},{"equipment","ffd-equipment",makeFfdEquipment},
+    {"abilities","ffd-magic",makeFfdMagic},{"resources","ffd-use",makeFfdUse},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
     {"resources","ff8-shops",makeFf8Shops},{"resources","ff8-refine",makeFf8Refine},{"resources","ff8-remodel",makeFf8Remodel},{"look","ff8-look",makeFf8Look},
@@ -348,6 +352,19 @@ Used Rules::onEverybody(Game& game,int row) const {
     if(doors_.uses->onGuardians(row))for(std::size_t i=0;i<game.guardians.size();++i)if(game.guardians[i].here)took(doors_.uses->useOnGuardian(game,row,int(i)));
     return out;
 }
+std::string Rules::stops(const Game& game,int character,const Spell& spell,int row) const {
+    const auto* uses=doors_.uses;
+    if(!uses)throw std::logic_error("stops: no such door");
+    if(!uses->casts(row))return "That spell is for battle only.";
+    const auto w=worth(game,character);
+    auto c=game.characters.at(std::size_t(character));
+    c.hp=w.hp;c.mp=w.mp;
+    if(!c.hp)return "Who is down cannot cast.";
+    if(auto why=uses->hindered(c);!why.empty())return why;
+    if(spell.closed)return notOpen;
+    if(auto why=uses->hinders(c,row);!why.empty())return why;
+    return doors_.points&&!doors_.points->enough(c,spell.cost)?"There are not enough MP.":"";
+}
 std::string Rules::cast(Game& game,std::size_t caster,const Spell& spell,int row,std::size_t target,bool everybody) const {
     const auto* uses=doors_.uses;
     if(!uses||caster>=game.party.size()||game.party[caster]<0||target>=game.party.size())throw std::logic_error("cast: no such door or place");
@@ -356,6 +373,8 @@ std::string Rules::cast(Game& game,std::size_t caster,const Spell& spell,int row
     std::vector<Worth> worths;
     const auto there=party(game,worths);
     if(auto why=uses->hindered(*there[caster].who);!why.empty())return why;
+    if(spell.closed)return notOpen;
+    if(auto why=uses->hinders(*there[caster].who,row);!why.empty())return why;
     if(!there[caster].who->hp)return "Who is down cannot cast.";
     if(doors_.points&&!doors_.points->enough(*there[caster].who,spell.cost))return "There are not enough MP.";
     switch(uses->cast(row,spell.cost,there,caster,worths[caster],target,everybody,[&]{return game.throwDice(256);})){
@@ -457,6 +476,14 @@ Character Rules::bare(Character c) const {
     for(auto& worn:c.worn)worn=-1;
     if(doors_.cells)doors_.cells->clear(c);
     return c;
+}
+int Rules::teachAll(Game& game,int character) const {
+    const auto* door=doors_.jobs;
+    if(!door)throw std::logic_error("teachAll: no such door");
+    auto& c=game.characters.at(std::size_t(character));
+    int fresh=door->teach(c);
+    for(std::size_t i=0;i<c.spells.size();++i)if(!c.spells[i]&&door->learnable(int(i))&&!name(door->spells(),(long long)i).empty()&&!leftBehind(door->spells(),(long long)i)){c.spells[i]=true;++fresh;}
+    return fresh;
 }
 int Rules::everyAbility(Game& game) const {
     int learned=0;

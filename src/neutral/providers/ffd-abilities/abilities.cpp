@@ -9,7 +9,8 @@
 //
 // What is worn can bring an ability (door `equipment`), and those in use say
 // what else may be worn: kinds of things, one weapon in both hands, a weapon
-// in each (`lets`).
+// in each (`lets`), and which families and levels of spells they open
+// (`schools`).
 //
 // Not here: what abilities say to a battle (more AP, counters ...). The
 // numbers Recollect remembers are a new game's (ten each); battles will
@@ -113,6 +114,14 @@ public:
     void clear(Character& c) const override {c.cells.assign(ffdset::mostCells,0);}
     bool sound(const Character& c) const override {return ffdset::sound(c.cells,count(c),all_);}
     Lets lets(const Character& c) const override {const auto used=selection(c);return {used.wears,(used.marks&ffdset::bothHands)!=0,(used.marks&ffdset::twoWeapons)!=0};}
+    Schools schools(const Character& c) const override {
+        const auto used=selection(c);
+        const auto families=ffdset::families(jobs_->innate(c),c.cells,count(c),all_,families_,[&](int id){return learned(c,id);});
+        Schools out;
+        for(const int levels:used.opens)out.opens.push_back(std::uint32_t(levels));
+        out.set=families.set;out.learned=families.learned;
+        return out;
+    }
 private:
     static bool learned(const Character& c,int id){return id>=0&&std::size_t(id)<c.abilities.size()&&c.abilities[std::size_t(id)];}
     int count(const Character& c) const {return std::clamp(jobs_->slots(c),0,int(std::min(c.cells.size(),ffdset::mostCells)));}

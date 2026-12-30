@@ -579,6 +579,77 @@ void all(const Module& module){
             break;
         }
     }
+    if(to("magic")&&menu.byCommand()){
+        // First a command, then its spells, then whom; back goes the same way.
+        const auto cheat=[&](Menu::Cheat which){to("cheats");for(std::size_t i=0;i<menu.cheats().size();++i)if(menu.cheats()[i]==which){menu.stand(i);menu.press(Key::ok);}};
+        cheat(Menu::Cheat::abilities);cheat(Menu::Cheat::halve);
+        to("magic");
+        expect(menu.onCommands()&&menu.spellList()==0&&!menu.spellLists().empty(),"the page of magic begins on the first command");
+        const auto lists=menu.spellLists();
+        for(std::size_t i=0;i<lists.size();++i){
+            expect(menu.spellList()==i&&menu.spells().size()==lists[i].places.size(),"beside a command stand its spells");
+            checked.page(menu,"magic, command "+std::to_string(i));
+            menu.press(Key::down);
+        }
+        expect(menu.spellList()==0,"after the last command comes the first");
+        // Somebody of the party with a spell that can be cast now: set the first ability that opens one.
+        const auto& rules=menu.rules();
+        const auto ready=[&](const Game& game,int who){
+            const auto w=rules.worth(game,who);
+            for(std::size_t i=0;i<w.abilities.lists.size();++i)for(std::size_t k=0;k<w.abilities.lists[i].places.size();++k)if(const auto& s=w.abilities.lists[i].places[k];s&&rules.stops(game,who,*s,s->number).empty()&&rules.uses()->spreads(s->number))return std::pair(int(i),int(k));
+            return std::pair(-1,-1);
+        };
+        int caster=-1;
+        for(const int place:menu.members()){
+            const int who=menu.game().party[std::size_t(place)];
+            const auto cells=rules.cells()->places(menu.game().characters[std::size_t(who)]);
+            const auto open=std::size_t(std::find_if(cells.begin(),cells.end(),[](const auto& p){return p.kind==CellsDoor::Place::Kind::open;})-cells.begin());
+            for(const int ability:rules.cells()->offers(menu.game().characters[std::size_t(who)],0)){
+                if(ready(menu.game(),who).first>=0){caster=who;break;}
+                auto tried=menu.game();
+                if(open<cells.size()&&rules.place(tried,who,open,ability)>=0&&ready(tried,who).first>=0)menu.game()=tried;
+            }
+            if(caster>=0)break;
+        }
+        expect(caster>=0,"nobody can cast anything");
+        if(caster>=0){
+            while(menu.character()!=caster)menu.press(Key::next);
+            const auto [list,at]=ready(menu.game(),caster);
+            menu.stand(std::size_t(list));
+            menu.press(Key::ok);
+            expect(!menu.onCommands()&&menu.line()==0&&menu.columns()==menu.spellLists()[std::size_t(list)].columns,"a command opens its spells");
+            const auto many=menu.spells().size();
+            std::set<std::size_t> seen;
+            for(std::size_t k=0;k<many;++k){seen.insert(menu.cursor());if(menu.spells()[menu.cursor()].row<0){menu.press(Key::ok);expect(!menu.listOpen()&&!menu.said().empty(),"where no spell is, it is said");}menu.press(Key::right);}
+            expect(seen.size()==many,"Right comes to every spell");
+            menu.stand(std::size_t(at));checked.page(menu,"magic, spells");
+            const auto known=menu.spells()[std::size_t(at)];
+            const auto mp=[&]{return menu.game().characters[std::size_t(caster)].mp;};
+            menu.press(Key::ok);
+            expect(menu.listOpen()&&menu.offered().size()==menu.members().size()&&menu.spreads(),"it is asked on whom");
+            checked.page(menu,"magic, on whom");
+            menu.press(Key::order);expect(menu.everybody(),"or on everybody");checked.page(menu,"magic, on everybody");
+            {auto& c=menu.game().characters[std::size_t(caster)];c.mp=9999;c.mp=rules.worth(menu.game(),caster).mp;} // full, so that a spell that gives MP adds nothing
+            const int before=mp();
+            menu.press(Key::ok);
+            expect(menu.event()==Menu::Event::used?mp()==before-known.spell.cost:mp()==before,"it is paid for once, or nothing happened");
+            checked.page(menu,"magic, cast");
+            menu.game().characters[std::size_t(caster)].mp=known.spell.cost; // the last one
+            if(!menu.listOpen())menu.press(Key::ok);
+            for(auto& c:menu.game().characters)c.hp=1;
+            if(known.spell.cost&&menu.listOpen()){
+                menu.press(Key::ok);
+                if(menu.event()==Menu::Event::used&&mp()<known.spell.cost)expect(!menu.listOpen()&&!menu.onCommands()&&!menu.said().empty(),"without MP for another the spells come back");
+                menu.press(Key::ok);
+                if(!mp())expect(!menu.listOpen()&&!menu.said().empty(),"and it is said why it cannot be cast"),checked.page(menu,"magic, no MP");
+            }
+            while(menu.listOpen())menu.press(Key::back);
+            menu.press(Key::back);expect(menu.page()=="magic"&&menu.onCommands()&&menu.spellList()==std::size_t(list),"back goes to the commands");
+            menu.press(Key::ok);menu.press(Key::next);expect(menu.onCommands()&&menu.spellList()==0,"another character begins with the commands");
+            checked.page(menu,"magic, the next");
+            menu.press(Key::back);expect(menu.page().empty()&&!menu.inBar(),"and then to the first page");
+        }
+    }
     if(to("config")){
         checked.page(menu,"config");
         menu.press(Key::right);expect(menu.options[0].at==1,"a setting is changed");

@@ -35,6 +35,7 @@ bool aboutOne(std::string_view page){return std::find(std::begin(forOne),std::en
 Menu::Menu(const Module& module,std::uint32_t chance):module_(module),rules_(module.ruleset,module.tables),game_(rules_.newGame(chance)){
     for(const auto name:module.ruleset.of("menus"))entries_.emplace_back(name);
     if(entries_.empty())throw std::runtime_error("The module \""+module.title+"\" names no page for its menu.");
+    for(std::size_t i=0;i<game_.characters.size()&&!byCommand_;++i)try{byCommand_=rules_.worth(game_,int(i)).abilities.listsByCommand;break;}catch(const std::exception&){} // the page of the one who is wrong says so
     game_.savePoint=cheat("everything"); // the maps have no save points yet: what needs one can be tried with the cheat
     if(const auto* actions=rules_.actions();actions&&cheat("everything"))for(std::size_t i=0;i<actions->battles();++i)if(!actions->about(i).empty())battles_.push_back(i);
     // The page of battles begins where the module has the most to show: with the longest row of battles it has every
@@ -111,7 +112,7 @@ std::string Menu::cheatHelp(Cheat cheat) const {
             (rules_.jobs()?"; every job can be taken"+(rules_.jobs()->raises().empty()?std::string():", with "+std::string(rules_.jobs()->raises())+" to raise them"):"")+
             (rules_.guardians()?"; every guardian comes, and everybody holds spells":"")+(rules_.refining()?"; every card is there, and every shop can be called":"")+".";
     case Cheat::teach:return "Every guardian you have learns all it can come to.";
-    case Cheat::abilities:return "Everybody in the party learns the abilities and spells of all their jobs.";
+    case Cheat::abilities:return "Everybody in the party learns the abilities of all their jobs and every spell.";
     case Cheat::halve:return "Leaves the party half its HP and MP, so that there is something to heal.";
     case Cheat::room:return rules_.refining()?"Leaves half of every thing, spell and card, so that there is room for what is refined.":"Leaves half of every thing in the bag, so that there is room for what is bought and made.";
     case Cheat::level:return "Everybody in the party gains the experience for their next level.";
@@ -132,10 +133,20 @@ const BagPlace* Menu::lying() const {
     for(const auto& place:game_.bag)if(place.number>=0&&at++==cursor_)return &place;
     return nullptr;
 }
+std::vector<SpellList> Menu::spellLists() const {
+    const int who=character();
+    try{if(who>=0)return rules_.worth(game_,who).abilities.lists;}catch(const std::exception&){} // the status page says what the rules refuse
+    return {};
+}
 std::vector<Menu::Known> Menu::spells() const {
     std::vector<Known> out;
     const int who=character();
     if(who<0)return out;
+    if(byCommand()){
+        const auto lists=spellLists();
+        if(command_<lists.size())for(const auto& s:lists[command_].places)out.push_back({lists[command_].table,s?lists[command_].first+s->number:-1,s.value_or(Spell{})});
+        return out;
+    }
     try{
         const auto w=rules_.worth(game_,who);
         for(const auto& list:w.abilities.lists)for(const auto& s:list.places)if(s)out.push_back({list.table,list.first+s->number,*s});
@@ -194,7 +205,7 @@ std::size_t Menu::rows() const {
     if(page_=="items")return std::size_t(std::count_if(game_.bag.begin(),game_.bag.end(),[](const BagPlace& p){return p.number>=0;}));
     if(page_=="order")return game_.party.size();
     if(page_=="cheats")return cheats().size();
-    if(page_=="magic")return spells().size();
+    if(page_=="magic")return onCommands()?spellLists().size():spells().size();
     if(page_=="config")return options.size();
     if(page_=="jobs")return jobs().size();
     if(onCells())return cells().size();
@@ -218,6 +229,10 @@ std::size_t Menu::rows() const {
     return 0;
 }
 int Menu::columns() const {
+    if(byCommand()&&!list_&&!choosing_){
+        const auto lists=onCommands()?std::vector<SpellList>{}:spellLists();
+        return command_<lists.size()?std::max(1,lists[command_].columns):1;
+    }
     return list_||choosing_?1:page_.empty()?std::max(1,entryColumns):page_=="jobs"?4:page_=="items"||page_=="magic"||(page_=="abilities"&&!onCells())||page_=="ability"||(page_=="shop"&&shopping_.selling)?2:1;
 }
 bool Menu::stand(std::size_t line){
@@ -228,6 +243,7 @@ bool Menu::stand(std::size_t line){
     }
     if((page_=="refine"&&refining_.asking)||line>=(list_?offered_.size():rows()))return false;
     if(!list_&&onCells()&&cells()[line].kind==CellsDoor::Place::Kind::covered)return false; // it belongs to the one above it
+    if(!list_&&onCommands()){command_=line;return true;}
     (list_?listCursor_:choosing_?who_:page_.empty()?entry_:cursor_)=line;
     if(!list_)bar_=false; // a pointer went into the page
     return true;
@@ -274,7 +290,7 @@ bool Menu::usable(const BagPlace& place) const {
     const auto* uses=rules_.uses();
     const auto* kind=uses&&rules_.bag()?rules_.bag()->kindOf(place.number):nullptr;
     if(kind&&kind->table=="items"&&rules_.remodel()&&!rules_.remodel()->shows(place.number-kind->first).empty())return true; // a magazine
-    return kind&&kind->table==uses->table()&&uses->offers(place.number-kind->first);
+    return kind&&kind->table==uses->table()&&uses->offers(place.number-kind->first)&&uses->lacks(place.number-kind->first).empty();
 }
 void Menu::enter(const std::string& page){
     event_=Event::refused;
@@ -288,6 +304,7 @@ void Menu::enter(const std::string& page){
     if(page_=="junction")before_=game_.characters[std::size_t(character())];
     if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
     if(page_=="equipment"){bar_=false;wearOrder_=0;}
+    if(byCommand()){bar_=true;command_=0;}
     newJob_=false;
     if(onCells())toCells();
     if(page_=="save"){
@@ -578,6 +595,7 @@ void Menu::open(){
         if(!place){said_="The bag is empty.";return;}
         const auto* uses=rules_.uses();
         if(!uses){said_="Using an item is not built for these rules yet.";return;}
+        if(const auto* kind=rules_.bag()->kindOf(place->number);kind&&kind->table==uses->table())if(auto why=uses->lacks(place->number-kind->first);!why.empty()){said_=why;return;}
         if(!usable(*place)){said_="That cannot be used here.";return;}
         if(const int fresh=rules_.read(game_,place->number);fresh>=0){ // a magazine stays in the bag
             said_="It shows how to make:";
@@ -593,7 +611,17 @@ void Menu::open(){
         if(offered_.empty()){said_=uses->onCharacters(row)?"Nobody is in the party.":"There is no guardian yet.";return;}
     }else if(page_=="magic"){
         const auto all=spells();
+        if(onCommands()){ // into the list that is shown
+            if(all.empty()){said_=spellLists().empty()?"There is no command of magic.":"No spell is known.";return;}
+            bar_=false;cursor_=0;event_=Event::ok;
+            return;
+        }
         if(all.empty()){said_="No spell is known.";return;}
+        if(byCommand()){
+            if(all[cursor_].row<0){said_="There is no spell here.";return;}
+            said_=rules_.stops(game_,character(),all[cursor_].spell,all[cursor_].row);
+            if(!said_.empty())return;
+        }
         if(!rules_.uses()->casts(all[cursor_].row)){said_="That spell is for battle only.";return;}
         offered_=members();
     }else if(onCells()){
@@ -698,7 +726,7 @@ void Menu::open(){
             said_="Learned by the guardians: "+std::to_string(rules_.everyAbility(game_))+" abilities.";
         }else if(all[cursor_]==Cheat::abilities){
             int fresh=0;
-            for(const int place:members())fresh+=rules_.jobs()->teach(game_.characters[std::size_t(game_.party[std::size_t(place)])]);
+            for(const int place:members())fresh+=rules_.teachAll(game_,game_.party[std::size_t(place)]);
             said_="Learned by the party: "+std::to_string(fresh)+" abilities and spells.";
         }else if(all[cursor_]==Cheat::halve){
             for(const int place:members()){
@@ -772,6 +800,7 @@ void Menu::choose(){
                 said_=named(spell.table,spell.row,"The spell")+" is cast.";
                 // With the last of a spell that is held by number its line is gone.
                 if(const auto left=spells();cursor_>=left.size()||left[cursor_].row!=spell.row){list_=false;cursor_=std::min(cursor_,rows()?rows()-1:0);}
+                else if(byCommand()&&!rules_.stops(game_,character(),spell.spell,spell.row).empty())list_=false; // not once more
             }
         }
         return;
@@ -1086,7 +1115,7 @@ bool Menu::press(Key key){
         if(newJob_&&key!=Key::back)return true; // first to the equipment
         if(leaveCells())return true;
     }
-    auto& at=choosing_?who_:page_.empty()?entry_:cursor_;
+    auto& at=choosing_?who_:page_.empty()?entry_:onCommands()?command_:cursor_;
     switch(key){
     case Key::up:case Key::down:
         if(rows())event_=Event::move;
@@ -1124,6 +1153,7 @@ bool Menu::press(Key key){
             cursor_=std::min(cursor_,rows()?rows()-1:0);
             if(page_=="jobs"){look();if(jobs().empty())bar_=true;}
             if(onCells())toCells();
+            if(byCommand()){command_=bar_?std::min(command_,std::max<std::size_t>(1,spellLists().size())-1):0;bar_=true;cursor_=0;}
         }
         break;
     case Key::less:case Key::more:
@@ -1166,6 +1196,8 @@ bool Menu::press(Key key){
         if(choosing_){choosing_=false;break;}
         if(page_.empty())return false;
         if(page_=="jobs"){bar_=true;break;} // to the bar first
+        if(byCommand()&&!bar_){bar_=true;cursor_=0;break;} // to the commands first
+        if(byCommand())bar_=false;
         if(page_=="junction")rules_.leave(game_,character());
         if(const bool songs=page_=="songs";songs||page_=="battles"){
             if(songs&&jukebox)jukebox->stop();
@@ -1413,11 +1445,18 @@ Menu::Screen Menu::screen() const {
         L.push_back({named("characters",who,"Character")+"   ("+std::to_string(who_+1)+" of "+std::to_string(members().size())+")",false,true});
         L.push_back({held(game_,who)});
         L.push_back({""});
+        if(byCommand()){
+            const auto lists=spellLists();
+            for(std::size_t i=0;i<lists.size();++i)L.push_back({named(rules_.worth(game_,who).abilities.commands,lists[i].command,"Command"),onCommands()&&i==command_,false,!lists[i].on||(!onCommands()&&i!=command_)});
+            if(onCommands()&&command_<lists.size())out.note=help(rules_.worth(game_,who).abilities.commands,lists[command_].command);
+            L.push_back({""});
+        }
         if(all.empty())L.push_back({"No spell is known."});
         for(std::size_t i=0;i<all.size();++i){
             const auto& s=all[i].spell;
-            L.push_back({padded(named(all[i].table,all[i].row,"Spell"),20)+padded(s.held>=0?"x "+std::to_string(s.held):"MP "+std::to_string(s.cost),8)+(s.all?"All x"+std::to_string(s.all==255?0:s.all):""),i==cursor_,false,!rules_.uses()->casts(all[i].row)});
-            if(i==cursor_)out.note=help(all[i].table,all[i].row);
+            if(all[i].row<0){L.push_back({"-",!onCommands()&&i==cursor_,false,true});continue;}
+            L.push_back({padded(named(all[i].table,all[i].row,"Spell"),20)+padded(s.held>=0?"x "+std::to_string(s.held):"MP "+std::to_string(s.cost),8)+(s.all?byCommand()?"one or all":"All x"+std::to_string(s.all==255?0:s.all):""),!onCommands()&&i==cursor_,false,s.closed||!rules_.uses()->casts(all[i].row)});
+            if(!onCommands()&&i==cursor_)out.note=help(all[i].table,all[i].row);
         }
         if(asks_==Asks::whom){
             R.push_back({"Exchange with whom",false,true});

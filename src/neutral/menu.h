@@ -66,7 +66,7 @@ public:
     bool listOpen() const {return list_;}
     // On the first page: a page about one character was chosen and it is asked whose.
     bool choosing() const {return choosing_;}
-    std::size_t cursor() const {return list_?listCursor_:choosing_?who_:page_.empty()?entry_:cursor_;}
+    std::size_t cursor() const {return list_?listCursor_:choosing_?who_:page_.empty()?entry_:onCommands()?command_:cursor_;}
     std::size_t entry() const {return entry_;} // of the first page, also while it is asked whose page
     std::size_t line() const {return cursor_;} // of the page, also while its list is open
     // The cursor on a line of what is open, as a pointer puts it there; false when there is no such line.
@@ -78,6 +78,7 @@ public:
     bool everybody() const {return everybody_;} // the chosen thing is for the whole party
     // A spell the character of the page knows, and its row in the table that names it.
     struct Known {std::string table;int row=0;Spell spell;};
+    // On `magic` where the rules list spells by command: those of the list shown, place for place; row -1 where one is missing.
     std::vector<Known> spells() const;
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
@@ -177,6 +178,11 @@ public:
     bool press(WearAct);                                               // as an entry of the bar is tapped; as press(Key)
     bool arranges() const {return page_=="equipment"&&rules_.equipment()&&rules_.equipment()->changes();}
     std::string wearOrder() const;                                     // how the list for the cursor's place is sorted
+    // The page `magic` where the rules list spells by command (Abilities::listsByCommand): first a command, then its spells.
+    bool byCommand() const {return page_=="magic"&&byCommand_;}
+    bool onCommands() const {return byCommand()&&bar_;}                // the cursor is on the commands
+    std::vector<SpellList> spellLists() const;                         // of the page's character, a line each
+    std::size_t spellList() const {return command_;}                   // the one shown
     // Of the status: 0 the values, 1 what is worn and what can be done, 2 elements and statuses in hundredths; of a job looked at: 0 the values, 1 its lessons.
     // Of `junction`: 0 the guardians, 1 what is set, 2 where the spells stand.
     int leaf() const {return leaf_;}
@@ -240,6 +246,8 @@ private:
     bool newJob_=false;
     CellsDoor::Lets lets_;                             // as the page about cells was opened
     std::vector<Saves::Slot> slots_;
+    bool byCommand_=false;                             // the rules list spells by command
+    std::size_t command_=0;                            // among spellLists()
     std::size_t slot_=std::size_t(-1); // the place used last; none in a game just begun
     int leaf_=0,cellOrder_=0,wearOrder_=0;
     Asks asks_=Asks::nothing;

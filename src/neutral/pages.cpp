@@ -377,7 +377,7 @@ struct Pages:PageFrame {
         const auto* w=worth(person);
         const auto called=[&](const Menu::Known& known){return menu.named(known.table,known.row,"Spell");};
         const int cursor=int(menu.line());
-        const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
+        const auto* chosen=cursor<int(all.size())&&all[std::size_t(cursor)].row>=0&&!menu.onCommands()?&all[std::size_t(cursor)]:nullptr;
         auto words=chosen?menu.help(chosen->table,chosen->row):std::string();
         const bool open=menu.listOpen(),held=rules.stocks()!=nullptr;
         if(menu.asks()!=Menu::Asks::nothing&&chosen){exchange(called(*chosen),price(chosen->spell),words);return;}
@@ -399,6 +399,7 @@ struct Pages:PageFrame {
             describe(!menu.said().empty()?menu.said():!aim.empty()?aim:!words.empty()?words:"Cast on whom?");
             return;
         }
+        if(menu.byCommand()){spellsByCommand(at,all,w,words);return;}
         if(!small){
             if(plan==2&&!tall){Rect left=split(at,leftColumn()+20);who(cut(left,std::max(stripHeight(),3*s.step+18)));window(left);}
             else who(cut(at,stripHeight()));
@@ -413,6 +414,51 @@ struct Pages:PageFrame {
         });
         if(all.empty())put("No spell is known.",{at[0]+pad+(small?0:hand),at[1]+row,at[2]-2*pad-(small?0:hand),row},0,dim);
         describe(!menu.said().empty()?menu.said():words);
+    }
+
+    // The commands of magic, and beside them the spells of the one the cursor is on; as Dimensions' own page is.
+    void spellsByCommand(Rect at,const std::vector<Menu::Known>& all,const Worth* w,const std::string& words){
+        const auto lists=menu.spellLists();
+        const bool choosing=menu.onCommands();
+        const int command=int(menu.spellList()),cost=wide("99");
+        const auto named=[&](int i){return menu.named(w?w->abilities.commands:"",lists[std::size_t(i)].command,Menu::word(lists[std::size_t(i)].name));};
+        const auto commandList=[&](Rect r){
+            if(!choosing)parked=command;
+            lines(41,r,1,int(lists.size()),command,choosing,[&](int i,Rect c){put(named(i),c,0,!lists[std::size_t(i)].on?dim:!choosing&&i==command?accent:ink);});
+            if(lists.empty())put("No commands.",{r[0]+pad,r[1]+4,r[2]-2*pad,row},0,dim);
+        };
+        const auto spellList=[&](Rect r){
+            int name=0;
+            for(const auto& known:all)if(known.row>=0)name=std::max(name,wide(menu.named(known.table,known.row,"Spell")));
+            // The cursor steps through the list's own columns; a list that is only looked at may show fewer.
+            const int own=std::size_t(command)<lists.size()?std::max(1,lists[std::size_t(command)].columns):1,fit=std::max(1,(r[2]-6)/std::max(1,hand+name+4+cost+8));
+            const int columns=choosing?std::clamp(fit,1,own):own;
+            lines(420+columns,r,columns,int(all.size()),choosing?0:int(menu.line()),!choosing,[&](int i,Rect c){
+                const auto& known=all[std::size_t(i)];
+                if(known.row<0)return;
+                c[2]=std::min(c[2],std::max(180,name+28+cost));
+                labelled(c,-1,menu.named(known.table,known.row,"Spell"),std::to_string(known.spell.cost),rules.uses()&&rules.stops(game,menu.character(),known.spell,known.row).empty()?ink:dim);
+            });
+            if(all.empty())put("No spells.",{r[0]+pad,r[1]+4,r[2]-2*pad,row},0,dim);
+        };
+        int widest=wide("MMMMMMMM");
+        for(int i=0;i<int(lists.size());++i)widest=std::max(widest,wide(named(i)));
+        const int commandW=widest+hand+pad+20;
+        if(small){
+            if(choosing)commandList(split(at,std::min(commandW,W/2)));
+            spellList(at);
+        }else if(plan==0){
+            who(cut(at,stripHeight()));
+            if(tall)commandList(cut(at,std::clamp(int(lists.size()),2,4)*row+8));else commandList(split(at,std::max(commandW,W*26/100)));
+            spellList(at);
+        }else if(plan==1){
+            Rect top=cut(at,tall?4*row+8:std::max(stripHeight(),3*row+8));
+            who(split(top,W-std::max(commandW,W*36/100)));commandList(top);spellList(at);
+        }else{
+            Rect left=split(at,std::max(leftColumn(),commandW));
+            who(cut(left,std::max(stripHeight(),3*s.step+18)));commandList(left);spellList(at);
+        }
+        describe(!menu.said().empty()?menu.said():!choosing?words:lists.empty()?"":menu.help(w?w->abilities.commands:"",lists[std::size_t(command)].command));
     }
 
     // Spells that are held by number change hands: with whom, then for what of theirs.
@@ -1055,11 +1101,11 @@ struct Pages:PageFrame {
             for(const auto& command:w->abilities.menu)if(command)able.push_back({menu.named(w->abilities.commands,command->number,"Command"),marks(command->all,0,command->beside,0),detail,true});
             for(const auto& list:w->abilities.lists){
                 bool any=false;
-                for(const auto& spell:list.places)if(spell){
+                if(list.on)for(const auto& spell:list.places)if(spell&&!spell->closed){
                     if(!any)spells.push_back({Menu::word(list.name),"",true});
                     any=true;
                     spells.push_back({menu.named(list.table,list.first+spell->number,Menu::word(list.name)),
-                        marks(spell->all,spell->fourfold,spell->beside,spell->turbo)+(spell->held>=0?" "+std::to_string(spell->held):spell->cost?" "+std::to_string(spell->cost):""),false});
+                        (w->abilities.listsByCommand?std::string():marks(spell->all,spell->fourfold,spell->beside,spell->turbo))+(spell->held>=0?" "+std::to_string(spell->held):spell->cost?" "+std::to_string(spell->cost):""),false});
                 }
             }
             if(!w->abilities.reactions.empty())able.push_back({"Reactions",std::to_string(w->abilities.reactions.size())});

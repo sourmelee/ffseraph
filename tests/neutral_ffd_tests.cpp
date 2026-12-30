@@ -11,6 +11,8 @@
 #include "neutral/providers/ffd-equipment/rules.h"
 #include "neutral/providers/ffd-jobs/rules.h"
 #include "neutral/providers/ffd-levels/rules.h"
+#include "neutral/providers/ffd-magic/rules.h"
+#include "neutral/providers/ffd-use/rules.h"
 #include "neutral/rules.h"
 #include <algorithm>
 #include <array>
@@ -197,9 +199,92 @@ bool wearing(const std::string& rule,Reader& in,Writer out){
     }
     return false;
 }
+// The Magic screen's lists, a spell cast from the menu, a thing used there.
+ffduse::Spell spellIn(Reader& in){
+    ffduse::Spell s;
+    for(int* v:{&s.cost,&s.fills,&s.way,&s.basis,&s.formula,&s.power,&s.factor,&s.flags,&s.special,&s.event,&s.states,&s.mask})*v=in.next();
+    return s;
+}
+bool magic(const std::string& rule,Reader& in,Writer out){
+    if(rule=="commands"){
+        const int side=in.next();
+        const auto known=in.bits();
+        const auto innate=in.row(),cells=in.row();
+        const auto learned=in.set();
+        ffdset::Abilities all;
+        for(int left=in.next();left>0;left-=3){ffdset::Ability a;a.command=in.next();a.ranks=in.next();a.flags=in.next();all.push_back(a);}
+        std::vector<ffdcast::Command> commands;
+        std::vector<std::uint32_t> families;
+        for(int left=in.next();left>0;left-=5){ffdcast::Command c;c.families=in.bits();c.lists=in.next();c.side=in.next();c.order=in.next();c.menu=in.next();commands.push_back(c);families.push_back(c.families);}
+        const auto have=ffdset::families(innate,cells,int(cells.size()),all,families,[&](int id){return learned.count(id)>0;});
+        const auto listed=ffdcast::commands(commands,side,have.set,have.learned,known);
+        out.number((long long)listed.size()*2);
+        for(const auto& c:listed){out.number(c.command);out.number(c.on);}
+    }else if(rule=="spells"){
+        ffdcast::Command c;
+        c.families=in.bits();c.lists=in.next();c.menu=in.next();
+        ffduse::Body who;
+        who.states=in.bits();who.mp=in.next();
+        const bool gate=in.next();
+        std::vector<ffdcast::Spell> spells;
+        std::vector<ffduse::Spell> does;
+        for(int left=in.next();left>0;left-=7){
+            ffdcast::Spell s;s.family=in.next();s.level=in.next();spells.push_back(s);
+            ffduse::Spell d;d.marks=in.next();d.cost=in.next();d.special=in.next();d.states=in.next();d.mask=in.next();does.push_back(d);
+        }
+        const auto known=in.set(),open=in.set();
+        const auto shown=ffdcast::list(c,spells,[&](int s){return known.count(s)>0;});
+        out.number(shown.empty()?2:ffdcast::columns(c));
+        out.row(shown);
+        std::vector<int> can;
+        for(std::size_t i=0;i<shown.size();++i)if(const int s=shown[i];s&&open.count(s)&&ffduse::able(does[std::size_t(s)],who)&&(does[std::size_t(s)].special!=ffduse::teleports||gate))can.push_back(int(i));
+        out.row(can);
+    }else if(rule=="opens"){
+        ffdcast::Spell s;s.family=in.next();s.level=in.next();
+        std::vector<std::uint32_t> levels;
+        for(int left=in.next();left>0;--left)levels.push_back(in.bits());
+        out.number(ffdcast::open(s,levels));
+    }else if(rule=="chooses"){
+        ffduse::Item i;
+        for(int* v:{&i.kind,&i.use,&i.event,&i.spell,&i.marks,&i.much})*v=in.next();
+        const bool save=in.next();
+        out.number(ffduse::chosen(i,save,in.next()));
+    }else if(rule=="casts"||rule=="uses"){
+        const bool thing=rule=="uses";
+        ffduse::Item i;
+        if(thing)for(int* v:{&i.kind,&i.use,&i.event,&i.spell,&i.marks,&i.much})*v=in.next();
+        const auto spell=spellIn(in);
+        const bool pays=!thing&&in.next();
+        const auto caster=std::size_t(in.next()),target=std::size_t(in.next());
+        const bool all=in.next();
+        std::array<int,2> own{};
+        if(thing)for(auto& v:own)v=in.next();
+        std::vector<ffduse::Body> party;
+        for(int left=in.next();left>0;left-=9){
+            ffduse::Body b;
+            b.here=in.next();b.hp=in.next();b.mp=in.next();b.hpMost=in.next();b.mpMost=in.next();b.states=in.bits();b.level=in.next();b.intellect=in.next();b.mind=in.next();
+            party.push_back(b);
+        }
+        std::vector<std::uint32_t> dice;
+        for(int left=in.next();left>0;--left)dice.push_back(in.bits());
+        std::size_t thrown=0;
+        bool done=false;
+        if(thing&&(i.use==ffduse::moreHp||i.use==ffduse::moreMp)){
+            auto& mine=own[i.use==ffduse::moreMp];
+            if(const auto more=ffduse::raises(i,party.at(target),mine)){mine+=*more;done=true;}
+        }else done=ffduse::cast(spell,party,caster,target,all,[&]{return dice.at(thrown++);});
+        if(done&&pays)ffduse::pay(party.at(caster),spell.cost);
+        out.number(done);
+        out.number((long long)party.size()*3);
+        for(const auto& b:party){out.number(b.hp);out.number(b.mp);out.number(b.states);}
+        if(thing)out.all(own);
+        out.number((long long)thrown);
+    }else return false;
+    return true;
+}
 void program(const std::string& rule,Reader& in,Writer out){
     using namespace ffd;
-    if(cells(rule,in,out)||wearing(rule,in,out))return;
+    if(cells(rule,in,out)||wearing(rule,in,out)||magic(rule,in,out))return;
     const auto knows=[](const std::set<int>& known){return [&known](int i){return known.count(i)>0;};};
     if(rule=="gains"){
         Job job;job.flags=in.next();in.lessons(job);
@@ -266,6 +351,53 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         out.number((long long)learned.size()*2);
         for(const auto& l:learned){out.number(l.kind==Lesson::Kind::ability?1:l.kind==Lesson::Kind::spell?2:l.kind==Lesson::Kind::nothing?0:3);out.number(l.row);}
     };
+    const auto states=[&](Game& game,int count){ // some of the characters, in the places of the party, and how they are
+        for(auto& place:game.party)place=-1;
+        for(int k=0;k<count;++k){
+            auto& c=game.characters.at(std::size_t(game.party.at(std::size_t(k))=in.next()));
+            c.level=in.next();c.job=in.next();
+            const int at=in.next();
+            if(std::size_t(c.job)<c.jobs.size())c.jobs[std::size_t(c.job)].level=at;
+            c.hp=in.next();c.mp=in.next();c.mood=int(in.bits());
+            mark(c.abilities,{});mark(c.spells,{});set->clear(c);
+            for(auto& item:c.worn)item=-1;
+        }
+    };
+    if(which=="ffd-use cast"||which=="ffd-use use"){
+        auto game=rules.newGame();
+        game.chance=in.bits();
+        const int count=in.next();
+        states(game,count);
+        const auto* bag=rules.bag();
+        int thing=0,who=0;
+        std::string refused;
+        if(which=="ffd-use cast"){
+            const auto caster=std::size_t(in.next());
+            Spell one;one.number=in.next();one.cost=in.next();one.all=1;
+            const int spell=one.number;
+            const auto target=std::size_t(in.next());
+            refused=rules.cast(game,caster,one,spell,target,in.next());
+        }else{
+            thing=bag->number("items",in.next());
+            const int target=in.next();
+            who=game.party.at(std::size_t(target));
+            for(auto& place:game.bag)place=BagPlace{};
+            game.bag.at(0)={thing,2};
+            refused=rules.use(game,thing,std::size_t(target));
+        }
+        out.number(refused.empty());
+        for(int k=0;k<count;++k){const auto& c=game.characters[std::size_t(game.party[std::size_t(k)])];out.number(c.hp);out.number(c.mp);out.number(std::uint32_t(c.mood));}
+        if(thing){const auto& c=game.characters[std::size_t(who)];out.number(c.added[at(0)]);out.number(c.added[at(1)]);out.number(bag->count(game,thing));}
+        out.number(game.chance);
+        return;
+    }
+    if(which=="ffd-use offers"||which=="ffd-use casts"){
+        const auto* uses=rules.uses();
+        std::vector<int> can;
+        for(int i=0,many=in.next();i<many;++i)if(which=="ffd-use casts"?uses->casts(i):uses->offers(i))can.push_back(i);
+        out.row(can);
+        return;
+    }
     auto c=rules.begin(in.next());
     const auto reaches=[&](int job,int level){c.job=job;if(std::size_t(job)<c.jobs.size())c.jobs[std::size_t(job)].level=level;}; // a job, at a level of it
     const auto commands=[&](const Worth& w){std::vector<int> menu;for(const auto& command:w.abilities.menu)if(command)menu.push_back(command->number);return menu;};
@@ -347,6 +479,20 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         const auto w=rules.worth(c);
         for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
         out.row(commands(w));
+    }else if(which=="ffd-magic lists"){
+        const int job=in.next();
+        reaches(job,in.next());
+        mark(c.abilities,in.row());mark(c.spells,in.row());
+        c.cells=in.some(ffdset::mostCells);
+        for(auto& item:c.worn)if(const int there=in.next();true)item=there?there:-1;
+        const auto w=rules.worth(c);
+        check(w.abilities.listsByCommand,"the lists do not say that they are a command's");
+        out.number((long long)w.abilities.lists.size());
+        for(const auto& list:w.abilities.lists){
+            check(list.table=="magic"&&!list.first&&list.name==rules.name("commands",list.command),"a list says nothing of its table or command");
+            out.number(list.command);out.number(list.on);out.number(list.columns);out.number((long long)list.places.size());
+            for(const auto& s:list.places){out.number(s?s->number:0);out.number(s?s->cost:0);out.number(s?s->all:0);out.number(s?s->closed:0);}
+        }
     }else if(which=="ffd-equipment start"){for(const int item:c.worn)out.number(std::max(0,item));
     }else if(which.rfind("ffd-equipment ",0)==0){
         const auto* door=rules.equipment();const auto* bag=rules.bag();
@@ -438,7 +584,7 @@ int main(int argc,char** argv){
         const auto module=loadModule(argv[any?2:1]);
         const Rules rules(module.ruleset,module.tables);
         auto fewer=module.ruleset;
-        fewer.chosen.erase(std::remove_if(fewer.chosen.begin(),fewer.chosen.end(),[](const auto& c){return c.second=="ffd-abilities"||c.second=="ffd-equipment";}),fewer.chosen.end());
+        fewer.chosen.erase(std::remove_if(fewer.chosen.begin(),fewer.chosen.end(),[](const auto& c){return c.second=="ffd-abilities"||c.second=="ffd-equipment"||c.second=="ffd-magic";}),fewer.chosen.end());
         const Rules jobsAlone(fewer,module.tables);
         auto equal=equalToVectors(rules,jobsAlone,text(argv[any?3:2]));
         if(!any)for(const auto& [rule,cases]:equalToVectors(rules,jobsAlone,text(argv[3])))equal[rule]+=cases;
@@ -449,7 +595,8 @@ int main(int argc,char** argv){
                               "program sets","program joins","program releases","program fits","program above","program lists","program sorts","program covers",
                               "program maywear","program open","program holdsboth","program shown","program wears","program takesoff","program strips","program canstrip","program arranges","program strongest","program counts",
                               "ffd-abilities start","ffd-abilities offers","ffd-abilities sets","ffd-abilities active","ffd-abilities worth",
-                              "ffd-equipment start","ffd-equipment offers","ffd-equipment wear","ffd-equipment strongest","ffd-equipment worth"})
+                              "ffd-equipment start","ffd-equipment offers","ffd-equipment wear","ffd-equipment strongest","ffd-equipment worth",
+                              "program commands","program spells","program opens","program casts","program uses","program chooses","ffd-magic lists","ffd-use casts","ffd-use offers","ffd-use cast","ffd-use use"})
             check(equal.count(rule)==1,std::string("no vectors for ")+rule);
 
         // A new game: nobody has a job but Jobless, and the menu offers no other until the story, or the cheat, brings them.
@@ -532,6 +679,58 @@ int main(int argc,char** argv){
         const auto& guest=game.characters[5];
         const int coat=guest.worn[3];
         check(coat>=0&&rules.wear(game,5,3,-1)=="This place cannot be changed."&&rules.undress(game,5).empty()&&game.characters[5].worn[3]==coat,"what is fixed was taken off");
+        // Magic: a spell that is known is listed, and can be cast when an ability that is set opens it.
+        auto magic=rules.newGame();
+        const auto row=[&](const char* table,const std::string& name){
+            const auto& all=module.tables.table(table).column("name",ColumnKind::text).texts;
+            const auto at=std::find(all.begin(),all.end(),name);
+            check(at!=all.end(),"the example has no "+name);
+            return int(at-all.begin());
+        };
+        auto& one=magic.characters[0];auto& two=magic.characters[1];
+        const int mend=row("magic","Mend"),wake=row("magic","Wake"),croak=row("magic","Croak"),gate=row("magic","Gate"),opens=4; // the ability
+        const auto spellOf=[&](int number){
+            const auto w=rules.worth(magic,0);
+            for(const auto& list:w.abilities.lists)for(const auto& s:list.places)if(s&&s->number==number)return std::pair(list.on,*s);
+            throw std::runtime_error("the spell is not listed");
+        };
+        set.clear(one);
+        one.spells.at(std::size_t(mend))=true;
+        check(!spellOf(mend).first&&spellOf(mend).second.closed&&rules.stops(magic,0,spellOf(mend).second,mend)=="No ability that is set opens it.","a spell nothing opens can be cast");
+        check(rules.cast(magic,0,spellOf(mend).second,mend,1,false)=="No ability that is set opens it.","a spell nothing opens was cast");
+        check(rules.place(magic,0,0,opens)==0&&spellOf(mend).first&&!spellOf(mend).second.closed&&spellOf(mend).second.cost==3,"the ability opens nothing");
+        const auto spell=[&](int number){auto s=spellOf(mend).second;s.number=number;s.cost=2;return s;};
+        const auto mostOf=[&](int who){auto c=magic.characters[std::size_t(who)];c.hp=9999;return rules.worth(c).hp;};
+        one.mp=9999;one.mp=rules.worth(one).mp;
+        const int mp=one.mp;
+        check(mp>20&&rules.cast(magic,0,spellOf(mend).second,mend,1,false)=="It would do nothing."&&one.mp==mp,"who is well was healed, or it was paid for");
+        two.hp=1;
+        check(rules.cast(magic,0,spellOf(mend).second,mend,1,false).empty()&&two.hp>1&&two.hp<=mostOf(1)&&one.mp==mp-3,"Mend does not mend");
+        two.hp=1;one.hp=1;
+        check(rules.cast(magic,0,spellOf(mend).second,mend,1,true).empty()&&two.hp>1&&one.hp>1&&one.mp==mp-6,"on everybody it is paid more than once, or not for everybody");
+        two.hp=0;
+        check(rules.cast(magic,0,spellOf(mend).second,mend,1,false)=="It would do nothing."&&rules.cast(magic,0,spell(wake),wake,1,false).empty()&&two.hp>=mostOf(1)/16,"who is down is not woken by Wake alone");
+        check(rules.cast(magic,0,spell(croak),croak,0,false).empty()&&rules.uses()->moods(one)==std::vector<std::string>{"Toad"}&&rules.stops(magic,0,spellOf(mend).second,mend)=="A toad cannot cast that.","a toad casts, or is none");
+        check(rules.cast(magic,0,spell(croak),croak,0,false).empty()&&rules.uses()->moods(one).empty(),"a toad cannot undo it");
+        one.mood=8;check(rules.stops(magic,0,spellOf(mend).second,mend)=="Who is silenced cannot cast.","who is silenced casts");
+        one.mood=0;one.mp=2;check(rules.stops(magic,0,spellOf(mend).second,mend)=="There are not enough MP.","a spell without MP");
+        check(rules.stops(magic,0,spell(gate),gate)=="That is not built yet.","a way out that is not there");
+        // Things: one of the party, everybody, more HP for good, and what belongs to the game's events.
+        const auto have=[&](const char* name){const int number=rules.bag()->number("items",row("items",name));rules.bag()->add(magic,number,1);return number;};
+        two.hp=1;const int tea=have("Tea");
+        check(rules.use(magic,tea,1).empty()&&two.hp==std::min(101,mostOf(1))&&!rules.bag()->count(magic,tea),"Tea does not warm");
+        for(int i=0;i<3;++i)magic.characters[std::size_t(i)].hp=1;
+        check(rules.use(magic,have("Iron Star"),0).empty()&&one.hp>1&&two.hp>1&&magic.characters[2].hp>1,"what is for everybody is not");
+        const int before3=mostOf(1),star=have("Silver Star");
+        check(rules.use(magic,star,1).empty()&&mostOf(1)>before3,"the most HP did not rise");
+        magic.savePoint=false;
+        const int tent=have("Iron Key");
+        check(rules.use(magic,tent,0)=="That needs a save point.","a tent anywhere");
+        magic.savePoint=true;
+        check(!rules.uses()->lacks(row("items","Iron Key")).empty()&&!rules.uses()->lacks(row("items","Wooden Key")).empty()&&rules.uses()->lacks(row("items","Tea")).empty()&&rules.uses()->lacks(row("items","Iron Sword")).empty(),"what is not built does not say so");
+        check(rules.use(magic,tent,0)=="That is not built yet."&&rules.bag()->count(magic,tent)==1&&rules.use(magic,have("Wooden Key"),0)=="That is not built yet."&&rules.use(magic,have("Iron Sword"),0)=="That cannot be used here.","what is not built was used");
+        // The cheat: every spell there is to learn, and none of the enemies'.
+        check(rules.teachAll(magic,1)>10&&!rules.teachAll(magic,1)&&two.spells.at(std::size_t(mend))&&jobs.learnable(mend)&&!jobs.learnable(croak),"the cheat teaches too much or too little");
         // What names a thing that is not there is refused in words.
         const auto broken=[&](const char* table,const char* column,long long value){
             auto tables=module.tables;

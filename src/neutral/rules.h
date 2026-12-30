@@ -95,6 +95,8 @@ public:
     // number in the door `uses`. `everybody`: something lets it be spread,
     // and the player wants that.
     std::string cast(Game&,std::size_t caster,const Spell&,int row,std::size_t target,bool everybody) const;
+    // Why this character cannot cast it now, whomever it is for; empty: they can.
+    std::string stops(const Game&,int character,const Spell&,int row) const;
     // Another job for a character. What is worn goes back to the bag first, as
     // the job may not allow it; when the bag has no room for all of it nothing
     // is changed. The answer as above.
@@ -160,6 +162,8 @@ public:
     int everyGuardian(Game&) const;
     int everySpell(Game&) const;
     int everyAbility(Game&) const;
+    // And one for a game with jobs: what all jobs of the character teach, and every spell there is to learn. Says how much was new.
+    int teachAll(Game&,int character) const;
     // The cheat `everything`, for refining, remodelling and shops: every card, every design, every shop has been visited. Says how many cards there were none of.
     int everyCard(Game&) const;
     // Half of each thing of the bag, of each spell held and of each card is left, one at least.

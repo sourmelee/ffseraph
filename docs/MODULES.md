@@ -123,7 +123,7 @@ A game's own rule is named `GAME-SYSTEM`; what no game owns has a plain word.
 
 Final Fantasy Dimensions is a module too (owner, 29 December; the section
 "Final Fantasy Dimensions as a module" below): `ffd-atb`, `ffd-levels`,
-`ffd-jobs`, `ffd-abilities`, `ffd-magic`, `mp`, `items`, `ffd-equipment`,
+`ffd-jobs`, `ffd-abilities`, `ffd-magic`, `mp`, `items`, `ffd-use`, `ffd-equipment`,
 `ffd-battle`, `ffd-ai`, the pages `items`, `magic`, `equipment`, `abilities`,
 `jobs`, `order`, `status`, `config`, `save`, `cheats`, the look `ffseraph`.
 
@@ -399,7 +399,7 @@ like any other game's and the parts every module needs are built once.
 | D1b | **The pages in Dimensions' layout for every module** (owner, 29 December: "Where are all the menus FFD used to have in FFSeraph? Why are they not in the modules?"): a platform door for the types of a drawn page, the frame the three looks share and the canvas; the neutral core's pages laid out with it, in the look the player chooses | Dimensions draws the same pixels; every page of every module fits every screen in every look | done 29 December 2026 (below) |
 | D1c | Every figure's sheet as Dimensions has its own; the menus' picture is the battle pose; maps with all their layers | All modules built again pass the checker and are walked | done 29 December 2026 (below) |
 | D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | done 29 December 2026 (below) |
-| D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | `ffd-abilities` and its page done 29 December 2026, `ffd-equipment` and its page 30 December (below), the save by its own lane; open: `ffd-magic`, two parties |
+| D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | `ffd-abilities` and its page done 29 December 2026, `ffd-equipment`, `ffd-magic`, `ffd-use` and their pages 30 December (below), the save by its own lane; open: two parties |
 | D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
 | D5 | `ffd-atb`, `ffd-battle`, `ffd-ai` on the core's battle events | Equal to FFOracle's battle and action vectors; a battle is won and lost | |
 | D6 | The test room as a Windows test program | The owner plays it | |
@@ -462,6 +462,34 @@ Measured on 29 December 2026 (D1), on the owner's files:
   reading tool changed): 343 tests answer as before with the neutral core
   built in, the render fingerprints, their times and the opening's files are
   the same.
+
+Measured on 30 December 2026 (D3, magic and what is used outside battle):
+
+- **Equal to the original program:** 122 more of its own answers on made-up
+  tables (CreateMemberMenuCommand, QuickSort, MakeList_Mgc,
+  MakeListToCommand, IsPotencialMagic, UseMagic, ItemEffect, IsItemSelect),
+  1,045 with those before; 6,894 cases of the reference on the made-up module,
+  43,515 on the module's own tables.
+- **Equal to the sealed core on the owner's files** (the private program of
+  D2, which now also casts, both sides with the same dice): 32,351 lists with
+  359,155 spells and which of them can be cast, 8,555 spells cast and 8,245
+  things used in parties of three, hurt and with statuses by chance;
+  6,773,205 values with those before, none different.
+- **Spells listed by command** (`Abilities::listsByCommand`): a `SpellList`
+  says its command, how many spells stand side by side and whether anything
+  that is set gives the command; a place without a spell stays free. The page
+  `magic` then asks for the command first (`Menu::onCommands`), as
+  Dimensions' own does. Rules that do not set it keep the one list.
+- **A spell can be `closed`:** known, and nothing that is set opens it.
+  `Rules::stops` says in words why a character cannot cast one now; the page
+  is dim where it says anything.
+- **The door `uses`** asks two more things, each with an answer of its own:
+  what stops this one spell (`hinders`), and whether what a thing does is not
+  built (`lacks`), so that nobody is asked on whom. The door `cells` says
+  which levels of spells the abilities in use open (`schools`), the door
+  `jobs` which spells the player's characters learn at all (`learnable`).
+- **Not here yet:** the game's events (Teleport, tents, books), the screen of
+  the Memory items, what both parties learn together, a battle's lists (D5).
 
 Measured on 30 December 2026 (D3, equipment):
 
@@ -635,6 +663,8 @@ it always did.
 | `src/neutral/providers/ffd-jobs/` | Final Fantasy Dimensions: the job a character has (door `jobs`): its hundredths of what the level gives and one hundredth more for each of its levels, job levels by AP and what each teaches, how far one can be mastered (JP), how many cells it has for abilities, the abilities a job has by itself. The rules are plain functions (`rules.*`); FFOracle's `docs/formats/job_progression.md` holds the evidence |
 | `src/neutral/providers/ffd-abilities/` | Final Fantasy Dimensions: abilities set in cells (door `cells`), each over as many as it costs; what can be set and in which order; which abilities are in use, so the commands, what they add to HP, MP and the five values, and Recollect. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/ability_job.md` and `job_progression.md` |
 | `src/neutral/providers/ffd-equipment/` | Final Fantasy Dimensions: two hands, head, body, accessory; what a job (or who has none) and the abilities in use may wear, a weapon for two hands, one in both or one in each; the strongest of the bag, taking all off, three orders of the list; what is worn adds, one thing after the other, and which abilities it brings. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/equipment.md` |
+| `src/neutral/providers/ffd-magic/` | Final Fantasy Dimensions: the commands of magic a character has, in the original's order, the spells of each place for place, and which of them the abilities in use open. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/field_use.md` |
+| `src/neutral/providers/ffd-use/` | Final Fantasy Dimensions: what items and spells do outside battle (door `uses`), one routine for both, who cannot cast, and the statuses carried from one battle to the next. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/field_use.md` |
 | `src/neutral/providers/mp/` | Any game: magic points (door `mp`): are there enough, and paying them |
 | `src/neutral/providers/ff7-use/` | Final Fantasy VII: what items and spells do outside battle (door `uses`; ITEMMENU.MNU 801D1C08 to 801D2750, MGICMENU.MNU 801D1A08 to 801D2728), and the moods fury and sadness. It knows the items and spells by their numbers, as that game's menu programs do; the module's table says what the menu lets be chosen. What reads like a fault is the game's and is kept |
 | `src/neutral/providers/ff7-limits/` | Final Fantasy VII: the limit breaks (door `limit`; BATTLE.X 800AD0FC, BATRES.X 801B17CC, LIMTMENU.MNU 801D042C, ITEMMENU.MNU 801D0D24): the gauge that an enemy's blow fills, the four levels, what is learned by beating enemies, by using a level's first break and from a book |
@@ -671,7 +701,7 @@ it always did.
 | `tests/neutral_save_tests.cpp` | `neutral_saves`: saved games of every made-up module among the fixtures, damaged and foreign files, the folder with its copies, the page, Config's file. With a folder of modules as a second argument the round trips are made with those as well |
 | `tests/fixtures/module_example_vectors.txt` | 3,004 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
 | `tests/neutral_ff9_tests.cpp`, `tests/fixtures/module_example_ff9*` | `neutral_ff9_rules`: 1,193 cases of FFSentinel's reference rules for Final Fantasy IX on made-up tables (its `tools/ff9_module_vectors.py`), and a game played with them: what is worn, set and paid for adds up. `--vectors MODULE VECTORS` runs any module's |
-| `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 923 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 5,392 cases of FFOracle's reference asked through the doors on a made-up module with jobs, abilities and equipment, changing a job, raising its cap, mastering all, setting and taking out abilities, putting on and taking off, the strongest, a full bag, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
+| `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 1,045 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 6,894 cases of FFOracle's reference asked through the doors on a made-up module with jobs, abilities, equipment and magic, changing a job, raising its cap, mastering all, setting and taking out abilities, putting on and taking off, the strongest, a full bag, casting and using on one and on everybody, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
 | `tests/neutral_songs_tests.cpp`, `tests/fixtures/module_ways_songs.txt` | `neutral_songs_contracts`: the songs along the same route against FFSentinel's `tools/module_songs.py`; made-up songs whose samples count, so that every seam of a loop, every fade and every song laid over another is heard to the sample; damaged files. With a module of the owner: `--route MODULE ROUTE SONGS`, and `--files MODULE`, which begins every recording it has |
 | `tests/neutral_ways_tests.cpp`, `tests/fixtures/module_ways*` | `neutral_ways_contracts`: the traveller against FFSentinel's `tools/module_ways.py` on its made-up module of four maps, 400 steps through 123 ways, the same square of the same map after each; the dark, what is told, damaged maps, walls that stop nobody. `seraph_neutral_ways_tests --route MODULE ROUTE` does it with a module of the owner |
 | `tests/neutral_people_tests.cpp`, `tests/fixtures/module_people*` | `neutral_people`: everybody on two made-up maps against FFSentinel's `tools/module_people.py`, 4,000 steps, the same square, look and part of the way after each, and the same answers; chests and the bag, what is seen, what is refused, and 699 windows of speech on nine screens. `seraph_neutral_people_tests --route MODULE ROUTE` does it with a module of the owner |

@@ -108,6 +108,22 @@ bool covered(int ability,const std::vector<int>& innate,const Cells& cells,int c
     };
     return std::any_of(innate.begin(),innate.end(),covers)||std::any_of(cells.begin(),cells.begin()+std::clamp<std::ptrdiff_t>(count,0,std::ptrdiff_t(cells.size())),covers);
 }
+Families families(const std::vector<int>& innate,const Cells& cells,int count,const Abilities& all,const std::vector<std::uint32_t>& ofCommands,const std::function<bool(int)>& learned){
+    Families out;
+    const auto add=[&](int id){
+        if(id<0)return; // the cell before it lies over this one
+        const auto& a=of(all,id);
+        if(a.command&&a.ranks)out.set|=ofCommands.at(std::size_t(a.command));
+    };
+    for(const int id:innate)add(id);
+    for(int i=0;i<std::min(count,int(cells.size()));++i)if(cells[std::size_t(i)]>0)add(cells[std::size_t(i)]);
+    out.learned=out.set;
+    for(int id=0;id<std::min(int(all.size()),most);++id){
+        const auto& a=all[std::size_t(id)];
+        if(learned(id)&&!(a.flags&hidden)&&a.command)out.learned|=ofCommands.at(std::size_t(a.command));
+    }
+    return out;
+}
 void take(Selection& s,int id,const Abilities& all,const std::vector<std::uint32_t>& families,const std::function<bool(int)>& learned){
     if(id<1)return;
     const auto& a=of(all,id);

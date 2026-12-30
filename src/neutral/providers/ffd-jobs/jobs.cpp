@@ -25,6 +25,7 @@ constexpr std::array<std::string_view,7> shares{"hp_pct","mp_pct","str_pct","spd
 constexpr int mostPoints=255; // JP
 constexpr std::size_t keptAbilities=128,keptSpells=256; // a number beyond these is told and not kept, as in the original
 constexpr int firstLinked=1,lastLinked=13; // the families of spells that can be known through another spell
+constexpr int firstLearned=1,lastLearned=15;
 std::string counted(std::string_view name,int n){return std::string(name)+std::to_string(n);}
 
 class FfdJobs final:public Provider,public JobsDoor {
@@ -155,6 +156,9 @@ public:
             else if(l.kind==ffd::teachesSpell&&!known.spell(l.what)){known.learnSpell(l.what);++fresh;}
         }
         return fresh;
+    }
+    bool learnable(int spell) const override { // the families behind those are the enemies' own, a script's or two spells' together
+        return spell>=0&&std::size_t(spell)<std::min(school_.size(),keptSpells)&&school_[std::size_t(spell)]>=firstLearned&&school_[std::size_t(spell)]<=lastLearned;
     }
     std::string mastered(Character& c) const override {
         if(!changes(c)||c.jobs.size()<=std::size_t(ffd::freelancer)||c.jobs[ffd::freelancer].level||!ffd::allMastered(jobs_,[&](int i){return state(c,i).level;},side(c)))return {};
