@@ -142,6 +142,7 @@ public:
     Fight(const Book&,const Doors7&,const Game&,const std::vector<Worth>&,std::size_t battle,std::uint32_t chance,int speed);
 
     std::size_t places() const override {return placesAll;}
+    int ground() const override {return meeting_.stage;}
     Standing at(std::size_t) const override;
     void tick(bool away) override;
     bool act() override;

@@ -28,10 +28,11 @@ struct Standing {
     long long hp=0,hpMost=0;
     int mp=0,mpMost=0;
     std::uint32_t statuses=0;    // of the ruleset's scale
+    std::vector<std::string> ailments{}; // the same in words, as the player is told them
     bool backRow=false,ready=false;
     int gauge=0,limit=0;         // of 1,000
-    int x=0,z=0;                 // where one of the other side stands, in the module's own measure
-    int size=0;                  // how large they are drawn, 16: as they are
+    int across=0,away=0;         // where one of the other side stands, in thousandths: -1,000 to 1,000 from one side to the other, 0 to 1,000 away from the party
+    bool behind=false;           // on the party's other side
 };
 // A line of the list a command opens: what can be chosen before it is aimed.
 struct Choice {
@@ -87,6 +88,7 @@ public:
     virtual ~Battle()=default;
     enum class End {no,won,lost,escaped};
     virtual std::size_t places() const=0;       // the party's and the others'
+    virtual int ground() const=0;               // where it is fought: a number the module's table `backdrops` has a picture for, -1 nothing
     virtual Standing at(std::size_t place) const=0;
     // A picture of the clock goes by. `away`: the player holds the keys to run away.
     virtual void tick(bool away)=0;
@@ -151,6 +153,7 @@ struct ActionsDoor {
     virtual ~ActionsDoor()=default;
     virtual std::size_t battles() const=0;
     virtual std::string about(std::size_t battle) const=0;              // who waits there, in words; empty: nobody
+    virtual std::vector<int> waiting(std::size_t battle) const=0;       // the same as rows of the table `monsters`, one for each
     // Everything handed in must outlive the battle. `worths` by the party's places.
     virtual std::unique_ptr<Battle> begin(const Game&,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const=0;
 };

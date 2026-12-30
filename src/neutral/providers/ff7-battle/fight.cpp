@@ -139,6 +139,11 @@ void Fight::begin(){
     // The sides as they stand, who has his back to whom, and that rows count for little when the party is not in front.
     const std::uint32_t party=present_&partySide,beasts=present_&beastSide;
     const int kind=rowsOf(meeting_.kind);
+    if(kind>0&&kind<5){
+        Happening h;h.kind=Happening::Kind::words;
+        h.text=std::array<const char*,5>{"","Pre-emptive attack!","Back attack!","Side attack!","Attack from both sides!"}[std::size_t(kind)];
+        tell(h);
+    }
     std::uint32_t turned=0;
     const std::uint32_t middleOnly=meeting_.kind==7?0xFFFFFFFA:5;
     switch(kind){
@@ -720,11 +725,19 @@ Standing Fight::at(std::size_t place) const {
     (s.foe?s.monster:s.character)=f.who;
     if(s.foe){s.name=beast(int(place)).name;if(f.letter>=0)s.name+=std::string(" ")+char('A'+f.letter);}
     s.level=f.level;s.hp=f.hp;s.hpMost=f.hpMost;s.mp=f.mp;s.mpMost=f.mpMost;s.statuses=f.statuses;
-    s.backRow=f.marks&mark::backRow;s.size=f.size;
+    s.backRow=f.marks&mark::backRow;
+    constexpr std::array<std::string_view,32> words{"Down","Near death","Sleep","Poison","Sadness","Fury","Confusion","Silence","Haste","Slow","Stop","Frog","Small","Slow-numb","Petrify","Regen",
+        "Barrier","MBarrier","Reflect","Dual","Shield","Death sentence","Manipulate","Berserk","Peerless","Paralysis","Darkness","Dual drain","Death force","Resist","Lucky girl","Imprisoned"};
+    for(std::size_t i=0;i<words.size();++i)if(f.statuses>>i&1&&!(1u<<i&(status::nearDeath|status::dual)))s.ailments.emplace_back(words[i]);
     s.ready=std::find(ready_.begin(),ready_.end(),int(place))!=ready_.end();
     s.gauge=int((long long)f.gauge*1000/doors_.time->full());
     if(!s.foe&&doors_.limit)s.limit=people_[place].limits.gauge*1000/doors_.limit->full();
-    if(s.foe&&place-4<meeting_.places.size()){s.x=meeting_.places[place-4].x;s.z=meeting_.places[place-4].z;}
+    if(s.foe&&place-4<meeting_.places.size()){ // the party stands around the middle, 1,200 is as near as they come
+        const auto& p=meeting_.places[place-4];
+        s.across=std::clamp(p.x*1000/1800,-1000,1000);s.away=std::clamp((std::abs(p.z)-1200)*1000/2200,0,1000);
+        const int kind=rowsOf(meeting_.kind);
+        s.behind=(kind==3||kind==4)&&p.z>0;
+    }
     return s;
 }
 bool Fight::can(std::size_t place,const Command& c) const {

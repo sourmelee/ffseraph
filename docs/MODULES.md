@@ -197,6 +197,14 @@ bag, the party and the cheats are the core's. What a provider does:
    another game could use them (`time`, `minds`); the names of statuses are the
    ruleset's.
 
+6. Pictures are data: the tables `monster_pictures` and `backdrops` (FFSentinel
+   `docs/modules/format.md`); a module without them is fought against plain
+   shapes with names on a plain floor.
+
+The screen (`battle_screen.*`, `battle_page.*`) is one for every game: whoever
+offers the door `actions` has it, in every look and size, without a line of
+its own.
+
 What outlives a battle and no other door has (bytes a script keeps, how often
 the party ran) stands in `Game` and is saved with it (chunk `BTLS`).
 
@@ -648,6 +656,9 @@ it always did.
 | `src/neutral/music.*`, `music_sdl.h` | The songs as sound: files of `music/` (Ogg Vorbis, or WAV of 16 bits) read on a thread of their own, played by FFSeraph's one mixer (`src/audio_mixer.*`) with the loop the table says, the song before fading within a quarter of a second. **For whoever wants a song of its own for a while** (a battle, the few notes of a chest): `Music::over(number)` lays it over the map's, which stands still to the sample; `finished()` says when a song that is played once is over; `back()` lets the map's go on, `back(true)` begins it again. A damaged or missing file is told and silent. `music_sdl.h` is the device. Config gains *Music* and *Sounds* (off, 1 to 10) and, where a game has two recordings of its songs, *Recording*; the cheat *Songs* lists every song that can be heard and plays it |
 | `src/neutral/shelf.*` | What lies in `modules/`: every folder that holds a module or was meant to, by its title or with the reason why it cannot be opened; never throws. Folders whose name begins with `_` or `.` are left out |
 | `src/neutral/pages.*` | The menu's pages as drawn pages (`FieldMenuPresentation`), laid out from the model with the frame every page of FFSeraph shares: the bar, the description, lists, small and tall screens, a finger's rows. Families of layouts: FFD, Advance, Remaster; a module's own look follows Advance's. A number whose rules are not built is left out, never made up. It names no game and draws no window or letter |
+| `src/neutral/battle_screen.*` | A battle as the player steers it, a model without a window: lets the clock run (60 steps a second), asks for an order the way the rules say it is made up (command, what of it, how much, whom, the second of two, wheels), hands it in, shows what happened one thing after the other, and at the end what it brought. While something is shown the clock stands; by the setting *Battle clock* also while a list is open. A battle that is lost leaves the game as it was before it |
+| `src/neutral/battle_page.*` | Its page, laid out with `page_frame.h` in the three families of looks, for wide, upright and small screens: the field with the party at the right (its sheets' battle poses) and the others at the left where the rules say they stand, moved apart until each can be seen; the party's window with HP, MP, limit and time; names, menu, lists; hands on whom it is aimed at; numbers over whom they concern. Pictures are drawn dot for dot, on a small field in their own single dots |
+| `src/neutral/battle_art.*` | The module's pictures for it: poses out of `figures/`, `monsters/` by the table `monster_pictures`, `backdrops/` by the table `backdrops` |
 | `src/neutral/portraits.*` | A character's picture in the menus, by Dimensions' own rule (`party_pages.cpp`): the figure as it waits in battle, looking left; on its knees with an eighth of its HP or less; lying with none. Only who has no figure is shown by a face, where it has at most 64 dots. Always dot for dot; what does not fit is not shown |
 | `src/neutral/paint_sdl.*` | Puts a drawn page on the canvas (`page_canvas.h`): FFSeraph's three looks, or the frame, inks and hand of the module's own |
 | `src/neutral/look_ffseraph.*` | The one place that opens a file of the base game (rule 3): the pointing hand, for a module without `icons/hand.png` when Dimensions is imported. With neither, a bar marks the line |
@@ -845,7 +856,23 @@ neither.
   nothing is brought twice. **Not proven or not built:** the third bit of a
   thrown weapon's row (MEDIUM); commands with target bits the game's own
   commands do not have; the chance to meet first (it belongs to the field); the
-  countdown some battles run under. There is no screen yet.
+  countdown some battles run under.
+  The gate after it: left out, the same as the record in everything; built in,
+  the same tests, files, saves and pictures. The opening takes as long as
+  without them when both are measured in turn.
+- **M5, the battle's screen** (30 December): the cheat *Battles* lists every
+  battle of the game (Left and Right ten on, Q and E a hundred); the chosen one
+  is fought there and then. Left of the menu's first column lies what the rules
+  put there (*Change*), right of its last the other (*Defend*); Q and E ask
+  somebody else who is ready, held together the party runs; O or the stick
+  switches between one and all. Config has *Battle speed* and *Battle clock*.
+  The test `neutral_battle_pages` plays battles with keys by lot and looks at
+  what is drawn in three looks, nine sizes, two fonts and with buttons, mouse
+  and finger: nothing off the screen or over another window, no text cut, a tap
+  finds its line, a lost battle changes nothing; 200 battles with 42,156 pages
+  in a private run on the game's own tables. **Not built:** the game's shows of
+  spells (a hit is a flash and a number), sounds and songs of a battle, a
+  battle met on the map, the order page's rows.
 
 - **Final Fantasy VIII's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII module"): seven providers, `ff8-levels`, `ff8-weapons`,
@@ -960,7 +987,7 @@ the test room (M6).
 | M4c, the rest | The module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
 | M5, first part | `ff7-limits` and `ff7-shops`, the pages Limit and a shop; monsters, attacks, battles and scripts as tables of the module | Equal to the reference rules on every vector; a level is set, things are bought and sold | done 29 December 2026 |
 | M5, the battle's rules | The core's part of a battle (`core/battle.h`); `ff7-atb`, `ff7-battle`, `ff7-ai`; rewards | Equal to the game's own program on the bench; battles are won, lost and run from | done 30 December 2026 |
-| M5, the battle's screen (next) | One screen for every game that has the door `actions`, on the page canvas in the chosen look; reached from the cheats | A battle is won and lost by hand | |
+| M5, the battle's screen | One screen for every game that has the door `actions`, on the page canvas in the chosen look; reached from the cheats | Battles are won and lost through it | done 30 December 2026 |
 | M6 | The test room as a Windows test program | The owner plays it | |
 | M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |
 | M11, the rules of the menu | IX: levels, equipment, abilities with AP and magic stones, items and spells outside battle, the page Abilities, its two looks | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Trance and shops wait for M5 |

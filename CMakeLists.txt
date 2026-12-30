@@ -194,6 +194,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp src/neutral/providers/ff9-shops/shops.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/battle_screen.cpp src/neutral/battle_page.cpp src/neutral/battle_art.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")
   target_include_directories(seraph_neutral PUBLIC src)
@@ -753,6 +754,9 @@ if(SERAPH_MODULES)
   seraph_test(NAME neutral_ff7_battles COMMAND seraph_neutral_battle_trace "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_battles.txt")
   add_executable(seraph_neutral_battle_tests tests/neutral_battle_tests.cpp)
   target_link_libraries(seraph_neutral_battle_tests PRIVATE seraph_neutral)
+  add_executable(seraph_neutral_battle_page_tests tests/neutral_battle_page_tests.cpp)
+  target_link_libraries(seraph_neutral_battle_page_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_battle_pages COMMAND seraph_neutral_battle_page_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" 24)
   seraph_test(NAME neutral_battles_by_lot COMMAND seraph_neutral_battle_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" 200)
   add_executable(seraph_neutral_tests tests/neutral_tests.cpp)
   target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)

@@ -330,7 +330,7 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks bag battle_scripts battles character_scripts characters commands curves element_bits figures growth_steps items limits look magic_menu_orders magic_order materia materia_effects materia_prices menu_sounds monster_attacks monster_scripts monsters new_game prices random_table shops stalls starting_bag starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks backdrops bag battle_scripts battles character_scripts characters commands curves element_bits figures growth_steps items limits look magic_menu_orders magic_order materia materia_effects materia_prices menu_sounds monster_attacks monster_pictures monster_scripts monsters new_game prices random_table shops stalls starting_bag starting_characters weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==16&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
@@ -491,7 +491,7 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==33,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==35,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
@@ -829,7 +829,7 @@ int main(int argc,char** argv){
             check(menu.character()==1,"and of the next");
             // Equipment: the list offers what the bag holds for this character, and shows what it would do.
             to("Cheats");
-            check(menu.page()=="cheats"&&menu.screen().left.size()==8,"both cheats are offered, and what goes with the first");
+            check(menu.page()=="cheats"&&menu.screen().left.size()==9,"both cheats are offered, and what goes with the first");
             menu.press(Key::ok);
             menu.press(Key::down);menu.press(Key::ok);
             {const auto w=menu.rules().worth(menu.game(),1);

@@ -73,11 +73,11 @@ Book::Book(const Tables& t){
         }
     }
     {
-        const auto &next=of("battles","next_battle"),&escapes=of("battles","escape_counter"),&flags=of("battles","flags"),&kind=of("battles","kind"),&monsters=of("battles","monsters"),
+        const auto &next=of("battles","next_battle"),&escapes=of("battles","escape_counter"),&flags=of("battles","flags"),&kind=of("battles","kind"),&stage=of("battles","stage"),&monsters=of("battles","monsters"),
             &x=of("battles","x"),&y=of("battles","y"),&z=of("battles","z"),&rows=of("battles","rows"),&cover=of("battles","cover"),&placeFlags=of("battles","place_flags");
         for(std::size_t i=0;i<t.table("battles").rows;++i){
             Meeting m;
-            m.next=int(next.number(i));m.escapes=int(escapes.number(i));m.flags=int(flags.number(i));m.kind=int(kind.number(i));
+            m.next=int(next.number(i));m.escapes=int(escapes.number(i));m.flags=int(flags.number(i));m.kind=int(kind.number(i));m.stage=int(stage.number(i));
             const auto many=monsters.listSize(i);
             for(const Column* c:{&x,&y,&z,&rows,&cover,&placeFlags})if(c->listSize(i)!=many)wrong("battle "+std::to_string(i)+" does not say of every monster where it stands");
             if(many>6)wrong("battle "+std::to_string(i)+" has more than six monsters");

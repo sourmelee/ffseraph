@@ -283,6 +283,21 @@ void all(const Module& module){
         expect(songs.on==-1&&menu.page()=="cheats"&&menu.cursor()==std::size_t(at-offered.begin()),"back stops it, and is where it was");
         while(!menu.page().empty())menu.press(Key::back);
     }
+    if(menu.cheat("everything")&&menu.rules().actions()&&to("cheats")){ // the battles of the module, to be fought
+        const auto offered=menu.cheats();
+        const auto at=std::find(offered.begin(),offered.end(),Menu::Cheat::battles);
+        expect(at!=offered.end(),"there is a page of battles where they can be fought");
+        menu.stand(std::size_t(at-offered.begin()));menu.press(Key::ok);
+        expect(menu.page()=="battles","the battles have a page");
+        checked.page(menu,"battles");
+        for(const auto key:{Key::right,Key::next,Key::down,Key::left,Key::previous,Key::up})menu.press(key);
+        checked.page(menu,"battles, further on");
+        menu.stand(1);menu.press(Key::ok);
+        expect(menu.takeBattle()==menu.battles()[1]&&!menu.takeBattle()&&menu.page()=="battles","a battle is asked for once, and the page stays");
+        menu.press(Key::back);
+        expect(menu.page()=="cheats"&&menu.cursor()==std::size_t(at-offered.begin()),"back is where it was");
+        while(!menu.page().empty())menu.press(Key::back);
+    }
     if(menu.rules().refining()){
         // The cheats above gave everything; the shops that can be called are those that were visited.
         if(to("cheats")){const auto offered=menu.cheats();if(const auto at=std::find(offered.begin(),offered.end(),Menu::Cheat::teach);at!=offered.end()){menu.stand(std::size_t(at-offered.begin()));menu.press(Key::ok);}}

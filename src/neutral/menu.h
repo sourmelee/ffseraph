@@ -34,6 +34,7 @@
 #include "rules.h"
 #include "save.h"
 #include <optional>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -81,7 +82,7 @@ public:
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
-    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,songs,party};
+    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,songs,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -95,6 +96,9 @@ public:
     // Opens a shop of the module; leaving it then leaves the menu. False: these rules have no such shop.
     bool openShop(std::size_t);
     const Shopping& shopping() const {return shopping_;}
+    // The battles of the module, to be fought one after the other: the page `battles`, opened by a cheat. Whoever has the window asks after each key whether one was chosen, and fights it (battle_screen.h).
+    const std::vector<std::size_t>& battles() const {return battles_;} // those in which somebody waits
+    std::optional<std::size_t> takeBattle(){return std::exchange(wanted_,std::nullopt);}
     std::vector<std::size_t> shops() const;            // the lines of the page `shops`: every shop, or those that come when they are called
     bool calling() const {return calling_;}            // the latter
 
@@ -246,6 +250,9 @@ private:
     Shopping shopping_;
     Refining refining_;
     bool calling_=false;
+    std::vector<std::size_t> battles_;
+    std::optional<std::size_t> wanted_;
+    std::size_t fought_=0;                             // the line of the page `battles` that was used last
     std::size_t taker_=0;                              // among takers()
     std::string from_;                                 // where the page `remodel` was opened
 };

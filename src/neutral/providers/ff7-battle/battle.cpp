@@ -41,6 +41,11 @@ public:
         for(const auto& [monster,many]:who)out+=(out.empty()?"":", ")+book_.beasts[std::size_t(monster)].name+(many>1?" x "+std::to_string(many):"");
         return out;
     }
+    std::vector<int> waiting(std::size_t battle) const override {
+        std::vector<int> out;
+        for(const auto& p:book_.meetings.at(battle).places)out.push_back(p.monster);
+        return out;
+    }
     std::unique_ptr<Battle> begin(const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const override {
         if(battle>=book_.meetings.size()||book_.meetings[battle].places.empty())throw std::runtime_error("Nobody waits in battle "+std::to_string(battle)+".");
         return std::make_unique<ff7::Fight>(book_,doors_,game,worths,battle,chance,speed);

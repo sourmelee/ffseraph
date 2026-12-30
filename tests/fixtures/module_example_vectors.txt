@@ -1,4 +1,4 @@
-# vectors of module example (tables aabd1bc64716bd71), 300 cases a rule, seed 7; written by FFSentinel tools/module_vectors.py
+# vectors of module example (tables 14c2b29cc63bf48e), 300 cases a rule, seed 7; written by FFSentinel tools/module_vectors.py
 # ff7-limits: 1206 cases
 ff7-limits start 0 = 1 87 1 14 0 0 0
 ff7-limits start 1 = 1 100 1 12 3 0 0

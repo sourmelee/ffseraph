@@ -11,6 +11,9 @@
 // (paint_sdl.h) in the look the player chooses on the page Config: FFSeraph's
 // three, or the module's own, with which a module that has one begins.
 #include "play.h"
+#include "battle_art.h"
+#include "battle_page.h"
+#include "battle_screen.h"
 #include "command_line.h"
 #include "look_ffseraph.h"
 #include "menu.h"
@@ -373,7 +376,7 @@ std::filesystem::path keepFolder(){return programFolder()/"library";}
 class MenuWindow {
 public:
     MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,Settings& settings,std::uint32_t chance=1):renderer_(renderer),settings_(settings),menu_(module,chance),
-        painter_(renderer,program),portraits_(module),opened_(std::chrono::steady_clock::now()),used_(opened_){
+        painter_(renderer,program),portraits_(module),battlePictures_(module),battleArt_(battlePictures_.art()),opened_(std::chrono::steady_clock::now()),used_(opened_){
         if(!painter_.ready())throw std::runtime_error("PixelMplus12-Regular.ttf is not beside the program.");
         // The hand is the game's own in every look: the module's, else that of an imported Dimensions, else a bar marks the line.
         if(const auto* first=menu_.rules().look()){
@@ -400,6 +403,10 @@ public:
         const Songs songs(module.tables);
         if(songs.any())menu_.options.push_back({"Music",loud,8,"How loud the songs are."});
         if(menu_.rules().look()&&!menu_.rules().look()->sounds.empty())menu_.options.push_back({"Sounds",loud,8,"How loud the sounds of the menu are."});
+        if(menu_.rules().actions()){
+            menu_.options.push_back({"Battle speed",{"Fast","Normal","Slow"},1,"How quickly the gauges of a battle fill."});
+            menu_.options.push_back({"Battle clock",{"Wait","Active"},0,"Wait: the gauges stand still while a list is open or somebody is aimed at. Active: they go on."});
+        }
         if(songs.twoRecordings())menu_.options.push_back({"Recording",{"Newer","Older"},0,"The game has two recordings of its songs."});
         // What the player chose before. A module with a look of its own begins with that one, whatever was
         // chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
@@ -420,6 +427,11 @@ public:
         width_=width;height_=height;
         painter_.paint(page());
     }
+    // A battle takes the place of the menu until it is over; it is chosen on the menu's page of battles.
+    bool fights()const{return battle_!=nullptr;}
+    const BattleScreen* battle()const{return battle_.get();}
+    void step(bool runs){if(battle_)battle_->step(runs);} // a sixtieth of a second
+    Menu::Event event()const{return event_;}              // what the last key did, in the menu or in the battle
     // Somebody says something: shown over the map, a page at a time, until it is all said.
     void say(std::vector<Line> lines){said_=std::move(lines);saidPage_=0;}
     bool speaking()const{return !said_.empty();}
@@ -442,6 +454,7 @@ public:
         pointer_=true;
         const auto shown=page();
         const auto at=painter_.toPage(x,y);
+        if(battle_){if(const auto line=lineAt(shown,at[0],at[1]))battle_->stand(*line);return;}
         if(const auto line=lineAt(shown,at[0],at[1]);line&&(*line!=menu_.cursor()||menu_.inBar()||(menu_.page()=="shop"&&menu_.shopping().bar>=0))&&menu_.stand(*line))used_=std::chrono::steady_clock::now();
     }
     bool click(double x,double y){
@@ -450,6 +463,10 @@ public:
         const auto shown=page();
         const auto at=painter_.toPage(x,y);
         const auto entry=entryAt(shown,at[0],at[1]);
+        if(battle_){
+            const bool line=lineAt(shown,at[0],at[1]).has_value()||battle_->open()==BattleScreen::Open::wheels||battle_->open()==BattleScreen::Open::sum||battle_->show();
+            return entry==pageBackKey?act(Menu::Key::back):entry==pageOrderKey?act(Menu::Key::order):!(entry||line)||act(Menu::Key::ok);
+        }
         if(menu_.page()=="shop"||(menu_.page()=="refine"&&menu_.refining().asking))for(const auto& k:shopKeys)if(k.entry==entry)return act(k.key);
         switch(entry){
         case pageBackKey:return act(Menu::Key::back);
@@ -473,7 +490,7 @@ private:
     // The name a setting is kept under; a look of a module's own is chosen for that module alone.
     std::string kept(std::size_t option)const{
         const auto& name=menu_.options[option].name;
-        return option==1?"font":option==2?"size":option==0?(!own_.empty()?"look:"+menu_.module().module:"look"):name=="Recording"?"recording:"+menu_.module().module:name=="Music"?"music":"sounds";
+        return option==1?"font":option==2?"size":option==0?(!own_.empty()?"look:"+menu_.module().module:"look"):name=="Recording"?"recording:"+menu_.module().module:name=="Music"?"music":name=="Battle speed"?"battle-speed":name=="Battle clock"?"battle-clock":"sounds";
     }
     const Menu::Option* option(const std::string& name)const{
         const auto at=std::find_if(menu_.options.begin(),menu_.options.end(),[&](const Menu::Option& o){return o.name==name;});
@@ -484,7 +501,21 @@ private:
     void settle(){menu_.entryColumns=menuEntryColumns(look());}
     template<class What> bool act(What key){ // a key, or an entry of the bar
         used_=Clock::now();
+        if constexpr(std::is_same_v<What,Menu::Key>)if(battle_){
+            const bool on=battle_->press(key);
+            event_=battle_->event();
+            if(!on)battle_.reset(); // back on the page it was chosen on
+            return true;
+        }
         const bool chooses=menu_.page()=="config",open=menu_.press(key);
+        event_=menu_.event();
+        if(const auto battle=menu_.takeBattle())try{
+            BattleScreen::Setting how;
+            if(const auto* o=option("Battle speed"))how.speed=o->at==0?0:o->at==2?255:128;
+            if(const auto* o=option("Battle clock"))how.waits=o->at==0;
+            menu_.game().seconds=seconds();
+            battle_=std::make_unique<BattleScreen>(menu_.rules(),menu_.game(),*battle,how);
+        }catch(const std::exception& error){event_=Menu::Event::refused;std::cerr<<"FFSeraph: the battle cannot be fought: "<<error.what()<<'\n';}
         if(chooses){
             for(std::size_t i=0;i<menu_.options.size();++i)settings_.choose(kept(i),menu_.options[i].values[menu_.options[i].at]);
             if(menu_.page()!="config")settings_.write();
@@ -494,7 +525,7 @@ private:
     }
     FieldMenuPresentation page(){
         const auto style=styled();
-        return menuPage(menu_,style,art_);
+        return battle_?battlePage(*battle_,style,battleArt_):menuPage(menu_,style,art_);
     }
     PartyPageStyle styled(){
         PagePainter::Setting setting;
@@ -515,6 +546,10 @@ private:
     std::vector<std::unique_ptr<Dress>> own_;
     Portraits portraits_;
     PageArt art_;
+    BattlePictures battlePictures_;
+    BattleArt battleArt_;
+    std::unique_ptr<BattleScreen> battle_;
+    Menu::Event event_=Menu::Event::none;
     ImagePixels hand_;
     bool pointer_=false,pad_=false;
     int width_=0,height_=0;
@@ -614,7 +649,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         default:return;
         }
         if(!menu->press(pressed,pad))menuOpen=false; // back on the first page closes it
-        sounds.play(Menu::eventName(menu->menu().event()));
+        sounds.play(Menu::eventName(menu->event()));
     };
     // The player asks on the map: somebody speaks, a chest is opened, a way is taken.
     const auto ask=[&]{
@@ -652,6 +687,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                     menu->goOnSpeaking();
                 else stage.padEvent(e);
             }
+            else if(toggles&&menu&&menu->fights())continue; // nobody leaves a battle by the menu's key
             else if(toggles&&menu){
                 menuOpen=!menuOpen;
                 sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
@@ -678,7 +714,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                 default:break;
             }
             else if(menuOpen&&e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu->move(at[0],at[1]);}
-            else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menuOpen=menu->click(at[0],at[1]);sounds.play(Menu::eventName(menu->menu().event()));}
+            else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menuOpen=menu->click(at[0],at[1]);sounds.play(Menu::eventName(menu->event()));}
             else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(SDLK_BACKSPACE);
             else if(menuOpen&&e.type==SDL_MOUSEWHEEL&&e.wheel.y)menu->turn(e.wheel.y);
         }
@@ -690,6 +726,11 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         listen();
         if(!menuOpen)listening.stop(); // a song one listened to in the menu does not go on outside it
         music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
+        if(menuOpen&&menu->fights()){ // the clock of a battle goes twice as often; to run away both keys to the side are held
+            const auto* keys=SDL_GetKeyboardState(nullptr);
+            const bool runs=(keys[SDL_SCANCODE_Q]&&keys[SDL_SCANCODE_E])||(stage.pad&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_LEFTSHOULDER)&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
+            for(int step=0;step<2*due;++step)menu->step(runs);
+        }
         for(int step=0;step<due;++step){
             // Nobody walks while the menu is open or somebody speaks; only who was on the way in when it opened arrives.
             if((menu&&menu->speaking())||(menuOpen&&!traveller.walker().walking()&&!traveller.changing()))continue;
@@ -905,6 +946,44 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             shot("remodel");
             for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);
             if(menu.listOpen()){shot("remodel-sure");window.press(Key::ok,false);shot("remodelled");}
+            home();
+        }
+        if(const auto offered=menu.cheats();std::find(offered.begin(),offered.end(),Menu::Cheat::battles)!=offered.end()){
+            cheat(Menu::Cheat::battles);shot("battles");
+            // The first one with the most who stand there, fought by a player who always takes the last thing offered.
+            const auto* actions=menu.rules().actions();
+            std::size_t at=0;
+            if(const char* wanted=std::getenv("SERAPH_SHOW_BATTLE")){const auto number=std::size_t(std::atoi(wanted));for(std::size_t i=0;i<menu.battles().size();++i)if(menu.battles()[i]==number)at=i;}
+            else for(std::size_t i=0;i<menu.battles().size();++i)if(actions->about(menu.battles()[i]).size()>actions->about(menu.battles()[at]).size())at=i;
+            menu.stand(at);window.press(Key::ok,false);
+            std::map<std::string,int> taken;
+            int steps=0;
+            const auto once=[&](const std::string& name){if(!taken[name]++)shot("battle-"+name);};
+            for(;window.fights()&&steps<60000;++steps){
+                window.step(false);
+                const auto* b=window.battle();
+                using Open=BattleScreen::Open;
+                if(const auto* show=b->show()){
+                    if(b->shownFor()==std::min(14,show->length-2)&&show->length>2){
+                        const auto kind=show->all.empty()?std::string("words"):show->all.front().kind==Happening::Kind::acts?(b->standings()[std::size_t(show->all.front().who)].foe?"foe-acts":"acts"):"hits";
+                        if(taken[kind]<4){shot("battle-"+kind+(taken[kind]?"-"+std::to_string(taken[kind]+1):""));++taken[kind];}
+                    }
+                    continue;
+                }
+                if(b->open()==Open::nothing){if(steps%240==60)once("waits");continue;}
+                if(steps%10)continue;
+                if(b->open()==Open::commands){
+                    once("commands");
+                    const auto many=b->commands().size();
+                    for(int k=0;many>1&&k<int(taken["asked"]%many);++k)window.press(Key::down,false);
+                    ++taken["asked"];
+                }else if(b->open()==Open::list)once("list");
+                else if(b->open()==Open::targets)once(b->aims().foes?"targets":"targets-party");
+                else if(b->open()==Open::wheels)once("wheels");
+                else if(b->open()==Open::sum)once("sum");
+                else if(b->open()==Open::results){shot("battle-results"+(taken["results"]?"-"+std::to_string(taken["results"]+1):""));++taken["results"];}
+                window.press(Key::ok,false);
+            }
             home();
         }
         if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}

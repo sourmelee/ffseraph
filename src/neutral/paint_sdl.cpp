@@ -67,11 +67,12 @@ struct PagePainter::State {
             canvas.reading(std::none_of(page.lists.begin(),page.lists.end(),[&](const Rect& r){return holds(r,x,y);})&&
                 std::none_of(page.members.begin(),page.members.end(),[&](const auto& m){return holds(m.rect,x,y);}));
             const Rect at{t.x,t.y,t.width,t.height};
+            const int size=t.fontSize>14?24:12; // twice as large, or as every page has it
             if(setting.own&&setting.own->look.shadow){
                 const auto& s=*setting.own->look.shadow;
-                canvas.text(t.text,{at[0]+1,at[1]+1,at[2],at[3]},12,std::uint32_t(s[0])<<24|std::uint32_t(s[1])<<16|std::uint32_t(s[2])<<8|255U,t.flags);
+                canvas.text(t.text,{at[0]+1,at[1]+1,at[2],at[3]},size,std::uint32_t(s[0])<<24|std::uint32_t(s[1])<<16|std::uint32_t(s[2])<<8|255U,t.flags);
             }
-            canvas.text(t.text,at,12,inked(t.color),t.flags);
+            canvas.text(t.text,at,size,inked(t.color),t.flags);
         }
         canvas.reading(false);
     }

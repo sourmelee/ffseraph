@@ -35,7 +35,7 @@ struct Beast {
     int silence=1; // bit 0 clear: silenced, it does nothing but its first attack for who manipulates it
 };
 struct Meeting {
-    int next=none16,escapes=0,flags=0,kind=0;
+    int next=none16,escapes=0,flags=0,kind=0,stage=-1;
     struct Place {int monster=0,x=0,y=0,z=0,row=0,cover=0;std::uint32_t flags=0;};
     std::vector<Place> places;
 };
