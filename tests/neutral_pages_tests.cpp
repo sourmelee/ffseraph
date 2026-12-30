@@ -230,6 +230,39 @@ void all(const Module& module){
             menu.press(Key::ok);
             if(menu.shopping().asking){checked.page(menu,name+", how many to sell");menu.press(Key::back);}
         }
+        // Those that make things of others: one entry and Exit, nothing is sold there, and what is missing is said.
+        const auto& door=*menu.rules().shops();
+        for(std::size_t shop=0;shop<many;++shop)if(door.makes(shop)&&door.there(shop)){
+            const auto name="shop "+std::to_string(shop)+", making";
+            menu.openShop(shop);menu.game().gil=9999999;
+            checked.page(menu,name);
+            menu.press(Key::right);expect(menu.shopping().bar==2,name+": Exit beside the one entry"); // on a finger's screen Back stands for it
+            menu.press(Key::left);expect(menu.shopping().bar==0&&!menu.shopping().selling,name+": and back");
+            menu.press(Key::order);expect(!menu.shopping().selling,name+": nothing is sold there");
+            menu.press(Key::ok);
+            const auto bag=menu.game().bag;
+            for(std::size_t k=0;k<menu.wares().size();++k){
+                const auto good=menu.wares()[k].good;
+                menu.stand(k);
+                for(const int full:{0,1,2}){ // nothing it takes, enough for one, enough for many
+                    std::fill(menu.game().bag.begin(),menu.game().bag.end(),BagPlace{});
+                    for(const auto& part:door.takes(good))if(full)menu.rules().bag()->add(menu.game(),part.number,full==1?part.count:99);
+                    if(k==0||k+1==menu.wares().size())checked.page(menu,name+", ware "+std::to_string(k)+" with "+std::to_string(full));
+                    menu.press(Key::ok);
+                    expect(menu.shopping().asking==(full>0)&&(full||menu.said().find("made of")!=std::string::npos),name+": asked how many where it can be made, else told why not");
+                    if(!menu.shopping().asking)continue;
+                    menu.press(Key::up);
+                    if(k==0)checked.page(menu,name+", how many");
+                    const int made=menu.shopping().quantity,had=menu.rules().bag()->count(menu.game(),good.number);
+                    menu.press(Key::ok);
+                    expect(menu.rules().bag()->count(menu.game(),good.number)==had+made&&!menu.shopping().asking&&menu.said().find("Made")==0,name+": it is made");
+                }
+                menu.game().gil=9999999;
+            }
+            checked.page(menu,name+", made");
+            menu.game().bag=bag;
+            while(menu.page()=="shop"&&menu.press(Key::back)){}
+        }
         while(menu.page()=="shop"&&menu.press(Key::back)){}
         menu.press(Key::back);
     }

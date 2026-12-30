@@ -88,6 +88,7 @@ public:
 
     // A shop: `bar` 0 to 2 is the hand on Buy, Sell or Exit, -1 in the list.
     // Up and Down change how many by ten, Left and Right by one.
+    // One that makes things of others has no Sell.
     struct Shopping {std::size_t shop=0;int bar=0;bool selling=false,asking=false,alone=false;int quantity=1;};
     // What its list offers: goods of the shop, or things of the bag (`count` of them) and stones of the stock (`place`).
     struct Ware {Good good;int count=0,place=-1;};
@@ -114,6 +115,7 @@ public:
     std::vector<Ware> wares() const;
     std::string wareName(const Ware&) const;
     std::string wareHelp(const Ware&) const;
+    bool makes() const;                               // whether the open shop makes what it offers out of other things
     long long warePrice(const Ware&) const;            // of one: what the shop asks, or pays (-1: it takes none)
     std::vector<int> breaks(int level) const;          // the rows of the limit breaks of that level the page's character knows
 
@@ -204,6 +206,7 @@ private:
     bool trade(Key);                                   // a key in a shop
     bool work(Key);                                    // a key while it is asked how often a recipe is worked
     bool remodelling(const std::string& from);         // opens the page `remodel`; `from`: the page to go back to
+    bool makesThings() const;                          // whether any shop of the game does
     int mostWares() const;                             // how many of the chosen ware can change hands
     void readSlots();
     void store(Deed);                                  // on the page `save`, with the slot the cursor is on

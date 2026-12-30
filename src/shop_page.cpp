@@ -28,10 +28,25 @@ struct Shop:PageFrame {
         if(!page.owned.empty())put("Owned "+page.owned,under,0,detail);
         if(!page.equipped.empty())put("Equipped "+page.equipped,under,4,detail);
     }
+    // What the pointed-at offer is made of: two beside each other where long names fit, else one under the other; as high for every offer.
+    int takesAcross(int w)const{return(w-2*pad)/2>=wide("MMMMMMMMMMMM 99 / 99")+14?2:1;}
+    int takesHeight(int w)const{return page.buys?0:(std::max(2,int(page.takes.size()))+takesAcross(w)-1)/takesAcross(w)*(s.step+2)+8;}
+    void takes(Rect r){
+        if(page.buys)return;
+        window(r);
+        const int across=takesAcross(r[2]),w=(r[2]-2*pad)/across,line=s.step+2;
+        for(int i=0;i<int(page.takes.size());++i){
+            const auto& t=page.takes[std::size_t(i)];
+            const Rect at{r[0]+pad+i%across*w,r[1]+4+i/across*line,w-(across>1?14:0),line};
+            const int count=wide(t.count);
+            put(t.name,{at[0],at[1],at[2]-count-6,line},0,t.enabled?ink:dim);
+            put(t.count,at,4,t.enabled?detail:dim);
+        }
+    }
     void rows(Rect r){ // the party one under the other
         window(r);
         const int n=std::max(1,int(page.party.size())),line=s.step+1;
-        const int each=std::min((r[3]-8)/std::max(5,n),tall?64:58);
+        const int each=std::min((r[3]-8)/std::max(page.buys?5:4,n),tall?64:58);
         for(int i=0;i<int(page.party.size());++i){
             const auto& m=page.party[std::size_t(i)];
             const int y=r[1]+4+i*each;int x=r[0]+pad;
@@ -99,7 +114,7 @@ struct Shop:PageFrame {
         Rect at{r[0]+pad+4,r[1]+pad,w-2*pad-8,line};
         put(page.item,at,0,accent);at[1]+=line;
         if(!page.single){
-            put(page.selling?"Sell":"Buy",at,0,detail);
+            put(page.selling?"Sell":page.deed,at,0,detail);
             const int digits=wide("99"),less=wide("<"),box=digits+2*less+28;
             const Rect n{at[0]+at[2]-box,at[1],box,line};
             put("<",n,0,accent);put(">",n,4,accent);put(std::to_string(page.quantity),n,2);
@@ -110,10 +125,10 @@ struct Shop:PageFrame {
         for(const auto& t:help){put(t,{at[0],at[1],at[2],s.step},0,detail);at[1]+=s.step;}
         if(s.pointer){
             // Ten less, ten more, then accept and back.
-            struct Button {const char* text;std::uint32_t key;};
+            struct Button {std::string text;std::uint32_t key;};
             std::vector<Button> buttons;
             if(!page.single){buttons.push_back({"-10",0x80000U});buttons.push_back({"+10",0x20000U});}
-            buttons.push_back({page.selling?"Sell":"Buy",0x100000U});buttons.push_back({"Back",0x400000U});
+            buttons.push_back({page.selling?"Sell":page.deed,0x100000U});buttons.push_back({"Back",0x400000U});
             const int each=at[2]/int(buttons.size());
             for(std::size_t i=0;i<buttons.size();++i){
                 const Rect b{at[0]+int(i)*each,at[1],each-3,button};
@@ -123,8 +138,9 @@ struct Shop:PageFrame {
     }
     FieldMenuPresentation draw(){
         std::vector<Entry> entries;
-        const char* names[]{"Buy","Sell","Exit"};
+        const std::string names[]{page.entry,"Sell","Exit"};
         for(int i=0;i<(s.pointer?2:3);++i){
+            if(i==1&&!page.buys)continue;
             const bool current=i<2&&page.selling==(i==1);
             entries.push_back({names[i],"",i==2?0x400000U:current?0U:0x200000U,true,page.command==i,current});
         }
@@ -133,25 +149,28 @@ struct Shop:PageFrame {
         const bool party=page.compares&&!page.selling;
         if(tall){
             const int low=party?std::min(5*58+8,at[3]/2):0;
-            const Rect list_=cut(at,at[3]-low-(row+8));
-            offers(list_);info(cut(at,row+8));if(low)rows(at);
+            const int made=takesHeight(at[2]);
+            const Rect list_=cut(at,at[3]-low-(row+8)-made);
+            offers(list_);info(cut(at,row+8));if(made)takes(cut(at,made));if(low)rows(at);
         }else if(W<560||!party){
             // The numbers are a line under the list, or over it in Remaster.
-            const int low=party?stripHeight():0,line=s.step+(small?8:12);
+            const int low=party?stripHeight():0,line=s.step+(small?8:12),made=takesHeight(at[2]);
             if(plan==2)info(cut(at,line));
-            const Rect list_=cut(at,at[3]-low-(plan==2?0:line));
+            const Rect list_=cut(at,at[3]-low-made-(plan==2?0:line));
             offers(list_);
             if(plan!=2)info(cut(at,line));
+            if(made)takes(cut(at,made));
             if(low)strip(at);
         }else if(s.look==1){
             // Advance: the party stands under the list and the numbers.
             Rect top=cut(at,at[3]-stripHeight());
-            offers(cut(top,top[3]-s.step-12));info(top);strip(at);
+            const int made=takesHeight(top[2]);
+            offers(cut(top,top[3]-s.step-12-made));info(cut(top,s.step+12));if(made)takes(top);strip(at);
         }else{
             const int side=std::max(wide("Equipped 99  Owned 99")+2*pad,std::max({236,W*40/100,std::min(W*46/100,faceW+8+2*pad+wide("ATK +123  DEF -12  MDEF -12"))}));
             Rect column=s.look==2?split(at,side):Rect{};
             if(s.look!=2){const Rect list_=split(at,at[2]-side);offers(list_);column=at;}else offers(at);
-            info(cut(column,2*(s.step+3)+8));rows(column);
+            info(cut(column,2*(s.step+3)+8));if(!page.buys)takes(cut(column,takesHeight(column[2])));rows(column);
         }
         describe(page.notice.empty()?page.hint:page.notice,page.notice.empty()?ink:accent);
         if(page.asking)question();

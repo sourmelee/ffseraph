@@ -876,6 +876,14 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             while(menu.page()=="shop")window.press(Key::back,false);
             menu.openShop(0);window.press(Key::right,false);window.press(Key::ok,false);shot("shop-sell");
             while(menu.page()=="shop")window.press(Key::back,false);
+            if(cheat(Menu::Cheat::shops),menu.page()=="shops")shot("shops");
+            const auto& shops=*menu.rules().shops();
+            for(std::size_t i=0;i<shops.count();++i)if(shops.makes(i)&&shops.there(i)){ // one that makes things of others
+                home();cheat(Menu::Cheat::room);home();cheat(Menu::Cheat::gil);home();menu.openShop(i);shot("shop-makes");
+                window.press(Key::ok,false);window.press(Key::down,false);shot("shop-makes-list");
+                window.press(Key::ok,false);window.press(Key::right,false);shot("shop-makes-many");window.press(Key::ok,false);shot("shop-made");
+                break;
+            }
         }
         if(cheat(Menu::Cheat::songs),menu.page()=="songs"){shot("songs");menu.stand(1);window.press(Key::ok,false);shot("songs-one-plays");home();}
         if(menu.rules().refining()&&look==0){cheat(Menu::Cheat::teach);cheat(Menu::Cheat::room);}

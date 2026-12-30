@@ -1201,8 +1201,10 @@ struct Pages:PageFrame {
             if(!tall)std::swap(side,at);
             window(side);
             Rect inside=in(side);
-            const int h=std::min(row,inside[3]/std::max(1,int(goods.size())));
-            for(const auto& good:goods){labelled({inside[0],inside[1],inside[2],h},-1,menu.wareName({good}),grouped(all.price(game,good)),ink);inside[1]+=h;}
+            const int fit=std::max(1,inside[3]/s.step),many=int(goods.size()),shown=many<=fit?many:fit-1; // where they do not all fit the last line says how many more there are
+            const int h=std::min(row,inside[3]/std::max(1,std::min(many,fit)));
+            for(int i=0;i<shown;++i){const auto& good=goods[std::size_t(i)];labelled({inside[0],inside[1],inside[2],h},-1,menu.wareName({good}),grouped(all.price(game,good)),ink);inside[1]+=h;}
+            if(shown<many)put("and "+std::to_string(many-shown)+" more",{inside[0],inside[1],inside[2],h},0,dim);
         }
         bool placed=false; // where no shop has a place of its own the name says it all
         for(std::size_t i=0;i<all.count();++i)placed=placed||!all.place(i).empty();
@@ -1245,12 +1247,13 @@ struct Pages:PageFrame {
                 for(const auto& socket:rules.sockets()->sockets(then))there[std::size_t(socket.first)]=true;
                 for(std::size_t k=0;k<there.size();++k)if(!there[k])then.stones[k]=Stone{};
             }
-            // The value that changes most stands for them all.
+            // The value that changes most stands for them all, but where the game's own shops go by one.
+            const int only=rules.shops()->compares(good);
             int most=0;
             std::string what;
             try{
                 const auto after=rules.worth(then,{game.magicOrder});
-                for(std::size_t i=0;i<rules.values().size();++i)if(const int by=after.values[i]-now->values[i];rules.values()[i].holds==Holds::nothing&&std::abs(by)>std::abs(most)){most=by;what=valueName(i);}
+                for(std::size_t i=0;i<rules.values().size();++i)if(const int by=after.values[i]-now->values[i];only>=0?int(i)==only:rules.values()[i].holds==Holds::nothing&&std::abs(by)>std::abs(most)){most=by;what=valueName(i);}
             }catch(const std::exception&){return out;}
             const auto by=(most>0?"+":"")+std::to_string(most);
             out.mark=most>0?"Better":most<0?"Worse":"Equal";out.brief=most?by:"=";out.color=most>0?better:most<0?worse:ink;
@@ -1267,25 +1270,42 @@ struct Pages:PageFrame {
         ShopPage page;
         page.title=rules.shops()->name(now.shop);page.gil=grouped(game.gil)+" gil";page.notice=menu.said();
         page.selling=now.selling;page.command=now.bar;page.cursor=cursor;page.columns=menu.columns();
+        const bool makes=menu.makes();
+        if(makes){page.deed="Make";page.entry="Synthesize";page.buys=false;}
         const auto held=[&](const Menu::Ware& ware)->int{
             return ware.good.stone?int(std::count_if(game.stock.begin(),game.stock.end(),[&](const Stone& stone){return stone.kind==ware.good.number;})):rules.bag()->count(game,ware.good.number);
         };
         const auto wearable=[&](const Good& good){
             const auto* kind=good.stone||!rules.equipment()?nullptr:rules.bag()->kindOf(good.number);
             const auto& places=rules.equipment()?rules.equipment()->places():std::vector<Place>{};
-            return kind&&std::any_of(places.begin(),places.end(),[&](const Place& place){return place.table==kind->table;});
+            // Where all things lie in one table it is not enough that the place takes from it: somebody has to be able to wear it.
+            for(std::size_t place=0;kind&&place<places.size();++place)if(places[place].table==kind->table)
+                for(const auto& c:game.characters)if(rules.equipment()->mayWear(c.row,place,good.number-kind->first))return true;
+            return false;
         };
         for(const auto& ware:all){
             const auto price=menu.warePrice(ware);
-            page.offers.push_back({menu.wareName(ware),std::to_string(ware.good.stone?1:ware.count),price<0?"--":grouped(price),-1,price>=0&&(now.selling||price<=(long long)game.gil)});
+            page.offers.push_back({menu.wareName(ware),std::to_string(ware.good.stone?1:ware.count),price<0?"--":grouped(price),-1,price>=0&&(now.selling||rules.shops()->ready(game,ware.good))});
             page.compares=page.compares||wearable(ware.good);
         }
         const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
-        page.hint=now.bar==0?"Buy from the shop.":now.bar==1?"Sell what is in the bag.":now.bar==2?"Leave the shop.":chosen?menu.wareHelp(*chosen):"";
+        page.hint=now.bar==0?makes?"A new thing is made out of others.":"Buy from the shop.":now.bar==1?"Sell what is in the bag.":now.bar==2?"Leave the shop.":chosen?menu.wareHelp(*chosen):"";
         if(chosen){
             page.owned=std::to_string(held(*chosen));page.item=menu.wareName(*chosen);
             page.total=grouped(std::max(0LL,menu.warePrice(*chosen))*now.quantity)+" gil";
             page.single=chosen->good.stone;
+            if(wearable(chosen->good)){ // what the characters the player knows wear of it
+                int worn=0;
+                const auto* kind=rules.bag()->kindOf(chosen->good.number);
+                const auto& places=rules.equipment()->places();
+                for(std::size_t who=0;who<game.characters.size();++who)if(who<game.known.size()&&game.known[who])
+                    for(std::size_t place=0;place<places.size();++place)worn+=places[place].table==kind->table&&game.characters[who].worn[place]==chosen->good.number-kind->first;
+                page.equipped=std::to_string(worn);
+            }
+            for(const auto& part:rules.shops()->takes(chosen->good)){
+                const int there=rules.bag()->count(game,part.number),need=part.count*(now.asking?now.quantity:1);
+                page.takes.push_back({menu.wareName({{false,part.number}}),std::to_string(there)+" / "+std::to_string(need),"",-1,there>=need});
+            }
             if(!now.selling&&wearable(chosen->good))for(const int member:game.party)if(member>=0)page.party.push_back(fitting(member,chosen->good));
         }
         page.asking=now.asking;page.quantity=now.quantity;

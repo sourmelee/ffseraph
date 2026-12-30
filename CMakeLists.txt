@@ -192,7 +192,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff8-look/look.cpp src/neutral/providers/ff8-shops/shops.cpp src/neutral/providers/ff8-refine/refine.cpp
     src/neutral/providers/ff8-remodel/remodel.cpp
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
-    src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp
+    src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp src/neutral/providers/ff9-shops/shops.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")

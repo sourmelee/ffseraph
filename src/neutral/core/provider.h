@@ -370,7 +370,8 @@ struct LimitDoor {
 // Door "shops": what shops sell and what they pay. Which shop is open, a
 // script of the field or the menu's cheat says; the caller moves the things
 // and the gil (Rules::buy, sell).
-struct Good {bool stone=false;int number=0;}; // a kind of stone, or a number of the bag
+struct Good {bool stone=false;int number=0,recipe=-1;}; // a kind of stone, or a number of the bag; recipe: which of the shop's recipes makes it, -1 it is sold as it is
+struct Part {int number=0,count=0;};                   // of the bag
 struct ShopsDoor {
     virtual ~ShopsDoor()=default;
     virtual std::size_t count() const=0;
@@ -387,6 +388,12 @@ struct ShopsDoor {
     virtual long long worth(const Game&,int number) const {return worth(number);}
     virtual bool calls(const Game& game,std::size_t shop) const {return shop<game.visited.size()&&game.visited[shop];} // whether it comes when it is called (door `refining`)
     virtual std::uint32_t purse() const {return 0xFFFFFFFFU;} // the most gil
+    // A shop that makes things of others (synthesis): each good there has a recipe, its price is the work's, and the shop buys nothing.
+    virtual bool makes(std::size_t) const {return false;}
+    virtual std::vector<Part> takes(const Good&) const {return {};}   // what one of it takes out of the bag besides the gil
+    virtual bool there(std::size_t) const {return true;}              // false: a number of the game behind which no shop stands
+    virtual bool ready(const Game& game,const Good& good) const {return price(game,good)<=game.gil;} // whether it is written bright
+    virtual int compares(const Good&) const {return -1;}              // the value (of ValueList) such a thing is judged by; -1: the one it changes most
 };
 // Door "refining": what the whole party can do from the menu by what its
 // guardians have learned: things, spells and cards are made into others, a
@@ -410,7 +417,6 @@ struct RefiningDoor {
 };
 // Door "remodel": what a character wears is made into another of its kind,
 // from things of the bag and gil. What was worn is gone.
-struct Part {int number=0,count=0;}; // of the bag
 struct RemodelDoor {
     struct Offer {int row=0;bool now=false;}; // now: everything for it is there
     virtual ~RemodelDoor()=default;

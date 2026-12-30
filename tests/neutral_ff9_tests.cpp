@@ -38,7 +38,7 @@ constexpr std::array<const char*,5> kept{"speed","strength","magic","spirit","ma
 class Vectors {
 public:
     explicit Vectors(const Rules& rules):rules_(rules){
-        check(rules.levels()&&rules.equipment()&&rules.abilities()&&rules.uses(),"the rules lack a door");
+        check(rules.levels()&&rules.equipment()&&rules.abilities()&&rules.uses()&&rules.shops()&&rules.bag(),"the rules lack a door");
         for(std::size_t i=0;i<kept.size();++i)kept_[i]=at(kept[i]);
     }
     std::map<std::string,int> equal(const std::string& lines){
@@ -71,6 +71,21 @@ private:
         for(int n=in.next();n>0;--n){const auto place=std::size_t(in.next());c.learned.at(place)=in.next();}
         for(int n=in.next();n>0;--n)c.chosen.at(std::size_t(in.next()))=true;
         return c;
+    }
+    // A purse and a bag, as a game has them; and back, by the number of the thing.
+    Game bag(Reader& in) const {
+        auto game=rules_.newGame();
+        game.gil=std::uint32_t(in.next());
+        std::fill(game.bag.begin(),game.bag.end(),BagPlace{});
+        for(int n=in.next();n>0;--n){const int number=in.next();rules_.bag()->add(game,number,in.next());}
+        return game;
+    }
+    static std::vector<long long> told(const Game& game){
+        std::map<int,int> there;
+        for(const auto& place:game.bag)if(place.number>=0)there[place.number]+=place.count;
+        std::vector<long long> got{(long long)game.gil,(long long)there.size()};
+        for(const auto& [number,count]:there){got.push_back(number);got.push_back(count);}
+        return got;
     }
     static void set(const Character& c,std::vector<long long>& got){
         std::vector<long long> places;
@@ -154,6 +169,50 @@ private:
             got={int(did==Used::done)};
             for(const auto& c:team){got.push_back(c.hp);got.push_back(c.mp);got.push_back(c.mood);}
             got.push_back(count);
+        }else if(which=="ff9-shops goods"||which=="ff9-shops made"){
+            const auto& shops=*rules_.shops();
+            const auto shop=std::size_t(in.next());
+            const bool made=which=="ff9-shops made";
+            if(made==shops.makes(shop))for(const auto& good:shops.goods(shop)){
+                got.push_back(good.number);got.push_back(shops.price(good));
+                std::vector<int> takes;
+                for(const auto& part:shops.takes(good))takes.insert(takes.end(),std::size_t(part.count),part.number);
+                check(made||takes.empty(),"what is sold takes something");
+                takes.resize(2,-1);
+                if(made)got.insert(got.end(),takes.begin(),takes.end());
+            }
+        }else if(which=="ff9-shops worth")got={rules_.shops()->worth(in.next())};
+        else if(which=="ff9-shops most"||which=="ff9-shops trade"){
+            const auto& shops=*rules_.shops();
+            const auto shop=std::size_t(in.next()),line=std::size_t(in.next());
+            const int many=which=="ff9-shops trade"?in.next():0;
+            auto game=bag(in);
+            const auto good=shops.goods(shop).at(line);
+            const int most=shops.most(game,good);
+            check(shops.ready(game,good)==(most>0),"what is written bright is not what can be had");
+            if(!many){ // the rules refuse one more in words and change nothing
+                got={most};
+                const auto before=told(game);
+                check(!rules_.buy(game,good,most+1).empty()&&told(game)==before,"more was sold than can be had");
+            }else{check(rules_.buy(game,good,many).empty(),"a trade was refused");got=told(game);}
+        }else if(which=="ff9-shops sell"){
+            const int item=in.next(),many=in.next();
+            auto game=bag(in);
+            check(rules_.sell(game,item,many).empty(),"a sale was refused");
+            got=told(game);
+        }else if(which=="ff9-shops compared"){
+            const int item=in.next();
+            auto c=state(in);
+            std::size_t place=0;
+            while(place<equipment.places().size()&&!equipment.mayWear(c.row,place,item))++place;
+            got={0};
+            if(place<equipment.places().size()){
+                const int by=rules_.shops()->compares({false,item});
+                const auto now=rules_.worth(c);
+                c.worn[place]=item;
+                const auto then=rules_.worth(c);
+                got={1,by<0?0:now.values[std::size_t(by)],by<0?0:then.values[std::size_t(by)]};
+            }
         }else check(false,"a rule these tests do not know: "+which);
         check(in.at==given.size(),"a vector of "+which+" is longer than its rule");
         return got;
@@ -199,6 +258,20 @@ void played(const Module& module,const Rules& rules){
     int number=0;
     while(number<256&&!rules.uses()->casts(number))++number;
     check(rules.cast(game,0,spell,number,0,false).find("silenced")!=std::string::npos,"who is silenced cast a spell");
+    // Synthesis by the one door the menu has: everything there is made once, out of what it takes; without that it is refused in words.
+    const auto& shops=*rules.shops();
+    int made=0;
+    for(std::size_t shop=0;shop<shops.count();++shop)for(const auto& good:shops.goods(shop)){
+        if(good.recipe<0)continue;
+        auto one=rules.newGame();
+        one.gil=9999999;
+        check(rules.buy(one,good,1).find("made of")!=std::string::npos,"something was made out of nothing");
+        for(const auto& part:shops.takes(good))rules.bag()->add(one,part.number,part.count);
+        const int had=rules.bag()->count(one,good.number);
+        check(rules.buy(one,good,1).empty()&&rules.bag()->count(one,good.number)==had+1&&one.gil==9999999-shops.price(good),"synthesis does not add up");
+        ++made;
+    }
+    check(made>100&&!shops.there(23)&&shops.there(0),"the example makes too little, or has shops nobody opens");
     // The look: the first row at first, the others to choose from, each with its pattern.
     const auto* look=rules.look();
     check(look&&look->fill=="fill"&&look->others.size()==1&&look->others[0].fill=="fill-2"&&!look->sounds.empty(),"the looks of the example are not there");
@@ -222,7 +295,8 @@ int main(int argc,char** argv){
         for(const auto& [rule,cases]:equal)std::cout<<rule<<": "<<cases<<" cases equal\n";
         if(any)return 0;
         for(const char* rule:{"ff9-levels start","ff9-levels experience","ff9-levels level","ff9-levels gain","ff9-levels join","ff9-equipment start","ff9-equipment wears","ff9 worth","ff9 change",
-                              "ff9-abilities turn","ff9-abilities gain","ff9-abilities lists","ff9-use offers","ff9-use casts","ff9-use spreads","ff9-use item","ff9-use cast"})
+                              "ff9-abilities turn","ff9-abilities gain","ff9-abilities lists","ff9-use offers","ff9-use casts","ff9-use spreads","ff9-use item","ff9-use cast",
+                              "ff9-shops goods","ff9-shops made","ff9-shops worth","ff9-shops most","ff9-shops trade","ff9-shops sell","ff9-shops compared"})
             check(equal.count(rule)==1,std::string("no vectors for ")+rule);
         played(module,rules);
         std::cout<<"the providers of Final Fantasy IX are what their reference rules say\n";

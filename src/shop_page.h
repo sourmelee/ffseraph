@@ -17,6 +17,9 @@ struct ShopPage {
     std::vector<ShopMember> party;
     // How many, once an offer is chosen; a spell is bought once.
     bool asking=false,single=false;std::string item,total;int quantity=1;
+    // A shop that makes things of others: its bar has one entry of that name and Exit; what the pointed-at one takes, `count` how many there are of how many.
+    bool buys=true;std::string entry="Buy",deed="Buy";
+    std::vector<ShopOffer> takes;
 };
 // `faces` holds the party's pictures (file shopFace, member the member's
 // id); `commands` the bar's entries and, with a pointer, the buttons of the

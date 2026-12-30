@@ -619,6 +619,7 @@ it always did.
 | `src/neutral/providers/ff9-equipment/` | Final Fantasy IX: weapon, head, wrist, body, add-on, all rows of one table; four values lifted, four of defence, elements laid on each other (80032E84, 801F31B0, 800BC0D0). A weapon can be changed, not taken off |
 | `src/neutral/providers/ff9-abilities/` | Final Fantasy IX: what is worn teaches, points make it learnt for good; support abilities are set and paid with magic stones, and four of them lift HP and MP; the lists of the commands (801F0CC4, 801EFE2C, 801F26C4, 801F1A04). Offers the door `abilities` |
 | `src/neutral/providers/ff9-use/` | Final Fantasy IX: what items and spells do outside battle, throw for throw (800654F8), and the seven statuses that outlast one |
+| `src/neutral/providers/ff9-shops/` | Final Fantasy IX: its shops (door `shops`; 0/60: 801F57C8, 801F6F00, 801F8224): goods, prices, how many; synthesis, where a good has a recipe and takes two things out of the bag; which one value a thing is compared by |
 | `src/neutral/providers/ff9-look/` | Any module: every row of the table `look` as a look to choose from, each with a pattern in its windows; the first is the one a game begins with (`Look::others`) |
 | `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` and the table `menu_sounds` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
 | `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells, whom the player knows, whether the party stands at a save point, and where the game's throws stand |
@@ -921,7 +922,22 @@ neither.
   learn. Items and spells get the game's throws (`Throws`). A module may bring
   more looks than one: Final Fantasy IX has its grey windows and its blue ones.
   The page is laid out in every look for nine screens in the test
-  `neutral_menu_pages_abilities`. There is no battle, no Trance and no shop yet.
+  `neutral_menu_pages_abilities`. There is no battle and no Trance yet.
+
+- **Final Fantasy IX: shops and synthesis** (30 December): `ff9-shops` gives
+  what FFSentinel's `tools/ff9_shops.py` gives, which equals the game's shop
+  program there; `neutral_ff9_rules` has 1,732 cases now, a private run on the
+  disc's own tables 45,459. **The door `shops` for every game:** a good may have
+  a recipe (`Good::recipe`, `takes`), and a shop that `makes` its goods has one
+  entry, *Synthesize*, shows what the pointed-at one takes and how much of it
+  is there, and buys nothing; `Rules::buy` takes the parts out of the bag. A
+  number behind which no shop stands is left out (`there`), a thing may be
+  judged by one value (`compares`), and the page says how many are worn.
+  *Make room* halves the bag, as nothing can be made while it is full.
+  Platform door: `ShopPage` (`shop_page.*`) has a name for its entry, a word
+  for what is done, and what an offer takes, all empty for Dimensions; 60,000
+  of its pages by lot are the same as before to the last number. Shops open
+  from the cheat *Shops*: nobody stands behind a counter yet.
 
 ## Steps
 

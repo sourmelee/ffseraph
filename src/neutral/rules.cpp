@@ -30,6 +30,7 @@
 #include "providers/ff9-equipment/equipment.h"
 #include "providers/ff9-levels/levels.h"
 #include "providers/ff9-look/look.h"
+#include "providers/ff9-shops/shops.h"
 #include "providers/ff9-use/use.h"
 #include "providers/items/bag.h"
 #include "providers/mp/mp.h"
@@ -41,7 +42,7 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,34> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,35> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
@@ -52,7 +53,7 @@ constexpr std::array<Made,34> made{{{"growth","ff7-levels",makeFf7Levels},{"equi
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
     {"resources","ff8-shops",makeFf8Shops},{"resources","ff8-refine",makeFf8Refine},{"resources","ff8-remodel",makeFf8Remodel},{"look","ff8-look",makeFf8Look},
     {"growth","ff9-levels",makeFf9Levels},{"equipment","ff9-equipment",makeFf9Equipment},{"abilities","ff9-abilities",makeFf9Abilities},
-    {"resources","ff9-use",makeFf9Use},{"look","ff9-look",makeFf9Look}}};
+    {"resources","ff9-shops",makeFf9Shops},{"resources","ff9-use",makeFf9Use},{"look","ff9-look",makeFf9Look}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
@@ -483,12 +484,15 @@ std::string Rules::buy(Game& game,const Good& good,int count) const {
     if(!shops||count<1)throw std::logic_error("buy: no such door, or nothing");
     const std::uint64_t cost=std::uint64_t(shops->price(game,good))*std::uint64_t(count);
     if(cost>game.gil)return "There is not enough gil.";
+    const auto parts=shops->takes(good);
+    for(const auto& part:parts)if(!doors_.bag||doors_.bag->count(game,part.number)<part.count*count)return "Something that it is made of is missing.";
     if(shops->most(game,good)<count)return good.stone?"The stock has no room.":"No more of it can be carried.";
     if(good.stone)*std::find_if(game.stock.begin(),game.stock.end(),[](const Stone& s){return s.kind<0;})=Stone{good.number,0};
     else if(const int took=doors_.bag->add(game,good.number,count);took!=count){
         if(took)doors_.bag->take(game,good.number,took);
         return "The bag has no room for it.";
     }
+    for(const auto& part:parts)doors_.bag->take(game,part.number,part.count*count); // what is made lies in the bag before
     game.gil-=std::uint32_t(cost);
     return {};
 }
