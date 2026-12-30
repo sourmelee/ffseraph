@@ -523,7 +523,8 @@ int main(int argc,char** argv){
         bag.add(game,knife,96);
         const auto before2=ann().worn;
         check(held(knife)==99&&rules.wear(game,0,0,-1)=="The bag has no room for what is worn now."&&!door.canHoldAll(game,0)&&!rules.strongest(game,0).empty()&&!rules.undress(game,0).empty()&&!rules.change(game,0,2).empty()&&ann().worn==before2,"a full bag");
-        bag.take(game,knife,50);
+        rules.everything(game);
+        check(held(knife)==97&&door.canHoldAll(game,0)&&ann().worn==before2,"the cheat made no room for what is worn");
         check(rules.strongest(game,0).empty(),"the strongest could not be worn");
         const auto best=ann().worn;
         check(best[0]>=0&&best[2]>=0&&best[3]>=0&&best[4]>=0&&rules.strongest(game,0).empty()&&ann().worn==best,"the strongest is not the same twice, or a place stayed empty");

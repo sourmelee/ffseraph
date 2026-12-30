@@ -636,7 +636,9 @@ std::pair<int,int> Rules::everything(Game& game) const {
             if(name(kind.table,row).empty()||leftBehind(kind.table,row))continue;
             const int number=kind.first+row;
             const auto at=std::find_if(worn.begin(),worn.end(),[&](const auto& w){return w.first==number;});
-            if(bag->add(game,number,kind.most-bag->count(game,number)-(at==worn.end()?0:at->second))>0)++things;
+            const int room=kind.most-bag->count(game,number)-(at==worn.end()?0:at->second);
+            if(room<0)bag->take(game,number,-room); // a bag that was full before: what is worn could not be taken off
+            else if(bag->add(game,number,room)>0)++things;
         }
     }
     if(const auto* door=doors_.stones)for(std::size_t kind=0;kind<door->count();++kind){
