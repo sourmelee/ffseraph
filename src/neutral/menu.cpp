@@ -82,6 +82,7 @@ std::vector<Menu::Cheat> Menu::cheats() const {
         if(!battles_.empty())out.push_back(Cheat::battles);
         if(rules_.encounters())out.push_back(Cheat::peace);
         if(jukebox&&!jukebox->songs().empty())out.push_back(Cheat::songs);
+        if(harbour&&!harbour->vehicles().empty())out.push_back(Cheat::vehicles);
     }
     if(cheat("party")){
         if(rules_.parties()){out.push_back(Cheat::lead);out.push_back(Cheat::unite);}
@@ -106,6 +107,7 @@ std::string_view Menu::cheatName(Cheat cheat){
     case Cheat::battles:return "Battles";
     case Cheat::peace:return "Battles on the way";
     case Cheat::songs:return "Songs";
+    case Cheat::vehicles:return "Vehicles";
     case Cheat::lead:return "The other party";
     case Cheat::unite:return "Both parties together";
     case Cheat::party:break;
@@ -132,6 +134,7 @@ std::string Menu::cheatHelp(Cheat cheat) const {
     case Cheat::battles:return "Lists every battle of the game; each can be fought from here.";
     case Cheat::peace:return game_.peace?"None come now while the party walks. OK lets them come again.":"They come while the party walks. OK keeps them away; what waits at a place still waits.";
     case Cheat::songs:return "Lists the songs of the game that can be heard; each can be played from here.";
+    case Cheat::vehicles:return "Lists what the party can ride, sail and fly in this game; each can be called to where one stands.";
     case Cheat::lead:{
         const int next=waitingParty();
         return next<0?"Nobody is in another party.":"Leads "+named(rules_.parties()->table(),next,"party")+", with a bag of their own, as the story does from chapter to chapter.";
@@ -237,6 +240,7 @@ std::size_t Menu::rows() const {
     if(page_=="limit")return std::size_t(rules_.limit()->tiers());
     if(page_=="shops")return shops().size();
     if(page_=="songs")return jukebox?jukebox->songs().size():0;
+    if(page_=="vehicles")return harbour?harbour->vehicles().size():0;
     if(page_=="battles")return battles_.size();
     if(page_=="ability")return services().size();
     if(page_=="refine")return recipes().size();
@@ -743,6 +747,9 @@ void Menu::open(){
     }else if(page_=="songs"){
         if(jukebox&&cursor_<jukebox->songs().size())jukebox->play(cursor_); // without a sound of the menu over it
         return;
+    }else if(page_=="vehicles"){
+        if(harbour&&cursor_<harbour->vehicles().size()){said_=harbour->call(cursor_);event_=harbour->vehicles()[cursor_].here?Event::ok:Event::refused;}
+        return;
     }else if(page_=="refine"){
         const auto all=recipes();
         if(all.empty()){said_="There is nothing here that it makes something of.";return;}
@@ -820,6 +827,7 @@ void Menu::open(){
             game_.peace=!game_.peace;
             said_=game_.peace?"No battle comes on the way now.":"Battles come on the way again.";
         }else if(all[cursor_]==Cheat::songs){page_="songs";cursor_=0;
+        }else if(all[cursor_]==Cheat::vehicles){page_="vehicles";cursor_=0;
         }else if(all[cursor_]==Cheat::lead)leadOther();
         else if(all[cursor_]==Cheat::unite)uniteParties();
         else{page_="order";cursor_=0;anybody_=true;}
@@ -1289,10 +1297,10 @@ bool Menu::press(Key key){
         if(byCommand()&&!bar_){bar_=true;cursor_=0;break;} // to the commands first
         if(byCommand())bar_=false;
         if(page_=="junction")rules_.leave(game_,character());
-        if(const bool songs=page_=="songs";songs||page_=="battles"){
+        if(const bool songs=page_=="songs",vehicles=page_=="vehicles";songs||vehicles||page_=="battles"){
             if(songs&&jukebox)jukebox->stop();
             const auto all=cheats();
-            page_="cheats";cursor_=std::size_t(std::find(all.begin(),all.end(),songs?Cheat::songs:Cheat::battles)-all.begin())%std::max<std::size_t>(1,all.size());
+            page_="cheats";cursor_=std::size_t(std::find(all.begin(),all.end(),songs?Cheat::songs:vehicles?Cheat::vehicles:Cheat::battles)-all.begin())%std::max<std::size_t>(1,all.size());
             break;
         }
         // Behind the page of cheats, or behind that of what the party can do: back to the line that opened it.
@@ -1678,6 +1686,11 @@ Menu::Screen Menu::screen() const {
         const auto all=jukebox?jukebox->songs():std::vector<Jukebox::Entry>{};
         for(std::size_t i=0;i<all.size();++i)L.push_back({padded(all[i].name,30)+(all[i].plays?"plays":""),i==cursor_});
         out.keys="Up Down: choose   Enter: play   Backspace: the song of the map again";
+    }else if(page_=="vehicles"){
+        L.push_back({"Vehicles",false,true});
+        const auto all=harbour?harbour->vehicles():std::vector<Harbour::Entry>{};
+        for(std::size_t i=0;i<all.size();++i)L.push_back({padded(all[i].name,30)+all[i].where,i==cursor_});
+        out.keys="Up Down: choose   Enter: call it"+back;
     }else if(page_=="shop"){
         const auto& s=shopping_;
         L.push_back({rules_.shops()->name(s.shop)+"   Gil "+std::to_string(game_.gil),false,true});

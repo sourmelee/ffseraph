@@ -84,7 +84,7 @@ public:
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
     bool hasRows() const {return rules_.actions()&&rules_.actions()->rows();} // the party stands in two rows: on the page Order the key for it changes one's row
-    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,songs,lead,unite,party};
+    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,songs,vehicles,lead,unite,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -144,6 +144,14 @@ public:
         virtual std::string said() const {return {};} // why the last one is not heard
     };
     Jukebox* jukebox=nullptr;
+    // Who knows the module's vehicles (travel.h), when it has any: the page `vehicles`, opened by a cheat, calls one to where the party can board it. It must outlive the menu.
+    struct Harbour {
+        struct Entry {std::string name,where;bool here=false;}; // where: "with the party", "waits on ...", or that it is not there yet
+        virtual ~Harbour()=default;
+        virtual std::vector<Entry> vehicles() const =0;
+        virtual std::string call(std::size_t entry)=0;   // says where it waits, or why it does not come
+    };
+    Harbour* harbour=nullptr;
     // What can be done with a place for a saved game: what offered() lists on the page `save`.
     enum class Deed {save,load,erase,keep,sure}; // sure: erase, asked again
     const std::vector<Saves::Slot>& slots() const {return slots_;} // as they were read when the page was opened or last changed

@@ -76,7 +76,7 @@ struct Extra {
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
     void (*writeBy)(Out&,const Game&,const Rules&)=nullptr;              // in the place of `write`, for what needs the rules to be written
 };
-extern const std::array<Extra,12> extras;
+extern const std::array<Extra,13> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -189,7 +189,7 @@ std::vector<int> party(In& in,const Game& game){
     return saved;
 }
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,12> extras{{
+const std::array<Extra,13> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -392,6 +392,21 @@ const std::array<Extra,12> extras{{
          require(g.story.number>=0&&g.story.clock>=-1&&std::adjacent_find(marks.begin(),marks.end(),[](int a,int b){return a>=b;})==marks.end()&&(marks.empty()||(marks.front()>=0&&marks.back()<=65535)),
              "The saved game is damaged: its story cannot be right.");
      }},
+    // What one rides, sails and flies: by name, whether it is there and where it waits; and which the party sits in.
+    {"RIDE",1,
+     [](const Game& g){return !g.fleet.all.empty();},
+     [](Out& o,const Game& g){
+         o.i32(g.fleet.in);
+         o.u32(std::uint32_t(g.fleet.all.size()));
+         for(const auto& one:g.fleet.all){o.text(one.name);o.u8(one.here);o.text(one.map);o.i32(one.x);o.i32(one.y);}
+     },
+     [](In& in,unsigned,Game& g,const Rules&,const Tables&){
+         g.fleet.in=in.i32();
+         g.fleet.all.resize(in.many(13));
+         for(auto& one:g.fleet.all){one.name=in.text();one.here=in.flag();one.map=in.text();one.x=in.i32();one.y=in.i32();}
+         require(g.fleet.in>=-1&&(g.fleet.in<0||std::size_t(g.fleet.in)<g.fleet.all.size())&&std::all_of(g.fleet.all.begin(),g.fleet.all.end(),[](const Fleet::One& one){return one.map.empty()||validModuleName(one.map);}),
+             "The saved game is damaged: a vehicle cannot be right.");
+     }},
     // Of several parties and bags: those that wait, which are in use, and what everybody knows who carries a bag.
     {"PRTS",1,
      [](const Game& g){return !g.parties.empty();},
@@ -484,19 +499,21 @@ bool same(const Character& a,const Character& b){
         jobPoints==b.jobPoints&&abilities==b.abilities&&spells==b.spells&&same(together,b.together)&&cells==b.cells&&alike(heldSpells,b.heldSpells,[](const HeldSpell& x,const HeldSpell& y){return same(x,y);})&&
         junctions==b.junctions&&setCommands==b.setCommands&&setAbilities==b.setAbilities&&guardians==b.guardians&&bonds==b.bonds&&same(limits,b.limits)&&learned==b.learned&&chosen==b.chosen&&back==b.back;
 }
+bool same(const Fleet::One& a,const Fleet::One& b){const auto& [name,here,map,x,y]=a;return name==b.name&&here==b.here&&map==b.map&&x==b.x&&y==b.y;}
+bool same(const Fleet& a,const Fleet& b){const auto& [all,in]=a;return in==b.in&&alike(all,b.all,[](const Fleet::One& x,const Fleet::One& y){return same(x,y);});}
 bool same(const Pack& a,const Pack& b){
     const auto& [bag,gil,together]=a;
     return alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&gil==b.gil&&same(together,b.together);
 }
 }
 bool sameGame(const Game& a,const Game& b){
-    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fought,story,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
+    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fleet,fought,story,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
     (void)savePoint; // is not saved: where the party stands says it
     (void)seconds;   // is saved beside the game: Played::seconds
     return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
         alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&opened==b.opened&&
         parties==b.parties&&alike(packs,b.packs,[](const Pack& x,const Pack& y){return same(x,y);})&&led==b.led&&carried==b.carried&&same(together,b.together)&&
-        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled&&road==b.road&&fought==b.fought&&story==b.story&&peace==b.peace;
+        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled&&road==b.road&&same(fleet,b.fleet)&&fought==b.fought&&story==b.story&&peace==b.peace;
 }
 
 std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,const Played& played,std::uint64_t savedAt){

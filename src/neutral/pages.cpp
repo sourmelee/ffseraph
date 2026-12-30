@@ -1301,6 +1301,17 @@ struct Pages:PageFrame {
         const auto wrong=menu.jukebox?menu.jukebox->said():std::string();
         describe(!wrong.empty()?wrong:all.empty()?"No song of this module can be heard.":s.pointer?"Tap a song to hear it. Back: the song of the map again.":keys("{confirm}: play.   {cancel}: the song of the map again."));
     }
+    void vehicles(){
+        const auto all=menu.harbour?menu.harbour->vehicles():std::vector<Menu::Harbour::Entry>{};
+        header("Vehicles",{},small?"":std::to_string(all.size())+(all.size()==1?" vehicle":" vehicles"));
+        lines(98,body,1,int(all.size()),int(menu.line()),true,[&](int i,Rect cell){
+            const auto& one=all[std::size_t(i)];
+            const bool both=wide(one.name)+wide(one.where)+20<=cell[2];
+            if(both)labelled(cell,-1,one.name,one.where,one.here?ink:dim);
+            else put(one.name,cell,0,one.here?ink:dim);
+        });
+        describe(!menu.said().empty()?menu.said():s.pointer?"Which one is called? It comes to where the party can board it on this map.":keys("{confirm}: it comes to where the party can board it on this map.   {cancel}: back."));
+    }
     // The change that a thing of the shop makes to somebody, by the rules themselves.
     ShopMember fitting(int who,const Good& good){
         ShopMember out;
@@ -1683,6 +1694,7 @@ struct Pages:PageFrame {
         else if(page=="shops")shops();
         else if(page=="battles")battles();
         else if(page=="songs")songs();
+        else if(page=="vehicles")vehicles();
         else if(page=="shop")shop();
         else if(page=="abilities")abilities();
         else if(page=="ability")services();

@@ -53,6 +53,13 @@ public:
     bool on(int x,int y,int level) const;
     // The field's rule for a step from a square.
     bool may(int x,int y,unsigned direction,int level) const;
+    // Who does not walk but sits in something: it goes where this says, whatever the walls and people say, and lies before the
+    // layers over the figures. Empty: on foot.
+    void setCrosses(std::function<bool(int x,int y)> crosses) {crosses_=std::move(crosses);}
+    // Whether who walks could take a step now: the walls let them, and nobody stands there.
+    bool passes(unsigned direction) const;
+    // The next step may be taken onto this square whatever is there: something waits on it that one gets into.
+    void allow(int x,int y) {allowed_=ModuleMap::Square{x,y};}
     // Walls stop nobody; the map's edge still does.
     void setThroughWalls(bool on) {through_=on;}
     bool throughWalls() const {return through_;}
@@ -77,11 +84,13 @@ private:
     std::vector<ImagePixels> sheets_;
     ImagePixels figureSheet_,behind_;
     std::function<bool(int,int,int)> taken_;
+    std::function<bool(int,int)> crosses_;
+    std::optional<ModuleMap::Square> allowed_;
     int x_=0,y_=0,level_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
     int lapsX_=0,lapsY_=0;     // how often one has gone round, for what goes at another pace
     unsigned clock_=0;         // steps of the game on this map
     std::optional<std::array<int,2>> middle_;
     unsigned facing_=1;
-    bool walking_=false,blocked_=false,through_=false;
+    bool walking_=false,blocked_=false,through_=false,sent_=false;
 };
 }

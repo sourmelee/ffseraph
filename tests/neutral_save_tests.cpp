@@ -147,6 +147,12 @@ Game played(const Module& module,const Rules& rules,std::uint32_t seed){
     for(auto& number:game.road)number=below(1<<20); // the way
     for(int mark=below(5);mark<=65535&&game.fought.size()<std::size_t(seed%7);mark+=1+below(9000))game.fought.push_back(mark);
     game.peace=below(4)==0;
+    if(const Vehicles vehicles(module.tables);!vehicles.all().empty()){ // what one rides, sails and flies
+        const Ways ways(module.tables);
+        game.fleet=vehicles.begun(ways.files());
+        for(auto& one:game.fleet.all){one.here=below(2)!=0;one.map=one.here&&below(3)?ways.file(below(ways.files().size())):std::string();one.x=one.map.empty()?0:below(200);one.y=one.map.empty()?0:below(200);}
+        if(below(2)){game.fleet.in=below(game.fleet.all.size());auto& one=game.fleet.all[std::size_t(game.fleet.in)];one={one.name,true,{},0,0};}
+    }
     return game;
 }
 int roundTrips(const Module& module,int many){
@@ -426,6 +432,38 @@ int main(int argc,char** argv){
             check(Settings(at).chosen("look",looks,0)==0,"another file is an empty one");
             Settings none;none.choose("look",looks[1]);
             check(none.write()&&none.chosen("look",looks,0)==1,"without a file it is kept as long as it lives");
+        }
+        { // A voyage goes on from a save where it was, in the same vehicle, with every other where it was left.
+            const auto module=loadModule(fixtures/"module_vehicles");
+            const Rules rules(module.ruleset,module.tables);
+            const Vehicles vehicles(module.tables);
+            std::mt19937 dice(5);
+            auto game=rules.newGame(1);
+            Traveller one(module);
+            one.setGame(&game);
+            int rode=0;
+            for(int k=0;k<1500;++k){
+                if(dice()%9==0)one.call(vehicles.called()[dice()%vehicles.called().size()]);
+                if(dice()%7==0)one.ask();
+                const auto way=dice()%4;
+                for(int step=int(dice()%30);step>=0;--step)one.tick(way);
+                while(one.changing()||one.walker().walking())one.tick({});
+                if(k%100==0)one.goOn({"coast",5,3,1,{}});
+                const auto file=encodeSave(module,rules,{game,one.whereabouts(),0,{}},0);
+                auto then=decodeSave(module,rules,file);
+                check(sameGame(then.game,game),"the vehicles come back as they were saved");
+                Traveller other(module);
+                other.setGame(&then.game);
+                other.goOn(then.spot);
+                check(other.whereabouts()==one.whereabouts()&&other.riding()==one.riding()&&sameGame(then.game,game),"a voyage goes on where it was");
+                check(other.render(200,160).rgba==one.render(200,160).rgba,"and looks as it did");
+                if(one.riding()>=0){
+                    ++rode;
+                    auto bad=file;bad[chunkAt(file,"RIDE")+2]=std::uint8_t(vehicles.all().size());
+                    refusal([&]{decodeSave(module,rules,sealed(bad));});
+                }
+            }
+            check(rode>200,"the party sat in something often enough: "+std::to_string(rode));
         }
         // Where the party stands: on from every point of FFSentinel's route a second traveller, sent there by the first one's
         // whereabouts, walks the rest of it to the same squares. The way back out of a house is part of that.

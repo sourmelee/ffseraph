@@ -10,8 +10,10 @@
 // run): both must stand on the same square of the same map after every step.
 #include "core/whereabouts.h"
 #include "fights.h"
+#include "vehicles.h"
 #include "walk.h"
 #include <deque>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -29,6 +31,8 @@ struct Way {
     bool asked=false;                // taken only when the player asks for it
     int facing=4;                    // where one looks then: a direction, or 4 as before
     When when;                       // the story has it there
+    unsigned by=0;                   // 0: for who walks, and for who comes in a vehicle that enters; else a bit for each vehicle it is for
+    bool rides=false;                // the vehicle goes along; else it waits before the way
     int level=-1,toLevel=0;          // the level of its map it lies on (-1: all), and that of the square it leads to (core/map.h)
     bool holds(int px,int py) const {return px>=x&&py>=y&&px<x+wide&&py<y+high;}
 };
@@ -44,8 +48,10 @@ public:
     int row(const std::string& map) const;           // the row of `maps` with this file; -1 none
     const std::string& file(int row) const;          // maps/NAME.map; empty: the module has no such map
     const std::string& place(int row) const;         // what the place is called; empty: it has no name
-    const Way* at(int row,int x,int y,bool asked,int level=0,const Story& story={}) const; // the first way of the table on this square of a level that the story has there
-    const Way* into(int row) const;                  // the first way of the table that leads here from another map and is remembered
+    const std::vector<std::string>& files() const {return files_;} // of every row
+    // The first way of the table on this square of a level that the story has there and that is for who walks; with a vehicle for that one: its own, and when it `enters` those of who walks.
+    const Way* at(int row,int x,int y,bool asked,int level=0,const Story& story={},int vehicle=-1,bool enters=false) const;
+    const Way* into(int row,int vehicle=-1) const;   // the first way of the table that leads here from another map and is remembered
 private:
     std::vector<Way> ways_;                          // those that are there in a new game, in the order of the table
     std::vector<std::vector<std::size_t>> on_;       // of each map
@@ -77,7 +83,7 @@ public:
     const Residents& residents() const {return residents_;}
     // The game that is played: whoever stands first in its party is who walks, dressed for their job, and the fights that wait
     // at a place (fights.h) ask it. It must outlive the traveller; without it the module's first character walks and none waits.
-    void setGame(const Game* game) {game_=game;if(game)story_=&game->story;}
+    void setGame(Game* game);
     // The story alone, where there is no game (tests).
     void setStory(const Story* story) {story_=story;}
 
@@ -92,6 +98,18 @@ public:
     bool arrived() const {return arrived_;}
     const Waits* waits() const {return game_?fights_.at(*game_,map_,walker_->x(),walker_->y(),false):nullptr;}
     const Crowd& crowd() const {return *crowd_;}
+
+    // What one rides, sails and flies (vehicles.h). Which vehicle the party sits in: a row of the table `vehicles`; -1 on foot.
+    int riding() const {return fleet_->in;}
+    const Vehicles& vehicles() const {return vehicles_;}
+    const Fleet& fleet() const {return *fleet_;}
+    int song() const {return fleet_->in<0?-1:vehicles_.all()[std::size_t(fleet_->in)].song;} // over that of the map; -1 none
+    // The cheat: a vehicle comes to where one can board it. Says where it waits, or why it does not come.
+    std::string call(std::size_t vehicle);
+    // What asking would do about a vehicle here; empty: nothing.
+    std::string offer() const;
+    // Vehicles go as quick as they are (else a step of the game is one of who walks: for whoever counts squares).
+    void setQuick(bool on) {quick_=on;}
 
     // Walls stop nobody (a cheat, for looking at maps one cannot reach on foot yet). The map's edge still does.
     void setThroughWalls(bool on);
@@ -115,6 +133,19 @@ private:
     struct Spot {int map=0,x=0,y=0,level=0;};
     const Story& story() const {static const Story none;return story_?*story_:none;}
     bool take(const Way&,bool there=false);          // `there`: onto its very square, wall or none. False: it leads nowhere this module has; said() tells
+    bool leads(const Way&) const;                    // it leads somewhere, for who walks
+    void begin(unsigned direction);                  // before a step: who gets into something or out of it
+    bool askVehicle();                               // the player asks, sitting in one or standing where one waits
+    enum class Boards {step,none,ask};               // by a step onto it; also one that is carried else; by asking
+    int waiting(const Fleet&,int row,int x,int y,Boards) const; // the vehicle that waits there; -1 none. `none`: by a step or carried
+    void leave(Fleet&,int x,int y,bool beforeDoor) const; // the vehicle one sits in is left on that square
+    static void sit(Fleet&,int vehicle);             // it is the party's now
+    // The walker goes as what one sits in goes, and looks like it.
+    void dress(Walker&,const std::shared_ptr<const Waters>&,const Fleet&) const;
+    void ready();                                    // the vehicles by the names the module has now; those of a new game where the game has none yet
+    bool letsOut(int vehicle,int x,int y) const {return waters_->letsOut(vehicle,x,y)&&!walker_->map().blocked(x,y,walker_->level());}
+    const ImagePixels& craft(int vehicle) const;     // its sheet
+    std::vector<bool> shore() const;                 // the squares beside those who walks reaches without taking a way
     void step(std::optional<unsigned> direction);
     void change();                                   // in the dark: the next map
     void follow();                                   // whoever stands first in the party walks
@@ -128,7 +159,14 @@ private:
     Residents residents_;
     Fights fights_;
     Guards guards_;
-    const Game* game_=nullptr;
+    Vehicles vehicles_;
+    Game* game_=nullptr;
+    Fleet own_,nextFleet_;                           // own_: without a game
+    Fleet* fleet_=&own_;
+    std::shared_ptr<const Waters> waters_,nextWaters_; // of the map of walker_, and of next_
+    int boards_=-1;                                  // the vehicle one gets into when this step ends, waiting on the square the step leads to
+    bool quick_=true;
+    mutable std::map<int,ImagePixels> crafts_;
     const Story* story_=nullptr;
     bool arrived_=false;
     std::function<bool(int)> opened_;

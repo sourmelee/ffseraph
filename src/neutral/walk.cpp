@@ -74,15 +74,17 @@ Walker::Walker(const fs::path& folder,const ModuleMap& map,const Figure& figure)
 void Walker::stand(int x,int y,unsigned facing,int level){
     if(facing>3)throw std::runtime_error("A direction is 0 to 3.");
     level=map_.on(level);
-    if(map_.blocked(x,y,level)){
+    const auto closed=[&](int column,int row){return crosses_?!map_.inside(column,row)||!crosses_(column,row):map_.blocked(column,row,level);};
+    if(closed(x,y)){
         // Steps across and down counted together; of equally near squares the upper, of those the left one.
         long best=-1;int freeX=x,freeY=y;
         for(int row=0;row<map_.height;++row)for(int column=0;column<map_.width;++column){
-            if(map_.blocked(column,row,level))continue;
+            if(closed(column,row))continue;
             const long far=std::labs(long(column)-x)+std::labs(long(row)-y);
             if(best<0||far<best){best=far;freeX=column;freeY=row;}
         }
         x=freeX;y=freeY;
+        if(crosses_&&closed(x,y))throw std::runtime_error("The module's map has no square to stand on.");
     }
     place(x,y,facing,level);
 }
@@ -96,12 +98,16 @@ bool Walker::on(int x,int y,int level) const {
     return level==level_&&(walking_?(fromX_==x&&fromY_==y)||map_.next(fromX_,fromY_,facing_,level_)==ModuleMap::Square{x,y}:x_==x&&y_==y);
 }
 bool Walker::may(int x,int y,unsigned direction,int level) const {return mayStep(field_,x,y,direction,level);}
+bool Walker::passes(unsigned direction) const {
+    const auto to=map_.next(x_,y_,direction,level_);
+    return through_?map_.inside(to.x,to.y):mayStep(field_,x_,y_,direction,level_)&&!(taken_&&taken_(to.x,to.y,level_));
+}
 
 void Walker::send(std::optional<unsigned> direction){
-    const bool through=std::exchange(through_,true);
+    sent_=true;
     blocked_=false;
     tick(direction);
-    through_=through;
+    sent_=false;
 }
 void Walker::tick(std::optional<unsigned> direction){
     ++clock_;
@@ -111,8 +117,9 @@ void Walker::tick(std::optional<unsigned> direction){
         if(direction){
             facing_=*direction; // a figure turns before it walks, also towards a wall
             const auto to=before();
-            if(through_?map_.inside(to.x,to.y):mayStep(field_,x_,y_,facing_,level_)&&!(taken_&&taken_(to.x,to.y,level_))){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
+            if(sent_||crosses_||allowed_?map_.inside(to.x,to.y)&&(sent_||(allowed_&&*allowed_==to)||(crosses_&&crosses_(to.x,to.y))):passes(facing_)){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
             else blocked_=true;
+            allowed_.reset();
         }
         if(!walking_)walked_=0;
     }
@@ -158,8 +165,8 @@ ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others
     const bool roundX=(map_.round&1)!=0,roundY=(map_.round&2)!=0;
     // Which parts of the figure lie before the layers over the figures: standing, its own square says it;
     // on the way to the next both squares must (Final Fantasy VI, C0/4FAC and 4FE6).
-    auto front=map_.front(walking_?fromX_:x_,walking_?fromY_:y_,level_);
-    if(walking_){const auto to=map_.next(fromX_,fromY_,facing_,level_);front&=map_.front(to.x,to.y,level_);}
+    auto front=crosses_?3u:map_.front(walking_?fromX_:x_,walking_?fromY_:y_,level_);
+    if(walking_&&!crosses_){const auto to=map_.next(fromX_,fromY_,facing_,level_);front&=map_.front(to.x,to.y,level_);}
     // Everybody from the back to the front: who stands lower lies over who stands higher, the party over who stands beside it.
     std::vector<Shown> all;
     const auto seen=[&](Shown one){

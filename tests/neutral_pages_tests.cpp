@@ -114,12 +114,20 @@ struct Played final:Menu::Jukebox {
     void stop() override {on=-1;}
     std::string said() const override {return wrong;}
 };
+// Vehicles that are nowhere but on this page.
+struct Moored final:Menu::Harbour {
+    bool came=false;
+    std::vector<Entry> vehicles() const override {return {{"Canoe","with the party",true},{"The airship of the old engineer in the desert","waits: The floating continent",came},{"Ship","not there",false}};}
+    std::string call(std::size_t at) override {came=came||at==1;return at==2?"Ship: there is no place on this map where one could board it.":"The airship waits 3 squares to the east and 12 squares to the south.";}
+};
 void all(const Module& module){
     using Key=Menu::Key;
     Played songs;
     Menu menu(module);
     menu.options={{"Menu look",{"FFD","Classic (Advance)","Pixel Remaster style"},0,"The style of every window."},{"Font",{"PixelMplus12"},0,"The letters."}};
     menu.jukebox=&songs;
+    Moored moored;
+    menu.harbour=&moored;
     Shown places(module);
     menu.saves=&places;
     Checked checked{module};
@@ -281,6 +289,23 @@ void all(const Module& module){
         songs.wrong="A song cannot be heard: the-song.ogg is not a file this can read.";checked.page(menu,"songs, one that cannot be heard");songs.wrong.clear();
         menu.press(Key::back);
         expect(songs.on==-1&&menu.page()=="cheats"&&menu.cursor()==std::size_t(at-offered.begin()),"back stops it, and is where it was");
+        while(!menu.page().empty())menu.press(Key::back);
+    }
+    if(menu.cheat("everything")&&to("cheats")){ // the vehicles of the module, to be called
+        const auto offered=menu.cheats();
+        const auto at=std::find(offered.begin(),offered.end(),Menu::Cheat::vehicles);
+        expect(at!=offered.end(),"there is a page of vehicles where there are any");
+        menu.stand(std::size_t(at-offered.begin()));menu.press(Key::ok);
+        expect(menu.page()=="vehicles","the vehicles have a page");
+        checked.page(menu,"vehicles");
+        menu.stand(1);menu.press(Key::ok);
+        expect(moored.came&&menu.page()=="vehicles"&&!menu.said().empty(),"one comes, and says where it waits");
+        checked.page(menu,"vehicles, one came");
+        menu.stand(2);menu.press(Key::ok);
+        expect(menu.event()==Menu::Event::refused&&!menu.said().empty(),"one that cannot come says why");
+        checked.page(menu,"vehicles, one does not come");
+        menu.press(Key::back);
+        expect(menu.page()=="cheats"&&menu.cursor()==std::size_t(at-offered.begin()),"back is where it was");
         while(!menu.page().empty())menu.press(Key::back);
     }
     if(menu.cheat("everything")&&menu.rules().actions()&&to("cheats")){ // the battles of the module, to be fought

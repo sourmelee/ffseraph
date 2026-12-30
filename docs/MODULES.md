@@ -238,13 +238,14 @@ theirs, thirty places a module.
   compile until it is compared there. **For whoever adds one:** compare it,
   and add an `Extra`, a chunk of its own with a version, written only where
   there is any of it: saves of every other module stay as they are. There are
-  eleven: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
+  thirteen: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
   set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
   is learned from what is worn (`LRND`), cards, what the player knows how to
   make and the shops visited (`MADE`), the chests that are opened, by the mark
   the game itself knows them by (`CHST`), what battles leave behind and who
   stands in the back row (`BTLS`), the way (`ROAD`), the parties and bags
-  that wait with what is known together (`PRTS`). Give `played()` in the test something to
+  that wait with what is known together (`PRTS`), the story (`STRY`), what one rides
+  and where it waits (`RIDE`). Give `played()` in the test something to
   put there. A member that changes how old saves are read raises the version
   of its chunk, not of the file. `tests/fixtures/saves/` holds files of made-up
   games as this version wrote them; the test reads them for good. When a new
@@ -743,6 +744,7 @@ it always did.
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. On a map that goes round the figure walks on over the seam and the picture is drawn across it; a lift changes its level when it arrives. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/travel.*` | **The ways between maps** (29 December): `Ways` reads the table `exits` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Ways between maps"), `Traveller` walks a module's maps with a `Walker` for each: which way a step takes, the squares one can come back to (64), the next map read before the picture goes dark, six steps of the game down and six up. A way into a map the module does not have, or whose file is damaged, is told and not taken. It names no game; a module without these columns is walked on one map as before. The window shows what a place is called (`maps.title`) for two and a half seconds, takes Enter or A as the player's question, and, where the card has the cheat `everything`, G (Y on a controller) lets one walk through walls to look at places no way leads to on foot yet |
+| `src/neutral/vehicles.*`, `core/fleet.h` | **Vehicles** (30 December, owner: "Yes please."): `Vehicles` reads the tables `vehicles` and `vehicle_squares` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Vehicles"): how one gets in and out, what asking makes of it, its pace, its song, whether battles come, and which tiles it crosses, lands on and dives from. `Fleet` in `Game` has where each waits and which the party sits in; saved by name as the chunk `RIDE`. `Traveller` gets in and out, takes the ways a vehicle has of its own, leaves one before a door and finds it there again. The cheat *Vehicles* calls each to where the party can board it on this map, because no story gives them yet; beside *Tab: menu* the window says what Enter would do. It names no game |
 | `src/neutral/people.*` | **People and chests** (30 December): `Residents` reads the tables `people`, `talk` and `chests` by the columns every game shares (FFSentinel `docs/modules/format.md`, "People and chests"), `Crowd` has everybody of the map one is on: who stands in the way, who walks about and where to, who answers when the player asks, what of the chests is drawn. `Traveller` moves them after the party in every step of the game and draws them with it, whoever stands lower in front. What a chest gives goes into the bag, the purse or, a stone (`stone`, a row of the ruleset's stones), into the stock (`openChest`), once, and only when all of it fits. Who or what `heals` (a spring, a bed) makes everybody the player has met whole (`Rules::heal`): HP, MP, what ails them. Who is on another level (`level`) neither stands in the way nor answers; who is on none (-1) is only seen. It names no game; a module without these columns has nobody, as before |
 | `src/neutral/speech.*` | What somebody says: a window over the map in the menu's look, font and size, a page at a time; any key goes on. While somebody speaks nobody moves |
 | `src/neutral/songs.*` | **Songs on the maps**, the rule (30 December): `Songs` reads the table `songs` and the column `song` of `maps` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Songs on the maps"), `Playing` says which song plays when one comes to a map: the same goes on, another begins, a map that says nothing changes nothing, a number that is no song is silence. Which song a battle lays over the map's (`battles.song`, else `maps.battle_song`; none: the map's goes on) and which one a victory (`maps.won_song`) or the end of the game (`maps.lost_song`) it says too. No sound in it |
@@ -1084,6 +1086,16 @@ neither.
   while somebody speaks and in the menu, and ends a battle when it runs out.
   While the menu is open nobody moves any more, and it does not open in a
   scene or on the way through a door.
+
+- **Vehicles** (30 December, for all modules): the rule is FFSentinel's
+  `tools/module_vehicles.py`. The test `neutral_vehicles_contracts` goes its
+  route of 600 deeds on a made-up module with a vehicle of every kind (carried
+  along, boarded by a step or by asking, one that takes off, one that dives,
+  one that is gone when one gets out) and is after each on the same square, in
+  the same vehicle, with every other where the reference has it; 25,000 deeds
+  of other routes were run beside it. A vehicle goes round where the map does.
+  What is not there: a vehicle that a scene brings, one that flies by itself,
+  a view from above.
 
 - **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,

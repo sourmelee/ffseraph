@@ -714,6 +714,30 @@ private:
     bool on_=false;
 };
 
+// The module's vehicles for the page that calls them.
+class Stable final:public Menu::Harbour {
+public:
+    explicit Stable(Traveller& traveller,const Tables& tables):traveller_(traveller),ways_(tables),rows_(traveller.vehicles().called()){}
+    std::vector<Entry> vehicles() const override {
+        std::vector<Entry> out;
+        const auto& all=traveller_.vehicles().all();
+        const auto& fleet=traveller_.fleet();
+        for(const auto row:rows_){
+            const int other=all[row].becomes;
+            const auto now=other>=0&&fleet.all[std::size_t(other)].here?std::size_t(other):row; // as what it goes at the moment
+            const auto& one=fleet.all[now];
+            const auto& place=ways_.place(ways_.row(one.map));
+            out.push_back({all[row].name,fleet.in==int(now)?"the party is in it":!one.here?"not there":one.map.empty()?"with the party":"waits: "+(place.empty()?one.map:place),one.here});
+        }
+        return out;
+    }
+    std::string call(std::size_t at) override {return traveller_.call(rows_.at(at));}
+private:
+    Traveller& traveller_;
+    Ways ways_;
+    std::vector<std::size_t> rows_;
+};
+
 constexpr int closingSteps=18; // steps of the game the map takes to close before a battle
 constexpr int placeShown=75; // steps of the game the name of a place stands over the map
 
@@ -742,6 +766,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     // The songs: the map says which, whoever comes to it.
     Music music(module.folder,module.tables,MusicDevice::rate);
     Listening listening(music,module.tables);
+    Stable stable(traveller,module.tables);
     int heardOn=-1;
     Songs::Said heardSaid;
     const auto songsHere=[&](bool begins){ // the map's songs, or what the story says instead
@@ -761,6 +786,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     if(menu){
         menu->menu().saves=&saves;
         menu->menu().jukebox=&listening;
+        menu->menu().harbour=&stable;
         traveller.setOpened([&](int mark){return chestOpened(menu->menu().game(),mark);});
         traveller.setGame(&menu->menu().game());
     }
@@ -800,13 +826,22 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     // The songs of a battle (songs.h): one is laid over the map's as it begins, another when it is won; the map's goes on where it stood when it is left.
     enum class Hears {map,battle,victory,defeat} hears=Hears::map;
     const auto lay=[&](int song,Hears now){if(song!=Songs::nothing)music.over(song);hears=now;};
+    // Under those of a battle and over that of the map: what a scene has laid there, else the song of what the party rides.
+    constexpr int unknown=-2;
+    int ground=Songs::nothing;
+    const auto grounds=[&]{
+        const auto* rides=music.songs().find(traveller.song());
+        const int now=sceneSong>=0?sceneSong:traveller.song()!=Songs::nothing&&rides&&rides->heard()?traveller.song():int(Songs::nothing);
+        if(hears==Hears::map&&ground==now&&(now==Songs::nothing||music.isOver()))return;
+        if(now!=Songs::nothing)music.over(now);else music.back();
+        if(hears!=Hears::map)battleSong.reset();
+        ground=now;hears=Hears::map;
+    };
     const auto battleSongs=[&]{
         const auto* battle=menu?menu->battle():nullptr;
         if(fallen>=0){if(hears!=Hears::defeat){music.over(music.songs().ofDefeat(traveller.map()));hears=Hears::defeat;}}
-        else if(!battle&&!(comes&&closing>0)){
-            if(hears!=Hears::map){if(sceneSong>=0)music.over(sceneSong);else music.back();battleSong.reset();}
-            hears=Hears::map;
-        }else if(hears==Hears::map)lay(battleSong&&*battleSong!=Songs::nothing?std::max(*battleSong,int(Songs::nothing)):music.songs().ofBattle(traveller.map(),battle?menu->fought():comes->battle),Hears::battle);
+        else if(!battle&&!(comes&&closing>0))grounds();
+        else if(hears==Hears::map)lay(battleSong&&*battleSong!=Songs::nothing?std::max(*battleSong,int(Songs::nothing)):music.songs().ofBattle(traveller.map(),battle?menu->fought():comes->battle),Hears::battle);
         else if(hears==Hears::battle&&battle&&battle->end()==Battle::End::won)lay(music.songs().ofVictory(traveller.map()),Hears::victory);
     };
     // The game is over. What now?
@@ -861,7 +896,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         for(const auto& s:story->asked())switch(s.does){
         case SceneStep::Does::say:if(menu)speak(s.says);break;
         case SceneStep::Does::battle:if(menu){comes=Met{s.a,false};closing=0;battleSong=s.b;}break;
-        case SceneStep::Does::song:sceneSong=s.a;if(s.a>=0)music.over(s.a);else music.back();break;
+        case SceneStep::Does::song:sceneSong=s.a;ground=unknown;break; // heard at once, also when it is the one that plays
         case SceneStep::Does::sound:noises.play(s.a,s.b!=0);break;
         case SceneStep::Does::over:if(menu){fallen=0;effects.clear();noises.quiet();}break;
         default:if(!menu||!fulfil(menu->menu().game(),menu->menu().rules(),s))effects.ask(s);
@@ -1043,6 +1078,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                 }else if(words.ready()&&(menu||fromList)&&!story->playing()){ // say what is there
                     std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
                     if(mayPassWalls)hint+=traveller.throughWalls()?"   G: walls stop you again":"   G: walk through walls";
+                    if(const auto offer=traveller.offer();!offer.empty())hint+="   Enter: "+offer;
                     const int high=words.lineHeight()+10,wide=words.width(hint)+18;
                     painter.box(2,height-high-2,wide,high,scale);
                     painter.words(words,hint,11,height-high+3,scale);

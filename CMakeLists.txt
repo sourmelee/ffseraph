@@ -195,7 +195,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff8-remodel/remodel.cpp
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp src/neutral/providers/ff9-shops/shops.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/vehicles.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/battle_screen.cpp src/neutral/battle_page.cpp src/neutral/battle_art.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/fights.cpp src/neutral/scenes.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")
@@ -803,6 +803,11 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_scenes_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_scenes COMMAND seraph_neutral_scenes_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_scenes"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_scenes_route.txt")
+  # What one rides, sails and flies against FFSentinel's rule (tools/module_vehicles.py), on its made-up module with a vehicle of every kind.
+  add_executable(seraph_neutral_vehicles_tests tests/neutral_vehicles_tests.cpp)
+  target_link_libraries(seraph_neutral_vehicles_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_vehicles_contracts COMMAND seraph_neutral_vehicles_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_vehicles"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_vehicles_route.txt")
   # The songs of a module against FFSentinel's rule (tools/module_songs.py), on the same module and the same route.
   add_executable(seraph_neutral_songs_tests tests/neutral_songs_tests.cpp)
   target_link_libraries(seraph_neutral_songs_tests PRIVATE seraph_neutral_music)
