@@ -144,7 +144,7 @@ private:
     void dress(Walker&,const std::shared_ptr<const Waters>&,const Fleet&) const;
     void ready();                                    // the vehicles by the names the module has now; those of a new game where the game has none yet
     bool letsOut(int vehicle,int x,int y) const {return waters_->letsOut(vehicle,x,y)&&!walker_->map().blocked(x,y,walker_->level());}
-    const ImagePixels& craft(int vehicle) const;     // its sheet
+    const ImagePixels& craft(const std::string& sheet) const;
     std::vector<bool> shore() const;                 // the squares beside those who walks reaches without taking a way
     void step(std::optional<unsigned> direction);
     void change();                                   // in the dark: the next map
@@ -166,7 +166,7 @@ private:
     std::shared_ptr<const Waters> waters_,nextWaters_; // of the map of walker_, and of next_
     int boards_=-1;                                  // the vehicle one gets into when this step ends, waiting on the square the step leads to
     bool quick_=true;
-    mutable std::map<int,ImagePixels> crafts_;
+    mutable std::map<std::string,ImagePixels> crafts_;
     const Story* story_=nullptr;
     bool arrived_=false;
     std::function<bool(int)> opened_;

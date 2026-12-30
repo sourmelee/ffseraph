@@ -1106,6 +1106,10 @@ neither.
   one that is gone when one gets out) and is after each on the same square, in
   the same vehicle, with every other where the reference has it; 25,000 deeds
   of other routes were run beside it. A vehicle goes round where the map does.
+  The first game with it is `ff3-famicom` (a private run: voyages of 4,000 and
+  2,500 deeds from Ur and over the continent, in five of its six vehicles):
+  chocobo, canoe, the Enterprise as ship and in the air, Cid's airship, the
+  Nautilus with the ground of the sea.
   What is not there: a vehicle that a scene brings, one that flies by itself,
   a view from above.
 

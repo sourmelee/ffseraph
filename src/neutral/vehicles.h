@@ -29,6 +29,7 @@ struct Vehicle {
     int quick=1;                              // times as quick as on foot
     int song=-1;                              // over the song of the map; -1 none
     unsigned looks=1;                         // where it looks while it waits: a direction
+    std::string rests;                        // the sheet it has then; what flies stands on the ground
     bool there=false;                         // in a new game, waiting at
     int map=0,x=0,y=0;
 };

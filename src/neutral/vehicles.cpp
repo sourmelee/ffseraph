@@ -37,7 +37,7 @@ Vehicles::Vehicles(const Tables& tables){
     const auto* maps=tables.find("maps");
     const int lastMap=maps?int(maps->rows)-1:-1,last=int(t->rows)-1;
     const Column &in=n.need("gets_in"),&out=n.need("gets_out"),&figure=n.need("figure");
-    const Column *waits=n.find("waits"),*enters=n.find("enters"),*becomes=n.find("becomes"),*quick=n.find("quick"),*battles=n.find("battles"),*song=n.find("song"),*looks=n.find("looks"),*there=n.find("there"),
+    const Column *waits=n.find("waits"),*enters=n.find("enters"),*becomes=n.find("becomes"),*quick=n.find("quick"),*battles=n.find("battles"),*song=n.find("song"),*looks=n.find("looks"),*rests=n.find("rests"),*there=n.find("there"),
         *map=n.find("map"),*x=n.find("x"),*y=n.find("y");
     for(std::size_t i=0;i<t->rows;++i){
         Vehicle v;
@@ -45,6 +45,7 @@ Vehicles::Vehicles(const Tables& tables){
         const auto of=figure.number(i);
         if(of<0)wrong("vehicles","has a row "+std::to_string(i)+" without a figure.");
         v.figure=figureOf(tables,std::size_t(of));
+        v.rests=rests&&rests->number(i)>=0?figureOf(tables,std::size_t(rests->number(i))).name:v.figure.name;
         v.in=Vehicle::In(n.of(&in,i,0,2,0));
         v.leavesByAsking=n.of(&out,i,0,1,0)!=0;
         v.waits=n.of(waits,i,0,1,1)!=0;v.enters=n.of(enters,i,0,1,0)!=0;v.battles=n.of(battles,i,0,1,1)!=0;

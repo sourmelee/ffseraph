@@ -8,7 +8,9 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -40,7 +42,8 @@ std::string state(const Traveller& t,const Ways& ways){
     return out.str();
 }
 struct Gone {std::size_t deeds=0,ridden=0;std::set<int> in;};
-Gone route(const Module& module,const fs::path& file,Traveller& t){
+// `anew`: another traveller where the module begins, for a deed 9.
+Gone route(const Module& module,const fs::path& file,std::unique_ptr<Traveller>& t,const std::function<std::unique_ptr<Traveller>()>& anew){
     std::ifstream in(file);
     if(!in)throw std::runtime_error("There is no route "+file.u8string());
     const Ways ways(module.tables);
@@ -48,11 +51,11 @@ Gone route(const Module& module,const fs::path& file,Traveller& t){
     for(std::string line;std::getline(in,line);){
         const auto space=line.find(' ');
         if(space==std::string::npos)throw std::runtime_error("The route is damaged.");
-        const auto before=state(t,ways);
-        deed(t,std::stoi(line));
-        ++out.deeds;out.ridden+=t.riding()>=0;out.in.insert(t.riding());
-        if(state(t,ways)!=line.substr(space+1))
-            throw std::runtime_error("Deed "+std::to_string(out.deeds)+" ("+line+"): before "+before+", here "+state(t,ways)+". "+t.said());
+        const auto before=state(*t,ways);
+        if(line.substr(0,space)=="9")t=anew();else deed(*t,std::stoi(line));
+        ++out.deeds;out.ridden+=t->riding()>=0;out.in.insert(t->riding());
+        if(state(*t,ways)!=line.substr(space+1))
+            throw std::runtime_error("Deed "+std::to_string(out.deeds)+" ("+line+"): before "+before+", here "+state(*t,ways)+". "+t->said());
     }
     return out;
 }
@@ -62,8 +65,9 @@ int main(int argc,char** argv){
         if(argc==4&&std::string(argv[1])=="--route"){
             const auto began=std::chrono::steady_clock::now();
             const auto module=loadModule(fs::u8path(argv[2]));
-            Traveller t(module);t.setQuick(false);
-            const auto gone=route(module,fs::u8path(argv[3]),t);
+            const auto anew=[&]{auto t=std::make_unique<Traveller>(module);t->setQuick(false);return t;};
+            auto t=anew();
+            const auto gone=route(module,fs::u8path(argv[3]),t,anew);
             std::cout<<module.module<<": "<<gone.deeds<<" deeds, "<<gone.ridden<<" of them in "<<gone.in.size()-gone.in.count(-1)<<" vehicles, each where the reference is ("
                      <<std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-began).count()<<" ms)\n";
             return 0;
@@ -71,13 +75,15 @@ int main(int argc,char** argv){
         if(argc!=3)throw std::runtime_error("usage: seraph_neutral_vehicles_tests FIXTURE ROUTE   or   --route MODULE ROUTE");
         const auto module=loadModule(fs::u8path(argv[1]));
         {   // The route of the reference, with and without the pace of the vehicles.
-            Traveller t(module);t.setQuick(false);
-            const auto gone=route(module,fs::u8path(argv[2]),t);
+            const auto plain=[&]{auto t=std::make_unique<Traveller>(module);t->setQuick(false);return t;};
+            auto t=plain();
+            const auto gone=route(module,fs::u8path(argv[2]),t,plain);
             check(gone.deeds==600&&gone.ridden>300&&gone.in.size()==8,"the route of the reference, deed for deed, in every vehicle");
             Game game;
-            Traveller other(module);other.setGame(&game);
-            route(module,fs::u8path(argv[2]),other);
-            check(game.fleet.all.size()==7&&other.fleet().in==t.fleet().in,"with a game its fleet is the game's, and a pace changes no square");
+            const auto played=[&]{game=Game{};auto t=std::make_unique<Traveller>(module);t->setGame(&game);return t;};
+            auto other=played();
+            route(module,fs::u8path(argv[2]),other,played);
+            check(game.fleet.all.size()==7&&other->fleet().in==t->fleet().in,"with a game its fleet is the game's, and a pace changes no square");
         }
         const Vehicles vehicles(module.tables);
         const Ways ways(module.tables);

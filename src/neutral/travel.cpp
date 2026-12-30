@@ -105,14 +105,15 @@ void Traveller::ready(){
     for(std::size_t i=0;i<fleet_->all.size();++i)for(std::size_t k=0;k<now.all.size();++k)if(now.all[k].name==fleet_->all[i].name){now.all[k]=fleet_->all[i];if(int(i)==fleet_->in)now.in=int(k);}
     *fleet_=std::move(now);
 }
-const ImagePixels& Traveller::craft(int vehicle) const {
-    const auto found=crafts_.find(vehicle);
-    return found!=crafts_.end()?found->second:crafts_.emplace(vehicle,figureSheet(module_.folder,vehicles_.all()[std::size_t(vehicle)].figure.name)).first->second;
+const ImagePixels& Traveller::craft(const std::string& sheet) const {
+    const auto found=crafts_.find(sheet);
+    return found!=crafts_.end()?found->second:crafts_.emplace(sheet,figureSheet(module_.folder,sheet)).first->second;
 }
 void Traveller::dress(Walker& walker,const std::shared_ptr<const Waters>& waters,const Fleet& fleet) const {
     if(fleet.in<0){walker.setCrosses({});walker.wear(figure_,figureSheet(module_.folder,figure_.name));return;}
     walker.setCrosses([waters,in=fleet.in](int x,int y){return waters->crosses(in,x,y);});
-    walker.wear(vehicles_.all()[std::size_t(fleet.in)].figure,craft(fleet.in));
+    const auto& figure=vehicles_.all()[std::size_t(fleet.in)].figure;
+    walker.wear(figure,craft(figure.name));
 }
 int Traveller::waiting(const Fleet& fleet,int row,int x,int y,Boards how) const {
     const auto& file=ways_.file(row);
@@ -189,7 +190,7 @@ std::string Traveller::offer() const {
     if(dark_||walker_->walking()||vehicles_.all().empty())return {};
     const auto& all=vehicles_.all();
     const int in=fleet_->in,x=walker_->x(),y=walker_->y();
-    if(in<0){const int waits=waiting(*fleet_,map_,x,y,Boards::ask);return waits<0?std::string():"get into: "+all[std::size_t(waits)].name;}
+    if(in<0){const int waits=waiting(*fleet_,map_,x,y,Boards::ask);return waits<0?std::string():"take "+all[std::size_t(waits)].name;}
     if(const int to=waters_->divesTo(in,x,y);to>=0&&!ways_.file(to).empty())return "to "+(ways_.place(to).empty()?ways_.file(to):ways_.place(to));
     const auto& v=all[std::size_t(in)];
     if(v.becomes>=0&&waters_->letsOut(in,x,y))return all[std::size_t(v.becomes)].name;
@@ -277,11 +278,8 @@ bool Traveller::take(const Way& way,bool there){
     nextFleet_=*fleet_;
     if(rides<0)leave(nextFleet_,walker_->x(),walker_->y(),true);
     if(way.kind==Way::Kind::back){
-        if(!behind_.empty()){
-            to=behind_.back();
-            // To the very square, when one's vehicle waits there.
-            if(rides<0)if(const int waits=waiting(nextFleet_,to.map,to.x,to.y,Boards::none);waits>=0)sit(nextFleet_,waits);
-        }else if(const auto* in=ways_.into(map_,rides))to={in->map,in->x,in->y,std::max(0,in->level)};
+        if(!behind_.empty())to=behind_.back();
+        else if(const auto* in=ways_.into(map_,rides))to={in->map,in->x,in->y,std::max(0,in->level)};
         else{said_="The way out of here leads to a place that is not in the module yet.";return false;}
     }
     if(ways_.file(to.map).empty()){
@@ -292,6 +290,11 @@ bool Traveller::take(const Way& way,bool there){
     try{
         next_=open(to.map);
         nextWaters_=std::make_shared<const Waters>(vehicles_.waters(to.map,next_->map()));
+        if(rides<0&&!there){ // to the very square, when a vehicle waits there: into it
+            int waits=waiting(nextFleet_,to.map,to.x,to.y,Boards::none);
+            if(waits<0&&next_->map().blocked(to.x,to.y,next_->map().on(to.level)))waits=waiting(nextFleet_,to.map,to.x,to.y,Boards::ask);
+            if(waits>=0)sit(nextFleet_,waits);
+        }
         dress(*next_,nextWaters_,nextFleet_);
         const auto facing=way.facing<4?unsigned(way.facing):walker_->facing();
         if(there)next_->place(to.x,to.y,facing,to.level);else next_->stand(to.x,to.y,facing,to.level);
@@ -427,7 +430,7 @@ ImagePixels Traveller::render(int width,int height) const {
     if(game_)for(auto& one:guards_.shown(*game_,walker_->map()))others.push_back(one);
     const int dots=walker_->map().dots;
     for(std::size_t i=0;i<fleet_->all.size()&&i<vehicles_.all().size();++i)if(const auto& one=fleet_->all[i];one.here&&!one.map.empty()&&one.map==ways_.file(map_))
-        others.push_back({&craft(int(i)),FigureSheet::walking(vehicles_.all()[i].looks,0),one.x*dots+dots/2,one.y*dots+dots/2,3});
+        others.push_back({&craft(vehicles_.all()[i].rests),FigureSheet::walking(vehicles_.all()[i].looks,0),one.x*dots+dots/2,one.y*dots+dots/2,walker_->map().front(one.x,one.y)});
     auto out=walker_->render(width,height,others,crowd_->patches([this](int mark){return opened(mark);}));
     if(!dark_)return out;
     const int light=dark_<=fade?fade-dark_:dark_-fade; // down to nothing, and up again
