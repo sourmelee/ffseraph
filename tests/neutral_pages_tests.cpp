@@ -538,6 +538,12 @@ void all(const Module& module){
     }
     if(to("save")){
         expect(menu.cursor()==0,"the newest save is chosen first");
+        Menu begun(module);
+        Shown other(module);
+        other.all[1].card->savedAt+=120;
+        begun.saves=&other;
+        for(std::size_t i=0;i<begun.entries().size();++i)if(begun.entries()[i]=="save"){begun.stand(i);begun.press(Key::ok);}
+        expect(begun.page()=="save"&&begun.cursor()==1,"the newest save is chosen first, wherever it lies");
         checked.page(menu,"save");
         menu.press(Key::ok);expect(menu.offered().size()==3,"three things can be done with a save");checked.page(menu,"save, what");
         menu.press(Key::down);menu.press(Key::ok);checked.page(menu,"save, not loaded");expect(checked.says("newer FFSeraph")&&menu.page()=="save","why it is not loaded is said");

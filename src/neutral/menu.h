@@ -233,7 +233,7 @@ private:
     bool newJob_=false;
     CellsDoor::Lets lets_;                             // as the page about cells was opened
     std::vector<Saves::Slot> slots_;
-    std::size_t slot_=0; // the place used last
+    std::size_t slot_=std::size_t(-1); // the place used last; none in a game just begun
     int leaf_=0,cellOrder_=0,wearOrder_=0;
     Asks asks_=Asks::nothing;
     int partner_=-1;
