@@ -31,6 +31,7 @@ struct Person {
     bool walks=false;         // walks about, else stays
     bool treads=false;        // shows the walk on the spot while standing
     int over=0;               // may be spoken to over so many closed squares: 1 over a counter
+    int heals=0;              // makes the party whole when it answers: 1 HP, 2 MP, 4 what ails them
     int pause=95,pace=12;     // steps of the game between two walks, and for a square
     int areaX=0,areaY=0,areaWide=0,areaHigh=0; // where they walk; wide 0: anywhere on the map
     std::vector<int> says;    // rows of `talk`

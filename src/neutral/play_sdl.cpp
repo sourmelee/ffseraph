@@ -658,6 +658,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
             std::vector<Line> lines;
             for(const int line:found.person->says)lines.push_back(traveller.residents().line(line));
             menu->say(std::move(lines));
+            if(found.person->heals){menu->menu().rules().heal(menu->menu().game(),found.person->heals);sounds.play(Menu::eventName(Menu::Event::used));}
         }else if(found.chest){
             const auto before=menu->menu().game().opened.size();
             menu->say({{"",openChest(menu->menu().game(),menu->menu().rules(),*found.chest)}});

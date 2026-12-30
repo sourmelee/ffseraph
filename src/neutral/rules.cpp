@@ -628,6 +628,19 @@ bool Rules::join(Game& game,int character) const {
     }
     return true;
 }
+void Rules::heal(Game& game,int what) const {
+    for(std::size_t i=0;i<game.characters.size();++i){
+        if(i<game.known.size()&&!game.known[i])continue;
+        auto& c=game.characters[i];
+        if(what&4)c.mood=0;
+        Worth w;
+        try{w=worth(game,int(i));}catch(const std::runtime_error&){continue;} // their record wears what these rules refuse: the pages say so
+        for(std::size_t v=0;v<values_.size();++v){
+            if(what&1&&values_[v].holds==Holds::hp)c.hp=w.values[v];
+            else if(what&2&&values_[v].holds==Holds::mp)c.mp=w.values[v];
+        }
+    }
+}
 std::string Rules::change(Game& game,int character,int job) const {
     const auto* jobs=doors_.jobs;
     if(!jobs||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("change: no such door or character");

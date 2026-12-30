@@ -148,6 +148,8 @@ public:
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;
+    // Everybody the player has met is made whole: 1 HP, 2 MP, 4 what ails them, added up (a spring, a bed).
+    void heal(Game&,int what) const;
     // The cheat `everything`: of every thing the bag's tables name as many
     // as the bag holds, counting what is worn (so that whatever is taken
     // off fits back), and one of every kind of stone the stock does not

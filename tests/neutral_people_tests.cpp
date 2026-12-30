@@ -167,6 +167,16 @@ int main(int argc,char** argv){
         check(changed("people","facing",3).empty()&&has(changed("people","facing",4),"in row 1")&&has(changed("people","moves",2),"in row 1")&&has(changed("people","pause",0),"in row 1")&&
               has(changed("people","pace",0),"in row 1")&&has(changed("people","x",5000),"in row 1")&&has(changed("chests","mark",-1),"in row 1")&&has(changed("chests","count",0),"in row 1")&&
               has(changed("people","says",8),"a line in row")&&has(changed("people","over",9),"in row 1"),"somebody who cannot be is refused");
+        {
+            auto healer=module.tables;
+            auto& people=*const_cast<Table*>(healer.find("people"));
+            check(Residents(healer).people()[0].heals==0,"nobody heals where nothing says so");
+            auto column=*people.find("over");
+            column.name="heals";column.numbers.assign(people.rows,3);people.columns.push_back(column);
+            check(Residents(healer).people()[0].heals==3,"a spring heals");
+            people.columns.back().numbers[1]=8;
+            check(has(refusal([&]{Residents r(healer);}),"in row 1"),"what cannot be healed is refused");
+        }
         check(Residents(Tables{}).people().empty(),"a module without the tables has nobody");
         std::cout<<"neutral_people: "<<checks<<" checks, "<<walked.steps<<" steps of the reference through "<<walked.ways<<" ways, "<<walked.spoken<<" answers, "<<walked.chests<<" chests, "<<windows<<" windows of speech\n";
         return 0;

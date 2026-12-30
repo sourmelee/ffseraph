@@ -253,6 +253,18 @@ void played(const Module& module,const Rules& rules){
     check(!rules.wear(game,0,0,-1).empty(),"a weapon was taken out of the hand");
     // Petrified or silent: no spell; the menu says why.
     auto& caster=game.characters[0];
+    {   // a spring: 1 HP, 2 MP, 4 what ails them; whom the player has not met stays as they are
+        auto hurt=game;
+        int stranger=-1;
+        for(std::size_t i=0;i<hurt.characters.size();++i){auto& c=hurt.characters[i];c.hp=1;c.mp=0;c.mood=8;if(!hurt.known[i])stranger=int(i);}
+        const auto who=hurt.party[0];
+        const auto one=[&](int what){auto g=hurt;rules.heal(g,what);const auto& c=g.characters[std::size_t(who)];const auto w=rules.worth(g,who);
+            return std::array<bool,3>{c.hp==w.values[std::size_t(rules.values().find("hp"))]&&c.hp>1,c.mp==w.values[std::size_t(rules.values().find("mp"))]&&c.mp>0,c.mood==0};};
+        check(one(0)==std::array<bool,3>{false,false,false}&&one(1)==std::array<bool,3>{true,false,false}&&one(2)==std::array<bool,3>{false,true,false}&&one(4)==std::array<bool,3>{false,false,true}&&
+              one(7)==std::array<bool,3>{true,true,true},"what heals");
+        rules.heal(hurt,7);
+        check(stranger<0||hurt.characters[std::size_t(stranger)].hp==1,"a stranger is not there");
+    }
     caster.hp=1;caster.mood=8;
     Spell spell;spell.number=0;spell.cost=0;
     int number=0;
