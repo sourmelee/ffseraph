@@ -188,12 +188,19 @@ struct Pages:PageFrame {
             });
             return;
         }
-        const int h=std::min(tall?84:small?64:70,(r[3]-8)/int(shown.size()));
-        for(std::size_t i=0;i<shown.size();++i){
-            const Rect at{r[0]+2+s.handBody,r[1]+4+int(i)*h,r[2]-8-s.handBody,h};
+        const int visible=std::min(int(shown.size()),std::max(fighting(),(r[3]-8)/(small?20:54))),h=std::min(tall?84:small?64:70,(r[3]-8)/visible);
+        const std::size_t first=std::size_t(active&&!menu.everybody()?scrolled(3,int(menu.cursor()),int(shown.size()),visible):0);
+        for(std::size_t i=first;i<std::min(shown.size(),first+std::size_t(visible));++i){
+            const Rect at{r[0]+2+s.handBody,r[1]+4+int(i-first)*h,r[2]-8-s.handBody,h};
             if(active){p.members.push_back({int(i),at});if(menu.everybody()||i==menu.cursor())p.selections.push_back(at);}
-            card(game.party[std::size_t(shown[i])],{at[0]+s.handTip+2,at[1],at[2]-s.handTip-8,h});
+            card(game.party[std::size_t(shown[i])],{at[0]+s.handTip+2,at[1],at[2]-s.handTip-(visible<int(shown.size())?20:8),h});
         }
+        arrows(r,int(first),visible,int(shown.size()));
+    }
+    // That a window has more above or below.
+    void arrows(Rect r,int first,int visible,int count){
+        if(first>0)p.scrollArrows.push_back({{r[0]+r[2]-18,r[1]+4,14,12},false});
+        if(first+visible<count)p.scrollArrows.push_back({{r[0]+r[2]-18,r[1]+r[3]-16,14,12},true});
     }
     std::string being(int guardian)const{return menu.named(rules.guardians()->table(),guardian,"Guardian");}
     // What a spell costs, or how many there are where they are held by number.
@@ -218,21 +225,28 @@ struct Pages:PageFrame {
         },rowH,smooth);
     }
 
+    // Those who fight; whoever stands behind them (door `parties`) is seen where one of all is chosen.
+    int fighting()const{return std::max(1,int(rules.fighting(game)));}
+
     // --- The first page ----------------------------------------------------
     void party(Rect r,int most){
         window(r);
         if(menu.choosing())p.lists.push_back(r);
-        const int count=std::max<int>(1,int(game.party.size())),h=std::min(most,(r[3]-8)/count);
-        const int top=r[1]+4+(s.look==0||tall?0:(r[3]-8-h*count)/2);
+        const int rows=fighting(),count=menu.choosing()?std::max(rows,int(menu.places())):rows,h=std::min(most,(r[3]-8)/rows);
+        const int top=r[1]+4+(s.look==0||tall?0:(r[3]-8-h*rows)/2);
+        const auto there=menu.members();
+        const int first=count>rows?scrolled(1,there.empty()?0:there[std::min(menu.place(),there.size()-1)],count,rows):0;
         int standing=0;
-        for(int place=0;place<int(game.party.size());++place){
+        for(int place=0;place<count;++place){
             const int member=game.party[std::size_t(place)];
             if(member<0)continue;
-            const Rect at{r[0]+2+s.handBody,top+place*h,r[2]-8-s.handBody,h};
+            if(place<first||place>=first+rows){++standing;continue;}
+            const Rect at{r[0]+2+s.handBody,top+(place-first)*h,r[2]-8-s.handBody,h};
             if(menu.choosing()){p.members.push_back({standing,at});if(standing==int(menu.place()))p.selections.push_back(at);}
-            card(member,{at[0]+s.handTip+2-(small?3:0),at[1],at[2]-s.handTip-8,h});
+            card(member,{at[0]+s.handTip+2-(small?3:0),at[1],at[2]-s.handTip-(count>rows?20:8),h});
             ++standing;
         }
+        arrows(r,first,rows,count);
         if(!standing)put("Nobody is in the party.",in(r),0,dim);
     }
     void commands(Rect r,int columns,int rowH){
@@ -900,7 +914,7 @@ struct Pages:PageFrame {
                 const auto words=std::to_string(cost)+(cost==1?" cell":" cells");
                 labelled(cell,-1,ability<0?"Remove":called(ability),ability<0?"":wide(called(ability))+wide(words)+10<=cell[2]?words:std::to_string(cost),!open||(ability>=0&&door.active(c,ability))?dim:ink);
             });
-            if(offered.empty())put("Nothing to set is learned yet.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+            if(offered.empty())put("Nothing to set yet.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
         };
         Rect at=body;
         const int need=hand+wide("MMMMMMMMMMMMMMMMMM")+pad+16,height=std::max(5,int(all.size()))*row+8;
@@ -1524,7 +1538,25 @@ struct Pages:PageFrame {
     }
 
     // --- Who stands in the party --------------------------------------------------
+    // As Dimensions' own page Row: a place is picked, then another, and who stands there changes places.
+    void arrange(){
+        header("Order",{},small?std::string():menu.named(rules.parties()->table(),game.led,"Party"));
+        const Rect at=body;
+        const int count=int(menu.places()),five=fighting(),visible=std::min(count,std::max(five,std::min(8,(at[3]-8)/36)));
+        const int cursor=int(menu.cursor()),h=std::min(tall?84:small?(at[3]-8)/five:54,(at[3]-8)/std::min(five,visible));
+        const int tag=std::max(wide("Reserve"),wide("Front"))+10;
+        lines(71,at,1,count,cursor,true,[&](int i,Rect c){
+            const int who=game.party[std::size_t(i)];
+            const bool picked=menu.listOpen()&&int(menu.line())==i,behind=i>=five;
+            if(who<0)put("Empty",{c[0]+(small?0:40),c[1],c[2]-tag,c[3]},0,picked?accent:dim);
+            else card(who,{c[0],c[1],c[2]-tag,c[3]},{},picked?accent:ink);
+            if(who>=0||behind)put(behind?"Reserve":game.characters[std::size_t(who)].back?"Back":"Front",c,4,behind?dim:picked?accent:game.characters[std::size_t(who)].back?detail:ink);
+        },h);
+        describe(!menu.said().empty()?menu.said():menu.listOpen()?"Choose who to change places with, or the same place again to change the row.":
+            keys("{confirm}: pick a place   {horizontal}: front or back row"));
+    }
     void order(){
+        if(menu.arrangesPlaces()){arrange();return;}
         const bool open=menu.listOpen();
         const int part=int(menu.line());
         header("Order",{},menu.cheat("party")&&!small?"Cheat: anybody":"");

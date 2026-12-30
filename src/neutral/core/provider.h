@@ -244,6 +244,29 @@ struct EncountersDoor {
     virtual Met step(Game&,int map,int x,int y,const std::vector<Worth>& party) const=0;
     virtual void wake(Game&) const=0;                           // a saved game goes on, or a battle that was met is over
 };
+// Door "parties": several parties that are led in turn, and the bags that are
+// carried in turn, each with its gil and with what everybody knows who
+// carries it. Which party is led and which bag is carried the story says;
+// that itself is core/parties.h. A party has places for those who fight and
+// behind them for those who go along (`reserve` of the card).
+struct Stand {int who=-1;int back=-1;}; // for a place: a row of `characters`, -1 nobody; back: 0 in the front row, 1 in the back row, -1 as they stood
+struct PartiesDoor {
+    virtual ~PartiesDoor()=default;
+    virtual std::string_view table() const=0; // of the module, whose rows are the parties: what each is called
+    virtual std::size_t many() const=0;
+    virtual std::size_t bags() const=0;
+    // Of the party that is led. Who stands there from the first place on;
+    // everybody else leaves. Who is named twice stands where they came first.
+    virtual void lineUp(Game&,const std::vector<Stand>&) const=0;
+    // Somebody comes, to that place, or (-1) to the first free one; who is
+    // there already stays where they are. Where somebody stands it is the
+    // first free place as well, unless `insists`: then that one goes. Says
+    // whether they are in the party now.
+    virtual bool join(Game&,Stand,int place=-1,bool insists=false) const=0;
+    virtual void leave(Game&,int character) const=0;
+    // All bags become the first, which is carried from then on.
+    virtual void unite(Game&) const=0;
+};
 // Door "mp": magic points to pay with.
 struct PointsDoor {
     virtual ~PointsDoor()=default;
@@ -479,6 +502,7 @@ public:
     virtual const StonesDoor* stones() const {return nullptr;}
     virtual const BagDoor* bag() const {return nullptr;}
     virtual const PointsDoor* points() const {return nullptr;}
+    virtual const PartiesDoor* parties() const {return nullptr;}
     virtual const UsesDoor* uses() const {return nullptr;}
     virtual const JobsDoor* jobs() const {return nullptr;}
     virtual const CellsDoor* cells() const {return nullptr;}
@@ -503,6 +527,7 @@ struct Doors {
     const StonesDoor* stones=nullptr;
     const BagDoor* bag=nullptr;
     const PointsDoor* points=nullptr;
+    const PartiesDoor* parties=nullptr;
     const UsesDoor* uses=nullptr;
     const JobsDoor* jobs=nullptr;
     const CellsDoor* cells=nullptr;

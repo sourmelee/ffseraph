@@ -1,4 +1,5 @@
 #include "travel.h"
+#include "core/parties.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -120,7 +121,23 @@ void Traveller::change(){
     settle(std::move(nextCrowd_));
 }
 
+void Traveller::follow(){
+    const int who=game_?leader(*game_):-1;
+    if(who<0)return;
+    const std::pair now{who,game_->characters[std::size_t(who)].job};
+    if(now==walks_)return;
+    walks_=now;
+    try{
+        const auto figure=figureOfCharacter(module_.tables,std::size_t(who),now.second);
+        if(figure.name==figure_.name)return;
+        const auto sheet=figureSheet(module_.folder,figure.name);
+        walker_->wear(figure,sheet);
+        if(next_)next_->wear(figure,sheet);
+        figure_=figure;
+    }catch(const std::exception&){} // who has no figure to walk with: whoever walked goes on
+}
 void Traveller::tick(std::optional<unsigned> direction){
+    follow();
     crowd_->said();
     arrived_=false;
     const bool still=dark_!=0; // while the picture changes nobody moves

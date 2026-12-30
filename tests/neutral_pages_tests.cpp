@@ -650,6 +650,68 @@ void all(const Module& module){
             menu.press(Key::back);expect(menu.page().empty()&&!menu.inBar(),"and then to the first page");
         }
     }
+    if(menu.rules().parties()){
+        // Several parties: a place is picked, then another; who stands behind is asked and healed like the rest; the others wait.
+        const auto& rules=menu.rules();
+        const auto kept=menu.game();
+        auto& game=menu.game();
+        const auto cheat=[&](Menu::Cheat which){to("cheats");for(std::size_t i=0;i<menu.cheats().size();++i)if(menu.cheats()[i]==which){menu.stand(i);menu.press(Key::ok);}};
+        const auto behind=[&](int who){return menu.game().characters[std::size_t(who)].back;};
+        expect(to("order")&&menu.arrangesPlaces()&&menu.places()==rules.fighting(game),"the page of places shows those who fight while nobody stands behind them");
+        checked.page(menu,"order, places");
+        const auto first=game.party;
+        const int a=first[0],b=first[1];
+        const bool row=behind(a);
+        menu.stand(0);menu.press(Key::ok);expect(menu.listOpen()&&menu.cursor()==0,"a place is picked");checked.page(menu,"order, picked");
+        menu.press(Key::down);menu.press(Key::ok);
+        expect(!menu.listOpen()&&game.party[0]==b&&game.party[1]==a&&menu.line()==1&&behind(a)==row,"two change places, and their rows go with them");checked.page(menu,"order, changed");
+        menu.press(Key::ok);menu.press(Key::ok);expect(game.party[1]==a&&behind(a)!=row,"the same place twice is the other row");
+        menu.press(row?Key::right:Key::left);expect(behind(a)==row&&menu.event()==Menu::Event::move,"Left and Right say which row");
+        menu.press(row?Key::right:Key::left);expect(behind(a)==row&&menu.event()!=Menu::Event::move,"and nothing where they stand there");
+        menu.press(Key::ok);menu.press(Key::back);expect(menu.page()=="order"&&!menu.listOpen()&&game.party[1]==a,"back lets go of the place");
+        game.party=first;
+        game.party[rules.fighting(game)-1]=game.party[rules.fighting(game)-2]=-1;
+        menu.stand(rules.fighting(game)-1);menu.press(Key::ok);menu.press(Key::up);menu.press(Key::ok);
+        expect(menu.listOpen()&&menu.event()==Menu::Event::refused,"two empty places do not change");checked.page(menu,"order, nobody");
+        menu.press(Key::back);
+        // Through the cheat anybody takes any place, as in every other game.
+        cheat(Menu::Cheat::party);expect(menu.page()=="order"&&!menu.arrangesPlaces(),"the cheat opens the other form");checked.page(menu,"order, anybody");
+        menu.press(Key::back);expect(to("order")&&menu.arrangesPlaces(),"and the entry of the menu this one");
+        // The other party, with a bag of its own; then both together.
+        menu.game()=kept;
+        const auto led=game.led,gil=int(game.gil);
+        cheat(Menu::Cheat::lead);
+        expect(game.led!=led&&game.carried==game.led&&menu.event()==Menu::Event::ok&&!menu.said().empty(),"the other party is led");checked.page(menu,"cheats, the other party");
+        game.gil=5;
+        to("items");expect(std::none_of(game.bag.begin(),game.bag.end(),[](const auto& p){return p.number>=0;}),"its bag is empty yet");checked.page(menu,"items of the other party");
+        to("status");checked.page(menu,"status of the other party");
+        cheat(Menu::Cheat::lead);expect(game.led==led&&int(game.gil)==gil,"and back, with the first bag");
+        std::size_t all=0;
+        for(const auto& c:game.characters){bool there=std::find(game.party.begin(),game.party.end(),c.row)!=game.party.end();for(const auto& party:game.parties)there=there||std::find(party.begin(),party.end(),c.row)!=party.end();all+=there;}
+        cheat(Menu::Cheat::unite);
+        expect(menu.members().size()==std::min(all,game.party.size())&&int(game.gil)==gil+5&&game.carried==0,"both are one party with one purse");checked.page(menu,"cheats, together");
+        cheat(Menu::Cheat::unite);expect(menu.event()==Menu::Event::refused,"once is enough");
+        cheat(Menu::Cheat::lead);expect(menu.event()==Menu::Event::refused,"nobody waits then");checked.page(menu,"cheats, nobody waits");
+        to("order");
+        expect(menu.places()==menu.members().size(),"now the places behind are shown");
+        checked.page(menu,"order, all");
+        menu.stand(menu.places()-1);checked.page(menu,"order, the last");
+        const int last=game.party[menu.places()-1],front=game.party[0];
+        menu.press(Key::ok);menu.press(Key::down);menu.press(Key::ok);
+        expect(game.party[0]==last&&game.party[menu.places()-1]==front,"who went along fights now");
+        // Everybody is asked for a page and for a spell or a thing, also who only goes along.
+        menu.press(Key::back);
+        for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]=="status"){menu.stand(i);menu.press(Key::ok);}
+        expect(menu.choosing(),"it is asked whose page");
+        for(std::size_t k=0;k<menu.members().size();++k){checked.page(menu,"whose page "+std::to_string(k));menu.press(Key::down);}
+        menu.press(Key::up);menu.press(Key::ok);expect(menu.page()=="status"&&menu.character()==game.party[std::size_t(menu.members().back())],"the last one's page opens");checked.page(menu,"status of who goes along");
+        cheat(Menu::Cheat::everything);cheat(Menu::Cheat::halve);
+        to("items");
+        for(std::size_t k=0;menu.stand(k);++k){menu.press(Key::ok);if(menu.listOpen())break;}
+        expect(menu.listOpen()&&menu.offered().size()==menu.members().size(),"a thing is for everybody who goes along");
+        if(menu.listOpen()){for(std::size_t k=0;k<menu.offered().size();++k){checked.page(menu,"on whom "+std::to_string(k));menu.press(Key::down);}}
+        menu.game()=kept;
+    }
     if(to("config")){
         checked.page(menu,"config");
         menu.press(Key::right);expect(menu.options[0].at==1,"a setting is changed");

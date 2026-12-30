@@ -5,6 +5,7 @@
 // those too: a private run on the owner's files.
 #include "neutral/menu.h"
 #include "neutral/module.h"
+#include "neutral/core/parties.h"
 #include "neutral/rules.h"
 #include "neutral/save.h"
 #include "neutral/settings.h"
@@ -119,8 +120,27 @@ Game played(const Module& module,const Rules& rules,std::uint32_t seed){
     for(std::size_t i=0;i<game.characters.size();++i)who.push_back(int(i));
     std::shuffle(who.begin(),who.end(),dice);
     for(std::size_t p=0;p<game.party.size();++p)game.party[p]=p<who.size()&&below(4)?who[p]:-1;
-    std::shuffle(game.bag.begin(),game.bag.end(),dice); // the player's own order, with gaps
-    for(auto& p:game.bag)if(p.number>=0&&below(3)==0)p.count=1+below(std::size_t(rules.bag()->kindOf(p.number)->most));
+    const auto mix=[&](std::vector<BagPlace>& bag){ // the player's own order, with gaps
+        std::shuffle(bag.begin(),bag.end(),dice);
+        for(auto& p:bag)if(p.number>=0&&below(3)==0)p.count=1+below(std::size_t(rules.bag()->kindOf(p.number)->most));
+    };
+    mix(game.bag);
+    if(const auto* door=rules.parties()){ // others wait, with bags of their own; which is led and which carried is chosen by chance
+        for(std::size_t i=0;i<game.parties.size();++i)if(int(i)!=game.led){
+            std::shuffle(who.begin(),who.end(),dice);
+            for(std::size_t p=0;p<game.parties[i].size();++p)game.parties[i][p]=p<who.size()&&below(4)?who[p]:-1;
+        }
+        const auto full=game.bag;
+        const auto learn=[&](Known& known){for(auto* all:{&known.abilities,&known.spells})for(std::size_t i=0;i<all->size();++i)(*all)[i]=below(5)==0;};
+        for(std::size_t i=0;i<game.packs.size();++i)if(int(i)!=game.carried){
+            auto& pack=game.packs[i];
+            if(below(3)){pack.bag=full;mix(pack.bag);}
+            pack.gil=dice();learn(pack.together);
+        }
+        learn(game.together);tell(game);
+        lead(game,std::size_t(below(door->many())));carry(game,std::size_t(below(door->bags())));
+        for(auto& c:game.characters)c.back=below(2)!=0;
+    }
     game.chance=dice()|1;
     if(rules.choices().magicOrder>1)game.magicOrder=below(std::size_t(rules.choices().magicOrder));
     for(int mark=below(9);mark<=65535&&game.opened.size()<std::size_t(seed%40);mark+=1+below(3000))game.opened.push_back(mark); // chests
@@ -139,7 +159,7 @@ int roundTrips(const Module& module,int many){
         check(encodeSave(module,rules,after,1000000000u+std::uint32_t(k))==file,module.title+": the same game is not the same file again");
         const auto card=decodeSaveCard(module,file);
         std::vector<int> party,jobs;
-        for(const int who:before.game.party)if(who>=0){party.push_back(who);jobs.push_back(before.game.characters[std::size_t(who)].job);}
+        for(std::size_t p=0;p<rules.fighting(before.game);++p)if(const int who=before.game.party[p];who>=0){party.push_back(who);jobs.push_back(before.game.characters[std::size_t(who)].job);}
         check(card.party==party&&card.jobs==jobs&&card.seconds==before.seconds&&card.savedAt==1000000000u+std::uint32_t(k)&&card.place=="Somewhere"&&
               card.leader==(party.empty()?std::string():rules.name("characters",party[0])),module.title+": the list of saves shows something else");
     }
@@ -176,7 +196,7 @@ int main(int argc,char** argv){
 
         // Files of earlier versions go on, whatever was added since.
         int old=0;
-        for(const auto& example:examples)for(const char* again:{"","-2"}){ // -2: written anew when a chunk had a second version, or another chunk had come
+        for(const auto& example:examples)for(const char* again:{"","-2","-3"}){ // -2, -3: written anew when a chunk had another version, or another chunk had come
             const auto path=fixtures/"saves"/(example.filename().u8string()+again+savedGameExtension);
             if(!fs::exists(path))continue;
             const auto module=loadModule(example);
@@ -282,6 +302,39 @@ int main(int argc,char** argv){
             for(auto& c:game.characters)rules.cells()->clear(c);
             check(sameGame(back,game),"a save from before the cells is taken, with none set");
             for(const int wrong:{-1,30000}){auto bad=file;put32(bad,cell,std::uint32_t(wrong));check(has(refusal([&]{decodeSave(jobs,rules,sealed(bad));}),"an ability set"),"an ability that cannot stand there is refused");}
+        }
+
+        {   // Several parties came later still: a save from before goes on with the others as in a new game, and the places behind those who fight empty.
+            const auto jobs=loadModule(fixtures/"module_example_jobs");
+            const Rules rules(jobs.ruleset,jobs.tables);
+            auto game=rules.newGame(5);
+            rules.lead(game,1);rules.carry(game,1);
+            game.gil=77;rules.learnTogether(game,Lesson::Kind::spell,3);
+            const auto file=encodeSave(jobs,rules,{game,{},0},0);
+            check(sameGame(decodeSave(jobs,rules,file).game,game)&&decodeSave(jobs,rules,file).game.characters[0].together.spells[3],"another party is led in the saved game, and everybody knows what is known together");
+            const auto start=chunkAt(file,"PRTS");
+            for(const auto& [at,why]:{std::pair(6,"nobody leads"),std::pair(2,"has parties that")}){auto bad=file;bad[start+std::size_t(at)]=9;check(has(refusal([&]{decodeSave(jobs,rules,sealed(bad));}),why),"a party that is not there is refused");}
+            {   // Behind the number of parties and who leads stand the parties, each a row; then the bags and which is carried.
+                auto at=start+10,led=at;
+                for(int i=0;i<3;++i){if(i==1)led=at;at+=4+4*std::size_t(get32(file,at));}
+                check(get32(file,at)==3&&get32(file,at+4)==1&&get32(file,led)==0,"where the bags stand in the chunk");
+                auto bad=file;put32(bad,at+4,3);
+                check(has(refusal([&]{decodeSave(jobs,rules,sealed(bad));}),"nobody carries"),"a bag that is not there is refused");
+                bad=file;put32(bad,led,1);put32(bad,start-4,get32(bad,start-4)+4);
+                bad.insert(bad.begin()+std::ptrdiff_t(led+4),4,0xff);
+                check(has(refusal([&]{decodeSave(jobs,rules,sealed(bad));}),"a party of another size"),"a party that waits and is led is refused");
+            }
+            auto older=file;
+            const std::size_t end=start+get32(file,start-4);
+            older.erase(older.begin()+std::ptrdiff_t(start-12),older.begin()+std::ptrdiff_t(end));
+            older[6]=std::uint8_t(older[6]-1);
+            const auto first=chunkAt(older,"GAMS"),size=std::size_t(get32(older,first));
+            check(size==6,"six places in the example");
+            put32(older,first,4);put32(older,first-4,get32(older,first-4)-8);
+            older.erase(older.begin()+std::ptrdiff_t(first+4+16),older.begin()+std::ptrdiff_t(first+4+24));
+            const auto back=decodeSave(jobs,rules,sealed(older)).game;
+            const auto fresh=rules.newGame(5);
+            check(back.party.size()==6&&back.led==0&&back.carried==0&&back.parties==fresh.parties&&back.gil==77&&back.party[0]==game.party[0]&&back.party[5]==-1,"a save from before the parties is taken");
         }
 
         // The folder.

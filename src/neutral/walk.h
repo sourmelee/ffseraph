@@ -37,6 +37,8 @@ public:
 
     // Stands on a square of the map, or on the free one nearest to it when that one is blocked or outside (travel.h).
     void stand(int x,int y,unsigned facing);
+    // Another figure walks in the place of this one, with its sheet (figureSheet).
+    void wear(const Figure& figure,ImagePixels sheet) {figure_=figure;figureSheet_=std::move(sheet);}
     // Whether somebody is on a square: nobody walks onto that one. Whom walls do not stop, people do not stop either.
     void setTaken(std::function<bool(int x,int y)> taken) {taken_=std::move(taken);}
     // Whether the figure stands on a square or walks to it.

@@ -7,9 +7,7 @@
 // and equal the original's; which spells are known is asked through the door
 // `jobs`, what the abilities open through the door `cells`.
 //
-// Not here: the lists of a battle, which leave out what cannot be used there,
-// and what both parties have learned together (the story and the shops give
-// that).
+// Not here: the lists of a battle, which leave out what cannot be used there.
 #include "magic.h"
 #include "rules.h"
 #include <stdexcept>

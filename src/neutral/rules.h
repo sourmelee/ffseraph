@@ -34,6 +34,7 @@ public:
     const StonesDoor* stones() const {return doors_.stones;}
     const BagDoor* bag() const {return doors_.bag;}
     const PointsDoor* points() const {return doors_.points;}
+    const PartiesDoor* parties() const {return doors_.parties;}
     const UsesDoor* uses() const {return doors_.uses;}
     const JobsDoor* jobs() const {return doors_.jobs;}
     const CellsDoor* cells() const {return doors_.cells;}
@@ -65,6 +66,16 @@ public:
     // stock). The first of the party is as recorded; the others join them,
     // as anybody later does. `chance` begins the game's throws.
     Game newGame(std::uint32_t chance=1) const;
+    // Of the party's places the first so many fight; who stands behind them goes along (door `parties`).
+    std::size_t fighting(const Game&) const;
+    // The door `parties`: another party is led (whom the player has not met
+    // joins), another bag is carried; all bags become one; and something is
+    // learned, or forgotten, by everybody who carries the bag in use: says
+    // whether that was new. The first two are core/parties.h.
+    void lead(Game&,std::size_t party) const;
+    void carry(Game&,std::size_t bag) const;
+    void unite(Game&) const;
+    bool learnTogether(Game&,Lesson::Kind,int row,bool learned=true) const;
     // What a character of a game is worth, with the player's choices.
     Worth worth(const Game&,int character) const;
     // Something else in a place of equipment (-1: nothing), as the rules
@@ -195,7 +206,7 @@ private:
     Doors doors_;
     const Look* look_=nullptr;
     const Tables* tables_;
-    std::size_t active_=0;
+    std::size_t active_=0,reserve_=0;
     std::vector<int> startParty_;
 };
 }

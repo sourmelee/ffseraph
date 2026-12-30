@@ -83,7 +83,10 @@ std::vector<Menu::Cheat> Menu::cheats() const {
         if(rules_.encounters())out.push_back(Cheat::peace);
         if(jukebox&&!jukebox->songs().empty())out.push_back(Cheat::songs);
     }
-    if(cheat("party"))out.push_back(Cheat::party);
+    if(cheat("party")){
+        if(rules_.parties()){out.push_back(Cheat::lead);out.push_back(Cheat::unite);}
+        out.push_back(Cheat::party);
+    }
     return out;
 }
 std::string_view Menu::cheatName(Cheat cheat){
@@ -103,6 +106,8 @@ std::string_view Menu::cheatName(Cheat cheat){
     case Cheat::battles:return "Battles";
     case Cheat::peace:return "Battles on the way";
     case Cheat::songs:return "Songs";
+    case Cheat::lead:return "The other party";
+    case Cheat::unite:return "Both parties together";
     case Cheat::party:break;
     }
     return "Party";
@@ -127,6 +132,11 @@ std::string Menu::cheatHelp(Cheat cheat) const {
     case Cheat::battles:return "Lists every battle of the game; each can be fought from here.";
     case Cheat::peace:return game_.peace?"None come now while the party walks. OK lets them come again.":"They come while the party walks. OK keeps them away; what waits at a place still waits.";
     case Cheat::songs:return "Lists the songs of the game that can be heard; each can be played from here.";
+    case Cheat::lead:{
+        const int next=waitingParty();
+        return next<0?"Nobody is in another party.":"Leads "+named(rules_.parties()->table(),next,"party")+", with a bag of their own, as the story does from chapter to chapter.";
+    }
+    case Cheat::unite:return "As late in the story: everybody goes along, all bags become one, and what a party has learned together everybody knows.";
     case Cheat::party:break;
     }
     return "Opens Order, where anybody can take any place.";
@@ -170,6 +180,11 @@ std::vector<int> Menu::members() const {
     for(std::size_t i=0;i<game_.party.size();++i)if(game_.party[i]>=0)out.push_back(int(i));
     return out;
 }
+std::size_t Menu::places() const {
+    std::size_t n=game_.party.size();
+    while(n>rules_.fighting(game_)&&game_.party[n-1]<0)--n;
+    return n;
+}
 int Menu::character() const {
     if(page_=="refine"||page_=="remodel"){const auto all=takers();return taker_<all.size()?all[taker_]:-1;}
     const auto there=members();
@@ -206,7 +221,7 @@ std::size_t Menu::rows() const {
     if(page_=="equipment")return rules_.equipment()->places().size();
     if(page_=="materia")return sockets().size();
     if(page_=="items")return std::size_t(std::count_if(game_.bag.begin(),game_.bag.end(),[](const BagPlace& p){return p.number>=0;}));
-    if(page_=="order")return game_.party.size();
+    if(page_=="order")return arrangesPlaces()?places():game_.party.size();
     if(page_=="cheats")return cheats().size();
     if(page_=="magic")return onCommands()?spellLists().size():spells().size();
     if(page_=="config")return options.size();
@@ -303,7 +318,7 @@ void Menu::enter(const std::string& page){
     who_=std::min(who_,members().empty()?0:members().size()-1);
     // Whose? Asked on the first page, where the party stands.
     if(aboutOne(page)&&!choosing_&&members().size()>1){choosing_=true;return;}
-    page_=page;cursor_=0;leaf_=0;list_=choosing_=calling_=false;
+    page_=page;cursor_=0;leaf_=0;list_=choosing_=calling_=anybody_=false;
     if(page_=="junction")before_=game_.characters[std::size_t(character())];
     if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
     if(page_=="equipment"){bar_=false;wearOrder_=0;}
@@ -468,6 +483,43 @@ bool Menu::press(JobAct act){
     else bar_=false;
     return true;
 }
+int Menu::waitingParty() const {
+    if(rules_.parties())for(std::size_t i=1;i<game_.parties.size();++i){
+        const auto at=(std::size_t(game_.led)+i)%game_.parties.size();
+        const auto& there=game_.parties[at];
+        if(std::any_of(there.begin(),there.end(),[](int who){return who>=0;}))return int(at);
+    }
+    return -1;
+}
+void Menu::leadOther(){
+    const int next=waitingParty();
+    if(next<0){said_="Nobody is in another party.";event_=Event::refused;return;}
+    rules_.lead(game_,std::size_t(next));
+    if(std::size_t(next)<rules_.parties()->bags())rules_.carry(game_,std::size_t(next));
+    who_=0;
+    std::string there;
+    for(const int place:members())there+=(there.empty()?"":", ")+named("characters",game_.party[std::size_t(place)],"Character");
+    said_=named(rules_.parties()->table(),next,"Party")+": "+there+".";
+}
+// As the story brings them together: the first party is led, the bags become one, and the others come in the order they are counted.
+void Menu::uniteParties(){
+    if(waitingParty()<0){said_="They are together already.";event_=Event::refused;return;}
+    rules_.lead(game_,0);
+    rules_.unite(game_);
+    std::size_t left=0;
+    for(std::size_t i=1;i<game_.parties.size();++i){
+        std::vector<int> come;
+        for(const int who:game_.parties[i])if(who>=0)come.push_back(who);
+        std::sort(come.begin(),come.end());
+        for(int& who:game_.parties[i])who=-1;
+        for(const int who:come){
+            rules_.join(game_,who);
+            if(!rules_.parties()->join(game_,{who,-1})){game_.parties[i][std::size_t(std::find(game_.parties[i].begin(),game_.parties[i].end(),-1)-game_.parties[i].begin())]=who;++left;}
+        }
+    }
+    who_=0;
+    said_="They go on together, "+std::to_string(members().size())+" of them, with one bag."+(left?" "+std::to_string(left)+" found no place and wait.":"")+" Order says who fights.";
+}
 void Menu::gain(Cheat what){
     std::string told;
     int risen=0;
@@ -543,6 +595,8 @@ std::vector<int> Menu::offers() const {
         if(all.empty())return out;
         if(game_.characters[std::size_t(who)].stones[std::size_t(all[cursor_].first)].kind>=0)out.push_back(-1);
         for(std::size_t k=0;k<game_.stock.size();++k)if(game_.stock[k].kind>=0)out.push_back(int(k));
+    }else if(arrangesPlaces()){
+        for(std::size_t i=0;i<places();++i)out.push_back(int(i));
     }else if(page_=="order"){
         const int there=game_.party[cursor_];
         if(cheat("party")){
@@ -755,11 +809,13 @@ void Menu::open(){
             game_.peace=!game_.peace;
             said_=game_.peace?"No battle comes on the way now.":"Battles come on the way again.";
         }else if(all[cursor_]==Cheat::songs){page_="songs";cursor_=0;
-        }else{page_="order";cursor_=0;}
+        }else if(all[cursor_]==Cheat::lead)leadOther();
+        else if(all[cursor_]==Cheat::unite)uniteParties();
+        else{page_="order";cursor_=0;anybody_=true;}
         return;
     }else return;
     event_=Event::ok;
-    list_=true;listCursor_=arranges()&&offered_.size()>1&&offered_[0]<0?1:0;
+    list_=true;listCursor_=arrangesPlaces()?cursor_:arranges()&&offered_.size()>1&&offered_[0]<0?1:0;
 }
 void Menu::choose(){
     if(page_=="save"){store(Deed(offered_[listCursor_]));return;}
@@ -857,6 +913,12 @@ void Menu::choose(){
     if(page_=="equipment"||page_=="junction")said_=change(game_,what);
     else if(page_=="materia"){
         said_=rules_.put(game_,who,std::size_t(sockets()[cursor_].first),what);
+    }else if(arrangesPlaces()){ // equal to the original's FormationFunc: rows go with who stands in them
+        auto &there=game_.party[std::size_t(what)],&picked=game_.party[cursor_];
+        if(there<0&&picked<0){event_=Event::refused;return;} // the first place stays picked
+        if(&there==&picked)game_.characters[std::size_t(there)].back=!game_.characters[std::size_t(there)].back;
+        else std::swap(there,picked);
+        cursor_=std::min(std::size_t(what),places()-1);who_=0;event_=Event::ok;
     }else if(page_=="order"){
         event_=Event::ok;
         const auto other=std::find(game_.party.begin(),game_.party.end(),what);
@@ -1134,6 +1196,10 @@ bool Menu::press(Key key){
             option.at=stepped(option.at,key==Key::left?-1:1,option.values.size());
         }else if(page_=="battles"){ // a long list: ten at a time
             cursor_=key==Key::left?cursor_-std::min<std::size_t>(cursor_,10):std::min(cursor_+10,std::max<std::size_t>(1,battles_.size())-1);
+        }else if(arrangesPlaces()){ // to the front row, to the back row
+            const int who=game_.party[cursor_];
+            if(who<0||game_.characters[std::size_t(who)].back==(key==Key::right))break;
+            game_.characters[std::size_t(who)].back=key==Key::right;
         }else if(leaves()>1){leaf_=int(stepped(std::size_t(leaf_),key==Key::left?-1:1,std::size_t(leaves())));cursor_=0;}
         else if(columns()>1&&rows())at=cell(at,key,rows(),columns());
         else break;
@@ -1533,6 +1599,15 @@ Menu::Screen Menu::screen() const {
         }else party(R);
         out.keys=list_&&jobAct_==JobAct::change?"Enter: take this job   Backspace: back":list_?"Left Right: choose   Enter: answer":
             bar_?"Left Right: choose   Enter: open"+back:"Arrows: choose   Enter: "+std::string(jobAct_==JobAct::change?"look at it":"raise its cap")+back;
+    }else if(arrangesPlaces()){
+        L.push_back({named(rules_.parties()->table(),game_.led,"Party"),false,true});
+        for(std::size_t i=0;i<places();++i){
+            const int who=game_.party[i];
+            L.push_back({padded(std::to_string(i+1)+"  "+named("characters",who,"-"),16)+(i>=rules_.fighting(game_)?"Reserve":who<0?"":game_.characters[std::size_t(who)].back?"Back":"Front"),
+                i==(list_?listCursor_:cursor_),false,list_&&i==cursor_});
+        }
+        party(R);
+        out.keys=list_?"Up Down: choose   Enter: change places   Backspace: leave it":"Up Down: choose   Enter: pick   Left Right: front, back row"+back;
     }else if(page_=="order"){
         L.push_back({"Party",false,true});
         for(std::size_t i=0;i<game_.party.size();++i)

@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace seraph::neutral {
@@ -70,7 +71,8 @@ public:
     // Which chests are opened, by their marks: asked whenever it matters. Without it all are closed.
     void setOpened(std::function<bool(int mark)> opened) {opened_=std::move(opened);}
     const Residents& residents() const {return residents_;}
-    // The game that is played, for the fights that wait at a place (fights.h). It must outlive the traveller; without it none waits.
+    // The game that is played: whoever stands first in its party is who walks, dressed for their job, and the fights that wait
+    // at a place (fights.h) ask it. It must outlive the traveller; without it the module's first character walks and none waits.
     void setGame(const Game* game) {game_=game;}
     // Whether the last step of the game ended on another square, and no way was taken there: a battle may come.
     bool arrived() const {return arrived_;}
@@ -100,6 +102,7 @@ private:
     bool take(const Way&);                           // false: it leads nowhere this module has; said() tells
     void step(std::optional<unsigned> direction);
     void change();                                   // in the dark: the next map
+    void follow();                                   // whoever stands first in the party walks
     std::unique_ptr<Walker> open(int row) const;
     // Everybody on the map of `walker_`, as they are when one comes.
     std::unique_ptr<Crowd> gather(int row,const Walker&,int arrivals) const;
@@ -114,6 +117,7 @@ private:
     bool arrived_=false;
     std::function<bool(int)> opened_;
     Figure figure_;
+    std::pair<int,int> walks_{-1,-1};                // whose figure that is, and in which job; -1 the module's first character
     std::unique_ptr<Walker> walker_;
     std::deque<Spot> behind_;
     std::string said_;

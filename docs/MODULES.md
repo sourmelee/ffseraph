@@ -124,7 +124,7 @@ A game's own rule is named `GAME-SYSTEM`; what no game owns has a plain word.
 
 Final Fantasy Dimensions is a module too (owner, 29 December; the section
 "Final Fantasy Dimensions as a module" below): `ffd-atb`, `ffd-levels`,
-`ffd-jobs`, `ffd-abilities`, `ffd-magic`, `mp`, `items`, `ffd-use`, `ffd-equipment`,
+`ffd-jobs`, `ffd-abilities`, `ffd-magic`, `mp`, `items`, `ffd-use`, `ffd-parties`, `ffd-equipment`,
 `ffd-battle`, `ffd-ai`, the pages `items`, `magic`, `equipment`, `abilities`,
 `jobs`, `order`, `status`, `config`, `save`, `cheats`, the look `ffseraph`.
 
@@ -142,13 +142,20 @@ jobs, Junction with another party size). So from the first provider on:
   game's equipment may tomorrow. The doors: `time`, `levels`, `sockets`,
   `equipment`, `mp`, `items`, `stocks`, `spells`, `commands`, `materia`,
   `junction`, `gf`, `actions`, `limit`, `jobs`, `abilities`, `cells`, `shops`,
-  `refining`, `remodel`, `encounters`. Each is an interface of the core; each
+  `refining`, `remodel`, `encounters`, `parties`. Each is an interface of the core; each
   provider's `offers` and `needs` stand in the list of providers and must
   equal FFSentinel's `data/module_providers.json`. A ruleset in which a need is
   not offered is refused at the start with a sentence that names both.
 - **Nothing of a game outside its provider.** No number of party places, no
   layout of a character, no constant of a game in the core or in another provider.
   The party is data (how many fight, reserves, rows, a second party).
+- **`Game::party`, `bag` and `gil` are always those in use.** Where a story
+  leads several parties the others wait in `Game::parties` and `Game::packs`
+  (`core/parties.h`; door `parties`), so whoever asks for the party or the bag
+  need not know of them. With that door the party has places in reserve behind
+  those who fight: **`Rules::fighting` says how many fight, and a battle takes
+  only those**; the menu takes all. What everybody knows who carries a bag is
+  `Game::together`, copied into `Character::together` by `tell`.
 - **The core owns what all share:** the party; a character's values in stages
   (base, growth, job, equipment, sockets or junction, status, battle) to which
   providers add stages; abilities, each with the source that gave it; one
@@ -231,12 +238,13 @@ theirs, thirty places a module.
   compile until it is compared there. **For whoever adds one:** compare it,
   and add an `Extra`, a chunk of its own with a version, written only where
   there is any of it: saves of every other module stay as they are. There are
-  nine: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
+  eleven: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
   set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
   is learned from what is worn (`LRND`), cards, what the player knows how to
   make and the shops visited (`MADE`), the chests that are opened, by the mark
   the game itself knows them by (`CHST`), what battles leave behind and who
-  stands in the back row (`BTLS`). Give `played()` in the test something to
+  stands in the back row (`BTLS`), the way (`ROAD`), the parties and bags
+  that wait with what is known together (`PRTS`). Give `played()` in the test something to
   put there. A member that changes how old saves are read raises the version
   of its chunk, not of the file. `tests/fixtures/saves/` holds files of made-up
   games as this version wrote them; the test reads them for good. When a new
@@ -245,7 +253,8 @@ theirs, thirty places a module.
   A second version of a chunk gets a file beside the first
   (`module_example_jobs-2.ffmsave`: `JOBS` 2, with abilities in cells), and so
   does a chunk that comes to an example later (`module_example_ff8-2.ffmsave`:
-  `MADE`; `module_example-2.ffmsave`: `BTLS`).
+  `MADE`; `module_example-2.ffmsave`: `BTLS`; `module_example_jobs-3.ffmsave`:
+  `PRTS`).
 - **Nothing is half taken.** Any damage, a newer kind of file, another
   module's, Dimensions', a thing the tables do not have: each is refused with
   a sentence, and the game that is played stays as it was. Every file is read
@@ -378,10 +387,10 @@ like any other game's and the parts every module needs are built once.
   (the first: `tools/neutral_walls_check.cpp`).
 - **Its ruleset is named `dimensions`.** `ruleset=ffd` on a card is and stays
   the sealed core. The module's card says `module=ffd`, `party=5 0 2` (five
-  fight, two parties: Light and Dark).
+  fight, two parties: Light and Dark; since 30 December `party=5 3 3`, below).
 - **Everything of it is to be reusable** (owner): jobs with AP and the slots
   of abilities (doors `jobs`, `cells`: any game's job system may offer
-  them), the two parties (the core's party, not a provider's), battle
+  them), the two parties (the core keeps them, door `parties`), battle
   (`ffd-atb`, `ffd-battle`, `ffd-ai`: the nearest base for Final Fantasy V's
   Android module), and what every module needs: the menu's pages, the field's
   people, doors, chests, events and shops, the save.
@@ -400,7 +409,7 @@ like any other game's and the parts every module needs are built once.
 | D1b | **The pages in Dimensions' layout for every module** (owner, 29 December: "Where are all the menus FFD used to have in FFSeraph? Why are they not in the modules?"): a platform door for the types of a drawn page, the frame the three looks share and the canvas; the neutral core's pages laid out with it, in the look the player chooses | Dimensions draws the same pixels; every page of every module fits every screen in every look | done 29 December 2026 (below) |
 | D1c | Every figure's sheet as Dimensions has its own; the menus' picture is the battle pose; maps with all their layers | All modules built again pass the checker and are walked | done 29 December 2026 (below) |
 | D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | done 29 December 2026 (below) |
-| D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | `ffd-abilities` and its page done 29 December 2026, `ffd-equipment`, `ffd-magic`, `ffd-use` and their pages 30 December (below), the save by its own lane; open: two parties |
+| D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | `ffd-abilities` and its page done 29 December 2026, `ffd-equipment`, `ffd-magic`, `ffd-use` `ffd-parties` and their pages 30 December (below), the save by its own lane; done |
 | D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
 | D5 | `ffd-atb`, `ffd-battle`, `ffd-ai` on the core's battle events | Equal to FFOracle's battle and action vectors; a battle is won and lost | |
 | D6 | The test room as a Windows test program | The owner plays it | |
@@ -464,6 +473,33 @@ Measured on 29 December 2026 (D1), on the owner's files:
   built in, the render fingerprints, their times and the opening's files are
   the same.
 
+Measured on 30 December 2026 (D3, the parties and what each learns together):
+
+- **Equal to the original program:** 356 more of its own answers on made-up
+  games (SetPartyMember, PartyMemberAway, SetUsePartyNumber, SetUseItemBagNo,
+  MargePartyData with MargeItem and SortItem), 1,401 with those before; 8,095
+  cases of the reference on the made-up module, 26,016 on the module's own
+  tables, 4,001 of them of parties.
+- **Equal to the sealed core on the owner's files** (a private program of both
+  libraries): 300 lives by chance with 42,398 steps (another party, another
+  bag, line-ups, comings and goings, places changed, things, gil, what is
+  learned together, points, other jobs, all bags into one); three parties,
+  three bags and 21 characters compared each time: 27,103,614 values, none
+  different.
+- **58 rules made wrong on purpose:** the tests notice all but four, of which
+  three change nothing and one stands behind another check.
+- **Whoever stands first in the party walks on the map** (`Traveller::follow`),
+  dressed for their job, in every module that has a figure for them.
+- **The page `order`** has a second form where a ruleset has the door: pick a
+  place, then another, and they change; the same twice, or Left and Right,
+  changes the row. Opened by the cheat *Party* it is the page it was.
+- **The overview shows those who fight** and goes on to the others while a
+  character is chosen; a window that has more above or below says so.
+- **A module built before has to be built again** for it: `party=5 3 3`,
+  `slot.resources=ffd-parties` and the table `parties`. Its saves are taken.
+- **Not here yet:** when any of it happens, which is the story's (D4; two
+  cheats until then), and magic shops, whose spells go to the bag.
+
 Measured on 30 December 2026 (D3, magic and what is used outside battle):
 
 - **Equal to the original program:** 122 more of its own answers on made-up
@@ -492,7 +528,7 @@ Measured on 30 December 2026 (D3, magic and what is used outside battle):
 - **The gate:** 355 tests answer as before; seven times, each within its limit
   (at most 2 % apart) on one machine.
 - **Not here yet:** the game's events (Teleport, tents, books), the screen of
-  the Memory items, what both parties learn together, a battle's lists (D5).
+  the Memory items, a battle's lists (D5).
 
 Measured on 30 December 2026 (D3, equipment):
 
@@ -668,6 +704,8 @@ it always did.
 | `src/neutral/providers/ffd-equipment/` | Final Fantasy Dimensions: two hands, head, body, accessory; what a job (or who has none) and the abilities in use may wear, a weapon for two hands, one in both or one in each; the strongest of the bag, taking all off, three orders of the list; what is worn adds, one thing after the other, and which abilities it brings. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/equipment.md` |
 | `src/neutral/providers/ffd-magic/` | Final Fantasy Dimensions: the commands of magic a character has, in the original's order, the spells of each place for place, and which of them the abilities in use open. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/field_use.md` |
 | `src/neutral/providers/ffd-use/` | Final Fantasy Dimensions: what items and spells do outside battle (door `uses`), one routine for both, who cannot cast, and the statuses carried from one battle to the next. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/field_use.md` |
+| `src/neutral/providers/ffd-parties/` | Final Fantasy Dimensions: three parties of eight places and three bags (door `parties`): who stands where after a line-up or when somebody comes or goes, everybody up again when one was down, all bags into one with their gil and what is known together. Plain functions in `rules.*`; evidence in FFOracle's `docs/formats/events.md` |
+| `src/neutral/core/parties.*` | Several parties and bags of one game: which party is led, which bag is carried, and everybody told what is known together. Those that wait lie in `Game::parties` and `Game::packs` |
 | `src/neutral/providers/mp/` | Any game: magic points (door `mp`): are there enough, and paying them |
 | `src/neutral/providers/ff7-use/` | Final Fantasy VII: what items and spells do outside battle (door `uses`; ITEMMENU.MNU 801D1C08 to 801D2750, MGICMENU.MNU 801D1A08 to 801D2728), and the moods fury and sadness. It knows the items and spells by their numbers, as that game's menu programs do; the module's table says what the menu lets be chosen. What reads like a fault is the game's and is kept |
 | `src/neutral/providers/ff7-limits/` | Final Fantasy VII: the limit breaks (door `limit`; BATTLE.X 800AD0FC, BATRES.X 801B17CC, LIMTMENU.MNU 801D042C, ITEMMENU.MNU 801D0D24): the gauge that an enemy's blow fills, the four levels, what is learned by beating enemies, by using a level's first break and from a book |

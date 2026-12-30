@@ -1052,6 +1052,21 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             home();
         }
         if(to("order")){shot("order");window.press(Key::ok,false);if(menu.listOpen()){shot("order-list");window.press(Key::back,false);}}
+        if(menu.rules().parties()){ // the other party, then both together
+            const auto kept=menu.game();
+            if(to("order")){window.press(Key::ok,false);window.press(Key::down,false);window.press(Key::down,false);shot("order-picked");window.press(Key::back,false);}
+            cheat(Menu::Cheat::lead);shot("parties-other");
+            home();shot("parties-other-first");
+            if(to("items"))shot("parties-other-items");
+            cheat(Menu::Cheat::unite);shot("parties-together");
+            home();shot("parties-together-first");
+            if(to("order")){shot("parties-order");menu.stand(menu.places()-1);window.press(Key::ok,false);window.press(Key::down,false);shot("parties-order-picked");window.press(Key::back,false);}
+            home();
+            for(std::size_t i=0;i<menu.entries().size();++i)if(menu.entries()[i]=="status"){menu.stand(i);window.press(Key::ok,false);shot("parties-whose");window.press(Key::up,false);shot("parties-whose-last");}
+            if(to("items")){for(std::size_t i=0;!menu.listOpen()&&menu.stand(i);++i)window.press(Key::ok,false);if(menu.listOpen())shot("parties-whom");}
+            home();
+            menu.game()=kept;
+        }
         places=ShownSaves();
         if(to("save")){shot("save");for(const std::size_t place:{0,1,3}){menu.stand(place);window.press(Key::ok,false);}shot("saves");menu.stand(0);window.press(Key::ok,false);shot("save-what");window.press(Key::back,false);}
         for(const auto& page:menu.entries())if(!menu.built(page)){to(page);shot("not-built");break;}

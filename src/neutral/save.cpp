@@ -1,5 +1,6 @@
 #include "save.h"
 #include "../file_replace.h"
+#include "core/parties.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -73,8 +74,9 @@ struct Extra {
     bool (*has)(const Game&);
     void (*write)(Out&,const Game&);
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
+    void (*writeBy)(Out&,const Game&,const Rules&)=nullptr;              // in the place of `write`, for what needs the rules to be written
 };
-extern const std::array<Extra,10> extras;
+extern const std::array<Extra,11> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -150,8 +152,44 @@ std::size_t charactersIn(In& in,const Game& g){
     require(n<=g.characters.size(),"The saved game has characters this version of the module does not have.");
     return n;
 }
+// What lies in a bag stands by its table and row: the numbers of a bag move when a table before it grows.
+void put(Out& out,const std::vector<BagPlace>& bag,const Rules& rules){
+    const auto kinds=rules.bag()?rules.bag()->kinds():std::vector<BagKind>{};
+    out.u16(unsigned(kinds.size()));
+    for(const auto& kind:kinds)out.text(kind.table);
+    std::uint32_t count=0;
+    for(const auto& place:bag)count+=place.number>=0;
+    out.u32(count);
+    for(std::size_t i=0;i<bag.size();++i)if(bag[i].number>=0){
+        const auto kind=std::find_if(kinds.begin(),kinds.end(),[&](const BagKind& k){return bag[i].number>=k.first&&bag[i].number-k.first<k.many;});
+        if(kind==kinds.end())throw std::logic_error("something in the bag that the bag does not know");
+        out.u32(std::uint32_t(i));out.u16(unsigned(kind-kinds.begin()));out.i32(bag[i].number-kind->first);out.i32(bag[i].count);
+    }
+}
+void take(In& in,std::vector<BagPlace>& bag,const Rules& rules){
+    std::fill(bag.begin(),bag.end(),BagPlace{});
+    std::vector<std::string> tables;
+    for(auto n=in.u16();n--;)tables.push_back(in.text());
+    std::set<int> numbers;
+    for(auto n=in.many(14);n--;){
+        const auto at=std::size_t(in.u32()),table=std::size_t(in.u16());
+        const int row=in.i32(),many=in.i32();
+        require(table<tables.size(),"The saved game is damaged: something in the bag is of no table.");
+        const int number=rules.bag()&&row>=0?rules.bag()->number(tables[table],row):-1;
+        const auto* kind=rules.bag()?rules.bag()->kindOf(number):nullptr;
+        require(kind&&at<bag.size()&&bag[at].number<0&&numbers.insert(number).second&&many>=1&&many<=kind->most,"The saved game has something in the bag that this version of the module does not have.");
+        bag[at]={number,many};
+    }
+}
+// Who stands on the places of a party: nobody twice.
+std::vector<int> party(In& in,const Game& game){
+    const auto saved=in.row();
+    std::set<int> there;
+    for(const int who:saved)require(who>=-1&&(who<0||(std::size_t(who)<game.characters.size()&&there.insert(who).second)),"The saved game is damaged: its party cannot be right.");
+    return saved;
+}
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,10> extras{{
+const std::array<Extra,11> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -316,7 +354,7 @@ const std::array<Extra,10> extras{{
      }},
     // What battles leave behind: the bytes their scripts keep for later ones, how many were run from, and who stands in the back row.
     {"BTLS",1,
-     [](const Game& g){return !g.shared.empty()||g.fled||anybody(g,[](const Character& c){return c.back;});},
+     [](const Game& g){return !g.shared.empty()||g.fled||!g.parties.empty()||anybody(g,[](const Character& c){return c.back;});},
      [](Out& o,const Game& g){
          o.u32(std::uint32_t(g.shared.size()));for(const auto byte:g.shared)o.u8(byte);
          o.u32(g.fled);
@@ -343,6 +381,48 @@ const std::array<Extra,10> extras{{
          require(std::adjacent_find(g.fought.begin(),g.fought.end(),[](int a,int b){return a>=b;})==g.fought.end()&&(g.fought.empty()||(g.fought.front()>=0&&g.fought.back()<=65535)),
              "The saved game is damaged: a fight cannot be right.");
          if(rules.encounters()&&road.size()==g.road.size())g.road=road; // of another rule by now: the way begins anew
+     }},
+    // Of several parties and bags: those that wait, which are in use, and what everybody knows who carries a bag.
+    {"PRTS",1,
+     [](const Game& g){return !g.parties.empty();},
+     nullptr,
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables&){
+         require(rules.parties()!=nullptr,"The saved game has several parties, which these rules do not have.");
+         const auto parties=in.many(4);
+         require(parties==g.parties.size(),"The saved game has parties that this version of the module does not have.");
+         const auto places=g.party.size();
+         g.led=in.i32();
+         require(g.led>=0&&std::size_t(g.led)<parties,"The saved game is damaged: nobody leads its party.");
+         for(std::size_t i=0;i<parties;++i){
+             auto saved=party(in,g);
+             require(saved.size()==(int(i)==g.led?0:places),"The saved game has a party of another size than this version of the module.");
+             g.parties[i]=std::move(saved);
+         }
+         const auto bags=in.many(20);
+         require(bags==g.packs.size(),"The saved game has bags that this version of the module does not have.");
+         g.carried=in.i32();
+         require(g.carried>=0&&std::size_t(g.carried)<bags,"The saved game is damaged: nobody carries its bag.");
+         const auto known=[&](Known& to){to.abilities.assign(g.characters.empty()?0:g.characters[0].abilities.size(),false);to.spells.assign(g.characters.empty()?0:g.characters[0].spells.size(),false);take(in,to.abilities);take(in,to.spells);};
+         const auto size=g.bag.size();
+         for(std::size_t i=0;i<bags;++i){
+             auto& pack=g.packs[i];
+             if(int(i)==g.carried){pack=Pack{};known(g.together);continue;}
+             pack.bag.assign(size,BagPlace{});
+             take(in,pack.bag,rules);pack.gil=in.u32();known(pack.together);
+         }
+         tell(g);
+     },
+     [](Out& o,const Game& g,const Rules& rules){
+         o.u32(std::uint32_t(g.parties.size()));o.i32(g.led);
+         for(const auto& one:g.parties)o.row(one);
+         o.u32(std::uint32_t(g.packs.size()));o.i32(g.carried);
+         for(std::size_t i=0;i<g.packs.size();++i){
+             const auto& pack=g.packs[i];
+             const bool here=int(i)==g.carried;
+             if(!here){put(o,pack.bag,rules);o.u32(pack.gil);}
+             const auto& known=here?g.together:pack.together;
+             put(o,known.abilities);put(o,known.spells);
+         }
      }},
 }};
 // For each name of the file its place in `now`, -1 where these rules have none of that name.
@@ -386,20 +466,26 @@ bool same(const Guardian& a,const Guardian& b){
     return here==b.here&&experience==b.experience&&hp==b.hp&&knows==b.knows&&points==b.points&&learning==b.learning&&forgotten==b.forgotten;
 }
 bool same(const Limits& a,const Limits& b){const auto& [level,gauge,learned,beaten,used]=a;return level==b.level&&gauge==b.gauge&&learned==b.known&&beaten==b.beaten&&used==b.used;}
+bool same(const Known& a,const Known& b){const auto& [abilities,spells]=a;return abilities==b.abilities&&spells==b.spells;}
 bool same(const Character& a,const Character& b){
-    const auto& [row,level,experience,own,added,hp,mp,mood,worn,stones,job,jobs,jobPoints,abilities,spells,cells,heldSpells,junctions,setCommands,setAbilities,guardians,bonds,limits,learned,chosen,back]=a;
+    const auto& [row,level,experience,own,added,hp,mp,mood,worn,stones,job,jobs,jobPoints,abilities,spells,together,cells,heldSpells,junctions,setCommands,setAbilities,guardians,bonds,limits,learned,chosen,back]=a;
     return row==b.row&&level==b.level&&experience==b.experience&&own==b.own&&added==b.added&&hp==b.hp&&mp==b.mp&&mood==b.mood&&worn==b.worn&&
         alike(stones,b.stones,[](const Stone& x,const Stone& y){return same(x,y);})&&job==b.job&&alike(jobs,b.jobs,[](const JobState& x,const JobState& y){return same(x,y);})&&
-        jobPoints==b.jobPoints&&abilities==b.abilities&&spells==b.spells&&cells==b.cells&&alike(heldSpells,b.heldSpells,[](const HeldSpell& x,const HeldSpell& y){return same(x,y);})&&
+        jobPoints==b.jobPoints&&abilities==b.abilities&&spells==b.spells&&same(together,b.together)&&cells==b.cells&&alike(heldSpells,b.heldSpells,[](const HeldSpell& x,const HeldSpell& y){return same(x,y);})&&
         junctions==b.junctions&&setCommands==b.setCommands&&setAbilities==b.setAbilities&&guardians==b.guardians&&bonds==b.bonds&&same(limits,b.limits)&&learned==b.learned&&chosen==b.chosen&&back==b.back;
+}
+bool same(const Pack& a,const Pack& b){
+    const auto& [bag,gil,together]=a;
+    return alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&gil==b.gil&&same(together,b.together);
 }
 }
 bool sameGame(const Game& a,const Game& b){
-    const auto& [characters,party,bag,stock,gil,opened,guardians,met,jobs,cards,designs,visited,road,fought,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
+    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fought,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
     (void)savePoint; // is not saved: where the party stands says it
     (void)seconds;   // is saved beside the game: Played::seconds
     return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
         alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&opened==b.opened&&
+        parties==b.parties&&alike(packs,b.packs,[](const Pack& x,const Pack& y){return same(x,y);})&&led==b.led&&carried==b.carried&&same(together,b.together)&&
         alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled&&road==b.road&&fought==b.fought&&peace==b.peace;
 }
 
@@ -411,7 +497,7 @@ std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,con
     {
         auto& o=out["CARD"];
         std::vector<int> party;
-        for(const int who:game.party)if(who>=0)party.push_back(who);
+        for(std::size_t i=0;i<rules.fighting(game);++i)if(game.party[i]>=0)party.push_back(game.party[i]);
         o.text(party.empty()?std::string():rules.name("characters",party[0]));
         o.i32(party.empty()||!rules.levels()?0:game.characters.at(std::size_t(party[0])).level);
         o.row(party);
@@ -436,18 +522,7 @@ std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,con
         auto& g=out["GAMS"];
         g.row(game.party);
         put(g,game.known);
-        // What lies in the bag stands by its table and row: the numbers of a bag move when a table before it grows.
-        const auto kinds=rules.bag()?rules.bag()->kinds():std::vector<BagKind>{};
-        g.u16(unsigned(kinds.size()));
-        for(const auto& kind:kinds)g.text(kind.table);
-        std::uint32_t count=0;
-        for(const auto& place:game.bag)count+=place.number>=0;
-        g.u32(count);
-        for(std::size_t i=0;i<game.bag.size();++i)if(game.bag[i].number>=0){
-            const auto kind=std::find_if(kinds.begin(),kinds.end(),[&](const BagKind& k){return game.bag[i].number>=k.first&&game.bag[i].number-k.first<k.many;});
-            if(kind==kinds.end())throw std::logic_error("something in the bag that the bag does not know");
-            g.u32(std::uint32_t(i));g.u16(unsigned(kind-kinds.begin()));g.i32(game.bag[i].number-kind->first);g.i32(game.bag[i].count);
-        }
+        put(g,game.bag,rules);
         g.u32(game.gil);g.u32(game.chance);g.i32(game.magicOrder);
     }
     Out body;
@@ -457,7 +532,7 @@ std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,con
         ++chunks;
     };
     for(const char* name:known)chunk(name,out.at(name).b);
-    for(const auto& extra:extras)if(extra.has(game)){Out o;o.u16(extra.version);extra.write(o,game);chunk(extra.id,o.b);}
+    for(const auto& extra:extras)if(extra.has(game)){Out o;o.u16(extra.version);extra.writeBy?extra.writeBy(o,game,rules):extra.write(o,game);chunk(extra.id,o.b);}
     Out file;
     for(const char letter:{'F','F','M','S'})file.u8(unsigned(letter));
     file.u16(savedGameFormat);file.u16(chunks);file.u32(std::uint32_t(headerSize+body.b.size()));file.u32(crc32(body.b.data(),body.b.size()));
@@ -525,25 +600,12 @@ Played decodeSave(const Module& module,const Rules& rules,const std::vector<std:
         }
         c.end();
         auto& g=part.at("GAMS");
-        const auto savedParty=g.row();
+        auto savedParty=party(g,game);
+        if(rules.parties()&&savedParty.size()==rules.fighting(game))savedParty.resize(game.party.size(),-1); // from before there were places behind those who fight
         require(savedParty.size()==game.party.size(),"The saved game has a party of another size than this version of the module.");
-        std::set<int> there;
-        for(const int who:savedParty)require(who>=-1&&(who<0||(std::size_t(who)<game.characters.size()&&there.insert(who).second)),"The saved game is damaged: its party cannot be right.");
-        game.party=savedParty;
+        game.party=std::move(savedParty);
         take(g,game.known);
-        std::fill(game.bag.begin(),game.bag.end(),BagPlace{});
-        std::vector<std::string> tables;
-        for(auto n=g.u16();n--;)tables.push_back(g.text());
-        std::set<int> numbers;
-        for(auto n=g.many(14);n--;){
-            const auto at=std::size_t(g.u32()),table=std::size_t(g.u16());
-            const int row=g.i32(),many=g.i32();
-            require(table<tables.size(),"The saved game is damaged: something in the bag is of no table.");
-            const int number=rules.bag()&&row>=0?rules.bag()->number(tables[table],row):-1;
-            const auto* kind=rules.bag()?rules.bag()->kindOf(number):nullptr;
-            require(kind&&at<game.bag.size()&&game.bag[at].number<0&&numbers.insert(number).second&&many>=1&&many<=kind->most,"The saved game has something in the bag that this version of the module does not have.");
-            game.bag[at]={number,many};
-        }
+        take(g,game.bag,rules);
         game.gil=g.u32();game.chance=g.u32();game.magicOrder=g.i32();
         g.end();
         require(game.chance!=0&&game.magicOrder>=0&&game.magicOrder<std::max(1,rules.choices().magicOrder),"The saved game is damaged: a choice cannot be right.");

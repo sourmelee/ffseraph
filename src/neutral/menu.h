@@ -83,7 +83,7 @@ public:
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
-    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,songs,party};
+    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,songs,lead,unite,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -156,6 +156,11 @@ public:
     bool built(std::string_view page) const;                           // whether that page has its code and its rules here
     std::vector<int> members() const;                                  // the places of the party where somebody stands
     std::size_t place() const {return who_;}                           // which of them the page is about
+    // The page `order` where the rules have places behind those who fight (door `parties`): a place is chosen, then another, and
+    // who stands there changes places; the same place twice, or Left and Right, puts them in the other row. The cheat `party`
+    // opens the page in its other form, where anybody takes any place.
+    bool arrangesPlaces() const {return page_=="order"&&rules_.parties()&&!anybody_;}
+    std::size_t places() const;                                        // of the party: those who fight, and behind them as far as somebody stands
     std::vector<std::pair<int,Socket>> sockets() const;
     std::vector<int> offers() const;                                   // what the list for the cursor's line would offer
     bool usable(const BagPlace&) const;                                // the menu lets it be used here
@@ -223,6 +228,9 @@ private:
     const BagPlace* lying() const;                     // the place of the bag the cursor is on
     void look();                                       // the page about jobs is open, or shows another character
     void gain(Cheat);                                  // a level for the party
+    int waitingParty() const;                          // the next party after the one that is led with somebody in it, -1 none
+    void leadOther();
+    void uniteParties();
     void toCells();                                    // the page about cells is open, or shows another character: the first of their cells
     void sortCells();                                  // the next way to sort what can be set
     void setCell(int ability);                         // the chosen line of the open list
@@ -241,6 +249,7 @@ private:
     std::string page_,said_;
     std::size_t entry_=0,who_=0,cursor_=0,listCursor_=0;
     bool list_=false,everybody_=false,choosing_=false,bar_=false,left_=false;
+    bool anybody_=false;                               // on `order`: opened by the cheat
     JobAct jobAct_=JobAct::change;
     WearAct wearAct_=WearAct::strongest;
     bool newJob_=false;

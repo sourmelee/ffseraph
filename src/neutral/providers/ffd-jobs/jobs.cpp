@@ -8,8 +8,7 @@
 // are put on the core's characters and the module's tables.
 //
 // Not here: the abilities set in the slots, which are in use and what they add
-// (provider ffd-abilities), what a job may wear (ffd-equipment), what both
-// parties have learned together (the story gives that).
+// (provider ffd-abilities), what a job may wear (ffd-equipment).
 #include "jobs.h"
 #include "rules.h"
 #include <algorithm>
@@ -114,7 +113,7 @@ public:
         return ffd::menu(jobs_,[&](int i){return std::size_t(i)<game.jobs.size()&&game.jobs[std::size_t(i)];},side(c));
     }
     int slots(const Character& c) const override {return c.job<0?0:ffd::slotsOf(at(c.job),c.job,state(c,c.job).level);}
-    std::vector<int> innate(const Character& c) const override {return c.job<0?std::vector<int>{}:ffd::innate(at(c.job),defined_,[&](int u){return has(c.abilities,u);});}
+    std::vector<int> innate(const Character& c) const override {return c.job<0?std::vector<int>{}:ffd::innate(at(c.job),defined_,[&](int u){return knowsAbility(c,u);});}
     Gain gain(Character& c,int points) const override {
         Gain out;
         if(c.job<0||std::size_t(c.job)>=c.jobs.size()||!ffd::canGain(at(c.job),progress(c,c.job)))return out;
@@ -147,7 +146,7 @@ public:
         --c.jobPoints;
         return true;
     }
-    bool knows(const Character& c,int spell) const override {return knowsSpell(c.spells,spell);}
+    bool knows(const Character& c,int spell) const override {return knowsSpell(c,spell);}
     int teach(Character& c) const override {
         int fresh=0;
         const auto known=knowledge(c);
@@ -183,16 +182,18 @@ private:
         return {level,kind==ffd::teachesAbility?Kind::ability:kind==ffd::teachesSpell?Kind::spell:kind==ffd::teachesOther?what==ffd::oneSlot?Kind::slot:Kind::other:Kind::nothing,what};
     }
     // A spell is known when it was learned, or when one is that it goes with (Burning Slash with Fire).
-    bool knowsSpell(const std::vector<bool>& learned,int spell,int deep=0) const {
+    bool knowsSpell(const Character& c,int spell,int deep=0) const {
         if(spell<0||std::size_t(spell)>=keptSpells||deep>int(links_.size()))return false;
-        if(has(learned,spell))return true;
+        if(has(c.spells,spell)||has(c.together.spells,spell))return true;
         if(std::size_t(spell)>=school_.size()||school_[std::size_t(spell)]<firstLinked||school_[std::size_t(spell)]>lastLinked)return false;
         const auto [from,to]=links_.equal_range(spell);
-        for(auto i=from;i!=to;++i)if(knowsSpell(learned,i->second,deep+1))return true;
+        for(auto i=from;i!=to;++i)if(knowsSpell(c,i->second,deep+1))return true;
         return false;
     }
+    static bool knowsAbility(const Character& c,int a){return has(c.abilities,a)||has(c.together.abilities,a);}
+    // What everybody who carries the bag knows counts as known, and is not learned once more by oneself.
     ffd::Learned knowledge(Character& c) const {
-        return {[&c](int a){return has(c.abilities,a);},[this,&c](int s){return knowsSpell(c.spells,s);},
+        return {[&c](int a){return knowsAbility(c,a);},[this,&c](int s){return knowsSpell(c,s);},
             [&c](int a){if(a>=0&&std::size_t(a)<keptAbilities){if(c.abilities.size()<keptAbilities)c.abilities.resize(keptAbilities);c.abilities[std::size_t(a)]=true;}},
             [&c](int s){if(s>=0&&std::size_t(s)<keptSpells){if(c.spells.size()<keptSpells)c.spells.resize(keptSpells);c.spells[std::size_t(s)]=true;}}};
     }

@@ -6,12 +6,14 @@
 //
 //   seraph_neutral_ffd_tests FIXTURE_FOLDER VECTORS PROGRAM   the example with made-up tables, and what is refused
 //   seraph_neutral_ffd_tests --vectors MODULE_FOLDER VECTORS   any module (the owner's built one, on his machine)
+#include "neutral/core/parties.h"
 #include "neutral/module.h"
 #include "neutral/providers/ffd-abilities/rules.h"
 #include "neutral/providers/ffd-equipment/rules.h"
 #include "neutral/providers/ffd-jobs/rules.h"
 #include "neutral/providers/ffd-levels/rules.h"
 #include "neutral/providers/ffd-magic/rules.h"
+#include "neutral/providers/ffd-parties/rules.h"
 #include "neutral/providers/ffd-use/rules.h"
 #include "neutral/rules.h"
 #include <algorithm>
@@ -282,9 +284,70 @@ bool magic(const std::string& rule,Reader& in,Writer out){
     }else return false;
     return true;
 }
+// Who stands where after a script has sent somebody, and what becomes of three bags.
+bool story(const std::string& rule,Reader& in,Writer out){
+    using namespace ffdparty;
+    if(rule=="linesup"||rule=="comes"){
+        auto places=in.some(8);
+        Members members(24);
+        for(auto& m:members){m.hp=in.next();m.states=in.bits();m.row=in.next();}
+        if(rule=="linesup"){
+            std::vector<std::pair<int,int>> line(5);
+            for(auto& [who,row]:line){who=in.next();row=in.next();}
+            lineUp(places,members,line);
+        }else{
+            Coming c;
+            c.who=in.next();c.comes=in.next();c.keepsRow=in.next();c.row=in.next();c.named=in.next();c.place=in.next();c.insists=in.next();
+            join(places,members,c);
+        }
+        out.all(places);
+        for(const auto& m:members){out.number(m.hp);out.number(m.states);out.number(m.row);}
+    }else if(rule=="leads"){ // the core's own part: the party and the bag in use change places with those that wait
+        Game game;
+        game.led=in.next();game.carried=in.next();
+        for(int i=0;i<3;++i)game.parties.push_back(in.some(8));
+        for(int i=0;i<3;++i){game.packs.emplace_back();game.packs.back().gil=std::uint32_t(100+i);}
+        game.party.swap(game.parties[std::size_t(game.led)]);
+        std::swap(game.gil,game.packs[std::size_t(game.carried)].gil);
+        const bool party=in.next();const int to=in.next();
+        const bool bag=in.next();const int with=in.next();
+        if(party)lead(game,std::size_t(to));
+        if(bag)carry(game,std::size_t(with));
+        out.number(game.led);out.number(game.carried);
+        for(int i=0;i<3;++i){
+            check(i==game.led?game.parties[std::size_t(i)].empty():game.parties[std::size_t(i)].size()==8,"the party that is led lies among those that wait");
+            check(i==game.carried?!game.packs[std::size_t(i)].gil&&game.gil==std::uint32_t(100+i):game.packs[std::size_t(i)].gil==std::uint32_t(100+i),"a bag lost its gil");
+            out.all(i==game.led?game.party:game.parties[std::size_t(i)]);
+        }
+        const int seen=leader(game);
+        out.number(!party?-1:seen<0?0:placeOf(game.party,seen)); // the original looks at the first place when nobody is there
+    }else if(rule=="unites"){
+        const auto gil=in.some(3);
+        const int turned=in.next();
+        std::array<int,18> uses{};
+        for(auto& u:uses)u=in.next();
+        std::vector<Thing> things(640);
+        for(int left=in.next();left>0;left-=6){auto& t=things.at(std::size_t(in.next()));t.kind=in.next();t.use=in.next();t.marks=in.next();t.first=in.next();t.second=in.next();}
+        std::array<Counts,3> bags;
+        for(auto& bag:bags){
+            bag.assign(640,0);
+            for(int left=in.next();left>0;left-=2){const auto at=std::size_t(in.next());bag.at(at)=in.next();}
+        }
+        std::set<int> abilities,spells;
+        for(auto* known:{&abilities,&spells})for(int i=0;i<3;++i)for(const int one:in.row())known->insert(one);
+        merge(bags,things);
+        const auto order=arranged(bags[0],things,uses,turned);
+        out.number(together(gil[0],gil[1],gil[2]));
+        out.number((long long)order.size()*2);
+        for(const int one:order){out.number(one);out.number(bags[0][std::size_t(one)]);}
+        out.row(abilities);out.row(spells);
+        for(std::size_t i=1;i<3;++i)for(const int left:bags[i])check(left<=0,"a bag that was emptied has something left");
+    }else return false;
+    return true;
+}
 void program(const std::string& rule,Reader& in,Writer out){
     using namespace ffd;
-    if(cells(rule,in,out)||wearing(rule,in,out)||magic(rule,in,out))return;
+    if(cells(rule,in,out)||wearing(rule,in,out)||magic(rule,in,out)||story(rule,in,out))return;
     const auto knows=[](const std::set<int>& known){return [&known](int i){return known.count(i)>0;};};
     if(rule=="gains"){
         Job job;job.flags=in.next();in.lessons(job);
@@ -398,7 +461,60 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         out.row(can);
         return;
     }
+    if(which=="ffd-parties start"){
+        const auto game=rules.newGame();
+        const auto told=[&](std::vector<int> party){while(!party.empty()&&party.back()<0)party.pop_back();out.row(party);};
+        for(std::size_t i=0;i<game.parties.size();++i)told(int(i)==game.led?game.party:game.parties[i]);
+        std::set<int> back;
+        for(const auto& one:game.characters)if(one.back)back.insert(one.row);
+        out.row(back);
+        return;
+    }
+    if(which=="ffd-parties story"){
+        const auto& door=*rules.parties();const auto& bag=*rules.bag();
+        auto game=rules.newGame();
+        for(auto& one:game.characters){one.hp=1;one.mood=0;}
+        game.known.assign(game.characters.size(),true); // whom the player has not met comes with full HP
+        for(auto& place:game.bag)place=BagPlace{};
+        game.gil=0;
+        bool united=false;
+        for(int left=in.next();left>0;left-=5){
+            const int op=in.next(),a=in.next(),b=in.next(),k=in.next(),d=in.next();
+            united=false;
+            switch(op){
+            case 0:rules.lead(game,std::size_t(a));break;
+            case 1:rules.carry(game,std::size_t(a));break;
+            case 2:{const bool in_=door.join(game,{a,k},b,d);check(in_==(std::find(game.party.begin(),game.party.end(),a)!=game.party.end()),"who came is not there, or who did not is");break;}
+            case 3:door.leave(game,a);break;
+            case 4:door.lineUp(game,{{a,b}});break;
+            case 5:{auto& one=game.characters.at(std::size_t(a));one.hp=b;one.mood=k;break;}
+            case 6:{const int number=bag.number("items",a);bag.take(game,number,bag.count(game,number));bag.add(game,number,b);break;}
+            case 7:game.gil=std::uint32_t(a);break;
+            case 8:rules.learnTogether(game,a?Lesson::Kind::spell:Lesson::Kind::ability,b);break;
+            default:rules.unite(game);united=true;
+            }
+            for(const auto& one:game.characters)check(one.together.spells==game.together.spells&&one.together.abilities==game.together.abilities,"somebody does not know what all know who carry the bag");
+        }
+        out.number(game.led);out.number(game.carried);
+        for(std::size_t i=0;i<game.parties.size();++i)out.all(int(i)==game.led?game.party:game.parties[i]);
+        for(const auto& one:game.characters){out.number(one.hp);out.number(std::uint32_t(one.mood));out.number(one.back);}
+        for(std::size_t i=0;i<game.packs.size();++i){
+            const bool here=int(i)==game.carried;
+            out.number(here?game.gil:game.packs[i].gil);
+            std::map<int,int> there;
+            for(const auto& place:here?game.bag:game.packs[i].bag)if(place.number>=0)there[place.number]=place.count;
+            out.number((long long)there.size()*2);
+            for(const auto& [number,count]:there){out.number(number-bag.kindOf(number)->first);out.number(count);}
+            const auto& known=here?game.together:game.packs[i].together;
+            out.row(known.abilities);out.row(known.spells);
+        }
+        Numbers order;
+        if(united)for(const auto& place:game.bag)if(place.number>=0)order.push_back(place.number-bag.kindOf(place.number)->first);
+        out.row(order);
+        return;
+    }
     auto c=rules.begin(in.next());
+    const auto together=[&]{c.together.abilities=c.abilities;c.together.spells=c.spells;mark(c.together.abilities,in.row());mark(c.together.spells,in.row());}; // what all know who carry the bag
     const auto reaches=[&](int job,int level){c.job=job;if(std::size_t(job)<c.jobs.size())c.jobs[std::size_t(job)].level=level;}; // a job, at a level of it
     const auto commands=[&](const Worth& w){std::vector<int> menu;for(const auto& command:w.abilities.menu)if(command)menu.push_back(command->number);return menu;};
     if(which=="ffd-levels start"){
@@ -429,20 +545,22 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         const auto w=jobsAlone.worth(alone);
         for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
         out.number(jobs->slots(c));
-    }else if(which=="ffd-jobs gain"){
+    }else if(which=="ffd-jobs gain"||which=="ffd-parties gain"){
         c.job=in.next();
         auto& state=c.jobs.at(std::size_t(c.job));
         state.level=in.next();state.most=in.next();state.points=in.next();
         const int more=in.next();
         mark(c.abilities,in.row());mark(c.spells,in.row());
+        if(which=="ffd-parties gain")together();
         const auto got=jobs->gain(c,more);
         out.number(state.level);out.number(state.points);out.number(got.levels);kinds(got.learned);out.row(c.abilities);out.row(c.spells);
-    }else if(which=="ffd-jobs takes"){
+    }else if(which=="ffd-jobs takes"||which=="ffd-parties takes"){
         const int job=in.next();
         const auto reached=in.some(ffd::heldJobs);
         for(std::size_t i=0;i<c.jobs.size();++i)c.jobs[i].level=reached[i];
         auto game=rules.newGame();
         mark(game.jobs,in.row());mark(c.abilities,in.row());mark(c.spells,in.row());
+        if(which=="ffd-parties takes")together();
         jobs->take(game,c,job);
         check(c.job==job,"the job was not taken");
         out.row(c.abilities);out.row(c.spells);
@@ -469,16 +587,18 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         mark(c.abilities,in.row());
         c.cells=in.some(ffdset::mostCells);
         for(const int asked:in.row())out.number(set->active(c,asked));
-    }else if(which=="ffd-abilities worth"){
+    }else if(which=="ffd-abilities worth"||which=="ffd-parties worth"){
         c.level=in.next();
         const int job=in.next();
         reaches(job,in.next());
         mark(c.abilities,in.row());mark(c.spells,in.row());
         c.cells=in.some(ffdset::mostCells);
         for(auto& item:c.worn)item=-1;
+        if(which=="ffd-parties worth")together();
         const auto w=rules.worth(c);
         for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
         out.row(commands(w));
+        if(which=="ffd-parties worth")out.row(set->offers(c,0));
     }else if(which=="ffd-magic lists"){
         const int job=in.next();
         reaches(job,in.next());
@@ -596,14 +716,15 @@ int main(int argc,char** argv){
                               "program maywear","program open","program holdsboth","program shown","program wears","program takesoff","program strips","program canstrip","program arranges","program strongest","program counts",
                               "ffd-abilities start","ffd-abilities offers","ffd-abilities sets","ffd-abilities active","ffd-abilities worth",
                               "ffd-equipment start","ffd-equipment offers","ffd-equipment wear","ffd-equipment strongest","ffd-equipment worth",
-                              "program commands","program spells","program opens","program casts","program uses","program chooses","ffd-magic lists","ffd-use casts","ffd-use offers","ffd-use cast","ffd-use use"})
+                              "program commands","program spells","program opens","program casts","program uses","program chooses","ffd-magic lists","ffd-use casts","ffd-use offers","ffd-use cast","ffd-use use",
+                              "program linesup","program comes","program leads","program unites","ffd-parties start","ffd-parties story","ffd-parties gain","ffd-parties takes","ffd-parties worth"})
             check(equal.count(rule)==1,std::string("no vectors for ")+rule);
 
         // A new game: nobody has a job but Jobless, and the menu offers no other until the story, or the cheat, brings them.
         const auto& jobs=*rules.jobs();
         const auto hp=std::size_t(rules.values().need("hp","the test"));
         auto game=rules.newGame();
-        check(game.party.size()==4&&game.party[2]==2&&game.party[3]==-1&&game.characters[0].job==1,"the party of the example is not the card's");
+        check(game.party.size()==6&&rules.fighting(game)==4&&game.party[2]==2&&game.party[3]==-1&&game.characters[0].job==1,"the party of the example is not the card's");
         for(const auto& c:game.characters){const auto w=rules.worth(c);check(c.hp==w.values[hp]&&c.hp>0,"a character does not begin with full HP");}
         check(jobs.offers(game,game.characters[0])==std::vector<int>{1},"a new game offers more than being without a job");
         check(rules.change(game,0,2)=="That job cannot be taken."&&rules.change(game,0,1)=="This character already has that job."&&rules.change(game,5,2)=="This character cannot change jobs.","a job was not refused in words");
@@ -739,6 +860,30 @@ int main(int argc,char** argv){
         };
         check(broken("jobs","innate_1",9999).find("names an ability")!=std::string::npos,"an ability that is not there was not refused");
         check(broken("abilities","command",250).find("names a command")!=std::string::npos,"a command that is not there was not refused");
+        // Parties: whom the player has not met joins when their party is led; what is learned together is new once, and goes with the bag.
+        auto story=rules.newGame();
+        const auto there=story.parties.at(1);
+        check(!story.known.at(std::size_t(there.at(0))),"somebody of the other party is known from the beginning");
+        rules.lead(story,1);
+        check(story.party==there&&story.known.at(std::size_t(there[0]))&&story.characters[std::size_t(there[0])].hp==rules.worth(story,there[0]).hp&&story.parties[1].empty()&&story.parties[0].size()==there.size(),"who is led has not joined");
+        using Lesson=seraph::neutral::Lesson::Kind;
+        check(rules.learnTogether(story,Lesson::spell,mend)&&!rules.learnTogether(story,Lesson::spell,mend)&&!rules.learnTogether(story,Lesson::spell,-1)&&!rules.learnTogether(story,Lesson::spell,100000),"what is known together already is new again");
+        check(story.characters[0].together.spells.at(std::size_t(mend))&&!story.characters[0].spells[std::size_t(mend)],"what is known together is not told, or learned by one");
+        rules.carry(story,2);
+        check(!story.characters[0].together.spells.at(std::size_t(mend))&&rules.learnTogether(story,Lesson::ability,7),"what is known together does not stay with its bag");
+        rules.unite(story);
+        check(story.carried==0&&story.characters[0].together.spells.at(std::size_t(mend))&&story.characters[0].together.abilities.at(7)&&rules.learnTogether(story,Lesson::spell,mend,false)&&!story.characters[0].together.spells.at(std::size_t(mend)),"what is known together was lost when all bags became one, or cannot be forgotten");
+        // A table of parties with somebody twice, who is nobody, or who stands in no row, is refused.
+        const auto line=[&](auto&& change){
+            auto tables=module.tables;
+            for(const auto& t:tables.all())if(t.name=="parties")change(*const_cast<Column*>(t.find("members")),*const_cast<Column*>(t.find("back")));
+            return refusal([&]{Rules r(module.ruleset,tables);r.newGame();});
+        };
+        const std::string twice="has somebody twice, or who is no character, in row 0";
+        check(line([](Column&,Column&){}).empty(),"the example's own parties are refused");
+        check(line([](Column& m,Column&){m.numbers[1]=m.numbers[0];}).find(twice)!=std::string::npos,"somebody who stands there twice");
+        check(line([&](Column& m,Column&){m.numbers[1]=(long long)module.tables.table("characters").rows;}).find(twice)!=std::string::npos&&line([](Column& m,Column&){m.numbers[1]=-2;}).find(twice)!=std::string::npos,"who is no character");
+        check(line([](Column&,Column& b){for(std::size_t i=1;i<b.starts.size();++i)--b.starts[i];}).find("in which row they stand, in row 0")!=std::string::npos,"who stands in no row");
         std::cout<<"the providers of Dimensions are what the original and its reference say\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

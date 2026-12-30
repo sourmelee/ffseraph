@@ -32,6 +32,8 @@
 //   LRND  what is learned from what is worn, and what of it is set
 //   CHST  the chests that are opened, by their marks
 //   MADE  the cards, what the player knows how to make, the shops visited
+//   BTLS  what battles leave behind, and who stands in the back row
+//   PRTS  the parties and the bags that wait, and what everybody knows who carries a bag
 #include "core/whereabouts.h"
 #include "module.h"
 #include "rules.h"

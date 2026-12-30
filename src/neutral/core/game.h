@@ -23,6 +23,13 @@ struct Guardian {
     std::uint32_t forgotten=0;   // a bit for each place of its list that is not offered again
 };
 
+// A bag that waits while another is carried, with what goes with it (door `parties`).
+struct Pack {
+    std::vector<BagPlace> bag;
+    std::uint32_t gil=0;
+    Known together;              // what everybody knows who carries it
+};
+
 struct Game {
     // The next throw, 0 to below-1 (xorshift; FFSeraph's own, no game's list of numbers).
     int throwDice(int below){
@@ -31,10 +38,16 @@ struct Game {
         return int((chance>>8)%std::uint32_t(below));
     }
     std::vector<Character> characters; // every row of the table `characters`, each as they join
-    std::vector<int> party;            // the places of those who fight: a row of `characters`, -1 nobody
+    std::vector<int> party;            // the places of those who fight: a row of `characters`, -1 nobody; with the door `parties` those of who goes along stand behind them (Rules::fighting)
     std::vector<BagPlace> bag;         // place for place, in the player's order
     std::vector<Stone> stock;          // stones owned and not worn, place for place
     std::uint32_t gil=0;
+    // Of a game with several parties and bags (door `parties`; core/parties.h): those that wait, under their numbers. Where the
+    // party that is led and the bag that is carried belong nothing lies: theirs are `party`, `bag`, `gil` and `together`.
+    std::vector<std::vector<int>> parties;
+    std::vector<Pack> packs;
+    int led=0,carried=0;
+    Known together;
     std::vector<int> opened;           // the marks of the chests that are opened, in their order (people.h)
     std::vector<Guardian> guardians;   // every row of the table the door `gf` names
     std::vector<bool> known;           // by character: whether the player has met them; who is not yet known joins with a level of their own

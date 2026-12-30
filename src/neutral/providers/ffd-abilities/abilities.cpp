@@ -123,7 +123,8 @@ public:
         return out;
     }
 private:
-    static bool learned(const Character& c,int id){return id>=0&&std::size_t(id)<c.abilities.size()&&c.abilities[std::size_t(id)];}
+    static bool has(const std::vector<bool>& known,int id){return id>=0&&std::size_t(id)<known.size()&&known[std::size_t(id)];}
+    static bool learned(const Character& c,int id){return has(c.abilities,id)||has(c.together.abilities,id);}
     int count(const Character& c) const {return std::clamp(jobs_->slots(c),0,int(std::min(c.cells.size(),ffdset::mostCells)));}
     ffdset::Selection selection(const Character& c) const {
         const auto knows=[&](int id){return learned(c,id);};
