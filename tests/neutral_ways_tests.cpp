@@ -4,7 +4,9 @@
 //
 //   seraph_neutral_ways_tests FIXTURE ROUTE     the made-up module, and what the rule leaves to this side
 //   seraph_neutral_ways_tests --route MODULE ROUTE   a module of the owner (private run)
+//   seraph_neutral_ways_tests --first MODULE   whoever stands first in the party walks: everybody of that module, in every job they have a figure for
 #include "neutral/travel.h"
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -48,9 +50,49 @@ Walked route(const Module& module,const fs::path& file){
     out.ways=std::size_t(t.arrivals());
     return out;
 }
+// Whoever stands first in the party walks, dressed for their job, on the square where the one before stood; who has no figure
+// leaves whoever walked. Says how many figures were seen.
+struct Led {int figures=0,without=0;};
+Led first(const Module& module){
+    Game game;
+    const auto people=module.tables.table("characters").rows;
+    game.characters.resize(people);
+    for(std::size_t i=0;i<people;++i)game.characters[i].row=int(i);
+    game.party={-1,int(module.ruleset.startParty.front()),-1};
+    Traveller t(module);
+    t.setGame(&game);
+    const auto* jobs=module.tables.find("jobs");
+    const auto shown=[&]{return t.walker().render(320,240).rgba;};
+    step(t,0);step(t,3);
+    Led out;
+    for(int who=0;who<int(people);++who)for(int job=-1;job<(jobs?int(jobs->rows):0);++job){
+        const auto before=shown();const auto x=t.walker().x(),y=t.walker().y();const auto facing=t.walker().facing();
+        game.party={-1,who};game.characters[std::size_t(who)].job=job;
+        t.tick(std::nullopt);
+        check(t.walker().x()==x&&t.walker().y()==y&&t.walker().facing()==facing,"another figure stands where the one before stood");
+        std::string figure;
+        try{figure=figureOfCharacter(module.tables,std::size_t(who),job).name;figureSheet(module.folder,figure);}catch(const std::exception&){figure.clear();}
+        if(figure.empty()){++out.without;check(shown()==before,"who has no figure leaves whoever walked");continue;}
+        auto like=t.walker();
+        like.wear(figureOfCharacter(module.tables,std::size_t(who),job),figureSheet(module.folder,figure));
+        check(like.render(320,240).rgba==shown(),"who stands first walks, dressed for their job: "+figure);
+        ++out.figures;
+    }
+    game.party={-1,-1};
+    const auto before=shown();
+    t.tick(std::nullopt);
+    check(shown()==before,"nobody in the party leaves whoever walked");
+    return out;
+}
 }
 int main(int argc,char** argv){
     try{
+        if(argc==3&&std::string(argv[1])=="--first"){
+            const auto module=loadModule(fs::u8path(argv[2]));
+            const auto led=first(module);
+            std::cout<<module.module<<": "<<led.figures<<" characters and jobs walk as they should, "<<led.without<<" have no figure\n";
+            return 0;
+        }
         if(argc==4&&std::string(argv[1])=="--route"){
             const auto began=std::chrono::steady_clock::now();
             const auto module=loadModule(fs::u8path(argv[2]));
@@ -130,6 +172,19 @@ int main(int argc,char** argv){
         check(changed("way",0).empty()&&has(changed("way",3),"in row 1")&&has(changed("map",5),"in row 1")&&has(changed("to_map",5),"in row 1")&&has(changed("wide",0),"in row 1")&&has(changed("facing_to",5),"in row 1"),
             "a way that is none is refused");
         check(Ways(Tables{}).size()==0,"a module without ways has none");
+        const auto dressed=loadModule(fixture.parent_path()/"module_example_jobs");
+        check(first(dressed).figures>6,"whoever stands first in the party walks");
+        {   // A job of its own figure is seen: not every picture is the same.
+            Game game;
+            game.characters.resize(dressed.tables.table("characters").rows);
+            const auto& outfits=dressed.tables.table("outfits");
+            const auto who=std::size_t(outfits.find("character")->number(0));const int job=int(outfits.find("job")->number(0));
+            game.party={int(who)};game.characters[who].job=-1;
+            Traveller walks(dressed);walks.setGame(&game);walks.tick(std::nullopt);
+            const auto plain=walks.walker().render(320,240).rgba;
+            game.characters[who].job=job;walks.tick(std::nullopt);
+            check(walks.walker().render(320,240).rgba!=plain,"another job, another figure");
+        }
         std::cout<<"neutral_ways_contracts: "<<checks<<" checks, "<<walked.steps<<" steps of the reference through "<<walked.ways<<" ways\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"FAILED: "<<error.what()<<'\n';return 1;}
