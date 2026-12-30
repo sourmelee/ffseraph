@@ -142,6 +142,14 @@ struct CellsDoor {
     virtual int set(Character&,std::size_t place,int ability) const=0;
     virtual void clear(Character&) const=0; // another job begins with empty cells
     virtual bool sound(const Character&) const=0; // whether what is written in the cells can stand there: asked of a saved game
+    // What those in use let a character wear beyond their job: kinds of things (bits, as the game counts its kinds), one
+    // weapon in both hands, a weapon in each.
+    struct Lets {
+        std::uint32_t kinds=0;
+        bool bothHands=false,twoWeapons=false;
+        friend bool operator==(const Lets& a,const Lets& b){return a.kinds==b.kinds&&a.bothHands==b.bothHands&&a.twoWeapons==b.twoWeapons;}
+    };
+    virtual Lets lets(const Character&) const {return {};}
 };
 // Door "equipment": where a character wears something.
 struct Place {std::string name,table;bool mayBeEmpty=false;};
@@ -155,6 +163,25 @@ struct EquipmentDoor {
     virtual bool fromBag() const {return true;}
     // What all that is worn adds to a value of the ruleset, for a game whose levels ask that.
     virtual int lifts(const Character&,int /*value*/) const {return 0;}
+    // For a game where it hangs on more than who it is (their job, what else they wear, abilities): the character as they are now.
+    virtual bool mayWearNow(const Character& c,std::size_t place,int row) const {return mayWear(c.row,place,row);}
+    virtual std::vector<int> among(const Character& c,std::size_t place,const std::vector<int>& rows) const { // those of the rows they may wear there now
+        std::vector<int> out;
+        for(const int row:rows)if(mayWearNow(c,place,row))out.push_back(row);
+        return out;
+    }
+    virtual std::string closed(const Character&,std::size_t /*place*/) const {return {};} // why nothing can be changed there, a sentence; empty: it can
+    virtual std::vector<std::string_view> orders(std::size_t /*place*/) const {return {};} // the ways the list for a place can be sorted, by name
+    virtual void sort(std::vector<int>& /*rows*/,std::size_t /*place*/,int /*order*/) const {}
+    virtual std::vector<int> grants(const Character&) const {return {};} // the abilities (door `cells`) that what is worn brings
+    // Where one change can move more than one thing, the provider makes it
+    // itself, with the bag. The answers as those of Rules::wear; the caller
+    // hands in a copy and drops it when there is one.
+    virtual bool changes() const {return false;}
+    virtual std::string wear(Game&,int /*character*/,std::size_t /*place*/,int /*row*/) const {return {};}
+    virtual std::string strongest(Game&,int /*character*/) const {return {};} // the strongest of the bag in every place
+    virtual std::string undress(Game&,int /*character*/) const {return {};}   // all is taken off that can be
+    virtual bool canHoldAll(const Game&,int /*character*/) const {return true;} // whether the bag has room for all that is worn
 };
 // Door "sockets": the places for stones that what a character wears has.
 struct Socket {

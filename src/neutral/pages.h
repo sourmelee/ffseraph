@@ -29,7 +29,7 @@ struct PageArt {std::function<const ImagePixels*(int character,int job,int mostW
 
 // Entries of the bar a tap can press (FieldMenuPresentation::commands). The
 // frame's own Back is pageBackKey.
-inline constexpr std::uint32_t pageBackKey=0x400000U,pageMemberKey=0x1U,pageLeafKey=0x2U,pageChangeKey=0x4U,pageRaiseKey=0x8U,pageAcceptKey=0x10U,pageOrderKey=0x20U;
+inline constexpr std::uint32_t pageBackKey=0x400000U,pageMemberKey=0x1U,pageLeafKey=0x2U,pageChangeKey=0x4U,pageRaiseKey=0x8U,pageAcceptKey=0x10U,pageOrderKey=0x20U,pageStrongestKey=0x40U,pageNothingKey=0x80U;
 // Those of a shop's page (shop_page.cpp), as keys of the menu's model.
 struct PageKey {std::uint32_t entry;Menu::Key key;};
 inline constexpr PageKey shopKeys[]{{0x200000U,Menu::Key::order},{0x100000U,Menu::Key::ok},{0x10000U,Menu::Key::left},{0x40000U,Menu::Key::right},{0x20000U,Menu::Key::up},{0x80000U,Menu::Key::down}};

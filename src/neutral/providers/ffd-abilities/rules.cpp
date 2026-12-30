@@ -111,10 +111,11 @@ bool covered(int ability,const std::vector<int>& innate,const Cells& cells,int c
 void take(Selection& s,int id,const Abilities& all,const std::vector<std::uint32_t>& families,const std::function<bool(int)>& learned){
     if(id<1)return;
     const auto& a=of(all,id);
+    const auto bits=[&]{s.marks|=a.marks;s.wears|=a.wears;s.keepsOut|=a.keepsOut;};
     if(!a.command){
         if(s.chosen.size()>=std::size_t(most))return;
         s.chosen.push_back(id);
-        s.marks|=a.marks;
+        bits();
         return;
     }
     bool placed=false;
@@ -132,7 +133,7 @@ void take(Selection& s,int id,const Abilities& all,const std::vector<std::uint32
         if(s.chosen.size()>=std::size_t(most))return;
         s.chosen.push_back(id);
     }
-    s.marks|=a.marks;
+    bits();
     const auto opens=[&](int ranks){for(std::size_t k=0;k<s.opens.size();++k)if(families.at(std::size_t(a.command))>>k&1)s.opens[k]=(s.opens[k]|ranks)&0xFFFF;};
     opens(a.ranks);
     // Every other step of it that was learned counts too.

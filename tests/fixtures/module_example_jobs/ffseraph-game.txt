@@ -21,6 +21,7 @@ slot.battle=ffd-battle
 slot.monsters=ffd-ai
 slot.menus=jobs
 slot.menus=abilities
+slot.menus=equipment
 slot.menus=status
 slot.menus=order
 slot.menus=config

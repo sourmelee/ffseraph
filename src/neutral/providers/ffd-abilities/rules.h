@@ -19,11 +19,12 @@ namespace seraph::neutral::ffdset {
 struct Ability {
     int cost=0,family=0,step=0,command=0,ranks=0,flags=0; // `step`: its place within the family (White Magic Lv3); `ranks`: a bit for each level of spells it opens
     int lifts=0,plain=0,hundredths=0;                     // bits of HP, MP and the five values, and what they gain
-    int marks=0,group=0,kind=0;                           // bit 3 of `marks`: Recollect; the two numbers its list is sorted by
+    int marks=0,group=0,kind=0;                           // of `marks` bit 1: a weapon in both hands, 2: a weapon in each, 3: Recollect; the two numbers its list is sorted by
+    std::uint32_t wears=0,keepsOut=0;                     // kinds of things it lets one wear; statuses never suffered
 };
 using Abilities=std::vector<Ability>;
 enum {fromSpells=1,upgrades=4,hidden=12}; // of an ability's flags: it comes with a spell; it takes the place of one the job has; it is not in the list
-constexpr int recollects=8;
+enum {bothHands=2,twoWeapons=4,recollects=8};
 constexpr int most=128;    // beyond this number an ability cannot be learned
 constexpr int firstListed=3;
 
@@ -43,9 +44,10 @@ void sort(std::vector<int>&,int order,const Abilities&,const std::vector<std::ve
 // Whether an ability, or a stronger one of its family, is among those.
 bool covered(int ability,const std::vector<int>& innate,const Cells&,int count,const Abilities&);
 
-// The abilities in use, in the order they are taken up, and the levels of spells they open, by family of spells. `marks`
-// are the bits of all that were taken up, also of one for which a better with the same command stayed in its place.
-struct Selection {std::vector<int> chosen;std::array<int,20> opens{};int marks=0;};
+// The abilities in use, in the order they are taken up, and the levels of spells they open, by family of spells. `marks`,
+// `wears` and `keepsOut` are the bits of all that were taken up, also of one for which a better with the same command
+// stayed in its place.
+struct Selection {std::vector<int> chosen;std::array<int,20> opens{};int marks=0;std::uint32_t wears=0,keepsOut=0;};
 void take(Selection&,int ability,const Abilities&,const std::vector<std::uint32_t>& families,const std::function<bool(int)>& learned);
 std::vector<int> commands(const Selection&,const Abilities&);
 // What those in use add to HP, MP and the five values, each share of the value as it was before any.

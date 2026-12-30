@@ -458,6 +458,79 @@ void all(const Module& module){
         menu.press(Key::next);checked.page(menu,"abilities, the next");
         menu.press(Key::back);expect(menu.page().empty(),"back leaves the page");
     }
+    if(to("equipment")&&menu.arranges()){
+        // The bar above the places: Up from the first and Down from the last come to it.
+        using Act=Menu::WearAct;
+        const auto worn=[&]{return menu.game().characters[std::size_t(menu.character())].worn;};
+        const auto many=menu.rules().equipment()->places().size();
+        expect(!menu.inBar()&&menu.line()==0,"the page of equipment begins at the first place");
+        menu.press(Key::up);expect(menu.inBar()&&menu.wearAct()==Act::strongest,"Up from the first place is the bar");checked.page(menu,"equipment, bar");
+        menu.press(Key::ok);const auto best=worn();checked.page(menu,"equipment, the strongest");
+        expect(menu.inBar()&&menu.event()==Menu::Event::worn&&best[3]>=0,"the strongest is worn");
+        menu.press(Key::right);expect(menu.wearAct()==Act::nothing,"Right goes on in the bar");
+        menu.press(Key::ok);checked.page(menu,"equipment, nothing");
+        for(const int item:worn())expect(item<0,"all is taken off");
+        menu.press(Key::right);
+        for(int k=0;k<3;++k){const auto order=menu.wearOrder();menu.press(Key::ok);expect(menu.inBar()&&menu.wearOrder()!=order,"the order changes");}
+        menu.press(Key::down);expect(!menu.inBar()&&menu.line()==0,"Down leaves the bar for the first place");
+        menu.press(Key::up);menu.press(Key::up);expect(!menu.inBar()&&menu.line()==many-1,"and Up for the last");
+        menu.press(Key::down);expect(menu.inBar(),"Down from the last place is the bar too");
+        menu.press(Key::down);
+        for(std::size_t place=0;place<many;++place)for(int order=0;order<3;++order){
+            menu.stand(place);menu.press(Key::ok);
+            if(!menu.listOpen()){checked.page(menu,"equipment, a closed place");expect(!menu.said().empty(),"why a place is closed is said");break;}
+            if(order==1)checked.page(menu,"equipment, sorted");
+            const auto before=menu.offered();
+            menu.press(Key::order);
+            auto a=before,b=menu.offered();
+            std::sort(a.begin(),a.end());std::sort(b.begin(),b.end());
+            expect(menu.listOpen()&&a==b,"the open list is sorted, and nothing is lost");
+            if(order<2){menu.press(Key::back);continue;}
+            menu.press(Key::ok);
+            expect(!menu.listOpen()&&worn()[place]>=0,"the chosen one is worn");
+            menu.press(Key::ok);
+            if(menu.listOpen())expect(menu.offered()[0]==-1&&menu.cursor()==(menu.offered().size()>1?1U:0U),"Remove comes first, the hand on what follows");
+            menu.press(Key::back);
+        }
+        checked.page(menu,"equipment, all chosen by hand");
+        // A job is taken: the cells first, then back to the strongest for it.
+        const auto cheat=[&](Menu::Cheat which){to("cheats");for(std::size_t i=0;i<menu.cheats().size();++i)if(menu.cheats()[i]==which){menu.stand(i);menu.press(Key::ok);}};
+        if(to("jobs")){
+            const auto person=[&]()->const Character&{return menu.game().characters[std::size_t(menu.character())];};
+            menu.press(Key::ok);
+            for(std::size_t k=0;k<menu.jobs().size();++k)if(menu.stand(k)&&menu.job()!=person().job)break;
+            menu.press(Key::ok);menu.press(Key::ok);
+            expect(menu.page()=="abilities"&&menu.dressing(),"the cells of the new job come next");
+            const auto who=menu.character();
+            menu.press(Key::next);expect(menu.character()==who&&menu.page()=="abilities","and nobody else before the equipment");
+            menu.press(Key::back);expect(menu.page()=="equipment"&&menu.character()==who&&!menu.dressing()&&!menu.said().empty()&&worn()[3]>=0,"then the strongest for the job is worn");
+            checked.page(menu,"equipment after the job");
+            menu.press(Key::back);expect(menu.page().empty(),"back leaves the page");
+        }
+        // An ability that lets one wear something else: leaving the cells dresses anew.
+        cheat(Menu::Cheat::abilities);
+        const auto& cells=*menu.rules().cells();
+        for(const int member:menu.members()){
+            auto game=menu.game();
+            const int who=game.party[std::size_t(member)];
+            auto& c=game.characters[std::size_t(who)];
+            int found=-1;
+            const auto places=cells.places(c);
+            const auto open=std::size_t(std::find_if(places.begin(),places.end(),[](const auto& p){return p.kind==CellsDoor::Place::Kind::open;})-places.begin());
+            if(open>=places.size())continue;
+            for(const int ability:cells.offers(c,0)){auto then=c;if(cells.set(then,open,ability)==int(open)&&!cells.active(c,ability)&&!(cells.lets(then)==cells.lets(c))){found=ability;break;}}
+            if(found<0||!to("abilities"))continue;
+            while(menu.character()!=who)menu.press(Key::next);
+            menu.stand(open);menu.press(Key::ok);
+            menu.stand(std::size_t(std::find(menu.offered().begin(),menu.offered().end(),found)-menu.offered().begin()));
+            menu.press(Key::ok);
+            expect(!menu.listOpen()&&menu.page()=="abilities","an ability that says what may be worn is set");
+            menu.press(Key::next);
+            expect(menu.page()=="equipment"&&menu.character()==who&&!menu.said().empty(),"going on dresses the one it was set for");
+            checked.page(menu,"equipment after an ability");
+            break;
+        }
+    }
     if(to("config")){
         checked.page(menu,"config");
         menu.press(Key::right);expect(menu.options[0].at==1,"a setting is changed");

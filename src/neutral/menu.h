@@ -163,7 +163,14 @@ public:
     // in (door `cells`, which comes first where a ruleset has both). Of the second: the places of the page's character, and how the open list is sorted.
     std::vector<CellsDoor::Place> cells() const;
     int cellOrder() const {return cellOrder_;}
+    bool dressing() const {return newJob_;}                            // a job was taken just now: back goes on to the equipment
     bool onCells() const;
+    // The page `equipment` where the door `equipment` makes its changes itself: a bar above the places, and orders for the list.
+    enum class WearAct {strongest,nothing,order};
+    WearAct wearAct() const {return wearAct_;}
+    bool press(WearAct);                                               // as an entry of the bar is tapped; as press(Key)
+    bool arranges() const {return page_=="equipment"&&rules_.equipment()&&rules_.equipment()->changes();}
+    std::string wearOrder() const;                                     // how the list for the cursor's place is sorted
     // Of the status: 0 the values, 1 what is worn and what can be done, 2 elements and statuses in hundredths; of a job looked at: 0 the values, 1 its lessons.
     // Of `junction`: 0 the guardians, 1 what is set, 2 where the spells stand.
     int leaf() const {return leaf_;}
@@ -206,6 +213,8 @@ private:
     void toCells();                                    // the page about cells is open, or shows another character: the first of their cells
     void sortCells();                                  // the next way to sort what can be set
     void setCell(int ability);                         // the chosen line of the open list
+    bool leaveCells();                                 // what may be worn is another now, or a job was taken: on to the equipment. False: it is not
+    void dress(const std::string& said);               // the strongest is worn, and the page about it is open
     void screenOfCells(Screen&) const;
     std::string change(Game&,int what) const;          // on `junction` and `equipment`: what a line of the open list does
     std::size_t spellPlace() const;                    // on `magic`: the place of the character's stock the cursor is on
@@ -220,9 +229,12 @@ private:
     std::size_t entry_=0,who_=0,cursor_=0,listCursor_=0;
     bool list_=false,everybody_=false,choosing_=false,bar_=false,left_=false;
     JobAct jobAct_=JobAct::change;
+    WearAct wearAct_=WearAct::strongest;
+    bool newJob_=false;
+    CellsDoor::Lets lets_;                             // as the page about cells was opened
     std::vector<Saves::Slot> slots_;
     std::size_t slot_=0; // the place used last
-    int leaf_=0,cellOrder_=0;
+    int leaf_=0,cellOrder_=0,wearOrder_=0;
     Asks asks_=Asks::nothing;
     int partner_=-1;
     Character before_;                                 // on `junction`: the character as the page was entered

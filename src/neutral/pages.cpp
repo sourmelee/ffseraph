@@ -2,6 +2,7 @@
 #include "../page_frame.h"
 #include "../shop_page.h"
 #include <algorithm>
+#include <array>
 #include <exception>
 #include <map>
 
@@ -609,16 +610,28 @@ struct Pages:PageFrame {
         const bool open=menu.listOpen();
         // The place whose list is open; the model keeps it while the cursor is in the list.
         const int part=int(menu.line());
-        header("Equipment",{},small?name(person):memberHint());
+        const auto& door=*rules.equipment();
+        const bool inBar=menu.inBar()&&menu.arranges();
+        std::vector<Entry> entries;
+        if(menu.arranges()){
+            using Act=Menu::WearAct;
+            const auto focus=[&](Act act){return inBar&&menu.wearAct()==act;};
+            entries.push_back({"Optimize","",pageStrongestKey,!open,focus(Act::strongest)});
+            entries.push_back({"Remove all","",pageNothingKey,!open,focus(Act::nothing)});
+            entries.push_back({"Sort: "+menu.wearOrder(),"Sort",pageOrderKey,true,focus(Act::order)});
+        }
+        header("Equipment",entries,small?name(person):memberHint());
         int partW=0;
         for(const auto& place:places)partW=std::max(partW,wide(Menu::word(place.name))+10);
         const auto slots=[&](Rect r,int rowH){
             const bool labels=r[2]-hand-10-partW>=wide("MMMMMMMMMMMM");
             if(open)parked=part;
-            lines(51,r,1,int(places.size()),part,!open,[&](int i,Rect cell){
+            list(51,r,1,int(places.size()),part,!open&&!inBar,[&](int i,Rect cell){
+                if(!open)p.members.push_back({i,{cell[0]-s.handTip-2,cell[1],cell[2]+s.handTip+6,cell[3]}});
                 const int worn=c.worn[std::size_t(i)];
-                if(labels||worn<0){put(Menu::word(places[std::size_t(i)].name),cell,0,detail);const int w=labels?partW:wide(Menu::word(places[std::size_t(i)].name))+10;cell[0]+=w;cell[2]-=w;}
-                labelled(cell,-1,menu.named(places[std::size_t(i)].table,worn,wide("(nothing)")<=cell[2]?"(nothing)":"-"),"",worn<0?dim:open&&i==part?accent:ink);
+                const bool closed=!door.closed(c,std::size_t(i)).empty();
+                if(labels||worn<0){put(Menu::word(places[std::size_t(i)].name),cell,0,closed?dim:detail);const int w=labels?partW:wide(Menu::word(places[std::size_t(i)].name))+10;cell[0]+=w;cell[2]-=w;}
+                labelled(cell,-1,menu.named(places[std::size_t(i)].table,worn,wide("(nothing)")<=cell[2]?"(nothing)":"-"),"",worn<0||closed?dim:open&&i==part?accent:ink);
             },rowH);
         };
         const auto offered=open?menu.offered():menu.offers();
@@ -631,7 +644,7 @@ struct Pages:PageFrame {
                 cell[2]=std::min(cell[2],std::max(260,widest+wide("999")+16));
                 labelled(cell,-1,menu.named(table,row,"Remove"),held?std::to_string(held):"",open?ink:dim);
             });
-            if(offered.empty())put("Nothing else to wear here.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
+            if(offered.empty())put("Nothing fits here.",{r[0]+pad+(small?0:hand),r[1]+4,r[2]-2*pad-(small?0:hand),row},0,dim);
         };
         // What the pointed-at one would do, reckoned by the rules on a copy.
         const int chosen=open&&menu.cursor()<offered.size()?offered[menu.cursor()]:-1;
@@ -667,7 +680,8 @@ struct Pages:PageFrame {
         }
         const int about=open?chosen:c.worn[std::size_t(part)];
         const auto words=menu.help(table,about);
-        describe(!menu.said().empty()?menu.said():!refused.empty()?refused:!words.empty()?words:open&&chosen<0?"Take this off.":about<0?"Nothing is worn here.":"");
+        constexpr std::array<const char*,3> acts{"Equip the strongest equipment in the bag.","Remove all equipment.","Change the order of the list."};
+        describe(!menu.said().empty()?menu.said():inBar?acts[std::size_t(menu.wearAct())]:!refused.empty()?refused:!words.empty()?words:open&&chosen<0?"Take this off.":about<0?"Nothing is worn here.":"");
     }
 
     // --- Stones in sockets --------------------------------------------------------
@@ -1223,7 +1237,7 @@ struct Pages:PageFrame {
         for(std::size_t place=0;place<places.size();++place)if(places[place].table==kind->table){
             const auto& c=game.characters[std::size_t(who)];
             if(c.worn[place]==thing){out.mark="Worn";out.brief="E";out.color=accent;return out;}
-            if(!rules.equipment()->mayWear(c.row,place,thing))continue;
+            if(!rules.equipment()->mayWearNow(c,place,thing))continue;
             Character then=c;
             then.worn[place]=thing;
             if(rules.sockets()){

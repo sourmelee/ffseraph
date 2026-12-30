@@ -8,6 +8,7 @@
 //   seraph_neutral_ffd_tests --vectors MODULE_FOLDER VECTORS   any module (the owner's built one, on his machine)
 #include "neutral/module.h"
 #include "neutral/providers/ffd-abilities/rules.h"
+#include "neutral/providers/ffd-equipment/rules.h"
 #include "neutral/providers/ffd-jobs/rules.h"
 #include "neutral/providers/ffd-levels/rules.h"
 #include "neutral/rules.h"
@@ -37,7 +38,9 @@ using Numbers=std::vector<long long>;
 struct Reader {
     const Numbers& given;
     std::size_t at=0;
-    int next(){check(at<given.size(),"a vector is too short");return int(given[at++]);}
+    long long wide(){check(at<given.size(),"a vector is too short");return given[at++];}
+    int next(){return int(wide());}
+    std::uint32_t bits(){return std::uint32_t(wide());}
     std::vector<int> some(std::size_t n){std::vector<int> v(n);for(auto& x:v)x=next();return v;}
     std::vector<int> row(){return some(std::size_t(next()));}
     std::set<int> set(){const auto v=row();return {v.begin(),v.end()};}
@@ -98,9 +101,105 @@ bool cells(const std::string& rule,Reader& in,Writer out){
     }else return false;
     return true;
 }
+// The bag as the program keeps it: a count for every item and a list of places, in which the first empty one is taken.
+struct ProgramsBag {
+    std::vector<int> places;
+    std::map<int,int> counts;
+    ffdwear::Bag door(const ffdwear::Items& all){
+        return {[this](int item){return counts[item];},
+            [this,&all](int item){
+                if(all.at(std::size_t(item)).kind==ffdwear::keepsake||counts[item]>=ffdwear::mostOfOne)return false;
+                if(!counts[item]++){
+                    const auto free=std::find(places.begin(),places.end(),0);
+                    if(free==places.end())places.push_back(item);else *free=item;
+                }
+                return true;
+            },
+            [this](int item){if(!--counts[item])if(const auto there=std::find(places.begin(),places.end(),item);there!=places.end())*there=0;},
+            [this]{std::vector<int> out;for(const int item:places)if(item)out.push_back(item);return out;}};
+    }
+    void read(Reader& in){places=in.row();for(int left=in.next();left>0;left-=2){const int item=in.next();counts[item]=in.next();}}
+    void write(Writer out)const{
+        auto lie=places;
+        while(!lie.empty()&&!lie.back())lie.pop_back();
+        out.row(lie);
+        out.number((long long)counts.size()*2);
+        for(const auto& [item,count]:counts){out.number(item);out.number(count);}
+    }
+};
+bool wearing(const std::string& rule,Reader& in,Writer out){
+    using namespace ffdwear;
+    if(rule=="shown"){const int attack=in.next(),strength=in.next();out.number(shownAttack(attack,strength,in.next()));return true;}
+    for(const char* one:{"maywear","open","holdsboth","wears","takesoff","strips","canstrip","arranges","strongest","counts"})if(rule==one){
+        Wearer who;
+        who.kinds=in.bits();who.jobClass=in.next();
+        const auto lets=[](Wearer& to,int marks){to.bothHands=marks&ffdset::bothHands;to.twoWeapons=marks&ffdset::twoWeapons;};
+        const int marks=in.next();
+        lets(who,marks);
+        who.fixed=in.bits();who.leftHanded=in.next();
+        Items all(640);
+        std::map<int,int> given; // what the ability an item brings says
+        for(int left=in.next();left>0;left-=23){
+            const int number=in.next();
+            auto& it=all.at(std::size_t(number));
+            it.kind=in.next();it.marks=in.next();it.jobs=in.bits();
+            for(auto& v:it.strength)v=in.next();
+            for(auto& v:it.lifts)v=in.next();
+            it.element=in.next();it.half=in.next();it.none=in.next();it.absorbed=in.next();it.race=in.next();it.status=in.next();it.always=in.bits();it.effect=in.next();it.much=in.next();
+            given[number]=in.next();
+        }
+        if(rule=="holdsboth"){out.number(holdsBoth(all,who,in.next()));return true;}
+        Worn worn{};
+        for(auto& item:worn)item=in.next();
+        if(rule=="counts"){
+            const int level=in.next();
+            std::array<int,7> values{};
+            for(auto& v:values)v=in.next();
+            const auto remembered=in.some(5);
+            if(marks&ffdset::recollects)for(std::size_t k=0;k<5;++k)values[k+2]=std::min(255,remembered[k]);
+            ffdset::Abilities abilities(1);
+            std::vector<int> chosen;
+            for(int left=in.next();left>0;left-=3){ffdset::Ability a;a.lifts=in.next();a.plain=in.next();a.hundredths=in.next();chosen.push_back(int(abilities.size()));abilities.push_back(a);}
+            const auto more=ffdset::gains(values,chosen,abilities);
+            for(std::size_t k=0;k<7;++k)values[k]+=more[k];
+            const auto never=in.bits();
+            std::array<int,32> effects{};
+            for(auto& v:effects)v=in.next();
+            const auto t=totals({values[2],values[3],values[4],values[5],values[6]},level,who,worn,all,never,effects);
+            out.number(std::min(9999,values[0]));out.number(std::min(999,values[1]));out.all(t.values);
+            out.number(t.attack);out.number(t.accuracy);out.all(t.guards);
+            for(const int v:{t.hitsWith,t.weakTo,t.halves,t.nothingFrom,t.healedBy,t.strongAgainst,t.guardsAgainst})out.number(v);
+            for(const auto v:{t.gives,t.keepsOut,t.always})out.number(v);
+            out.all(t.effects);
+            for(const auto& hand:t.hand){out.number(hand.kind);out.number(hand.attack);out.number(hand.accuracy);}
+            return true;
+        }
+        if(rule=="maywear"){const int part=in.next(),item=in.next();out.number(mayWear(all,who,worn,part,item,in.next()));return true;}
+        if(rule=="open"){out.number(open(all,who,worn,in.next()));return true;}
+        ProgramsBag kept;
+        kept.read(in);
+        auto bag=kept.door(all);
+        if(rule=="canstrip"){out.number(canTakeAllOff(worn,bag));return true;}
+        if(rule=="arranges"){
+            const int part=in.next(),how=in.next();
+            std::vector<int> can;
+            for(const int item:bag.items())if(mayWear(all,who,worn,part,item))can.push_back(item);
+            sort(can,how,all);
+            out.row(can);
+            return true;
+        }
+        if(rule=="wears"){const int part=in.next();out.number(wear(all,who,worn,bag,part,in.next())==Done::yes);}
+        else if(rule=="takesoff")out.number(takeOff(all,worn,bag,in.next()));
+        else if(rule=="strips")out.number(takeAllOff(all,who,worn,bag));
+        else out.number(strongest(all,[&](const Worn& now){auto then=who;int sum=marks;for(const int item:now)if(item)sum|=given[item];lets(then,sum);return then;},worn,bag));
+        out.all(worn);kept.write(out);
+        return true;
+    }
+    return false;
+}
 void program(const std::string& rule,Reader& in,Writer out){
     using namespace ffd;
-    if(cells(rule,in,out))return;
+    if(cells(rule,in,out)||wearing(rule,in,out))return;
     const auto knows=[](const std::set<int>& known){return [&known](int i){return known.count(i)>0;};};
     if(rule=="gains"){
         Job job;job.flags=in.next();in.lessons(job);
@@ -192,7 +291,10 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         const int job=in.next();
         reaches(job,in.next());
         for(std::size_t i=0;i<7;++i)c.added[at(i)]=in.next();
-        const auto w=jobsAlone.worth(c); // without what its abilities add
+        auto alone=c; // without what abilities and worn things add
+        alone.worn.clear();
+        alone.own.resize(jobsAlone.values().size());alone.added.resize(jobsAlone.values().size());
+        const auto w=jobsAlone.worth(alone);
         for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
         out.number(jobs->slots(c));
     }else if(which=="ffd-jobs gain"){
@@ -241,9 +343,59 @@ void provider(const Rules& rules,const Rules& jobsAlone,const std::string& which
         reaches(job,in.next());
         mark(c.abilities,in.row());mark(c.spells,in.row());
         c.cells=in.some(ffdset::mostCells);
+        for(auto& item:c.worn)item=-1;
         const auto w=rules.worth(c);
         for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
         out.row(commands(w));
+    }else if(which=="ffd-equipment start"){for(const int item:c.worn)out.number(std::max(0,item));
+    }else if(which.rfind("ffd-equipment ",0)==0){
+        const auto* door=rules.equipment();const auto* bag=rules.bag();
+        check(door&&bag,"the rules lack the door equipment or items");
+        const bool worth=which=="ffd-equipment worth";
+        mark(c.abilities,{});mark(c.spells,{});
+        if(worth)c.level=in.next();
+        const int job=in.next();
+        reaches(job,worth?in.next():0);
+        if(worth){mark(c.abilities,in.row());mark(c.spells,in.row());}
+        c.cells=in.some(ffdset::mostCells);
+        for(auto& item:c.worn)if(const int there=in.next();true)item=there?there:-1;
+        if(worth){
+            const auto w=rules.worth(c);
+            for(std::size_t i=0;i<7;++i)out.number(w.values[at(i)]);
+            for(const char* name:{"attack","accuracy","defence","evasion","magic_defence","magic_evasion"})out.number(w.values[std::size_t(rules.values().need(name,"the test"))]);
+            out.row(commands(w));
+            return;
+        }
+        if(which=="ffd-equipment offers"){
+            const auto place=std::size_t(in.next());
+            const int order=in.next();
+            auto can=door->among(c,place,in.row());
+            for(const int item:can)check(door->mayWearNow(c,place,item),"one of many may be worn, and alone it may not");
+            door->sort(can,place,order);
+            out.row(can);
+            return;
+        }
+        auto game=rules.newGame();
+        for(auto& place:game.bag)place=BagPlace{};
+        std::size_t next=0;
+        for(int left=in.next();left>0;left-=2){const int item=in.next();game.bag.at(next++)={bag->number("items",item),in.next()};}
+        const auto who=std::size_t(c.row);
+        game.characters[who]=c;
+        std::string refused;
+        if(which=="ffd-equipment wear"){
+            const auto place=std::size_t(in.next());
+            const int item=in.next();
+            const bool closed=!door->closed(c,place).empty();
+            if(item&&item==c.worn[place])refused=door->mayWearNow(c,place,item)&&bag->count(game,bag->number("items",item))>0?"":"no"; // the core has nothing to do then
+            else refused=rules.wear(game,int(who),place,item?item:-1);
+            if(!item&&c.worn[place]<0&&closed)refused="no";
+        }else if(which=="ffd-equipment strongest")refused=rules.strongest(game,int(who));
+        else check(false,"a rule these tests do not know: "+which);
+        out.number(refused.empty());
+        for(const int item:game.characters[who].worn)out.number(std::max(0,item));
+        Numbers there;
+        for(const auto& place:game.bag)if(place.number>=0){there.push_back(place.number);there.push_back(place.count);}
+        out.row(there);
     }else check(false,"a rule these tests do not know: "+which);
 }
 std::map<std::string,int> equalToVectors(const Rules& rules,const Rules& jobsAlone,const std::string& lines){
@@ -286,7 +438,7 @@ int main(int argc,char** argv){
         const auto module=loadModule(argv[any?2:1]);
         const Rules rules(module.ruleset,module.tables);
         auto fewer=module.ruleset;
-        fewer.chosen.erase(std::remove_if(fewer.chosen.begin(),fewer.chosen.end(),[](const auto& c){return c.second=="ffd-abilities";}),fewer.chosen.end());
+        fewer.chosen.erase(std::remove_if(fewer.chosen.begin(),fewer.chosen.end(),[](const auto& c){return c.second=="ffd-abilities"||c.second=="ffd-equipment";}),fewer.chosen.end());
         const Rules jobsAlone(fewer,module.tables);
         auto equal=equalToVectors(rules,jobsAlone,text(argv[any?3:2]));
         if(!any)for(const auto& [rule,cases]:equalToVectors(rules,jobsAlone,text(argv[3])))equal[rule]+=cases;
@@ -295,7 +447,9 @@ int main(int argc,char** argv){
         for(const char* rule:{"program gains","program may","program worth","program slots","program innate","program selects","program mastered","program level","program adds",
                               "ffd-levels start","ffd-levels experience","ffd-levels level","ffd-levels gain","ffd-jobs start","ffd-jobs offers","ffd-jobs lessons","ffd-jobs worth","ffd-jobs gain","ffd-jobs takes","ffd-jobs innate",
                               "program sets","program joins","program releases","program fits","program above","program lists","program sorts","program covers",
-                              "ffd-abilities start","ffd-abilities offers","ffd-abilities sets","ffd-abilities active","ffd-abilities worth"})
+                              "program maywear","program open","program holdsboth","program shown","program wears","program takesoff","program strips","program canstrip","program arranges","program strongest","program counts",
+                              "ffd-abilities start","ffd-abilities offers","ffd-abilities sets","ffd-abilities active","ffd-abilities worth",
+                              "ffd-equipment start","ffd-equipment offers","ffd-equipment wear","ffd-equipment strongest","ffd-equipment worth"})
             check(equal.count(rule)==1,std::string("no vectors for ")+rule);
 
         // A new game: nobody has a job but Jobless, and the menu offers no other until the story, or the cheat, brings them.
@@ -344,6 +498,39 @@ int main(int argc,char** argv){
         check(rules.change(game,0,2).empty()&&kinds().find('o')==std::string::npos,"another job begins with empty cells");
         auto& ben=game.characters[1];
         check(jobs.teach(ben)>5&&jobs.teach(ben)==0&&set.offers(ben,0).size()>2,"the cheat teaches what the jobs teach, once");
+        // What is worn: a weapon for two hands sends the shield back to the bag; a full bag refuses in words, and nothing has changed.
+        const auto& door=*rules.equipment();
+        const auto& bag=*rules.bag();
+        const auto named=[&](const std::string& name){
+            const auto& items=module.tables.table("items").column("name",ColumnKind::text).texts;
+            const auto at=std::find(items.begin(),items.end(),name);
+            check(at!=items.end(),"the example has no "+name);
+            return int(at-items.begin());
+        };
+        const auto held=[&](int item){return bag.count(game,bag.number("items",item));};
+        check(held(named("Iron Bow"))>90&&!held(named("Old Star")),"the cheat's bag lacks a thing of the game, or holds one it never gives");
+        check(rules.change(game,0,1).empty()&&rules.undress(game,0).empty(),"all could not be taken off");
+        for(const int item:ann().worn)check(item<0,"something is worn still");
+        const int bow=named("Iron Bow"),shield=named("Iron Shield"),knife=named("Iron Knife"),giver=named("Giver");
+        for(const int item:{bow,shield,knife,giver})if(held(item)>90)bag.take(game,item,held(item)-5);
+        const auto wearable=[&](std::size_t place,int item){return door.mayWearNow(ann(),place,item);};
+        check(wearable(0,bow)&&wearable(1,shield)&&!wearable(0,named("Iron Cap"))&&!wearable(2,bow),"who has no job may not wear what they may");
+        check(rules.wear(game,0,1,shield).empty()&&held(shield)==4&&rules.wear(game,0,0,bow).empty()&&held(shield)==5&&held(bow)==4&&ann().worn[1]<0,"the shield did not go back for the bow");
+        check(!door.closed(ann(),1).empty()&&!wearable(1,shield)&&rules.wear(game,0,1,shield)==door.closed(ann(),1),"beside a bow something else is held");
+        check(rules.wear(game,0,0,knife).empty()&&rules.wear(game,0,1,knife)=="That cannot be worn there by this character.","two weapons are held without the ability");
+        // The ring brings the ability to hold two; without it the second hand may not take one.
+        check(rules.wear(game,0,4,giver).empty()&&rules.cells()->lets(ann()).twoWeapons&&wearable(1,knife)&&rules.wear(game,0,1,knife).empty()&&held(knife)==3,"the ability a ring brings does nothing");
+        bag.add(game,knife,96);
+        const auto before2=ann().worn;
+        check(held(knife)==99&&rules.wear(game,0,0,-1)=="The bag has no room for what is worn now."&&!door.canHoldAll(game,0)&&!rules.strongest(game,0).empty()&&!rules.undress(game,0).empty()&&!rules.change(game,0,2).empty()&&ann().worn==before2,"a full bag");
+        bag.take(game,knife,50);
+        check(rules.strongest(game,0).empty(),"the strongest could not be worn");
+        const auto best=ann().worn;
+        check(best[0]>=0&&best[2]>=0&&best[3]>=0&&best[4]>=0&&rules.strongest(game,0).empty()&&ann().worn==best,"the strongest is not the same twice, or a place stayed empty");
+        // What the story fixed cannot be changed, and stays on.
+        const auto& guest=game.characters[5];
+        const int coat=guest.worn[3];
+        check(coat>=0&&rules.wear(game,5,3,-1)=="This place cannot be changed."&&rules.undress(game,5).empty()&&game.characters[5].worn[3]==coat,"what is fixed was taken off");
         // What names a thing that is not there is refused in words.
         const auto broken=[&](const char* table,const char* column,long long value){
             auto tables=module.tables;

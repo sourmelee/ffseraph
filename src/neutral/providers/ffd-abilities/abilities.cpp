@@ -7,10 +7,13 @@
 // characters and the module's tables. The job itself is asked through the
 // door `jobs`.
 //
-// Not here: what abilities say to equipment and battle (what else may be worn,
-// two weapons, more AP), and those that worn things bring: both come with
-// ffd-equipment and the battle. The numbers Recollect remembers are a new
-// game's (ten each); battles will change them.
+// What is worn can bring an ability (door `equipment`), and those in use say
+// what else may be worn: kinds of things, one weapon in both hands, a weapon
+// in each (`lets`).
+//
+// Not here: what abilities say to a battle (more AP, counters ...). The
+// numbers Recollect remembers are a new game's (ten each); battles will
+// change them.
 #include "abilities.h"
 #include "rules.h"
 #include <algorithm>
@@ -34,6 +37,8 @@ public:
         fill("cost",&ffdset::Ability::cost);fill("category",&ffdset::Ability::family);fill("priority",&ffdset::Ability::step);fill("command",&ffdset::Ability::command);
         fill("rank",&ffdset::Ability::ranks);fill("flags130",&ffdset::Ability::flags);fill("stat_mask",&ffdset::Ability::lifts);fill("stat_flat",&ffdset::Ability::plain);
         fill("stat_pct",&ffdset::Ability::hundredths);fill("flags12c",&ffdset::Ability::marks);fill("sort_group",&ffdset::Ability::group);fill("sort_flags",&ffdset::Ability::kind);
+        const auto &wears=reads(t,me,"abilities","equip_types"),&keeps=reads(t,me,"abilities","flags124");
+        for(std::size_t i=0;i<all_.size();++i){all_[i].wears=std::uint32_t(wears.number(i));all_[i].keepsOut=std::uint32_t(std::int32_t(keeps.number(i)));}
         for(const auto v:reads(t,me,"commands","category_mask").numbers)families_.push_back(std::uint32_t(v));
         for(const auto v:reads(t,me,"magic","school").numbers)school_.push_back(int(v));
         if(all_.size()<=std::size_t(attack))throw std::runtime_error("The module's table \"abilities\" has no attack.");
@@ -43,7 +48,7 @@ public:
     }
     void bind(const ValueList& values) override {for(std::size_t i=0;i<names.size();++i)at_[i]=values.find(names[i]);}
     void meet(const Doors& doors) override {
-        jobs_=doors.jobs;
+        jobs_=doors.jobs;equipment_=doors.equipment;
         if(!jobs_)throw std::runtime_error("This game's rules do not fit together: ffd-abilities needs the door jobs, which no provider of the ruleset offers.");
         const auto* table=jobs_;
         taught_.clear();
@@ -65,6 +70,7 @@ public:
         for(const int number:ffdset::commands(used,all_))s.abilities.menu.push_back(Command{number,0,0});
         std::array<int,7> values{};
         const bool recollects=used.marks&ffdset::recollects;
+        s.keepsOut|=used.keepsOut;
         for(std::size_t i=0;i<values.size();++i)if(at_[i]>=0){
             auto& base=s.base[std::size_t(at_[i])];
             if(recollects&&i>1)base=std::min(remembered,mostValue); // in the place of what level and job give, not on top of it
@@ -106,6 +112,7 @@ public:
     }
     void clear(Character& c) const override {c.cells.assign(ffdset::mostCells,0);}
     bool sound(const Character& c) const override {return ffdset::sound(c.cells,count(c),all_);}
+    Lets lets(const Character& c) const override {const auto used=selection(c);return {used.wears,(used.marks&ffdset::bothHands)!=0,(used.marks&ffdset::twoWeapons)!=0};}
 private:
     static bool learned(const Character& c,int id){return id>=0&&std::size_t(id)<c.abilities.size()&&c.abilities[std::size_t(id)];}
     int count(const Character& c) const {return std::clamp(jobs_->slots(c),0,int(std::min(c.cells.size(),ffdset::mostCells)));}
@@ -115,6 +122,7 @@ private:
         ffdset::take(s,attack,all_,families_,knows);
         for(const int id:jobs_->innate(c))ffdset::take(s,id,all_,families_,knows);
         for(int at=0;at<count(c);++at)ffdset::take(s,c.cells[std::size_t(at)],all_,families_,knows);
+        if(equipment_)for(const int id:equipment_->grants(c))ffdset::take(s,id,all_,families_,knows);
         std::uint32_t schools=0; // of the spells that are known
         for(std::size_t i=0;i<school_.size();++i)if(jobs_->knows(c,int(i)))schools|=1U<<(school_[i]&31);
         for(int id=0;id<int(all_.size());++id){
@@ -130,6 +138,7 @@ private:
     std::vector<std::vector<int>> taught_;
     std::array<int,7> at_{};
     const JobsDoor* jobs_=nullptr;
+    const EquipmentDoor* equipment_=nullptr;
 };
 }
 std::unique_ptr<Provider> makeFfdAbilities(const Tables& tables){return std::make_unique<FfdAbilities>(tables);}

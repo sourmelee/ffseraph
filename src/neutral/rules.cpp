@@ -13,6 +13,7 @@
 #include "providers/ff7-battle/battle.h"
 #include "providers/ff7-use/use.h"
 #include "providers/ffd-abilities/abilities.h"
+#include "providers/ffd-equipment/equipment.h"
 #include "providers/ffd-jobs/jobs.h"
 #include "providers/ffd-levels/levels.h"
 #include "providers/ff8-gf/gf.h"
@@ -40,13 +41,13 @@ namespace seraph::neutral {
 namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
-constexpr std::array<Made,33> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,34> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
-    {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},
+    {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},{"equipment","ffd-equipment",makeFfdEquipment},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
     {"resources","ff8-shops",makeFf8Shops},{"resources","ff8-refine",makeFf8Refine},{"resources","ff8-remodel",makeFf8Remodel},{"look","ff8-look",makeFf8Look},
@@ -156,6 +157,11 @@ std::string Rules::name(std::string_view table,long long row) const {
     const auto* column=t?t->find("name"):nullptr;
     return row>=0&&column&&column->kind==ColumnKind::text&&std::size_t(row)<t->rows?column->text(std::size_t(row)):std::string();
 }
+bool Rules::leftBehind(std::string_view table,long long row) const {
+    const auto* t=tables_->find(table);
+    const auto* column=t?t->find("unused"):nullptr;
+    return row>=0&&column&&column->kind==ColumnKind::u8&&std::size_t(row)<t->rows&&column->number(std::size_t(row))!=0;
+}
 Game Rules::newGame(std::uint32_t chance) const {
     Game game;
     game.chance=chance;
@@ -192,8 +198,9 @@ std::string Rules::wear(Game& game,int character,std::size_t place,int row) cons
     auto& c=game.characters[std::size_t(character)];
     const int old=c.worn[place];
     if(row==old)return {};
+    if(equipment->changes())return dress(game,character,[&](Game& tried){return equipment->wear(tried,character,place,row);});
     const auto& where=equipment->places()[place];
-    if(!equipment->mayWear(c.row,place,row))
+    if(!equipment->mayWearNow(c,place,row))
         return row<0?"Something must be worn as "+where.name+".":"That cannot be worn there by this character.";
     const auto* bag=equipment->fromBag()?doors_.bag:nullptr;
     const int incoming=bag&&row>=0?bag->number(where.table,row):-1,outgoing=bag&&old>=0?bag->number(where.table,old):-1;
@@ -227,6 +234,18 @@ std::string Rules::wear(Game& game,int character,std::size_t place,int row) cons
     if(doors_.abilities){Choices choices;choices.magicOrder=game.magicOrder;keepWithin(c,choices);} // what is set can be what lifts them
     return {};
 }
+std::string Rules::dress(Game& game,int character,const std::function<std::string(Game&)>& how) const {
+    if(!doors_.equipment||!doors_.equipment->changes()||character<0||std::size_t(character)>=game.characters.size())throw std::logic_error("dress: no such door or character");
+    Game tried=game;
+    if(auto said=how(tried);!said.empty())return said;
+    Choices choices;
+    choices.magicOrder=game.magicOrder;
+    keepWithin(tried.characters[std::size_t(character)],choices);
+    game=std::move(tried);
+    return {};
+}
+std::string Rules::strongest(Game& game,int character) const {return dress(game,character,[&](Game& tried){return doors_.equipment->strongest(tried,character);});}
+std::string Rules::undress(Game& game,int character) const {return dress(game,character,[&](Game& tried){return doors_.equipment->undress(tried,character);});}
 void Rules::keepWithin(Character& c,const Choices& choices) const {
     const auto w=worth(c,choices);
     c.hp=w.hp;c.mp=w.mp;
@@ -614,7 +633,7 @@ std::pair<int,int> Rules::everything(Game& game) const {
             if(at==worn.end())worn.push_back({number,1});else ++at->second;
         }
         for(const auto& kind:bag->kinds())for(int row=0;row<kind.many;++row){
-            if(name(kind.table,row).empty())continue;
+            if(name(kind.table,row).empty()||leftBehind(kind.table,row))continue;
             const int number=kind.first+row;
             const auto at=std::find_if(worn.begin(),worn.end(),[&](const auto& w){return w.first==number;});
             if(bag->add(game,number,kind.most-bag->count(game,number)-(at==worn.end()?0:at->second))>0)++things;

@@ -186,6 +186,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff4-pixel-battle/rules.cpp src/neutral/providers/ff4-pixel-atb/rules.cpp
     src/neutral/providers/ffd-levels/levels.cpp src/neutral/providers/ffd-jobs/jobs.cpp src/neutral/providers/ffd-jobs/rules.cpp
     src/neutral/providers/ffd-abilities/abilities.cpp src/neutral/providers/ffd-abilities/rules.cpp
+    src/neutral/providers/ffd-equipment/equipment.cpp src/neutral/providers/ffd-equipment/rules.cpp
     src/neutral/providers/ff8-levels/levels.cpp src/neutral/providers/ff8-weapons/weapons.cpp src/neutral/providers/ff8-gf/gf.cpp
     src/neutral/providers/ff8-junction/junction.cpp src/neutral/providers/ff8-stocks/stocks.cpp src/neutral/providers/ff8-use/use.cpp
     src/neutral/providers/ff8-look/look.cpp src/neutral/providers/ff8-shops/shops.cpp src/neutral/providers/ff8-refine/refine.cpp

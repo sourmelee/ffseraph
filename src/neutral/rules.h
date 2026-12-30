@@ -76,6 +76,10 @@ public:
     // changed]. An empty answer: done. Otherwise a sentence for the player,
     // and nothing has changed.
     std::string wear(Game&,int character,std::size_t place,int row) const;
+    // Where the door `equipment` makes its changes itself: the strongest of the
+    // bag in every place, or nothing at all. The answers as above.
+    std::string strongest(Game&,int character) const;
+    std::string undress(Game&,int character) const;
     // The stone of a place of the stock into a socket the character has
     // (`stone` among its stones); what sat there goes to that place. With
     // place -1 the stone is taken out, to the first free place of the stock.
@@ -145,7 +149,8 @@ public:
     // The cheat `everything`: of every thing the bag's tables name as many
     // as the bag holds, counting what is worn (so that whatever is taken
     // off fits back), and one of every kind of stone the stock does not
-    // have yet. Rows without a name are no things of the game. Says how many
+    // have yet. Rows without a name are no things of the game, and those it
+    // never gives (column `unused`) are left out. Says how many
     // kinds of things and how many stones were added.
     std::pair<int,int> everything(Game&) const;
     // Of these rules' own, for the same cheat: every guardian comes, and
@@ -163,12 +168,15 @@ public:
     int everyLimit(Game&) const;
     // What a row of a table of the module is called; empty when it has no name.
     std::string name(std::string_view table,long long row) const;
+    // Whether the module says of that row that the game has it and never gives it (column `unused`).
+    bool leftBehind(std::string_view table,long long row) const;
 private:
     std::vector<Someone> party(Game&,std::vector<Worth>&) const;
     std::vector<Someone> people(Game&,const std::vector<int>& characters,std::vector<Worth>&) const;
     std::string spend(Game&,int number,const std::function<Used(int row)>&) const; // one of a thing of the bag, when that did something
     Used onEverybody(Game&,int row) const;
     void cut(Game&,int character,int hp) const; // so many HP, but no more than they can have
+    std::string dress(Game&,int character,const std::function<std::string(Game&)>&) const; // a change the door `equipment` makes itself
     void keepWithin(Character&,const Choices&) const; // HP and MP not above their most
     ValueList values_;
     std::vector<std::unique_ptr<Provider>> providers_; // in the order of their stages

@@ -269,6 +269,8 @@ void Menu::enter(const std::string& page){
     page_=page;cursor_=0;leaf_=0;list_=choosing_=calling_=false;
     if(page_=="junction")before_=game_.characters[std::size_t(character())];
     if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
+    if(page_=="equipment"){bar_=false;wearOrder_=0;}
+    newJob_=false;
     if(onCells())toCells();
     if(page_=="save"){
         readSlots();
@@ -346,6 +348,41 @@ void Menu::toCells(){
     cursor_=0;
     while(cursor_<all.size()&&all[cursor_].kind!=CellsDoor::Place::Kind::open)++cursor_;
     if(cursor_>=all.size())cursor_=0;
+    lets_=character()<0?CellsDoor::Lets{}:rules_.cells()->lets(game_.characters[std::size_t(character())]);
+}
+bool Menu::leaveCells(){
+    if(!rules_.equipment()||!rules_.equipment()->changes()||character()<0)return false;
+    const bool taken=newJob_;
+    if(!taken&&rules_.cells()->lets(game_.characters[std::size_t(character())])==lets_)return false;
+    newJob_=false;
+    dress(taken?"Equipment optimized for the new job.":"Equipment updated for the new abilities.");
+    return page_=="equipment"; // else the card has no page for it: the cells are left as always
+}
+void Menu::dress(const std::string& said){
+    said_=rules_.strongest(game_,character());
+    event_=said_.empty()?Event::worn:Event::refused;
+    if(said_.empty())said_=said;
+    if(std::find(entries_.begin(),entries_.end(),"equipment")==entries_.end())return;
+    page_="equipment";cursor_=0;wearOrder_=0;leaf_=0;list_=bar_=false;
+}
+std::string Menu::wearOrder() const {
+    const auto all=arranges()?rules_.equipment()->orders(cursor_):std::vector<std::string_view>{};
+    return all.empty()?std::string():std::string(all[std::size_t(wearOrder_)%all.size()]);
+}
+bool Menu::press(WearAct act){
+    if(!arranges()||(list_&&act!=WearAct::order))return true;
+    said_.clear();event_=Event::worn;
+    wearAct_=act;
+    if(act==WearAct::order){
+        event_=Event::move;
+        wearOrder_=int(stepped(std::size_t(wearOrder_),1,std::max<std::size_t>(1,rules_.equipment()->orders(cursor_).size())));
+        if(list_){offered_=offers();listCursor_=offered_.size()>1&&offered_[0]<0?1:0;}
+        return true;
+    }
+    said_=act==WearAct::strongest?rules_.strongest(game_,character()):rules_.undress(game_,character());
+    if(said_.empty())said_=act==WearAct::strongest?"Equipment optimized.":"Equipment removed.";
+    else event_=Event::refused;
+    return true;
 }
 void Menu::sortCells(){
     cellOrder_=int(stepped(std::size_t(cellOrder_),1,rules_.cells()->orders().size()));
@@ -362,8 +399,12 @@ void Menu::setCell(int ability){
     event_=Event::refused;
     if(ability<0&&cells()[cursor_].ability<0){said_="This cell is empty.";return;}
     if(ability>=0&&door->active(c,ability)){said_="This ability or a stronger rank is already active.";return;}
-    const int at=rules_.place(game_,who,cursor_,ability);
+    Game tried=game_;
+    const int at=rules_.place(tried,who,cursor_,ability);
     if(at<0){said_="This ability does not fit.";return;}
+    // Something else may be worn with it, so all that is worn must be able to come off.
+    if(rules_.equipment()&&!(door->lets(tried.characters[std::size_t(who)])==door->lets(c))&&!rules_.equipment()->canHoldAll(game_,who)){said_="The bag has no room for what is worn now.";return;}
+    game_=std::move(tried);
     event_=Event::worn;
     cursor_=std::size_t(at);
     list_=false;
@@ -431,9 +472,19 @@ std::vector<int> Menu::offers() const {
     if(page_=="equipment"){
         const auto& c=game_.characters[std::size_t(who)];
         const auto& place=rules_.equipment()->places()[cursor_];
+        const auto* door=rules_.equipment();
+        if(door->changes()){
+            std::vector<int> there;
+            for(const auto& one:game_.bag)if(one.number>=0&&one.count>0)if(const auto* kind=rules_.bag()->kindOf(one.number);kind&&kind->table==place.table)there.push_back(one.number-kind->first);
+            there=door->among(c,cursor_,there);
+            door->sort(there,cursor_,wearOrder_);
+            if(c.worn[cursor_]>=0&&door->mayWearNow(c,cursor_,-1))out.push_back(-1);
+            out.insert(out.end(),there.begin(),there.end());
+            return out;
+        }
         if(place.mayBeEmpty&&c.worn[cursor_]>=0)out.push_back(-1);
         for(int row=0;row<int(rules_.equipment()->count(cursor_));++row){
-            if(row==c.worn[cursor_]||!rules_.equipment()->mayWear(c.row,cursor_,row))continue;
+            if(row==c.worn[cursor_]||!door->mayWearNow(c,cursor_,row))continue;
             if(!rules_.equipment()->fromBag()?cheat("everything")&&!rules_.name(place.table,row).empty():rules_.bag()?rules_.bag()->count(game_,rules_.bag()->number(place.table,row))>0:!rules_.name(place.table,row).empty())out.push_back(row);
         }
     }else if(page_=="junction"){
@@ -468,6 +519,7 @@ void Menu::open(){
     offered_=offers();everybody_=false;asks_=Asks::nothing;
     event_=Event::refused;
     if(page_=="equipment"){
+        if(said_=rules_.equipment()->closed(game_.characters[std::size_t(who)],cursor_);!said_.empty())return;
         if(offered_.empty()){
             said_=rules_.equipment()->fromBag()?"The bag holds nothing else this character can wear as "+rules_.equipment()->places()[cursor_].name+".":
                 rules_.remodel()?"Another "+rules_.equipment()->places()[cursor_].name+" is made in a junk shop.":
@@ -649,7 +701,7 @@ void Menu::open(){
         return;
     }else return;
     event_=Event::ok;
-    list_=true;listCursor_=0;
+    list_=true;listCursor_=arranges()&&offered_.size()>1&&offered_[0]<0?1:0;
 }
 void Menu::choose(){
     if(page_=="save"){store(Deed(offered_[listCursor_]));return;}
@@ -731,9 +783,11 @@ void Menu::choose(){
             if(rules_.cells()&&std::find(entries_.begin(),entries_.end(),"abilities")!=entries_.end()&&
                rules_.cells()->places(game_.characters[std::size_t(who)]).size()>0){
                 page_="abilities";list_=bar_=false;leaf_=0;toCells();
-                said_+=" Set abilities now.";
+                newJob_=rules_.equipment()&&rules_.equipment()->changes();
+                said_+=newJob_?" Set abilities, then go back to equip.":" Set abilities now.";
                 return;
             }
+            if(rules_.equipment()&&rules_.equipment()->changes()){dress(said_);list_=false;return;}
         }else if(what){
             auto& c=game_.characters[std::size_t(who)];
             if(door->raise(c,wanted))said_=called+" can now be mastered to level "+std::to_string(c.jobs[std::size_t(wanted)].most)+".";
@@ -973,6 +1027,7 @@ bool Menu::press(Key key){
             list_=false;asks_=Asks::nothing;
         }
         else if(key==Key::order&&onCells())sortCells();
+        else if(key==Key::order&&arranges())return press(WearAct::order);
         else if(key==Key::order&&spreads()){everybody_=!everybody_;event_=Event::ok;}
         else if((key==Key::left||key==Key::right)&&page_=="jobs"){ // the other half of what a job is, or the other answer
             if(jobAct_==JobAct::change)leaf_=1-leaf_;else listCursor_=1-listCursor_;
@@ -985,6 +1040,18 @@ bool Menu::press(Key key){
         else if(key==Key::ok)return press(jobAct_);
         else if(key!=Key::order&&!rules_.jobs()->raises().empty()){jobAct_=jobAct_==JobAct::change?JobAct::raise:JobAct::change;event_=Event::move;}
         return true;
+    }
+    if(arranges()&&key!=Key::previous&&key!=Key::next){ // the bar stands above the first place and below the last
+        if(bar_&&key==Key::ok)return press(wearAct_);
+        if(bar_&&(key==Key::left||key==Key::right)){wearAct_=WearAct(stepped(std::size_t(wearAct_),key==Key::left?-1:1,3));event_=Event::move;return true;}
+        if(bar_&&(key==Key::up||key==Key::down)){bar_=false;cursor_=key==Key::up?rows()-1:0;event_=Event::move;return true;}
+        if(key==Key::order)return press(WearAct::order);
+        if((key==Key::up&&cursor_==0)||(key==Key::down&&cursor_+1==rows())){bar_=true;wearAct_=WearAct::strongest;event_=Event::move;return true;}
+        if(key==Key::back)bar_=false;
+    }
+    if(onCells()&&(key==Key::back||key==Key::previous||key==Key::next)){
+        if(newJob_&&key!=Key::back)return true; // first to the equipment
+        if(leaveCells())return true;
     }
     auto& at=choosing_?who_:page_.empty()?entry_:cursor_;
     switch(key){
@@ -1523,9 +1590,13 @@ Menu::Screen Menu::screen() const {
             shares("Kept off, elements",rules_.junction()->elements(),w.elements);shares("Kept off, statuses",rules_.junction()->statuses(),w.statuses);
         }
         const bool wears=page_=="equipment";
+        if(arranges()){
+            const auto said=[&](WearAct act,const std::string& name){return bar_&&wearAct_==act?"["+name+"]":" "+name+" ";};
+            L.push_back({said(WearAct::strongest,"Optimize")+said(WearAct::nothing,"Remove all")+said(WearAct::order,"Sort: "+wearOrder())});
+        }
         for(std::size_t place=0;place<places.size();++place){
-            L.push_back({padded(capital(places[place].name),11)+named(places[place].table,c.worn[place],"-"),wears&&cursor_==place});
-            if(wears&&!list_&&cursor_==place)out.note=help(places[place].table,c.worn[place]);
+            L.push_back({padded(capital(places[place].name),11)+named(places[place].table,c.worn[place],"-"),wears&&!bar_&&cursor_==place,false,wears&&!rules_.equipment()->closed(c,place).empty()});
+            if(wears&&!bar_&&!list_&&cursor_==place)out.note=help(places[place].table,c.worn[place]);
         }
         const auto all=sockets();
         std::vector<int> counted(places.size(),0); // sockets are numbered within what carries them
@@ -1548,7 +1619,7 @@ Menu::Screen Menu::screen() const {
         if(!list_){
             if(taken)abilities(w,R);
             out.keys=page_=="status"?one+(rules_.choices().magicOrder>1?"O: order of spells":"")+back:
-                wears?"Up Down: choose   Enter: change   "+one+"Backspace: back":
+                wears?(bar_?"Left Right: choose   Enter: do it   ":"Up Down: choose   Enter: change   ")+one+"Backspace: back":
                 "Up Down: choose   Enter: change   "+std::string(cheat("everything")?"Z X: level   ":"")+one+"Backspace: back";
         }else if(wears){
             const auto& place=places[cursor_];

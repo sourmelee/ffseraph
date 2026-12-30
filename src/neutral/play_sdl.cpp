@@ -459,6 +459,8 @@ public:
         case pageChangeKey:return act(Menu::JobAct::change);
         case pageRaiseKey:return act(Menu::JobAct::raise);
         case pageOrderKey:return act(Menu::Key::order);
+        case pageStrongestKey:return act(Menu::WearAct::strongest);
+        case pageNothingKey:return act(Menu::WearAct::nothing);
         case settingsLessKey:return act(Menu::Key::left);
         default:return !lineAt(shown,at[0],at[1])||act(Menu::Key::ok);
         }
@@ -826,6 +828,11 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             }
         }
         if(to("equipment")){shot("equipment");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("equipment-list");window.press(Key::back,false);}}
+        if(to("equipment")&&menu.arranges()){
+            window.press(Key::up,false);shot("equipment-bar");
+            window.press(Key::ok,false);shot("equipment-strongest");
+            window.press(Key::back,false);
+        }
         if(to("materia")){shot("materia");window.press(Key::ok,false);if(menu.listOpen()){window.press(Key::down,false);shot("materia-list");window.press(Key::back,false);}}
         if(to("cheats"))for(std::size_t i=0;i<menu.cheats().size();++i)if(menu.cheats()[i]==Menu::Cheat::abilities&&look==0){menu.stand(i);window.press(Key::ok,false);}
         if(to("jobs")){
