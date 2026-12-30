@@ -192,7 +192,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff8-remodel/remodel.cpp
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")
   target_include_directories(seraph_neutral PUBLIC src)
@@ -246,6 +246,10 @@ endif()
 target_sources(seraph_core PRIVATE src/artwork_overlay.cpp)
 add_library(seraph_audio src/audio_assets.cpp src/audio_mixer.cpp src/vorbis_decode.cpp src/audio_runtime.cpp src/audio_loading.cpp src/audio_settings.cpp)
 target_link_libraries(seraph_audio PUBLIC seraph_core Threads::Threads)
+if(SERAPH_MODULES)
+  add_library(seraph_neutral_music STATIC src/neutral/music.cpp) # the songs of game modules as sound
+  target_link_libraries(seraph_neutral_music PUBLIC seraph_neutral seraph_audio)
+endif()
 if(MSVC)
   target_compile_options(seraph_audio PRIVATE "$<$<CONFIG:Release>:/O2>")
   set_source_files_properties(src/vorbis_decode.cpp PROPERTIES COMPILE_OPTIONS "/w")
@@ -350,7 +354,7 @@ if(SERAPH_SDL_FRONTEND OR SERAPH_LINUX_DESKTOP)
   if(SERAPH_MODULES)
     target_compile_definitions(ffseraph_desktop PRIVATE SERAPH_MODULES)
     target_sources(ffseraph_desktop PRIVATE src/neutral/play_sdl.cpp src/neutral/paint_sdl.cpp) # the window: the neutral core's two files that need SDL
-    target_link_libraries(ffseraph_desktop PRIVATE seraph_neutral)
+    target_link_libraries(ffseraph_desktop PRIVATE seraph_neutral seraph_neutral_music)
   endif()
   if(SERAPH_OPENORBIS OR VITA OR PS3 OR XSDK OR CMAKE_SYSTEM_NAME MATCHES "^(NintendoSwitch|Nintendo3DS|CafeOS)$")
     enable_language(C)
@@ -784,6 +788,11 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_ways_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ways_contracts COMMAND seraph_neutral_ways_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways_route.txt")
+  # The songs of a module against FFSentinel's rule (tools/module_songs.py), on the same module and the same route.
+  add_executable(seraph_neutral_songs_tests tests/neutral_songs_tests.cpp)
+  target_link_libraries(seraph_neutral_songs_tests PRIVATE seraph_neutral_music)
+  seraph_test(NAME neutral_songs_contracts COMMAND seraph_neutral_songs_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways_route.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways_songs.txt")
   # Saved games of a module; with a folder of modules as a second argument also with those.
   add_executable(seraph_neutral_save_tests tests/neutral_save_tests.cpp)
   target_link_libraries(seraph_neutral_save_tests PRIVATE seraph_neutral)

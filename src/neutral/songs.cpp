@@ -1,0 +1,78 @@
+#include "songs.h"
+#include <algorithm>
+#include <limits>
+#include <set>
+#include <stdexcept>
+#include <string_view>
+
+namespace seraph::neutral {
+namespace {
+[[noreturn]] void wrong(const std::string& what){throw std::runtime_error("The module's table songs "+what+" Build the module again.");}
+const Column* numbers(const Table& t,std::string_view name){
+    const auto* c=t.find(name);
+    if(c&&(c->kind==ColumnKind::text||c->kind==ColumnKind::list||c->kind==ColumnKind::ref))wrong("has a column "+std::string(name)+" that holds no numbers.");
+    return c;
+}
+const Column* text(const Table& t,std::string_view name){
+    const auto* c=t.find(name);
+    return c&&c->kind==ColumnKind::text?c:nullptr;
+}
+bool playable(const std::string& file){
+    const auto ends=[&](std::string_view end){return file.size()>end.size()&&std::string_view(file).substr(file.size()-end.size())==end;};
+    if(!ends(".ogg")&&!ends(".wav"))return false; // a MIDI file has notes and no sound
+    return std::all_of(file.begin(),file.end(),[](unsigned char c){return (c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='-'||c=='_'||c=='.';})&&file.front()!='.';
+}
+Recording recording(const Column* file,const Column* first,const Column* last,std::size_t row){
+    Recording out;
+    if(!file||!playable(file->text(row)))return out;
+    out.file=file->text(row);
+    if(first&&last){out.first=first->number(row);out.last=last->number(row);}
+    return out;
+}
+}
+Songs::Songs(const Tables& tables){
+    if(const auto* maps=tables.find("maps"))if(const auto* song=maps->find("song");song&&song->kind!=ColumnKind::text&&song->kind!=ColumnKind::list)
+        for(const auto v:song->numbers)maps_.push_back(v<std::numeric_limits<int>::min()||v>std::numeric_limits<int>::max()?nothing:int(v));
+    const auto* t=tables.find("songs");
+    if(!t||!text(*t,"file"))return;
+    const Column *file=text(*t,"file"),*old=text(*t,"file_old"),*name=text(*t,"name"),*number=numbers(*t,"number"),*first=numbers(*t,"loop_first"),
+        *last=numbers(*t,"loop_last"),*oldFirst=numbers(*t,"old_first"),*oldLast=numbers(*t,"old_last"),*repeats=numbers(*t,"repeats");
+    for(std::size_t i=0;i<t->rows;++i){
+        Song s;
+        const auto called=number?number->number(i):std::int64_t(i);
+        if(called<0||called>1000000)wrong("gives row "+std::to_string(i)+" the number "+std::to_string(called)+".");
+        s.number=int(called);
+        if(name)s.name=name->text(i);
+        s.now=recording(file,first,last,i);
+        s.older=recording(old,oldFirst,oldLast,i);
+        s.repeats=!repeats||repeats->number(i)!=0;
+        if(!numbers_.emplace(s.number,songs_.size()).second)wrong("has the number "+std::to_string(s.number)+" twice.");
+        songs_.push_back(std::move(s));
+    }
+}
+const Song* Songs::find(int number) const {
+    const auto at=numbers_.find(number);
+    return at==numbers_.end()?nullptr:&songs_[at->second];
+}
+int Songs::of(int mapRow) const {return mapRow<0||std::size_t(mapRow)>=maps_.size()?nothing:maps_[std::size_t(mapRow)];}
+bool Songs::any() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard();});}
+bool Songs::twoRecordings() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard()&&!s.older.file.empty();});}
+
+bool Playing::arrive(int mapRow){
+    const int says=songs_->of(mapRow);
+    if(says==Songs::nothing)return false;
+    const auto* song=songs_->find(says);
+    const int number=song&&song->heard()?says:Songs::silence;
+    if(number==number_)return false;
+    number_=number;
+    if(number!=Songs::silence)++begun_;
+    return true;
+}
+
+std::optional<Round> roundOf(const Song& song,const Recording& r,std::uint64_t frames){
+    if(!song.repeats||!frames)return {};
+    if(r.first>=0&&r.last>r.first&&std::uint64_t(r.first)+1<frames)return Round{std::uint64_t(r.first),std::min<std::uint64_t>(std::uint64_t(r.last),frames-1)};
+    return Round{0,frames-1};
+}
+std::uint64_t lastOf(const Recording& r,std::uint64_t frames){return r.last>0?std::min<std::uint64_t>(std::uint64_t(r.last),frames-1):frames-1;}
+}

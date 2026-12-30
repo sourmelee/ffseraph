@@ -14,6 +14,7 @@
 #include "command_line.h"
 #include "look_ffseraph.h"
 #include "menu.h"
+#include "music_sdl.h"
 #include "pages.h"
 #include "paint_sdl.h"
 #include "portraits.h"
@@ -31,6 +32,7 @@
 #include <SDL_ttf.h>
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -248,8 +250,13 @@ public:
         const auto found=heard_.find(std::string(event));
         if(!device_||found==heard_.end())return;
         SDL_ClearQueuedAudio(device_);
-        SDL_QueueAudio(device_,found->second.data(),Uint32(found->second.size()));
+        if(loudness>=1){SDL_QueueAudio(device_,found->second.data(),Uint32(found->second.size()));return;}
+        std::vector<std::int16_t> softer(found->second.size()/2);
+        std::memcpy(softer.data(),found->second.data(),softer.size()*2);
+        for(auto& sample:softer)sample=std::int16_t(float(sample)*loudness);
+        SDL_QueueAudio(device_,softer.data(),Uint32(softer.size()*2));
     }
+    float loudness=1;
 private:
     static void say(const std::string& why){std::cerr<<"FFSeraph: a sound of the menu is missing: "<<why<<'\n';}
     bool started_=false;
@@ -389,6 +396,11 @@ public:
         Menu::Option font{"Font",painter_.fonts(),0,"The letters of the menu. A name the font cannot write is drawn in another."};
         Menu::Option size{"Menu size",{"Smaller","Normal","Larger"},1,"How large the menu is drawn. Always whole dots."};
         menu_.options={std::move(look),std::move(font),std::move(size)};
+        const std::vector<std::string> loud{"Off","1","2","3","4","5","6","7","8","9","10"};
+        const Songs songs(module.tables);
+        if(songs.any())menu_.options.push_back({"Music",loud,8,"How loud the songs are."});
+        if(menu_.rules().look()&&!menu_.rules().look()->sounds.empty())menu_.options.push_back({"Sounds",loud,8,"How loud the sounds of the menu are."});
+        if(songs.twoRecordings())menu_.options.push_back({"Recording",{"Newer","Older"},0,"The game has two recordings of its songs."});
         // What the player chose before. A module with a look of its own begins with that one, whatever was
         // chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
         for(std::size_t i=0;i<menu_.options.size();++i)menu_.options[i].at=settings_.chosen(kept(i),menu_.options[i].values,menu_.options[i].at);
@@ -400,6 +412,9 @@ public:
     // How long the game has been played, and that one of so many seconds goes on now.
     std::uint32_t seconds()const{return before_+std::uint32_t(since(opened_)/1000);}
     void goOn(std::uint32_t seconds){before_=seconds;opened_=Clock::now();}
+    // What was chosen for the ear: 0 to 1, and which of two recordings.
+    float loudness(const std::string& name)const{const auto* o=option(name);return o?float(o->at)/float(o->values.size()-1):1.0F;}
+    bool older()const{const auto* o=option("Recording");return o&&o->at==1;}
     // Shows the page in an output of so many dots.
     void draw(int width,int height){
         width_=width;height_=height;
@@ -454,7 +469,14 @@ private:
     using Clock=std::chrono::steady_clock;
     static double since(Clock::time_point then){return std::chrono::duration<double,std::milli>(Clock::now()-then).count();}
     // The name a setting is kept under; a look of a module's own is chosen for that module alone.
-    std::string kept(std::size_t option)const{return option==1?"font":option==2?"size":!own_.empty()?"look:"+menu_.module().module:"look";}
+    std::string kept(std::size_t option)const{
+        const auto& name=menu_.options[option].name;
+        return option==1?"font":option==2?"size":option==0?(!own_.empty()?"look:"+menu_.module().module:"look"):name=="Recording"?"recording:"+menu_.module().module:name=="Music"?"music":"sounds";
+    }
+    const Menu::Option* option(const std::string& name)const{
+        const auto at=std::find_if(menu_.options.begin(),menu_.options.end(),[&](const Menu::Option& o){return o.name==name;});
+        return at==menu_.options.end()?nullptr:&*at;
+    }
     bool ownLook()const{return menu_.options[0].at<own_.size();}
     int look()const{return ownLook()?1:int(menu_.options[0].at-own_.size());} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
     void settle(){menu_.entryColumns=menuEntryColumns(look());}
@@ -502,6 +524,33 @@ private:
 
 enum class Left {closed,back}; // the window was closed, or the player only left the module
 
+// The songs of the module for the page that lists them: those one can hear, in the order of the game.
+class Listening final:public Menu::Jukebox {
+public:
+    explicit Listening(Music& music,const Tables& tables):music_(music){
+        const auto* maps=tables.find("maps");
+        for(const auto& song:music.songs().all())if(song.heard()){
+            Entry e;
+            e.name=song.name.empty()?"Song "+std::to_string(song.number):song.name;
+            for(std::size_t i=0;maps&&i<maps->rows;++i)e.maps+=music.songs().of(int(i))==song.number;
+            entries_.push_back(std::move(e));numbers_.push_back(song.number);
+        }
+    }
+    std::vector<Entry> songs() const override {
+        auto out=entries_;
+        for(std::size_t i=0;i<out.size();++i)out[i].plays=numbers_[i]==music_.playing()&&!(music_.isOver()&&music_.finished());
+        return out;
+    }
+    void play(std::size_t at) override {music_.over(numbers_.at(at));on_=true;}
+    void stop() override {if(on_)music_.back();on_=false;} // what somebody else laid over the map's song is not this page's
+    std::string said() const override {return music_.said();}
+private:
+    Music& music_;
+    std::vector<Entry> entries_;
+    std::vector<int> numbers_;
+    bool on_=false;
+};
+
 constexpr int placeShown=75; // steps of the game the name of a place stands over the map
 
 Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
@@ -517,16 +566,28 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     std::string shownPlace;
     int placeSteps=0;
     const auto arrive=[&]{shownPlace=traveller.place();placeSteps=shownPlace.empty()?0:placeShown;};
+    // The songs: the map says which, whoever comes to it.
+    Music music(module.folder,module.tables,MusicDevice::rate);
+    Listening listening(music,module.tables);
+    int heardOn=traveller.map();
     SaveFolder saves(module,keepFolder()/module.id/"saves",
         [&]{return SaveFolder::Now{traveller.whereabouts(),menu->seconds(),traveller.place()};},
-        [&](const SaveFolder::Now& now){traveller.goOn(now.spot);menu->goOn(now.seconds);arrive();});
+        [&](const SaveFolder::Now& now){traveller.goOn(now.spot);menu->goOn(now.seconds);arrive();heardOn=traveller.map();music.begin(heardOn);});
     try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
     if(menu){
         menu->menu().saves=&saves;
+        menu->menu().jukebox=&listening;
         traveller.setOpened([&](int mark){return chestOpened(menu->menu().game(),mark);});
     }
     Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
+    const auto listen=[&]{ // what Config says for the ear
+        if(!menu)return;
+        music.loudness(menu->loudness("Music"));music.older(menu->older());sounds.loudness=menu->loudness("Sounds");
+    };
+    listen();music.begin(heardOn);
+    std::unique_ptr<MusicDevice> device;
+    if(music.songs().any())device=std::make_unique<MusicDevice>(music);
     Words words(renderer.get()); // the hint over the map
     Painter painter(renderer.get(),module,nullptr);
     // What the place is called, for a moment after one has come there; and the cheat that lets one look at maps no way leads to on foot.
@@ -624,10 +685,14 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         int due=0;
         while(next<=now&&due<4){next+=gameTick;++due;}
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
+        listen();
+        if(!menuOpen)listening.stop(); // a song one listened to in the menu does not go on outside it
+        music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
         for(int step=0;step<due;++step){
             // Nobody walks while the menu is open or somebody speaks; only who was on the way in when it opened arrives.
             if((menu&&menu->speaking())||(menuOpen&&!traveller.walker().walking()&&!traveller.changing()))continue;
             traveller.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get()));
+            if(traveller.map()!=heardOn){heardOn=traveller.map();music.arrive(heardOn);}
             if(traveller.place()!=shownPlace)arrive();
             else if(placeSteps>0&&!menuOpen)--placeSteps;
         }
@@ -705,6 +770,9 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
     auto& menu=window.menu();
     ShownSaves places;
     menu.saves=&places;
+    Music music(module.folder,module.tables); // for the page that lists the songs; nobody hears it
+    Listening listening(music,module.tables);
+    menu.jukebox=&listening;
     using Key=Menu::Key;
     for(std::size_t look=0;look<menu.options[0].values.size();++look){
         const auto home=[&]{while(!menu.page().empty()||menu.choosing())window.press(Key::back,false);};
@@ -802,6 +870,7 @@ int drawPages(const std::filesystem::path& folder,const std::filesystem::path& o
             menu.openShop(0);window.press(Key::right,false);window.press(Key::ok,false);shot("shop-sell");
             while(menu.page()=="shop")window.press(Key::back,false);
         }
+        if(cheat(Menu::Cheat::songs),menu.page()=="songs"){shot("songs");menu.stand(1);window.press(Key::ok,false);shot("songs-one-plays");home();}
         if(menu.rules().refining()&&look==0){cheat(Menu::Cheat::teach);cheat(Menu::Cheat::room);}
         if(to("ability")){
             shot("ability");

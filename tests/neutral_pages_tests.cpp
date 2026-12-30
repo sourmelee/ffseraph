@@ -101,10 +101,25 @@ struct Shown final:Saves {
     std::string load(std::size_t,const Rules&,Game&) override {return "This saved game needs a newer FFSeraph.";}
     std::string erase(std::size_t at) override {all[at]={};return {};}
 };
+// Songs nobody hears: as many as a game has, some with long names.
+struct Played final:Menu::Jukebox {
+    int on=-1;
+    std::string wrong;
+    std::vector<Entry> songs() const override {
+        std::vector<Entry> out;
+        for(int i=0;i<98;++i)out.push_back({i%5==0?"Main Theme of the Game (Introless Version) "+std::to_string(i):"Song "+std::to_string(i),i%7*41,i==on});
+        return out;
+    }
+    void play(std::size_t at) override {on=int(at);}
+    void stop() override {on=-1;}
+    std::string said() const override {return wrong;}
+};
 void all(const Module& module){
     using Key=Menu::Key;
+    Played songs;
     Menu menu(module);
     menu.options={{"Menu look",{"FFD","Classic (Advance)","Pixel Remaster style"},0,"The style of every window."},{"Font",{"PixelMplus12"},0,"The letters."}};
+    menu.jukebox=&songs;
     Shown places(module);
     menu.saves=&places;
     Checked checked{module};
@@ -217,6 +232,23 @@ void all(const Module& module){
         }
         while(menu.page()=="shop"&&menu.press(Key::back)){}
         menu.press(Key::back);
+    }
+    if(menu.cheat("everything")&&to("cheats")){ // the songs of the module, to listen to
+        const auto offered=menu.cheats();
+        const auto at=std::find(offered.begin(),offered.end(),Menu::Cheat::songs);
+        expect(at!=offered.end(),"there is a page of songs where they can be played");
+        menu.stand(std::size_t(at-offered.begin()));menu.press(Key::ok);
+        expect(menu.page()=="songs","the songs have a page");
+        checked.page(menu,"songs");
+        menu.stand(2);menu.press(Key::ok);
+        expect(songs.on==2&&menu.page()=="songs","a song is played");
+        checked.page(menu,"songs, one plays");
+        for(int i=0;i<20;++i)menu.press(Key::down);
+        checked.page(menu,"songs, further down");
+        songs.wrong="A song cannot be heard: the-song.ogg is not a file this can read.";checked.page(menu,"songs, one that cannot be heard");songs.wrong.clear();
+        menu.press(Key::back);
+        expect(songs.on==-1&&menu.page()=="cheats"&&menu.cursor()==std::size_t(at-offered.begin()),"back stops it, and is where it was");
+        while(!menu.page().empty())menu.press(Key::back);
     }
     if(menu.rules().refining()){
         // The cheats above gave everything; the shops that can be called are those that were visited.

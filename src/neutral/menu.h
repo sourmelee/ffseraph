@@ -81,7 +81,7 @@ public:
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
-    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,party};
+    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,songs,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -123,6 +123,16 @@ public:
     std::vector<Option> options;
     // Where the page `save` keeps games, when the window has such a place. It must outlive the menu.
     Saves* saves=nullptr;
+    // Who plays the module's songs, when the window can: the page `songs`, opened by a cheat, lets the player listen to each. It must outlive the menu.
+    struct Jukebox {
+        struct Entry {std::string name;int maps=0;bool plays=false;}; // maps: how many call for it; plays: one hears it now
+        virtual ~Jukebox()=default;
+        virtual std::vector<Entry> songs() const =0;
+        virtual void play(std::size_t entry)=0;    // over the song of the map
+        virtual void stop()=0;                     // the map's song goes on
+        virtual std::string said() const {return {};} // why the last one is not heard
+    };
+    Jukebox* jukebox=nullptr;
     // What can be done with a place for a saved game: what offered() lists on the page `save`.
     enum class Deed {save,load,erase,keep,sure}; // sure: erase, asked again
     const std::vector<Saves::Slot>& slots() const {return slots_;} // as they were read when the page was opened or last changed

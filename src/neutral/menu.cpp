@@ -64,6 +64,7 @@ std::vector<Menu::Cheat> Menu::cheats() const {
         if(rules_.shops()){out.push_back(Cheat::gil);out.push_back(Cheat::shops);}
         if(rules_.remodel())out.push_back(Cheat::remodel);
         if(rules_.abilities())out.push_back(Cheat::points);
+        if(jukebox&&!jukebox->songs().empty())out.push_back(Cheat::songs);
     }
     if(cheat("party"))out.push_back(Cheat::party);
     return out;
@@ -82,6 +83,7 @@ std::string_view Menu::cheatName(Cheat cheat){
     case Cheat::shops:return "Shops";
     case Cheat::remodel:return "Remodel";
     case Cheat::points:return "Learn from what is worn";
+    case Cheat::songs:return "Songs";
     case Cheat::party:break;
     }
     return "Party";
@@ -103,6 +105,7 @@ std::string Menu::cheatHelp(Cheat cheat) const {
     case Cheat::shops:return "Lists every shop of the game; each can be opened from here.";
     case Cheat::remodel:return "Opens the shop that makes what is worn into another, from things of the bag.";
     case Cheat::points:return "Everybody in the party gains "+std::to_string(cheatPoints)+" "+std::string(rules_.abilities()->gathers())+", as after a battle: each thing worn gives them to what it teaches.";
+    case Cheat::songs:return "Lists the songs of the game that can be heard; each can be played from here.";
     case Cheat::party:break;
     }
     return "Opens Order, where anybody can take any place.";
@@ -187,6 +190,7 @@ std::size_t Menu::rows() const {
     }
     if(page_=="limit")return std::size_t(rules_.limit()->tiers());
     if(page_=="shops")return shops().size();
+    if(page_=="songs")return jukebox?jukebox->songs().size():0;
     if(page_=="ability")return services().size();
     if(page_=="refine")return recipes().size();
     if(page_=="remodel")return remodels().size();
@@ -569,6 +573,9 @@ void Menu::open(){
         const auto leader=std::find(all_.begin(),all_.end(),members().empty()?-1:game_.party[std::size_t(members().front())]);
         taker_=leader==all_.end()?0:std::size_t(leader-all_.begin());
         return;
+    }else if(page_=="songs"){
+        if(jukebox&&cursor_<jukebox->songs().size())jukebox->play(cursor_); // without a sound of the menu over it
+        return;
     }else if(page_=="refine"){
         const auto all=recipes();
         if(all.empty()){said_="There is nothing here that it makes something of.";return;}
@@ -637,6 +644,7 @@ void Menu::open(){
             said_="The purse holds "+std::to_string(game_.gil)+" gil.";
         }else if(all[cursor_]==Cheat::shops){page_="shops";cursor_=0;calling_=false;
         }else if(all[cursor_]==Cheat::remodel){event_=Event::refused;remodelling("cheats");
+        }else if(all[cursor_]==Cheat::songs){page_="songs";cursor_=0;
         }else{page_="order";cursor_=0;}
         return;
     }else return;
@@ -1052,6 +1060,12 @@ bool Menu::press(Key key){
         if(page_.empty())return false;
         if(page_=="jobs"){bar_=true;break;} // to the bar first
         if(page_=="junction")rules_.leave(game_,character());
+        if(page_=="songs"){
+            if(jukebox)jukebox->stop();
+            const auto all=cheats();
+            page_="cheats";cursor_=std::size_t(std::find(all.begin(),all.end(),Cheat::songs)-all.begin())%std::max<std::size_t>(1,all.size());
+            break;
+        }
         // Behind the page of cheats, or behind that of what the party can do: back to the line that opened it.
         if(const bool made=page_=="remodel";(page_=="shops"&&!calling_)||(made&&from_=="cheats")){
             const auto all=cheats();
@@ -1410,6 +1424,11 @@ Menu::Screen Menu::screen() const {
         for(std::size_t i=0;i<all.size();++i)L.push_back({padded(std::to_string(all[i]),4)+padded(shops.name(all[i]),18)+shops.place(all[i]),i==cursor_});
         if(cursor_<all.size())for(const auto& good:shops.goods(game_,all[cursor_]))R.push_back({padded(wareName({good}),24)+std::to_string(shops.price(game_,good))});
         out.keys="Up Down: choose   Enter: open"+back;
+    }else if(page_=="songs"){
+        L.push_back({"Songs",false,true});
+        const auto all=jukebox?jukebox->songs():std::vector<Jukebox::Entry>{};
+        for(std::size_t i=0;i<all.size();++i)L.push_back({padded(all[i].name,30)+(all[i].plays?"plays":""),i==cursor_});
+        out.keys="Up Down: choose   Enter: play   Backspace: the song of the map again";
     }else if(page_=="shop"){
         const auto& s=shopping_;
         L.push_back({rules_.shops()->name(s.shop)+"   Gil "+std::to_string(game_.gil),false,true});
