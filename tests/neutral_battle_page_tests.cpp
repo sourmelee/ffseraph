@@ -106,6 +106,7 @@ int main(int argc,char** argv){
             auto& game=menu.game();
             game=rules.newGame(std::uint32_t(lot()|1));
             rules.everything(game);
+            if(rules.abilities())for(std::size_t i=0;i<game.characters.size();++i)for(const auto& own:rules.abilities()->list(game.characters[i]))rules.teach(game,int(i),own.first,true);
             for(std::size_t i=0;i<game.characters.size();++i)rules.join(game,int(i));
             std::vector<int> all;for(std::size_t i=0;i<game.characters.size();++i)all.push_back(int(i));
             for(auto& who:game.party){who=-1;if(!all.empty()&&any(5)){const auto k=any(all.size());who=all[k];all.erase(all.begin()+long(k));}}

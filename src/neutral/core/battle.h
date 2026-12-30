@@ -5,6 +5,7 @@
 // providers' (doors `time`, `actions`, `minds`). A battle has no window: a
 // screen lets its clock run, shows what happens and hands in the orders.
 #include "provider.h"
+#include <array>
 #include <memory>
 
 namespace seraph::neutral {
@@ -80,7 +81,7 @@ struct Happening {
 struct Spoils { // what a battle that was won brings
     std::uint32_t experience=0,points=0,gil=0; // points: for the Materia (AP)
     std::vector<int> items;                    // numbers of the bag, one each
-    struct Grown {int character=-1,from=0,to=0;std::vector<int> stones,born,breaks;}; // levels; rows of Materia that rose or were born; breaks learned, by row
+    struct Grown {int character=-1,from=0,to=0;std::vector<int> stones,born,breaks,learnt;}; // levels; rows of Materia that rose or were born; breaks learned, by row; what the points have taught, by the places of the door `abilities`
     std::vector<Grown> grown;
 };
 class Battle {
@@ -124,6 +125,7 @@ struct TimeDoor {
     virtual int gain(int pace,int middle,const Runner&) const=0;         // of the gauge in a picture
     virtual int beat(std::uint32_t statuses) const=0;                    // of what a status lasts
     virtual int full() const=0;
+    virtual int full(const Runner&) const {return full();}               // for a game in which not everybody's is as long
     // Where the gauges stand at first. `kind` is the module's word for how the sides meet.
     virtual std::vector<int> begin(int kind,const std::vector<bool>& there,const std::function<int()>& wide) const=0;
 };
@@ -142,11 +144,43 @@ struct MindScene { // what a script sees and does
     virtual void shared(bool store,int place)=0;                         // the byte that outlives the battle
     virtual void figure(int character,int number)=0;
 };
+// For a game whose monsters think all the time: a script that goes on beside
+// the battle, round by round, as long as it lasts. What it sees and does; the
+// numbers of values are those of the script's language.
+struct MindHost {
+    virtual ~MindHost()=default;
+    virtual std::int64_t value(int place,int what) const=0;             // of somebody
+    virtual void value(int place,int what,std::int64_t)=0;
+    virtual std::int64_t battle(int what) const=0;                      // of the battle
+    virtual void battle(int what,std::int64_t)=0;
+    virtual std::uint32_t side(int which) const=0;                      // who is still of the battle: 0 the party, 1 the others, 2 everybody
+    virtual int dice()=0;                                               // 0 to 255
+    virtual void orders(int place,int moment,int attack,std::uint32_t at)=0; // moment: 0 in their turn, 1 as an answer, 2 as the last thing they do
+    virtual void shows(int place,int attack)=0;                         // a movement and no deed
+    virtual void says(int line,const std::array<std::int64_t,8>& numbers)=0; // numbers: what the script has put in for [number 0] and so on
+    virtual std::vector<std::uint8_t>& shared()=0;                      // bytes that outlive the battle
+};
+struct Mind {
+    virtual ~Mind()=default;
+    virtual void round(MindHost&)=0;                                    // everybody's script goes on until it waits
+    virtual bool turn(int place)=0;                                     // it is their turn; false: they have no script
+    virtual bool happens(int place,int moment,std::uint32_t by,int with)=0; // moment: 1 they were struck, 2 they fall, 0 whatever was done to them; false: the script is busy with something that matters more
+};
 struct MindsDoor {
     virtual ~MindsDoor()=default;
     enum class Whose {monster,battle,character};
-    virtual bool has(Whose,int row,int event) const=0;
-    virtual void run(MindScene&,int who,Whose,int row,int event) const=0;
+    virtual bool has(Whose,int /*row*/,int /*event*/) const {return false;}
+    virtual void run(MindScene&,int /*who*/,Whose,int /*row*/,int /*event*/) const {}
+    // The script of a battle that goes on beside it; nothing for a game whose scripts are asked when something happens. `party`: rows of `characters` by place.
+    virtual std::unique_ptr<Mind> beside(int /*battle*/,const std::vector<int>& /*party*/) const {return nullptr;}
+};
+// Door "trance": a gauge that anger fills, and what somebody can do while it lasts.
+struct TranceDoor {
+    virtual ~TranceDoor()=default;
+    virtual int full() const=0;
+    // What the gauge is after a blow. `most`: it always grows by as much as it can. `below` gives a throw from 0 to a number, that one not reached.
+    virtual int struck(int gauge,int spirit,bool most,const std::function<int(int)>& below) const=0;
+    virtual int costs(int level,int spirit,bool half) const=0;          // of the gauge, for a deed while it lasts
 };
 // Door "actions": a battle by this game's rules.
 struct ActionsDoor {

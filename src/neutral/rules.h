@@ -42,6 +42,7 @@ public:
     const GuardiansDoor* guardians() const {return doors_.guardians;}
     const JunctionDoor* junction() const {return doors_.junction;}
     const LimitDoor* limit() const {return doors_.limit;}
+    const TranceDoor* trance() const {return doors_.trance;}
     const ShopsDoor* shops() const {return doors_.shops;}
     const AbilitiesDoor* abilities() const {return doors_.abilities;}
     const RefiningDoor* refining() const {return doors_.refining;}

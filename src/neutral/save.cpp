@@ -1,5 +1,6 @@
 #include "save.h"
 #include "../file_replace.h"
+#include "core/battle.h"
 #include "core/parties.h"
 #include <algorithm>
 #include <array>
@@ -76,7 +77,7 @@ struct Extra {
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
     void (*writeBy)(Out&,const Game&,const Rules&)=nullptr;              // in the place of `write`, for what needs the rules to be written
 };
-extern const std::array<Extra,13> extras;
+extern const std::array<Extra,14> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -189,7 +190,7 @@ std::vector<int> party(In& in,const Game& game){
     return saved;
 }
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,13> extras{{
+const std::array<Extra,14> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -352,6 +353,18 @@ const std::array<Extra,13> extras{{
          require(std::adjacent_find(g.opened.begin(),g.opened.end(),[](int a,int b){return a>=b;})==g.opened.end()&&(g.opened.empty()||(g.opened.front()>=0&&g.opened.back()<=65535)),
              "The saved game is damaged: a chest cannot be right.");
      }},
+    // The gauge of Trance, where there are no limit breaks to keep it with.
+    {"TRNC",1,
+     [](const Game& g){return anybody(g,[](const Character& c){return c.limits.used.empty()&&c.limits.gauge!=0;});},
+     [](Out& o,const Game& g){o.u32(std::uint32_t(g.characters.size()));for(const auto& c:g.characters)o.i32(c.limits.gauge);},
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables&){
+         require(rules.trance()!=nullptr,"The saved game has a gauge of Trance, which these rules do not have.");
+         for(std::size_t i=0,n=charactersIn(in,g);i<n;++i){
+             const int gauge=in.i32();
+             require(gauge>=0&&gauge<=rules.trance()->full(),"The saved game is damaged: a gauge cannot be right.");
+             g.characters[i].limits.gauge=gauge;
+         }
+     }},
     // What battles leave behind: the bytes their scripts keep for later ones, how many were run from, and who stands in the back row.
     {"BTLS",1,
      [](const Game& g){return !g.shared.empty()||g.fled||!g.parties.empty()||anybody(g,[](const Character& c){return c.back;});},
@@ -362,7 +375,7 @@ const std::array<Extra,13> extras{{
      },
      [](In& in,unsigned,Game& g,const Rules&,const Tables&){
          const auto n=in.many(1);
-         require(n<=256,"The saved game is damaged: its battles have left more than they can.");
+         require(n<=std::max<std::size_t>(256,g.shared.size()),"The saved game is damaged: its battles have left more than they can.");
          g.shared.resize(std::max(g.shared.size(),n));
          for(std::size_t i=0;i<n;++i)g.shared[i]=std::uint8_t(in.u8());
          g.fled=in.u32();

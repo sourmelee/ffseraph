@@ -238,14 +238,15 @@ theirs, thirty places a module.
   compile until it is compared there. **For whoever adds one:** compare it,
   and add an `Extra`, a chunk of its own with a version, written only where
   there is any of it: saves of every other module stay as they are. There are
-  thirteen: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
+  fourteen: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
   set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
   is learned from what is worn (`LRND`), cards, what the player knows how to
   make and the shops visited (`MADE`), the chests that are opened, by the mark
   the game itself knows them by (`CHST`), what battles leave behind and who
   stands in the back row (`BTLS`), the way (`ROAD`), the parties and bags
   that wait with what is known together (`PRTS`), the story (`STRY`), what one rides
-  and where it waits (`RIDE`). Give `played()` in the test something to
+  and where it waits (`RIDE`), the gauge of Trance where a game has no limit
+  breaks (`TRNC`). Give `played()` in the test something to
   put there. A member that changes how old saves are read raises the version
   of its chunk, not of the file. `tests/fixtures/saves/` holds files of made-up
   games as this version wrote them; the test reads them for good. When a new
@@ -255,7 +256,7 @@ theirs, thirty places a module.
   (`module_example_jobs-2.ffmsave`: `JOBS` 2, with abilities in cells), and so
   does a chunk that comes to an example later (`module_example_ff8-2.ffmsave`:
   `MADE`; `module_example-2.ffmsave`: `BTLS`; `module_example_jobs-3.ffmsave`:
-  `PRTS`).
+  `PRTS`; `module_example_ff9-2.ffmsave`: `TRNC`).
 - **Nothing is half taken.** Any damage, a newer kind of file, another
   module's, Dimensions', a thing the tables do not have: each is refused with
   a sentence, and the game that is played stays as it was. Every file is read
@@ -716,6 +717,11 @@ it always did.
 | `src/neutral/providers/ff9-abilities/` | Final Fantasy IX: what is worn teaches, points make it learnt for good; support abilities are set and paid with magic stones, and four of them lift HP and MP; the lists of the commands (801F0CC4, 801EFE2C, 801F26C4, 801F1A04). Offers the door `abilities` |
 | `src/neutral/providers/ff9-use/` | Final Fantasy IX: what items and spells do outside battle, throw for throw (800654F8), and the seven statuses that outlast one |
 | `src/neutral/providers/ff9-shops/` | Final Fantasy IX: its shops (door `shops`; 0/60: 801F57C8, 801F6F00, 801F8224): goods, prices, how many; synthesis, where a good has a recipe and takes two things out of the bag; which one value a thing is compared by |
+| `src/neutral/providers/ff9-atb/` | Final Fantasy IX: the gauges of a battle (door `time`; 800BBF54 on): a round every four pictures, what Haste, Slow and Stop do with them, how long a status lasts and when it bites, the side that was surprised |
+| `src/neutral/providers/ff9-battle/` | Final Fantasy IX: its battles (door `actions`): who begins, the menu of commands as the module's table gives it, the queue of orders, every rule of a blow (`blows.cpp`: the ninety and more the disc names by number), what is taught and learnt, what is left behind (`spoils.cpp`). `fight.h` is the whole flow. Evidence: FFSentinel `docs/games/ff9-psx-flow.md` and `ff9-psx-rules.md` |
+| `src/neutral/providers/ff9-ai/` | Final Fantasy IX: the scripts of its battles (door `minds`): a machine of its own for the disc's script code, which runs beside the battle, answers, speaks, and ends one |
+| `src/neutral/providers/ff9-trance/` | Final Fantasy IX: the gauge of Trance (door `trance`), what a blow adds to it, what it costs, and who has none |
+| `src/neutral/providers/ff9-encounters/` | Final Fantasy IX: battles on the way (door `encounters`; 80038D3C): the danger that grows with the way, four battles a field, the same one less often twice |
 | `src/neutral/providers/ff9-look/` | Any module: every row of the table `look` as a look to choose from, each with a pattern in its windows; the first is the one a game begins with (`Look::others`) |
 | `src/neutral/providers/ff7-look/` | The provider of the slot `look` that reads the one row of the module's table `look` and the table `menu_sounds` (any module's: the code knows no game). `Rules::look()` hands it out; another look of the card, or FFSeraph's own, gives none |
 | `src/neutral/core/game.h` | What a game holds while it is played, with nothing of one game in it: every character as they join, the places of the party, the bag place for place, the stock of stones, the player's order of spells, whom the player knows, whether the party stands at a save point, and where the game's throws stand |
@@ -765,7 +771,10 @@ it always did.
 | `tests/neutral_tests.cpp` | `neutral_core_contracts`: the readers, the rules of a ruleset, the card's switch, a module from its folder, walking (the way of a step dot for dot, walls, the layer over the figure, a fingerprint of the whole view), the providers (the values they bring, the doors, sockets and pairs, **every vector of the reference rules**), the command line. Its module is made up. `seraph_neutral_tests --vectors MODULE FILE` meets the vectors of any module, for the owner's built one |
 | `tests/neutral_save_tests.cpp` | `neutral_saves`: saved games of every made-up module among the fixtures, damaged and foreign files, the folder with its copies, the page, Config's file. With a folder of modules as a second argument the round trips are made with those as well |
 | `tests/fixtures/module_example_vectors.txt` | 3,004 cases: FFSentinel's reference rules run on the made-up tables of the fixture (its `tools/module_vectors.py`; its `tools/verify.py` compares both files with its own) |
-| `tests/neutral_ff9_tests.cpp`, `tests/fixtures/module_example_ff9*` | `neutral_ff9_rules`: 1,193 cases of FFSentinel's reference rules for Final Fantasy IX on made-up tables (its `tools/ff9_module_vectors.py`), and a game played with them: what is worn, set and paid for adds up. `--vectors MODULE VECTORS` runs any module's |
+| `tests/neutral_ff9_battles.cpp` | `seraph_neutral_ff9_battles MODULE TRACE`, a private run and no test of the gate: a battle that the game's own program fought on FFSentinel's bench (its `tools/ff9_battle_bench.py`) is fought again with the same orders and the same throws, and everything about everybody must be the same after every step |
+| `tests/neutral_ff9_blows.cpp`, `tests/fixtures/module_example_ff9_deeds.txt` | `neutral_ff9_deeds`: 196 deeds of FFSentinel's reference rules for a blow on made-up tables; `seraph_neutral_ff9_blows MODULE DEEDS` meets those of any module |
+| `tests/neutral_ff9_plays.cpp` | `neutral_ff9_battles`: whole battles of the made-up module played by orders by lot to their end: each comes to an end, the same chance makes the same battle, what was won arrives, what a script says is said, who runs away is counted, and a kind of monster leaves a rare thing once. `… FROM TO [LEVEL]` plays battles of any module |
+| `tests/neutral_ff9_tests.cpp`, `tests/fixtures/module_example_ff9*` | `neutral_ff9_rules`: 1,794 cases of FFSentinel's reference rules for Final Fantasy IX on made-up tables (its `tools/ff9_module_vectors.py`), and a game played with them: what is worn, set and paid for adds up. `--vectors MODULE VECTORS` runs any module's |
 | `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 1,045 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 6,894 cases of FFOracle's reference asked through the doors on a made-up module with jobs, abilities, equipment and magic, changing a job, raising its cap, mastering all, setting and taking out abilities, putting on and taking off, the strongest, a full bag, casting and using on one and on everybody, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
 | `tests/neutral_songs_tests.cpp`, `tests/fixtures/module_ways_songs.txt` | `neutral_songs_contracts`: the songs along the same route against FFSentinel's `tools/module_songs.py`; made-up songs whose samples count, so that every seam of a loop, every fade and every song laid over another is heard to the sample; damaged files. With a module of the owner: `--route MODULE ROUTE SONGS`, and `--files MODULE`, which begins every recording it has |
 | `tests/neutral_ways_tests.cpp`, `tests/fixtures/module_ways*` | `neutral_ways_contracts`: the traveller against FFSentinel's `tools/module_ways.py` on its made-up module of four maps, 400 steps through 123 ways, the same square of the same map after each; the dark, what is told, damaged maps, walls that stop nobody. `seraph_neutral_ways_tests --route MODULE ROUTE` does it with a module of the owner |
@@ -1127,6 +1136,22 @@ neither.
   of its pages by lot are the same as before to the last number. Shops open
   from the cheat *Shops*: nobody stands behind a counter yet.
 
+- **Final Fantasy IX: its battles** (30 December, owner: "Go for all of
+  them"): `ff9-atb`, `ff9-battle`, `ff9-ai`, `ff9-trance` and
+  `ff9-encounters`. Whole battles were fought by the game's own program on
+  FFSentinel's bench and again by these providers, with the same orders and
+  throws: 69 battles (54 different ones), 1,001,259 steps, alike to the last one, among them those
+  of the first disc's story that the owner's chapter has. **New for every
+  game:** the door `trance`, a gauge a battle fills and a menu shows, with a
+  chunk of its own in the save (`TRNC`); a script may run beside a battle and
+  not only when its monster's turn comes (`MindHost`, `Mind::beside`); it may
+  put numbers into what it says; what a battle taught is named on its last
+  page (`Grown::learnt`). More than 256 bytes shared by scripts are saved.
+  **Known limits:** the quiz of Ragtime Mouse (battles 941 to 944) has no
+  windows for its answers and does not end; summons and attacks are shown by
+  name and number, without the original's pictures of them; the gate never
+  reads a disc, so the comparison above is a private run.
+
 ## Steps
 
 The owner tests menu and battle together, so the first thing handed over is
@@ -1152,4 +1177,4 @@ the test room (M6).
 | M5, battles on the maps | The door `encounters`, `ff7-encounters`; the table `fights` | Equal to the reference rule on every vector; one is met, fought and left on a map | done 30 December 2026 |
 | M6 | The test room as a Windows test program | The owner plays it | |
 | M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |
-| M11, the rules of the menu | IX: levels, equipment, abilities with AP and magic stones, items and spells outside battle, the page Abilities, its two looks | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Trance and shops wait for M5 |
+| M11, the rules of the menu | IX: levels, equipment, abilities with AP and magic stones, items and spells outside battle, the page Abilities, its two looks | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Trance, shops: done 30 December 2026, whole battles equal to the game's own program on the bench |

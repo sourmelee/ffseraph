@@ -479,7 +479,7 @@ struct RemodelDoor {
     virtual std::vector<int> shows(int itemRow) const=0;          // what a magazine teaches to make: a row of `items`; empty: it is none
 };
 // The doors of a battle: core/battle.h.
-struct TimeDoor;
+struct TimeDoor;struct TranceDoor;
 struct MindsDoor;
 struct ActionsDoor;
 // The doors of a ruleset, for a provider that needs one of another.
@@ -510,6 +510,7 @@ public:
     virtual const GuardiansDoor* guardians() const {return nullptr;}
     virtual const JunctionDoor* junction() const {return nullptr;}
     virtual const LimitDoor* limit() const {return nullptr;}
+    virtual const TranceDoor* trance() const {return nullptr;}
     virtual const ShopsDoor* shops() const {return nullptr;}
     virtual const RefiningDoor* refining() const {return nullptr;}
     virtual const RemodelDoor* remodel() const {return nullptr;}
@@ -537,6 +538,7 @@ struct Doors {
     // What a character is worth by the whole ruleset; not to be asked in a stage.
     std::function<Worth(const Character&)> worth;
     const LimitDoor* limit=nullptr;
+    const TranceDoor* trance=nullptr;
     const ShopsDoor* shops=nullptr;
     const AbilitiesDoor* abilities=nullptr;
     const RefiningDoor* refining=nullptr;

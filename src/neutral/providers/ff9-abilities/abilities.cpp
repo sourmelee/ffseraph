@@ -55,7 +55,7 @@ public:
         for(const int command:menu){
             a.menu.push_back(command?std::optional<Command>(Command{command}):std::nullopt);
             if(!command||kind_.number(std::size_t(command))!=listed)continue;
-            SpellList list;
+            SpellList list;list.command=command;
             list.name=std::string(name_.text(std::size_t(command)));list.table="actions";
             for(int k=0;k<int(many_.number(std::size_t(command)));++k){
                 const int action=int(action_.number(std::size_t(first_.number(std::size_t(command))+k)));

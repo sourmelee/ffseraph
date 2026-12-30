@@ -195,6 +195,10 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff8-remodel/remodel.cpp
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp src/neutral/providers/ff9-shops/shops.cpp
+    src/neutral/providers/ff9-atb/clock.cpp src/neutral/providers/ff9-ai/minds.cpp src/neutral/providers/ff9-trance/trance.cpp src/neutral/providers/ff9-encounters/encounters.cpp
+    src/neutral/providers/ff9-battle/ask.cpp src/neutral/providers/ff9-battle/battle.cpp src/neutral/providers/ff9-battle/blows.cpp
+    src/neutral/providers/ff9-battle/book.cpp src/neutral/providers/ff9-battle/deed.cpp src/neutral/providers/ff9-battle/fight.cpp
+    src/neutral/providers/ff9-battle/scene.cpp src/neutral/providers/ff9-battle/spoils.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/vehicles.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/battle_screen.cpp src/neutral/battle_page.cpp src/neutral/battle_art.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/fights.cpp src/neutral/scenes.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
@@ -785,6 +789,18 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_ff9_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ff9_rules COMMAND seraph_neutral_ff9_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9_vectors.txt")
+  # Its battles: deeds by every rule against the reference (tools/ff9_rules.py), and battles from beginning to end. seraph_neutral_ff9_battles fights again
+  # what the original program fought on FFSentinel's bench (tools/ff9_battle_bench.py); it needs the owner's game and is no test of its own.
+  add_executable(seraph_neutral_ff9_blows tests/neutral_ff9_blows.cpp)
+  target_link_libraries(seraph_neutral_ff9_blows PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ff9_deeds COMMAND seraph_neutral_ff9_blows "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9_deeds.txt")
+  add_executable(seraph_neutral_ff9_plays tests/neutral_ff9_plays.cpp)
+  target_link_libraries(seraph_neutral_ff9_plays PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_ff9_battles COMMAND seraph_neutral_ff9_plays "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9")
+  seraph_test(NAME neutral_ff9_battle_pages COMMAND seraph_neutral_battle_page_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9" 12)
+  add_executable(seraph_neutral_ff9_battles tests/neutral_ff9_battles.cpp)
+  target_link_libraries(seraph_neutral_ff9_battles PRIVATE seraph_neutral)
 
   # The ways between a module's maps against FFSentinel's rule (tools/module_ways.py), on its made-up module of four maps.
   add_executable(seraph_neutral_people_tests tests/neutral_people_tests.cpp)

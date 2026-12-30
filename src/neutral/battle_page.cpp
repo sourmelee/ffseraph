@@ -282,7 +282,7 @@ struct Page {
             x+=c.mp+gap()+spare;
             if(!c.gauge){bar({r[0]+f.pad,y+row-4,r[2]-2*f.pad,3},one.down?0:one.gauge,one.gauge>=1000?gaugeFull:gaugeFills);continue;} // no room beside: a line under the row
             const int wide=r[0]+r[2]-f.pad-3-x,thick=row>=20?6:5;
-            const bool limit=b.rules().limit();
+            const bool limit=b.rules().limit()||b.rules().trance();
             const int time=y+row/2+(limit?1:-thick/2);
             if(limit)bar({x,y+row/2-thick-1,wide,thick},one.limit,one.limit>=1000&&b.pictures()/8%2?limitFull:limitFills);
             bar({x,time,wide,thick},one.down?0:one.gauge,one.gauge>=1000?gaugeFull:gaugeFills);

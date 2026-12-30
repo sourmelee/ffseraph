@@ -31,6 +31,7 @@
 //   HELD  spells held by number, where they stand, what the player has set
 //   GRDN  guardians, and with whom they go
 //   LIMT  limit breaks: what is known, the level chosen, the gauge
+//   TRNC  the gauge of Trance, where there are no limit breaks
 //   LRND  what is learned from what is worn, and what of it is set
 //   CHST  the chests that are opened, by their marks
 //   MADE  the cards, what the player knows how to make, the shops visited

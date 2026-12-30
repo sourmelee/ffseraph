@@ -169,6 +169,18 @@ private:
             got={int(did==Used::done)};
             for(const auto& c:team){got.push_back(c.hp);got.push_back(c.mp);got.push_back(c.mood);}
             got.push_back(count);
+        }else if(which=="ff9-encounters walk"){
+            const auto& door=*rules_.encounters();
+            Game game=rules_.newGame();
+            check(game.road.size()>=5,"a new game keeps nothing between two squares");
+            game.road[3]=in.next();game.road[2]=in.next(); // of the throws; the battle before
+            for(int n=in.next();n>0;--n){
+                const int map=in.next(),x=in.next(),y=in.next();
+                const auto met=door.step(game,map,x,y,{});
+                got.push_back(met.battle);
+                if(met.battle>=0)door.wake(game);
+            }
+            got.push_back(game.road[0]);got.push_back(game.road[1]);got.push_back(game.road[2]);
         }else if(which=="ff9-shops goods"||which=="ff9-shops made"){
             const auto& shops=*rules_.shops();
             const auto shop=std::size_t(in.next());
@@ -308,7 +320,7 @@ int main(int argc,char** argv){
         if(any)return 0;
         for(const char* rule:{"ff9-levels start","ff9-levels experience","ff9-levels level","ff9-levels gain","ff9-levels join","ff9-equipment start","ff9-equipment wears","ff9 worth","ff9 change",
                               "ff9-abilities turn","ff9-abilities gain","ff9-abilities lists","ff9-use offers","ff9-use casts","ff9-use spreads","ff9-use item","ff9-use cast",
-                              "ff9-shops goods","ff9-shops made","ff9-shops worth","ff9-shops most","ff9-shops trade","ff9-shops sell","ff9-shops compared"})
+                              "ff9-shops goods","ff9-shops made","ff9-shops worth","ff9-shops most","ff9-shops trade","ff9-shops sell","ff9-shops compared","ff9-encounters walk"})
             check(equal.count(rule)==1,std::string("no vectors for ")+rule);
         played(module,rules);
         std::cout<<"the providers of Final Fantasy IX are what their reference rules say\n";

@@ -21,6 +21,7 @@ slot.equipment=ff9-equipment
 slot.battle=ff9-battle
 slot.limits=ff9-trance
 slot.monsters=ff9-ai
+slot.encounters=ff9-encounters
 slot.menus=items
 slot.menus=abilities
 slot.menus=magic

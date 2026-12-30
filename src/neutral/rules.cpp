@@ -31,10 +31,15 @@
 #include "providers/ff8-use/use.h"
 #include "providers/ff8-weapons/weapons.h"
 #include "providers/ff9-abilities/abilities.h"
+#include "providers/ff9-ai/minds.h"
+#include "providers/ff9-encounters/encounters.h"
+#include "providers/ff9-atb/clock.h"
+#include "providers/ff9-battle/battle.h"
 #include "providers/ff9-equipment/equipment.h"
 #include "providers/ff9-levels/levels.h"
 #include "providers/ff9-look/look.h"
 #include "providers/ff9-shops/shops.h"
+#include "providers/ff9-trance/trance.h"
 #include "providers/ff9-use/use.h"
 #include "providers/items/bag.h"
 #include "providers/mp/mp.h"
@@ -48,7 +53,7 @@ namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
 constexpr const char* notOpen="No ability that is set opens it.";
-constexpr std::array<Made,39> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,44> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
@@ -60,7 +65,8 @@ constexpr std::array<Made,39> made{{{"growth","ff7-levels",makeFf7Levels},{"equi
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
     {"resources","ff8-shops",makeFf8Shops},{"resources","ff8-refine",makeFf8Refine},{"resources","ff8-remodel",makeFf8Remodel},{"look","ff8-look",makeFf8Look},
     {"growth","ff9-levels",makeFf9Levels},{"equipment","ff9-equipment",makeFf9Equipment},{"abilities","ff9-abilities",makeFf9Abilities},
-    {"resources","ff9-shops",makeFf9Shops},{"resources","ff9-use",makeFf9Use},{"look","ff9-look",makeFf9Look}}};
+    {"resources","ff9-shops",makeFf9Shops},{"resources","ff9-use",makeFf9Use},{"look","ff9-look",makeFf9Look},
+    {"turns","ff9-atb",makeFf9Atb},{"battle","ff9-battle",makeFf9Battle},{"limits","ff9-trance",makeFf9Trance},{"monsters","ff9-ai",makeFf9Ai},{"encounters","ff9-encounters",makeFf9Encounters}}};
 Maker makerOf(std::string_view slot,std::string_view name){
     for(const auto& m:made)if(m.slot==slot&&m.name==name)return m.make;
     return nullptr;
@@ -94,6 +100,7 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.guardians())doors_.guardians=p.guardians();
         if(p.junction())doors_.junction=p.junction();
         if(p.limit())doors_.limit=p.limit();
+        if(p.trance())doors_.trance=p.trance();
         if(p.shops())doors_.shops=p.shops();
         if(p.refining())doors_.refining=p.refining();
         if(p.remodel())doors_.remodel=p.remodel();

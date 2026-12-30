@@ -404,6 +404,10 @@ void BattleScreen::finish(){
             Leaf leaf{rules_.name("characters",one.character),{}};
             if(one.to>one.from)leaf.lines.push_back(line("Level "+std::to_string(one.from)+" to "+std::to_string(one.to)));
             for(const int row:one.breaks)leaf.lines.push_back(line("Learned "+(rules_.limit()?rules_.name(rules_.limit()->table(),row):std::string())));
+            if(rules_.abilities()&&!one.learnt.empty())for(const auto& c:game_.characters)if(c.row==one.character){
+                for(const auto& [place,ability]:rules_.abilities()->list(c))if(std::find(one.learnt.begin(),one.learnt.end(),place)!=one.learnt.end())leaf.lines.push_back(line("Learned "+rules_.name(ability.table,ability.row)));
+                break;
+            }
             for(const int row:one.stones)leaf.lines.push_back(line(materia(row)+" rose"));
             for(const int row:one.born)leaf.lines.push_back(line("A new "+materia(row)+" was born"));
             if(!leaf.lines.empty())leaves_.push_back(std::move(leaf));
