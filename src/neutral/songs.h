@@ -37,12 +37,14 @@ public:
     const std::vector<Song>& all() const {return songs_;} // in the order of the table
     const Song* find(int number) const;
     int of(int mapRow) const;         // the number the map says; `nothing` for a row that is none
+    int ofBattle(int mapRow,int battleRow) const; // laid over the map's as a battle begins there: the battle's own, else the map's for battles; `nothing`: the map's goes on
+    int ofVictory(int mapRow) const;  // laid over it when the battle is won; `nothing`: what plays goes on
     bool any() const;                 // one of them can be heard
     bool twoRecordings() const;       // one of them has an older recording
 private:
     std::vector<Song> songs_;
     std::map<int,std::size_t> numbers_;
-    std::vector<int> maps_;
+    std::vector<int> maps_,fought_,won_,battles_; // rows of maps: song, battle_song, won_song; rows of battles: song
 };
 
 // Which song plays, by the rule. `begun` counts how often one was begun.

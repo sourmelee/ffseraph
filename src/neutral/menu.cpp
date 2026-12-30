@@ -1256,6 +1256,12 @@ bool Menu::press(Key key){
         break;
     case Key::order:
         if(onCells()){sortCells();break;}
+        if(page_=="order"&&hasRows()&&cursor_<game_.party.size()&&game_.party[cursor_]>=0){
+            auto& c=game_.characters[std::size_t(game_.party[cursor_])];
+            c.back=!c.back;event_=Event::ok;
+            said_=named("characters",c.row,"Somebody")+(c.back?" stands in the back row now.":" stands in the front row now.");
+            break;
+        }
         if(page_=="magic"&&rules_.stocks()){exchangeWith();break;}
         if(const int many=rules_.choices().magicOrder;many>1&&(page_=="status"||page_=="materia"||page_=="magic")){game_.magicOrder=(game_.magicOrder+1)%many;event_=Event::ok;}
         break;
@@ -1611,13 +1617,13 @@ Menu::Screen Menu::screen() const {
     }else if(page_=="order"){
         L.push_back({"Party",false,true});
         for(std::size_t i=0;i<game_.party.size();++i)
-            L.push_back({std::to_string(i+1)+"  "+named("characters",game_.party[i],"-"),i==cursor_});
+            L.push_back({std::to_string(i+1)+"  "+named("characters",game_.party[i],"-")+(hasRows()&&game_.party[i]>=0&&game_.characters[std::size_t(game_.party[i])].back?"  (back row)":""),i==cursor_});
         R.push_back({list_?"Who stands there":cheat("party")?"Everybody (cheat)":"The party",false,true});
         if(list_)for(std::size_t i=0;i<offered_.size();++i)R.push_back({named("characters",offered_[i],"(nobody)"),i==listCursor_});
         else for(std::size_t row=0;row<game_.characters.size();++row)
             if(cheat("party")||std::find(game_.party.begin(),game_.party.end(),int(row))!=game_.party.end())
                 R.push_back({padded(named("characters",(long long)row,"Character"),12)+"Lv "+std::to_string(game_.characters[row].level)});
-        out.keys=list_?"Up Down: choose   Enter: take   Backspace: close the list":"Up Down: choose   Enter: change"+back;
+        out.keys=list_?"Up Down: choose   Enter: take   Backspace: close the list":std::string("Up Down: choose   Enter: change")+(hasRows()?"   O: row":"")+back;
     }else if(page_=="config"){
         L.push_back({"Config",false,true});
         for(std::size_t i=0;i<options.size();++i)

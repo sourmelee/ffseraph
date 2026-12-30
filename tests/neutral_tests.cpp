@@ -576,6 +576,14 @@ int main(int argc,char** argv){
             check(with.rgba!=t.render(320,240).rgba,"they are seen until they are beaten");
             check(!t.address().fight&&go(3),"then the square is free");
             check(Fights(module.tables).all().size()==2,"what is not there in a new game is passed over");
+            // What lies there may be a stone: a new one goes into the stock, once, and stays when that is full.
+            Chest lies;lies.mark=77;lies.stone=1;
+            auto full=game;
+            for(auto& s:full.stock)if(s.kind<0)s={0,0};
+            const auto many=[](const Game& g,int kind){return std::count_if(g.stock.begin(),g.stock.end(),[&](const Stone& s){return s.kind==kind;});};
+            const auto had=many(game,1);
+            check(has(openChest(full,rules,lies),"no room")&&!chestOpened(full,77),"a full stock takes no stone");
+            check(has(openChest(game,rules,lies),"Found ")&&chestOpened(game,77)&&many(game,1)==had+1&&openChest(game,rules,lies)=="It is empty."&&many(game,1)==had+1,"a stone that lies there is taken once");
             // By chance: the danger grows, a battle comes, and a cheat keeps them away.
             check(rules.encounters()&&rules.encounters()->here(game,0,5,3)&&!rules.encounters()->here(game,1,5,3),"battles come on the map the table names");
             int squares=0;

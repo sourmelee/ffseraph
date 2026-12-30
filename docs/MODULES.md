@@ -723,9 +723,9 @@ it always did.
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/travel.*` | **The ways between maps** (29 December): `Ways` reads the table `exits` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Ways between maps"), `Traveller` walks a module's maps with a `Walker` for each: which way a step takes, the squares one can come back to (64), the next map read before the picture goes dark, six steps of the game down and six up. A way into a map the module does not have, or whose file is damaged, is told and not taken. It names no game; a module without these columns is walked on one map as before. The window shows what a place is called (`maps.title`) for two and a half seconds, takes Enter or A as the player's question, and, where the card has the cheat `everything`, G (Y on a controller) lets one walk through walls to look at places no way leads to on foot yet |
-| `src/neutral/people.*` | **People and chests** (30 December): `Residents` reads the tables `people`, `talk` and `chests` by the columns every game shares (FFSentinel `docs/modules/format.md`, "People and chests"), `Crowd` has everybody of the map one is on: who stands in the way, who walks about and where to, who answers when the player asks, what of the chests is drawn. `Traveller` moves them after the party in every step of the game and draws them with it, whoever stands lower in front. What a chest gives goes into the bag or the purse (`openChest`), once, and only when all of it fits. Who or what `heals` (a spring, a bed) makes everybody the player has met whole (`Rules::heal`): HP, MP, what ails them. It names no game; a module without these columns has nobody, as before |
+| `src/neutral/people.*` | **People and chests** (30 December): `Residents` reads the tables `people`, `talk` and `chests` by the columns every game shares (FFSentinel `docs/modules/format.md`, "People and chests"), `Crowd` has everybody of the map one is on: who stands in the way, who walks about and where to, who answers when the player asks, what of the chests is drawn. `Traveller` moves them after the party in every step of the game and draws them with it, whoever stands lower in front. What a chest gives goes into the bag, the purse or, a stone (`stone`, a row of the ruleset's stones), into the stock (`openChest`), once, and only when all of it fits. Who or what `heals` (a spring, a bed) makes everybody the player has met whole (`Rules::heal`): HP, MP, what ails them. It names no game; a module without these columns has nobody, as before |
 | `src/neutral/speech.*` | What somebody says: a window over the map in the menu's look, font and size, a page at a time; any key goes on. While somebody speaks nobody moves |
-| `src/neutral/songs.*` | **Songs on the maps**, the rule (30 December): `Songs` reads the table `songs` and the column `song` of `maps` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Songs on the maps"), `Playing` says which song plays when one comes to a map: the same goes on, another begins, a map that says nothing changes nothing, a number that is no song is silence. No sound in it |
+| `src/neutral/songs.*` | **Songs on the maps**, the rule (30 December): `Songs` reads the table `songs` and the column `song` of `maps` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Songs on the maps"), `Playing` says which song plays when one comes to a map: the same goes on, another begins, a map that says nothing changes nothing, a number that is no song is silence. Which song a battle lays over the map's (`battles.song`, else `maps.battle_song`; none: the map's goes on) and which one a victory (`maps.won_song`) it says too. No sound in it |
 | `src/neutral/music.*`, `music_sdl.h` | The songs as sound: files of `music/` (Ogg Vorbis, or WAV of 16 bits) read on a thread of their own, played by FFSeraph's one mixer (`src/audio_mixer.*`) with the loop the table says, the song before fading within a quarter of a second. **For whoever wants a song of its own for a while** (a battle, the few notes of a chest): `Music::over(number)` lays it over the map's, which stands still to the sample; `finished()` says when a song that is played once is over; `back()` lets the map's go on, `back(true)` begins it again. A damaged or missing file is told and silent. `music_sdl.h` is the device. Config gains *Music* and *Sounds* (off, 1 to 10) and, where a game has two recordings of its songs, *Recording*; the cheat *Songs* lists every song that can be heard and plays it |
 | `src/neutral/shelf.*` | What lies in `modules/`: every folder that holds a module or was meant to, by its title or with the reason why it cannot be opened; never throws. Folders whose name begins with `_` or `.` are left out |
 | `src/neutral/pages.*` | The menu's pages as drawn pages (`FieldMenuPresentation`), laid out from the model with the frame every page of FFSeraph shares: the bar, the description, lists, small and tall screens, a finger's rows. Families of layouts: FFD, Advance, Remaster; a module's own look follows Advance's. A number whose rules are not built is left out, never made up. It names no game and draws no window or letter |
@@ -1026,8 +1026,25 @@ neither.
   With the first strike in them 1,500 more battles of the owner's module went
   as in the game (25,619 states, none different). **A battle that is lost** gives the
   party back as it was before it, on the same square; there is no *game over*.
-  **Not in it yet:** fights in chests, the battle's song, and that a story
-  changes which of a map's two tables is used.
+  **Not in it yet:** fights in chests, and that a story changes which of a
+  map's two tables is used.
+- **The songs of battles, stones in chests, rows** (30 December, for all
+  modules): the window lays the battle's song over the map's as the map closes,
+  another when the battle is won, and the map's goes on where it stood when it
+  is left; a module needs only the columns. Final Fantasy VII's own sound
+  program does the same on FFSentinel's bench: every track stands where it
+  stood. A recording of the window on Linux shows it: the first battle without
+  a song of its own, the map's song eleven seconds in before the victory and
+  going on from there after it, the reactor's song, the battle's from its first
+  note. **Rows:** `ActionsDoor::rows()` says that a game's party stands in two;
+  then O (or the right stick) on the page `order` sends whoever stands at the
+  chosen place to the other one, and the portraits show it. `ff7-battle` says
+  yes; a ruleset with the door `parties` has them in its own page `order`.
+- **The first chapter to be played through:** Final Fantasy VII's bombing
+  mission on five maps of the owner's module, from the platform to the Guard
+  Scorpion, was walked on Linux with keys sent to the window: five maps, ten
+  ways, four chests, three people, two fights that wait and one by chance.
+  There are no scenes, no bomb and no way back against the clock yet.
 
 - **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,

@@ -48,6 +48,7 @@ public:
         return out;
     }
     int ground(std::size_t battle) const override {return book_.meetings.at(battle).stage;}
+    bool rows() const override {return true;}
     std::unique_ptr<Battle> begin(const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const override {
         return met(game,worths,{int(battle),false},chance,speed);
     }

@@ -31,8 +31,13 @@ Recording recording(const Column* file,const Column* first,const Column* last,st
 }
 }
 Songs::Songs(const Tables& tables){
-    if(const auto* maps=tables.find("maps"))if(const auto* song=maps->find("song");song&&song->kind!=ColumnKind::text&&song->kind!=ColumnKind::list)
-        for(const auto v:song->numbers)maps_.push_back(v<0||v>std::numeric_limits<int>::max()?nothing:int(v));
+    const auto said=[&](std::string_view of,std::string_view column,std::vector<int>& out){
+        const auto* table=tables.find(of);
+        const auto* song=table?table->find(column):nullptr;
+        if(song&&song->kind!=ColumnKind::text&&song->kind!=ColumnKind::list)
+            for(const auto v:song->numbers)out.push_back(v<0||v>std::numeric_limits<int>::max()?nothing:int(v));
+    };
+    said("maps","song",maps_);said("maps","battle_song",fought_);said("maps","won_song",won_);said("battles","song",battles_);
     const auto* t=tables.find("songs");
     if(!t||!text(*t,"file"))return;
     const Column *file=text(*t,"file"),*old=text(*t,"file_old"),*name=text(*t,"name"),*number=numbers(*t,"number"),*first=numbers(*t,"loop_first"),
@@ -54,7 +59,10 @@ const Song* Songs::find(int number) const {
     const auto at=numbers_.find(number);
     return at==numbers_.end()?nullptr:&songs_[at->second];
 }
-int Songs::of(int mapRow) const {return mapRow<0||std::size_t(mapRow)>=maps_.size()?nothing:maps_[std::size_t(mapRow)];}
+namespace {int at(const std::vector<int>& rows,int row){return row<0||std::size_t(row)>=rows.size()?Songs::nothing:rows[std::size_t(row)];}}
+int Songs::of(int mapRow) const {return at(maps_,mapRow);}
+int Songs::ofBattle(int mapRow,int battleRow) const {const int own=at(battles_,battleRow);return own!=nothing?own:at(fought_,mapRow);}
+int Songs::ofVictory(int mapRow) const {return at(won_,mapRow);}
 bool Songs::any() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard();});}
 bool Songs::twoRecordings() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard()&&!s.older.file.empty();});}
 

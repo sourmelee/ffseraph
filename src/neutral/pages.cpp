@@ -98,7 +98,11 @@ struct Pages:PageFrame {
     void card(int who,Rect r,std::vector<Side> side={},std::uint32_t tone=ink){
         if(who<0){put("-",{r[0],r[1],r[2],r[3]},0,dim);return;}
         if(side.empty())side=life(who);
-        if(const int w=pictureWidth(r[3]-2);w&&r[2]>=w+wide("MMMMMMMM")+pad){portrait(who,{r[0],r[1]+1,w,r[3]-2});r[0]+=w+6;r[2]-=w+6;}
+        if(const int w=pictureWidth(r[3]-2);w&&r[2]>=w+wide("MMMMMMMM")+pad){
+            // Who stands in the back row stands a step back.
+            const int step=menu.hasRows()?std::max(4,w/5):0,behind=step&&game.characters[std::size_t(who)].back?step:0;
+            portrait(who,{r[0]+behind,r[1]+1,w,r[3]-2});r[0]+=w+6+step;r[2]-=w+6+step;
+        }
         // The columns are the same for the whole party.
         int least=wide("MMMMMM"),left=0,labelW=0,valueW=0;
         const auto measure=[&](const std::vector<Side>& all){for(const auto& e:all){labelW=std::max(labelW,wide(e.label)+6);valueW=std::max(valueW,wide(e.value));}};
@@ -1559,7 +1563,8 @@ struct Pages:PageFrame {
         if(menu.arrangesPlaces()){arrange();return;}
         const bool open=menu.listOpen();
         const int part=int(menu.line());
-        header("Order",{},menu.cheat("party")&&!small?"Cheat: anybody":"");
+        const bool rows=menu.hasRows()&&!open;
+        header("Order",s.pointer&&rows?std::vector<Entry>{{"Front / Back","Row",pageOrderKey}}:std::vector<Entry>{},small?"":rows&&!s.pointer?keys("{order}: front or back row"):menu.cheat("party")?"Cheat: anybody":"");
         Rect at=body;
         const int count=std::max<int>(1,int(game.party.size()));
         const auto offered=open?menu.offered():menu.offers();
@@ -1589,7 +1594,7 @@ struct Pages:PageFrame {
         else if(tall){stands(cut(at,at[3]*58/100));others(at);}
         else if(plan==1){others(split(at,W*40/100));stands(at);}
         else{stands(split(at,W*60/100));others(at);}
-        describe(!menu.said().empty()?menu.said():open?"Who takes this place?":"Choose a place of the party to change.");
+        describe(!menu.said().empty()?menu.said():open?"Who takes this place?":menu.hasRows()?"Choose a place of the party to change, or the row of who stands there.":"Choose a place of the party to change.");
     }
 
     // --- Saved games --------------------------------------------------------------

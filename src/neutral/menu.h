@@ -83,6 +83,7 @@ public:
     bool spreads() const;                              // the chosen spell may be cast on everybody
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
+    bool hasRows() const {return rules_.actions()&&rules_.actions()->rows();} // the party stands in two rows: on the page Order the key for it changes one's row
     enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,songs,lead,unite,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;

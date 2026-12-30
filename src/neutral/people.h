@@ -42,6 +42,7 @@ struct Chest {
     int mark=0;               // what a saved game remembers; the same chest on two forms of a map has one mark
     int number=-1,count=1;    // of the bag; -1 nothing
     std::uint32_t gil=0;
+    int stone=-1;             // a new stone of this kind (door `materia`); -1 none
     bool solid=true;
     int closed=0,opened=0;    // squares of the map's sheets drawn there (sheet * 256 + tile), 0 nothing
 };

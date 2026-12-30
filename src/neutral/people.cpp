@@ -74,11 +74,12 @@ Residents::Residents(const Tables& tables){
     if(const auto* chests=tables.find("chests");chests&&chests->find("mark")){
         const Columns c{*chests,"chests"};
         const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*mark=c.find("mark",true),*number=c.find("number",false),*count=c.find("count",false),
-            *gil=c.find("gil",false),*solid=c.find("solid",false),*closed=c.find("closed",false),*opened=c.find("opened",false),*there=c.find("there",false);
+            *gil=c.find("gil",false),*stone=c.find("stone",false),*solid=c.find("solid",false),*closed=c.find("closed",false),*opened=c.find("opened",false),*there=c.find("there",false);
         for(std::size_t i=0;i<chests->rows;++i){
             Chest b;
             b.row=int(i);b.map=int(c.of(map,i,0,0,lastMap));b.x=int(c.of(x,i,0,-4096,4096));b.y=int(c.of(y,i,0,-4096,4096));b.mark=int(c.of(mark,i,0,0,65535));
             b.number=int(c.of(number,i,-1,-1,1<<30));b.count=int(c.of(count,i,1,1,65535));b.gil=std::uint32_t(c.of(gil,i,0,0,std::numeric_limits<std::uint32_t>::max()));
+            b.stone=int(c.of(stone,i,-1,-1,65535));
             b.solid=c.of(solid,i,1,0,1)!=0;b.closed=int(c.of(closed,i,0,0,65535));b.opened=int(c.of(opened,i,0,0,65535));
             if(c.of(there,i,1,0,1))chests_.push_back(b);
         }
@@ -225,6 +226,15 @@ std::string openChest(Game& game,const Rules& rules,const Chest& chest){
             return "There is no room for "+name+" in the bag. The chest stays closed.";
         }
         found="Found "+name+(chest.count>1?" x "+std::to_string(chest.count):"")+".";
+    }
+    if(chest.stone>=0){
+        const auto* stones=rules.stones();
+        if(!stones||std::size_t(chest.stone)>=stones->count())return "What is in it is not in the module yet.";
+        const auto name=rules.name(stones->table(),chest.stone);
+        const auto place=std::find_if(game.stock.begin(),game.stock.end(),[](const Stone& s){return s.kind<0;});
+        if(place==game.stock.end())return "There is no room for "+name+" in the stock. It stays where it is.";
+        *place={chest.stone,0};
+        found="Found "+name+".";
     }
     if(chest.gil){
         game.gil=chest.gil>std::numeric_limits<std::uint32_t>::max()-game.gil?std::numeric_limits<std::uint32_t>::max():game.gil+chest.gil;

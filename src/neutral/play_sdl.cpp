@@ -430,6 +430,7 @@ public:
     // A battle takes the place of the menu until it is over; it is chosen on the menu's page of battles.
     bool fights()const{return battle_!=nullptr;}
     const BattleScreen* battle()const{return battle_.get();}
+    int fought()const{return fought_;}                    // the row of the battle that is or was last fought
     // A battle that came on the map: when it is over the menu is closed, not left on a page; `over` is told how it ended.
     bool meet(const Met& what){used_=Clock::now();return met_=fight(what);}
     std::function<void(Battle::End)> over;
@@ -509,6 +510,7 @@ private:
             if(const auto* o=option("Battle clock"))how.waits=o->at==0;
             menu_.game().seconds=seconds();
             battle_=std::make_unique<BattleScreen>(menu_.rules(),menu_.game(),what,how);
+            fought_=what.battle;
         }catch(const std::exception& error){std::cerr<<"FFSeraph: the battle cannot be fought: "<<error.what()<<'\n';return false;}
         return true;
     }
@@ -563,6 +565,7 @@ private:
     BattleArt battleArt_;
     std::unique_ptr<BattleScreen> battle_;
     bool met_=false;         // it came on the map
+    int fought_=-1;
     Menu::Event event_=Menu::Event::none;
     ImagePixels hand_;
     bool pointer_=false,pad_=false;
@@ -665,6 +668,15 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         Fights::win(menu->menu().game(),w->mark);
         speak(w->after);
     };
+    // The songs of a battle (songs.h): one is laid over the map's as it begins, another when it is won; the map's goes on where it stood when it is left.
+    enum class Hears {map,battle,victory} hears=Hears::map;
+    const auto lay=[&](int song,Hears now){if(song!=Songs::nothing)music.over(song);hears=now;};
+    const auto battleSongs=[&]{
+        const auto* battle=menu?menu->battle():nullptr;
+        if(!battle&&!(comes&&closing>0)){if(hears!=Hears::map)music.back();hears=Hears::map;}
+        else if(hears==Hears::map)lay(music.songs().ofBattle(traveller.map(),battle?menu->fought():comes->battle),Hears::battle);
+        else if(hears==Hears::battle&&battle&&battle->end()==Battle::End::won)lay(music.songs().ofVictory(traveller.map()),Hears::victory);
+    };
     const auto act=[&](int key,bool pad=false){ // what a key or a button does in the open menu
         Menu::Key pressed;
         switch(key){
@@ -759,6 +771,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
         listen();
         if(!menuOpen)listening.stop(); // a song one listened to in the menu does not go on outside it
+        battleSongs();
         music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
         if(menuOpen&&menu->fights()){ // the clock of a battle goes twice as often; to run away both keys to the side are held
             const auto* keys=SDL_GetKeyboardState(nullptr);
