@@ -47,6 +47,8 @@ Residents::Residents(const Tables& tables){
         const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*figure=c.find("figure",true),*facing=c.find("facing",false),*solid=c.find("solid",false),
             *turns=c.find("turns",false),*moves=c.find("moves",false),*treads=c.find("treads",false),*pause=c.find("pause",false),*pace=c.find("pace",false),*areaX=c.find("area_x",false),
             *areaY=c.find("area_y",false),*areaWide=c.find("area_wide",false),*areaHigh=c.find("area_high",false),*over=c.find("over",false),*heals=c.find("heals",false),*there=c.find("there",false);
+        const auto* keeps=people->find("keeps");
+        if(keeps&&keeps->kind!=ColumnKind::list)wrong("people","has a column keeps that is no list.");
         constexpr std::int64_t far=4096,wide=65535;
         for(std::size_t i=0;i<people->rows;++i){
             Person p;
@@ -55,6 +57,12 @@ Residents::Residents(const Tables& tables){
             p.solid=c.of(solid,i,1,0,1)!=0;p.turns=c.of(turns,i,1,0,1)!=0;p.walks=c.of(moves,i,0,0,1)!=0;p.treads=c.of(treads,i,0,0,1)!=0;p.over=int(c.of(over,i,0,0,farthest));p.heals=int(c.of(heals,i,0,0,7));
             p.pause=int(c.of(pause,i,95,1,wide));p.pace=int(c.of(pace,i,12,1,255));
             p.areaX=int(c.of(areaX,i,0,-far,far));p.areaY=int(c.of(areaY,i,0,-far,far));p.areaWide=int(c.of(areaWide,i,0,0,wide));p.areaHigh=int(c.of(areaHigh,i,0,0,wide));
+            for(std::size_t k=0;keeps&&k<keeps->listSize(i);++k){
+                const auto square=keeps->listValue(i,k);
+                if(square<0||square>=(std::int64_t(1)<<24))wrong("people","names a square in row "+std::to_string(i)+" that no map has.");
+                p.keeps.push_back(int(square));
+            }
+            std::sort(p.keeps.begin(),p.keeps.end());
             for(std::size_t k=0;k<says->listSize(i);++k){
                 const auto line=says->listValue(i,k);
                 if(line<0||std::size_t(line)>=talk_.size())wrong("people","says a line in row "+std::to_string(i)+" that is not there.");
@@ -93,6 +101,7 @@ Crowd::Crowd(const std::filesystem::path& folder,const Tables& tables,const Resi
     if(!lots_)lots_=1;
     for(const auto* p:all.on(map)){
         if(!land.inside(p->x,p->y))continue;
+        if(!p->keeps.empty()&&p->keeps.back()>=land.width*land.height)wrong("people","names a square in row "+std::to_string(p->row)+" that its map does not have.");
         Somebody one{p,p->x,p->y,p->facing};
         if(p->walks)one.wait=p->pause*below(101)/100+1;
         here_.push_back(one);
@@ -123,6 +132,7 @@ bool Crowd::free(const Somebody& s,unsigned d,const Asks& party) const {
     const auto& p=*s.who;
     const int x=s.x+stepX[d],y=s.y+stepY[d];
     if(p.areaWide&&(x<p.areaX||y<p.areaY||x>=p.areaX+p.areaWide||y>=p.areaY+p.areaHigh))return false;
+    if(!p.keeps.empty()&&!std::binary_search(p.keeps.begin(),p.keeps.end(),y*map_->width+x))return false;
     if(!may_(s.x,s.y,d)||way_(x,y))return false;
     return !p.solid||(!taken(x,y,&s)&&!party(x,y));
 }

@@ -166,7 +166,7 @@ int main(int argc,char** argv){
         };
         check(changed("people","facing",3).empty()&&has(changed("people","facing",4),"in row 1")&&has(changed("people","moves",2),"in row 1")&&has(changed("people","pause",0),"in row 1")&&
               has(changed("people","pace",0),"in row 1")&&has(changed("people","x",5000),"in row 1")&&has(changed("chests","mark",-1),"in row 1")&&has(changed("chests","count",0),"in row 1")&&
-              has(changed("people","says",8),"a line in row")&&has(changed("people","over",9),"in row 1"),"somebody who cannot be is refused");
+              has(changed("people","says",8),"a line in row")&&has(changed("people","over",9),"in row 1")&&has(changed("people","keeps",-1),"in row 3 that no map has"),"somebody who cannot be is refused");
         {
             auto healer=module.tables;
             auto& people=*const_cast<Table*>(healer.find("people"));
@@ -176,6 +176,15 @@ int main(int argc,char** argv){
             check(Residents(healer).people()[0].heals==3,"a spring heals");
             people.columns.back().numbers[1]=8;
             check(has(refusal([&]{Residents r(healer);}),"in row 1"),"what cannot be healed is refused");
+        }
+        {
+            // Whoever keeps to certain squares keeps to squares of their map.
+            const Residents all(module.tables);
+            ModuleMap land;land.width=14;land.height=9;land.sheets.resize(1);
+            const auto gathered=[&]{return refusal([&]{Crowd(module.folder,module.tables,all,0,0,land,[](int,int,unsigned){return true;},[](int,int){return false;});});};
+            check(gathered().empty(),"the village has its people");
+            land.height=6;
+            check(has(gathered(),"in row 3 that its map does not have"),"a square beyond the map is refused");
         }
         check(Residents(Tables{}).people().empty(),"a module without the tables has nobody");
         std::cout<<"neutral_people: "<<checks<<" checks, "<<walked.steps<<" steps of the reference through "<<walked.ways<<" ways, "<<walked.spoken<<" answers, "<<walked.chests<<" chests, "<<windows<<" windows of speech\n";

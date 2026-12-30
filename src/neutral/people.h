@@ -34,6 +34,7 @@ struct Person {
     int heals=0;              // makes the party whole when it answers: 1 HP, 2 MP, 4 what ails them
     int pause=95,pace=12;     // steps of the game between two walks, and for a square
     int areaX=0,areaY=0,areaWide=0,areaHigh=0; // where they walk; wide 0: anywhere on the map
+    std::vector<int> keeps;   // if any: the only squares they walk to, y * width of the map + x, in order
     std::vector<int> says;    // rows of `talk`
 };
 struct Chest {

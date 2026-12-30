@@ -18,7 +18,7 @@
 
 namespace seraph::neutral {
 struct FigureSheet {
-    static constexpr int width=256,height=512,cell=48,pitch=50,first=1,walkColumns=3;
+    static constexpr int width=256,height=512,cell=48,pitch=50,first=1,walkColumns=5; // a character's walk has three; a thing with more pictures uses the rest of the row
     // The lower object of a figure: what a map's marks call its lower part are this many rows at its feet.
     static constexpr int lowerPart=16;
     // 1 or 2 by the size of the picture; 0: no sheet of a figure.
