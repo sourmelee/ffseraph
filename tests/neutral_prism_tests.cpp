@@ -3,6 +3,7 @@
 #include "neutral/fights.h"
 #include "neutral/menu.h"
 #include "neutral/save.h"
+#include "neutral/travel.h"
 #include <iostream>
 #include <stdexcept>
 
@@ -47,6 +48,30 @@ int main(int argc,char** argv){
             check(!g.party.empty()&&g.party.front()>=0,"missing party");
             check(r.look()&&r.look()->others.size()==4,"courtyard styles");
             (void)menu.screen();
+            Traveller visit(m);
+            visit.setGame(&g);
+            auto step=[&](unsigned direction){
+                while(visit.changing())visit.tick(std::nullopt);
+                visit.tick(std::nullopt);
+                visit.tick(direction);
+                while(visit.walker().walking()||visit.changing())visit.tick(std::nullopt);
+            };
+            for(int room=1;room<=2;++room){
+                check(visit.go(0,room==1?3:15,9,1),"courtyard entry");
+                step(1);
+                check(visit.map()==room,"side room");
+                step(1);
+                check(visit.map()==0,"side room return");
+            }
+            for(int i=3;i<int(m.tables.table("maps").rows);++i){
+                const int x=6+3*(i-3);
+                check(visit.go(0,x+(i==3?1:-1),4,3),"portal entry");
+                step(i==3?2:3);
+                check(visit.map()==i,"visit imported map");
+                check(visit.address().way,"return from imported map");
+                while(visit.changing())visit.tick(std::nullopt);
+                check(visit.map()==0&&visit.walker().x()==x&&visit.walker().y()==6,"portal landing");
+            }
             if(m.tables.find("prism_jobs")){
                 check(bool(r.jobs())==bool(m.tables.table("prism_jobs").rows),"jobs switch");
                 check(bool(r.abilities())==bool(m.tables.table("prism_skills").rows),"learning switch");

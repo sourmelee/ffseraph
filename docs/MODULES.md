@@ -39,7 +39,8 @@ outside the repository.
 Sunstone Court presets may leave any of the three training tables empty
 to omit that system. With no skills, set job mastery to null. The normal
 populated tables still work. Pass `--preset FOLDER` to the same test to
-check a configured module, its menus, save round trip and trainer setups.
+check a configured courtyard module, its menus, both side rooms, optional
+import portals, the mixed rules save round trip and trainer setups.
 The desktop player accepts `--module FOLDER --look NAME` to start with a
 specific available menu appearance. Config still changes it during play.
 
