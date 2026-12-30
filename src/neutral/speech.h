@@ -13,4 +13,8 @@ struct SpeechPage {std::string speaker;std::vector<std::string> lines;};
 // a word that is wider than the window, or writing without spaces, is broken between two letters.
 std::vector<SpeechPage> speechPages(const PartyPageStyle&,const std::vector<Line>&);
 FieldMenuPresentation speechWindow(const PartyPageStyle&,const SpeechPage&,bool more);
+// A question with its answers, one below the other; the answers are the page's lines (lineAt, pages.h).
+FieldMenuPresentation questionWindow(const PartyPageStyle&,const std::string& question,const std::vector<std::string>& answers,std::size_t cursor);
+// Words in the middle of an empty picture: the game is over.
+FieldMenuPresentation middleWords(const PartyPageStyle&,const std::string&);
 }

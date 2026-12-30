@@ -392,6 +392,17 @@ int main(int argc,char** argv){
             menu.press(Key::down);
             check(!menu.press(Key::ok)&&sameGame(menu.game(),kept)&&menu.page().empty()&&!menu.listOpen(),"loaded, and the menu is left");
             check(menu.press(Key::up),"the menu opens again as before");
+            // The game is over: nothing but a saved game can be chosen, and nothing of the lost one is kept.
+            menu.game()=played(first,rules,22);
+            const auto files=folder.slots();
+            menu.toLoad();
+            check(menu.loads()&&menu.page()=="save"&&menu.cursor()==at,"the page of saved games opens");
+            check(menu.press(Key::down)&&menu.press(Key::ok)&&!menu.listOpen()&&has(menu.said(),"Nothing is saved")&&!folder.slots()[menu.cursor()].there,"an empty place takes nothing");
+            check(!menu.press(Key::back)&&!menu.loads()&&menu.page().empty(),"the page is left without the menu");
+            menu.toLoad();
+            check(!menu.press(Key::ok)&&!menu.loads()&&sameGame(menu.game(),kept)&&menu.page().empty()&&folder.slots().size()==files.size(),"a saved one is loaded at once");
+            check(open()&&menu.press(Key::ok)&&menu.offered().size()==3,"afterwards the page is as before");
+            menu.press(Key::back);menu.press(Key::back);
             Menu without(first);
             check(!without.built("save"),"a window that keeps no saves has no such page");
             check(Menu::clock(3725)=="1:02"&&Menu::date(1700000000).size()==16,"times are written out");

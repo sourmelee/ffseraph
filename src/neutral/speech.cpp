@@ -67,4 +67,16 @@ FieldMenuPresentation speechWindow(const PartyPageStyle& style,const SpeechPage&
     if(more)frame.p.scrollArrows.push_back({{at[0]+at[2]-18,at[1]+at[3]-14,8,8},true});
     return std::move(frame.p);
 }
+FieldMenuPresentation questionWindow(const PartyPageStyle& style,const std::string& question,const std::vector<std::string>& answers,std::size_t cursor){
+    Speech frame(style);
+    frame.confirm(question,answers,int(cursor),false);
+    for(std::size_t i=0;i<frame.p.answers.size();++i)frame.p.members.push_back({int(i),frame.p.answers[i]});
+    frame.p.answers.clear();
+    return std::move(frame.p);
+}
+FieldMenuPresentation middleWords(const PartyPageStyle& style,const std::string& words){
+    Speech frame(style);
+    frame.put(words,{0,(frame.H-style.step)/2,frame.W,style.step},2,ink);
+    return std::move(frame.p);
+}
 }

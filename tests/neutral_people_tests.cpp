@@ -154,6 +154,15 @@ int main(int argc,char** argv){
                 }
                 ++windows;
             }
+            for(const std::size_t cursor:{0,2}){ // a question over the map
+                const std::vector<std::string> answers{"Load a saved game","New game","List of modules"};
+                const auto p=questionWindow(style,"What now, after all that has happened on the way to the reactor?",answers,cursor);
+                check(p.windows.size()==1&&p.members.size()==3&&p.selections.size()==1&&p.answers.empty(),"a question has a line for each answer");
+                const auto& w=p.windows[0];
+                for(const auto& one:p.members)check(one.rect[0]>=w[0]&&one.rect[1]>=w[1]&&one.rect[0]+one.rect[2]<=w[0]+w[2]&&one.rect[1]+one.rect[3]<=w[1]+w[3],"the answers lie in the window");
+                for(const auto& t:p.text)check(style.measure(t.text)<=t.width,"cut: "+t.text);
+                check(w[0]>=0&&w[1]>=0&&w[0]+w[2]<=size[0]&&w[1]+w[3]<=size[1],"the question lies on the screen");
+            }
             check(read==whole,"look "+std::to_string(look)+" "+std::to_string(size[0])+"x"+std::to_string(size[1])+": not all is said, or not in its order");
         }
 

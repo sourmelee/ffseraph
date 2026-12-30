@@ -1627,7 +1627,7 @@ struct Pages:PageFrame {
             wideTime=0;
             for(const auto& slot:slots)if(slot.card){const auto [above,below]=when(*slot.card);wideTime=std::max({wideTime,wide(above),wide(below)});}
         };
-        header("Save",{},"");
+        header(menu.loads()?"Load":"Save",{},"");
         Rect at=body;
         const int numberW=wide("00")+10;
         measure();
@@ -1654,7 +1654,7 @@ struct Pages:PageFrame {
                 x+=shown->width+4;
             }
         },std::max(2*s.step+8,pictures?high+8:0),false);
-        describe(!menu.said().empty()?menu.said():!chosen?"":!chosen->problem.empty()?chosen->problem:chosen->there?"Save over it, load it or delete it.":"Nothing is saved here. Choose it to save.");
+        describe(!menu.said().empty()?menu.said():!chosen?"":!chosen->problem.empty()?chosen->problem:menu.loads()?chosen->there?"Go on from here.":"Nothing is saved here.":chosen->there?"Save over it, load it or delete it.":"Nothing is saved here. Choose it to save.");
         if(!open||!chosen)return;
         std::vector<std::string> answers;
         for(const int offered:menu.offered())answers.push_back(menu.deed(offered));

@@ -120,7 +120,7 @@ int main(int argc,char** argv){
         }
         check(songs.of(0)==10&&songs.of(1)==11&&songs.of(2)==Songs::nothing&&songs.of(4)==99&&songs.of(5)==Songs::nothing&&songs.of(-1)==Songs::nothing,"what the maps say");
         check(songs.find(11)&&songs.find(11)->name=="A town"&&!songs.find(99)&&songs.find(13)&&!songs.find(13)->heard()&&!songs.find(12)->repeats,"songs by their numbers; notes without sound are not heard");
-        check(songs.ofBattle(0,0)==11&&songs.ofBattle(1,-1)==Songs::nothing&&songs.ofBattle(2,3)==12&&songs.ofBattle(5,0)==Songs::nothing&&songs.ofVictory(0)==12&&songs.ofVictory(2)==Songs::nothing&&songs.ofVictory(-1)==Songs::nothing,"the songs of battles and of a victory");
+        check(songs.ofBattle(0,0)==11&&songs.ofBattle(1,-1)==Songs::nothing&&songs.ofBattle(2,3)==12&&songs.ofBattle(5,0)==Songs::nothing&&songs.ofVictory(0)==12&&songs.ofVictory(2)==Songs::nothing&&songs.ofVictory(-1)==Songs::nothing&&songs.ofDefeat(0)==Songs::nothing&&songs.ofDefeat(1)==11,"the songs of battles and of a victory");
         check(!Songs(Tables{}).any()&&Songs(Tables{}).of(0)==Songs::nothing,"a module without songs has none");
         {
             Playing p(songs);

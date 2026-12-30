@@ -335,6 +335,12 @@ void Menu::enter(const std::string& page){
     }
 }
 void Menu::readSlots(){slots_=saves->slots();}
+void Menu::toLoad(){
+    if(!saves)return;
+    list_=choosing_=false;asks_=Asks::nothing;said_.clear();
+    enter("save");
+    loads_=true;
+}
 std::string Menu::deed(int offered) const {
     switch(Deed(offered)){
     case Deed::save:return "Save over it";
@@ -372,6 +378,7 @@ void Menu::store(Deed deed){
     said_=deed==Deed::save?saves->save(cursor_,rules_,game_):deed==Deed::load?saves->load(cursor_,rules_,game_):saves->erase(cursor_);
     const bool done=said_.empty();
     if(done&&deed==Deed::load){ // the game goes on from there
+        loads_=false;
         slot_=cursor_;list_=false;left_=true;page_.clear();cursor_=0;who_=0;leaf_=0;bar_=false;asks_=Asks::nothing;partner_=-1;
         event_=Event::used;
         return;
@@ -762,6 +769,10 @@ void Menu::open(){
     }else if(page_=="save"){
         if(slots_.empty())return;
         const auto& slot=slots_[cursor_];
+        if(loads_){ // nothing of this game is to be kept
+            if(slot.card)store(Deed::load);else{said_=slot.there?slot.problem:"Nothing is saved here.";event_=Event::refused;}
+            return;
+        }
         if(!slot.there){store(Deed::save);return;}
         offered_={int(Deed::save)};
         if(slot.card)offered_.push_back(int(Deed::load));
@@ -1273,6 +1284,7 @@ bool Menu::press(Key key){
         event_=Event::back;
         if(choosing_){choosing_=false;break;}
         if(page_.empty())return false;
+        if(loads_){loads_=false;page_.clear();cursor_=0;return false;}
         if(page_=="jobs"){bar_=true;break;} // to the bar first
         if(byCommand()&&!bar_){bar_=true;cursor_=0;break;} // to the commands first
         if(byCommand())bar_=false;
@@ -1298,7 +1310,7 @@ bool Menu::press(Key key){
         page_.clear();cursor_=0;
         break;
     }
-    return true;
+    return !left_;
 }
 
 std::string Menu::held(const Game& game,int who) const {

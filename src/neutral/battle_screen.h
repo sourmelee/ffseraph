@@ -20,7 +20,8 @@ class BattleScreen {
 public:
     using Key=Menu::Key;
     // `speed` 0 (fast) to 255. `waits`: the clock stands still while a list, a target or a wheel is chosen.
-    struct Setting {int speed=128;bool waits=true;};
+    // `ends`: who loses it has lost the game, so nothing is said of how things were before.
+    struct Setting {int speed=128;bool waits=true;bool ends=false;};
     static constexpr int steps=60; // of the clock in a second
     // The rules and the game must outlive this. What the battle leaves goes into the game when it is over; after a
     // battle that is lost the game is the one it was before.

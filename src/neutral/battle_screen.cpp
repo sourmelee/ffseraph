@@ -380,7 +380,8 @@ void BattleScreen::finish(){
         battle_->settle(game_);
         const auto chance=game_.chance;
         game_=before_;game_.chance=chance; // but for the throws: the same battle would go the same way
-        leaves_.push_back({"The party has fallen",{line("Everything is as it was before the battle.")}});
+        leaves_.push_back({"The party has fallen",{}});
+        if(!setting_.ends)leaves_.back().lines.push_back(line("Everything is as it was before the battle."));
         open_=Open::results;
         return;
     }

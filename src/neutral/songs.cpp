@@ -37,7 +37,7 @@ Songs::Songs(const Tables& tables){
         if(song&&song->kind!=ColumnKind::text&&song->kind!=ColumnKind::list)
             for(const auto v:song->numbers)out.push_back(v<0||v>std::numeric_limits<int>::max()?nothing:int(v));
     };
-    said("maps","song",maps_);said("maps","battle_song",fought_);said("maps","won_song",won_);said("battles","song",battles_);
+    said("maps","song",maps_);said("maps","battle_song",fought_);said("maps","won_song",won_);said("maps","lost_song",lost_);said("battles","song",battles_);
     const auto* t=tables.find("songs");
     if(!t||!text(*t,"file"))return;
     const Column *file=text(*t,"file"),*old=text(*t,"file_old"),*name=text(*t,"name"),*number=numbers(*t,"number"),*first=numbers(*t,"loop_first"),
@@ -63,6 +63,7 @@ namespace {int at(const std::vector<int>& rows,int row){return row<0||std::size_
 int Songs::of(int mapRow) const {return at(maps_,mapRow);}
 int Songs::ofBattle(int mapRow,int battleRow) const {const int own=at(battles_,battleRow);return own!=nothing?own:at(fought_,mapRow);}
 int Songs::ofVictory(int mapRow) const {return at(won_,mapRow);}
+int Songs::ofDefeat(int mapRow) const {return at(lost_,mapRow);}
 bool Songs::any() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard();});}
 bool Songs::twoRecordings() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard()&&!s.older.file.empty();});}
 
