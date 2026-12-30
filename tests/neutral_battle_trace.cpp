@@ -60,7 +60,7 @@ int main(int argc,char** argv){
         Game game=rules.newGame();
         std::unique_ptr<Battle> battle;
         ff7::Fight* fight=nullptr;
-        long long number=0,chance=0,speed=0,at=0,rounds=0,same=0,wrong=0,battles=0,all=0;
+        long long number=0,chance=0,speed=0,surprise=0,at=0,rounds=0,same=0,wrong=0,battles=0,all=0;
         bool left=false,idle=true,started=false;
         std::string last;
         Read now;
@@ -76,6 +76,7 @@ int main(int argc,char** argv){
             in>>word;
             if(word=="battle"){
                 in>>number>>chance>>speed;
+                surprise=0;in>>surprise;
                 game=rules.newGame();game.party={-1,-1,-1};
                 left=false;started=false;idle=true;rounds=0;battle.reset();fight=nullptr;++battles;
             }else if(word=="member"||word=="other"){
@@ -108,7 +109,7 @@ int main(int argc,char** argv){
                     if(word=="begun"){
                         std::vector<Worth> worths;
                         for(const int who:game.party)worths.push_back(who<0?Worth{}:rules.worth(game,who));
-                        battle=rules.actions()->begin(game,worths,std::size_t(number),std::uint32_t(chance),int(speed));
+                        battle=rules.actions()->met(game,worths,{int(number),surprise!=0},std::uint32_t(chance),int(speed));
                         fight=dynamic_cast<ff7::Fight*>(battle.get());
                         if(!fight)throw std::runtime_error("the module's battles are not Final Fantasy VII's");
                         fight->holdOther(other);

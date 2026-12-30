@@ -6,6 +6,7 @@
 #include "neutral/command_line.h"
 #include "neutral/field_map.h"
 #include "neutral/walk.h"
+#include "neutral/travel.h"
 #include "neutral/module.h"
 #include "neutral/rules.h"
 #include "neutral/menu.h"
@@ -177,6 +178,26 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const std::string& l
                 else check(false,"a rule of ff7-limits these tests do not know: "+rule);
                 if(rule!="gauge"){const auto now=state(c);got.insert(got.end(),now.begin(),now.end());}
             }
+        }else if(provider=="ff7-encounters"&&rule=="step"){
+            const auto* door=rules.encounters();
+            check(door,"the rules have no door encounters");
+            auto game=rules.newGame();
+            game.road={g(4),g(5),g(6),g(7),g(8),g(3)};
+            std::vector<Worth> worths(1);
+            worths[0].abilities.party={0,g(9),0,g(11),g(10)}; // as ff7-materia orders it
+            const auto last=std::find_if(game.party.rbegin(),game.party.rend(),[](int who){return who>=0;});
+            auto& c=game.characters[std::size_t(*last)];
+            for(auto& stone:c.stones)stone=Stone{};
+            if(g(12)){
+                const auto open=rules.sockets()->sockets(c);
+                constexpr int firstStrike=10;
+                check(!open.empty()&&rules.stones()->levels(firstStrike)==5,"nobody can carry the Materia this vector needs");
+                c.stones[std::size_t(open.front().first)]={firstStrike,rules.stones()->pointsFor(firstStrike,5)};
+            }
+            check(door->here(game,g(0),g(1),g(2)),"no battle comes on the square of a vector: "+line);
+            const auto met=door->step(game,g(0),g(1),g(2),worths);
+            got={met.battle,met.surprise};
+            got.insert(got.end(),game.road.begin(),game.road.begin()+5);
         }else if(provider=="ff7-shops"){
             const auto* shops=rules.shops();
             check(shops,"the rules have no door shops");
@@ -330,7 +351,7 @@ int main(int argc,char** argv){
         const auto tables=Tables::read(packed);
         {std::string names;
          for(const auto& t:tables.all())names+=t.name+" ";
-         check(names=="accessories armour attacks backdrops bag battle_scripts battles character_scripts characters commands curves element_bits figures growth_steps items limits look magic_menu_orders magic_order materia materia_effects materia_prices menu_sounds monster_attacks monster_pictures monster_scripts monsters new_game prices random_table shops stalls starting_bag starting_characters weapons ","the tables in the order of their names");}
+         check(names=="accessories armour attacks backdrops bag battle_scripts battles character_scripts characters commands curves element_bits encounters field_random_table fights figures growth_steps items limits look magic_menu_orders magic_order maps materia materia_effects materia_prices menu_sounds monster_attacks monster_pictures monster_scripts monsters new_game prices random_table shops stalls starting_bag starting_characters talk weapons ","the tables in the order of their names");}
         const auto& items=tables.table("items");
         check(items.rows==16&&items.column("name",ColumnKind::text).text(1)=="Test Blade"&&items.column("kind",ColumnKind::u8).number(2)==2&&
               items.column("price",ColumnKind::u32).number(2)==600,"plain columns");
@@ -441,7 +462,7 @@ int main(int argc,char** argv){
               !validModuleName("")&&!validModuleName("-a")&&!validModuleName("two words")&&!validModuleName("a/b"),"the names a module may give");
 
         // --- The list of slots, doors and providers.
-        check(slots().size()==10&&doors().size()==22&&cheats().size()==2,"ten slots, twenty-two doors, two cheats");
+        check(slots().size()==11&&doors().size()==23&&cheats().size()==2,"eleven slots, twenty-three doors, two cheats");
         for(const auto& p:providers()){
             check(findProvider(p.slot,p.name)==&p,"a provider is listed once");
             bool slot=false;
@@ -491,11 +512,11 @@ int main(int argc,char** argv){
         // --- A module from its folder.
         const auto module=loadModule(fixture);
         check(module.module=="example"&&module.id=="module-example"&&module.title=="Example room"&&module.author=="FFSentinel"&&
-              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==35,"a module is read");
+              module.version=="1"&&module.saves==1&&!module.local&&module.tables.all().size()==40,"a module is read");
         const auto said=describe(module);
         check(has(said,"Module: Example room (example), version 1\n")&&has(said,"Rules: example; 3 fight, 6 in reserve, 1 party\n")&&
               has(said,"abilities: ff7-materia\n")&&has(said,"battle: ff7-battle\n")&&has(said,"growth: ff7-levels\n")&&has(said,"equipment: ff7-equipment\n")&&
-              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 5 rows, 5 columns; stalls 1 rows, 3 columns; starting_bag 4 rows, 3 columns; starting_characters 3 rows, 32 columns; weapons 16 rows, 27 columns;\n")&&
+              has(said,"characters 3 rows, 22 columns; ")&&has(said,"shops 5 rows, 5 columns; stalls 1 rows, 3 columns; starting_bag 4 rows, 3 columns; starting_characters 3 rows, 32 columns; talk 3 rows, 2 columns; weapons 16 rows, 27 columns;\n")&&
               has(said,"Begins on: room, 8 x 6 squares, 1 sheet, 27 blocked, start 1,3\n")&&
               has(said,"Cheats: everything party\n")&&has(said,"cannot play it yet"),"what a module is, in words");
         check(module.startMap=="room"&&module.start&&module.start->width==8,"its first map is read with it");
@@ -527,6 +548,49 @@ int main(int argc,char** argv){
          check(has(refusal([&]{loadModule(folder);}),"needs tilesets/room-1.png, which is not in the module"),"a sheet that is not there is named");}
         {const auto folder=make("bad-map",card,&packed);auto bad=packedMap;bad[21]=9;write(folder/"maps"/"room.map",bad);
          check(has(refusal([&]{loadModule(folder);}),"Map \"room\": The module's map is damaged"),"a damaged map is named");}
+
+        // --- Battles on the maps: fights that wait at a place, and those that come by chance.
+        {
+            const Rules rules(module.ruleset,module.tables);
+            auto game=rules.newGame(5);
+            Traveller t(module);
+            const auto go=[&](unsigned way){t.tick(way);while(t.walker().walking())t.tick(std::nullopt);return t.arrived();};
+            check(go(3)&&!t.waits(),"without a game nothing waits");
+            t.setGame(&game);
+            check(go(3)&&t.waits()&&t.waits()->mark==7&&t.waits()->battle==1&&t.waits()->says==std::vector<int>{2},"a fight waits on its square");
+            check(!go(1)||!t.waits(),"and on no other");
+            t.goOn({"room",3,3,3,{}});
+            check(go(3)&&t.waits()&&t.waits()->mark==7,"it is as wide as the table says");
+            t.goOn({"room",5,2,3,{}});
+            check(!t.address().fight&&go(3)&&t.walker().x()==6,"who waits for another fight is not there yet");
+            Fights::win(game,7);Fights::win(game,7);
+            check(game.fought==std::vector<int>{7}&&Fights::won(game,7)&&!Fights::won(game,12),"what is won is kept, once");
+            t.goOn({"room",2,3,3,{}});
+            check(go(3)&&!t.waits(),"and does not come again");
+            t.goOn({"room",5,2,3,{}});
+            check(!go(3)&&t.walker().blocked()&&t.walker().x()==5,"now somebody stands there and closes the square");
+            const auto guard=t.address();
+            check(guard.fight&&guard.fight->mark==12&&guard.fight->after==std::vector<int>{1}&&!guard.person,"and answers when the player asks");
+            const auto with=t.render(320,240);
+            Fights::win(game,12);
+            check(with.rgba!=t.render(320,240).rgba,"they are seen until they are beaten");
+            check(!t.address().fight&&go(3),"then the square is free");
+            check(Fights(module.tables).all().size()==2,"what is not there in a new game is passed over");
+            // By chance: the danger grows, a battle comes, and a cheat keeps them away.
+            check(rules.encounters()&&rules.encounters()->here(game,0,5,3)&&!rules.encounters()->here(game,1,5,3),"battles come on the map the table names");
+            int squares=0;
+            Met met;
+            while(met.battle<0&&squares<500){met=rules.walked(game,0,5,3);++squares;}
+            check(met.battle>=0&&squares>5,"a battle comes after some way");
+            check(rules.fight(game,met)!=nullptr,"and can be fought");
+            rules.encounters()->wake(game);
+            check(rules.walked(game,0,5,3).battle<0,"after it the danger is gone");
+            game.peace=true;
+            for(int k=0;k<500;++k)check(rules.walked(game,0,5,3).battle<0,"with the cheat none comes");
+            game.peace=false;
+            for(auto& c:game.characters)c.hp=0;
+            for(int k=0;k<500;++k)check(rules.walked(game,0,5,3).battle<0,"nor when nobody can fight");
+        }
 
         // --- Walking: the module's own map, sheets and figure; the field's rules.
         {
@@ -829,7 +893,7 @@ int main(int argc,char** argv){
             check(menu.character()==1,"and of the next");
             // Equipment: the list offers what the bag holds for this character, and shows what it would do.
             to("Cheats");
-            check(menu.page()=="cheats"&&menu.screen().left.size()==9,"both cheats are offered, and what goes with the first");
+            check(menu.page()=="cheats"&&menu.screen().left.size()==10,"both cheats are offered, and what goes with the first");
             menu.press(Key::ok);
             menu.press(Key::down);menu.press(Key::ok);
             {const auto w=menu.rules().worth(menu.game(),1);

@@ -49,8 +49,12 @@ public:
     }
     int ground(std::size_t battle) const override {return book_.meetings.at(battle).stage;}
     std::unique_ptr<Battle> begin(const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const override {
+        return met(game,worths,{int(battle),false},chance,speed);
+    }
+    std::unique_ptr<Battle> met(const Game& game,const std::vector<Worth>& worths,const Met& what,std::uint32_t chance,int speed) const override {
+        const auto battle=std::size_t(what.battle);
         if(battle>=book_.meetings.size()||book_.meetings[battle].places.empty())throw std::runtime_error("Nobody waits in battle "+std::to_string(battle)+".");
-        return std::make_unique<ff7::Fight>(book_,doors_,game,worths,battle,chance,speed);
+        return std::make_unique<ff7::Fight>(book_,doors_,game,worths,battle,chance,speed,what.surprise);
     }
 private:
     ff7::Book book_;

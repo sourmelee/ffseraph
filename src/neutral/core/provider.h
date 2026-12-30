@@ -235,6 +235,15 @@ struct BagDoor {
     virtual int add(Game&,int number,int count) const=0;         // says how many went in
     virtual int take(Game&,int number,int count) const=0;        // all of them or none
 };
+// Door "encounters": battles that come to whoever walks the maps.
+struct Met {int battle=-1;bool surprise=false;}; // a row of the table of battles, -1 none; whether the party may have the first strike
+struct EncountersDoor {
+    virtual ~EncountersDoor()=default;
+    virtual bool here(const Game&,int map,int x,int y) const=0; // whether any can come on this square of this row of `maps`
+    // Somebody has walked onto a square. `party`: what each place of the party is worth. What the rule keeps lies in Game::road.
+    virtual Met step(Game&,int map,int x,int y,const std::vector<Worth>& party) const=0;
+    virtual void wake(Game&) const=0;                           // a saved game goes on, or a battle that was met is over
+};
 // Door "mp": magic points to pay with.
 struct PointsDoor {
     virtual ~PointsDoor()=default;
@@ -484,6 +493,7 @@ public:
     virtual const TimeDoor* time() const {return nullptr;}
     virtual const MindsDoor* minds() const {return nullptr;}
     virtual const ActionsDoor* actions() const {return nullptr;}
+    virtual const EncountersDoor* encounters() const {return nullptr;}
     virtual const Look* look() const {return nullptr;} // the provider of the slot `look`
 };
 struct Doors {
@@ -509,6 +519,7 @@ struct Doors {
     const TimeDoor* time=nullptr;
     const MindsDoor* minds=nullptr;
     const ActionsDoor* actions=nullptr;
+    const EncountersDoor* encounters=nullptr;
 };
 // Whether a guardian the player has knows an ability, whomever it goes with; and the highest level among those that do, 0 none.
 int levelOfKnowing(const GuardiansDoor&,const Game&,int ability);

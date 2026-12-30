@@ -157,5 +157,7 @@ struct ActionsDoor {
     virtual int ground(std::size_t battle) const=0;                     // where it is fought, as Battle::ground
     // Everything handed in must outlive the battle. `worths` by the party's places.
     virtual std::unique_ptr<Battle> begin(const Game&,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const=0;
+    // The same for a battle that was met on a map: a game that knows a first strike says here what it changes.
+    virtual std::unique_ptr<Battle> met(const Game& game,const std::vector<Worth>& worths,const Met& what,std::uint32_t chance,int speed) const {return begin(game,worths,std::size_t(what.battle),chance,speed);}
 };
 }

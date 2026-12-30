@@ -177,7 +177,7 @@ if(SERAPH_MODULES)
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/providers/ff7-limits/limits.cpp
-    src/neutral/providers/ff7-shops/shops.cpp src/neutral/providers/ff7-atb/clock.cpp src/neutral/providers/ff7-ai/minds.cpp
+    src/neutral/providers/ff7-shops/shops.cpp src/neutral/providers/ff7-encounters/encounters.cpp src/neutral/providers/ff7-atb/clock.cpp src/neutral/providers/ff7-ai/minds.cpp
     src/neutral/providers/ff7-battle/ask.cpp
     src/neutral/providers/ff7-battle/battle.cpp src/neutral/providers/ff7-battle/book.cpp src/neutral/providers/ff7-battle/fight.cpp
     src/neutral/providers/ff7-battle/scene.cpp src/neutral/providers/ff7-battle/deed.cpp src/neutral/providers/ff7-battle/blow.cpp
@@ -196,7 +196,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp src/neutral/providers/ff9-shops/shops.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/battle_screen.cpp src/neutral/battle_page.cpp src/neutral/battle_art.cpp
-    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
+    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/fights.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)

@@ -80,6 +80,7 @@ std::vector<Menu::Cheat> Menu::cheats() const {
         if(rules_.remodel())out.push_back(Cheat::remodel);
         if(rules_.abilities())out.push_back(Cheat::points);
         if(!battles_.empty())out.push_back(Cheat::battles);
+        if(rules_.encounters())out.push_back(Cheat::peace);
         if(jukebox&&!jukebox->songs().empty())out.push_back(Cheat::songs);
     }
     if(cheat("party"))out.push_back(Cheat::party);
@@ -100,6 +101,7 @@ std::string_view Menu::cheatName(Cheat cheat){
     case Cheat::remodel:return "Remodel";
     case Cheat::points:return "Learn from what is worn";
     case Cheat::battles:return "Battles";
+    case Cheat::peace:return "Battles on the way";
     case Cheat::songs:return "Songs";
     case Cheat::party:break;
     }
@@ -123,6 +125,7 @@ std::string Menu::cheatHelp(Cheat cheat) const {
     case Cheat::remodel:return "Opens the shop that makes what is worn into another, from things of the bag.";
     case Cheat::points:return "Everybody in the party gains "+std::to_string(cheatPoints)+" "+std::string(rules_.abilities()->gathers())+", as after a battle: each thing worn gives them to what it teaches.";
     case Cheat::battles:return "Lists every battle of the game; each can be fought from here.";
+    case Cheat::peace:return game_.peace?"None come now while the party walks. OK lets them come again.":"They come while the party walks. OK keeps them away; what waits at a place still waits.";
     case Cheat::songs:return "Lists the songs of the game that can be heard; each can be played from here.";
     case Cheat::party:break;
     }
@@ -748,6 +751,9 @@ void Menu::open(){
         }else if(all[cursor_]==Cheat::shops){page_="shops";cursor_=0;calling_=false;
         }else if(all[cursor_]==Cheat::remodel){event_=Event::refused;remodelling("cheats");
         }else if(all[cursor_]==Cheat::battles){page_="battles";cursor_=std::min(fought_,battles_.size()-1);
+        }else if(all[cursor_]==Cheat::peace){
+            game_.peace=!game_.peace;
+            said_=game_.peace?"No battle comes on the way now.":"Battles come on the way again.";
         }else if(all[cursor_]==Cheat::songs){page_="songs";cursor_=0;
         }else{page_="order";cursor_=0;}
         return;

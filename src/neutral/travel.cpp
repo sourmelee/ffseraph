@@ -65,7 +65,7 @@ const Way* Ways::into(int row) const {
     return nullptr;
 }
 
-Traveller::Traveller(const Module& module):module_(module),ways_(module.tables),residents_(module.tables),walker_(std::make_unique<Walker>(module)){
+Traveller::Traveller(const Module& module):module_(module),ways_(module.tables),residents_(module.tables),fights_(module.tables),walker_(std::make_unique<Walker>(module)){
     figure_=figureOfCharacter(module.tables,std::size_t(module.ruleset.startParty.front())); // the walker above has refused a module that begins with nobody
     map_=ways_.row(module.startMap);
     settle(gather(map_,*walker_,0));
@@ -76,7 +76,8 @@ std::unique_ptr<Crowd> Traveller::gather(int row,const Walker& walker,int arriva
 }
 void Traveller::settle(std::unique_ptr<Crowd> crowd){
     crowd_=std::move(crowd);
-    walker_->setTaken([who=crowd_.get()](int x,int y){return who->taken(x,y);});
+    guards_=Guards(module_.folder,module_.tables,fights_,map_,walker_->map());
+    walker_->setTaken([this,who=crowd_.get()](int x,int y){return who->taken(x,y)||(game_&&guards_.at(*game_,x,y));});
 }
 const std::string& Traveller::place() const {return ways_.place(map_);}
 void Traveller::setThroughWalls(bool on){walker_->setThroughWalls(on);if(next_)next_->setThroughWalls(on);}
@@ -121,6 +122,7 @@ void Traveller::change(){
 
 void Traveller::tick(std::optional<unsigned> direction){
     crowd_->said();
+    arrived_=false;
     const bool still=dark_!=0; // while the picture changes nobody moves
     step(direction);
     if(!still&&!dark_)crowd_->tick([this](int x,int y){return walker_->on(x,y);});
@@ -138,6 +140,7 @@ void Traveller::step(std::optional<unsigned> direction){
     if(walker_->steps()!=before){
         said_.clear();
         if(const auto* way=ways_.at(map_,walker_->x(),walker_->y(),false))take(*way);
+        arrived_=!dark_;
     }else if(walker_->blocked()&&(!stood||walker_->facing()!=faced)){ // against a door that is a closed square, or past the map's edge; once, however long the key is held
         const int x=walker_->x()+stepX[walker_->facing()],y=walker_->y()+stepY[walker_->facing()];
         if(!walker_->map().blocked(x,y))return; // only a side is shut
@@ -148,6 +151,13 @@ Traveller::Answer Traveller::address(){
     if(dark_||walker_->walking())return {};
     const auto found=crowd_->ask(walker_->x(),walker_->y(),walker_->facing(),[this](int mark){return opened(mark);});
     if(found.person||found.chest)return {found.person,found.chest,false};
+    if(game_){
+        const int x=walker_->x(),y=walker_->y(),i=x+stepX[walker_->facing()],j=y+stepY[walker_->facing()];
+        const auto* fight=guards_.at(*game_,i,j); // whoever stands there, however the fight begins
+        if(!fight)fight=fights_.at(*game_,map_,x,y,true);
+        if(!fight)fight=fights_.at(*game_,map_,i,j,true);
+        if(fight)return {nullptr,nullptr,false,fight};
+    }
     return {nullptr,nullptr,ask()};
 }
 bool Traveller::ask(){
@@ -181,7 +191,9 @@ void Traveller::goOn(const Whereabouts& there){
     }
 }
 ImagePixels Traveller::render(int width,int height) const {
-    auto out=walker_->render(width,height,crowd_->shown(),crowd_->patches([this](int mark){return opened(mark);}));
+    auto others=crowd_->shown();
+    if(game_)for(auto& one:guards_.shown(*game_,walker_->map()))others.push_back(one);
+    auto out=walker_->render(width,height,others,crowd_->patches([this](int mark){return opened(mark);}));
     if(!dark_)return out;
     const int light=dark_<=fade?fade-dark_:dark_-fade; // down to nothing, and up again
     for(std::size_t i=0;i+3<out.rgba.size();i+=4)for(std::size_t c=0;c<3;++c)out.rgba[i+c]=std::uint8_t(out.rgba[i+c]*light/fade);

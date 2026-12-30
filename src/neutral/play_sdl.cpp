@@ -430,6 +430,9 @@ public:
     // A battle takes the place of the menu until it is over; it is chosen on the menu's page of battles.
     bool fights()const{return battle_!=nullptr;}
     const BattleScreen* battle()const{return battle_.get();}
+    // A battle that came on the map: when it is over the menu is closed, not left on a page; `over` is told how it ended.
+    bool meet(const Met& what){used_=Clock::now();return met_=fight(what);}
+    std::function<void(Battle::End)> over;
     void step(bool runs){if(battle_)battle_->step(runs);} // a sixtieth of a second
     Menu::Event event()const{return event_;}              // what the last key did, in the menu or in the battle
     // Somebody says something: shown over the map, a page at a time, until it is all said.
@@ -499,23 +502,33 @@ private:
     bool ownLook()const{return menu_.options[0].at<own_.size();}
     int look()const{return ownLook()?1:int(menu_.options[0].at-own_.size());} // a module's own look follows the family of the Advance games: party, and the entries in one column at the right
     void settle(){menu_.entryColumns=menuEntryColumns(look());}
+    bool fight(const Met& what){
+        try{
+            BattleScreen::Setting how;
+            if(const auto* o=option("Battle speed"))how.speed=o->at==0?0:o->at==2?255:128;
+            if(const auto* o=option("Battle clock"))how.waits=o->at==0;
+            menu_.game().seconds=seconds();
+            battle_=std::make_unique<BattleScreen>(menu_.rules(),menu_.game(),what,how);
+        }catch(const std::exception& error){std::cerr<<"FFSeraph: the battle cannot be fought: "<<error.what()<<'\n';return false;}
+        return true;
+    }
     template<class What> bool act(What key){ // a key, or an entry of the bar
         used_=Clock::now();
         if constexpr(std::is_same_v<What,Menu::Key>)if(battle_){
             const bool on=battle_->press(key);
             event_=battle_->event();
-            if(!on)battle_.reset(); // back on the page it was chosen on
-            return true;
+            if(on)return true;
+            const auto how=battle_->end();
+            battle_.reset(); // back on the page it was chosen on
+            if(!met_)return true;
+            met_=false;
+            if(const auto* door=menu_.rules().encounters())door->wake(menu_.game());
+            if(over)over(how);
+            return false; // or on the map
         }
         const bool chooses=menu_.page()=="config",open=menu_.press(key);
         event_=menu_.event();
-        if(const auto battle=menu_.takeBattle())try{
-            BattleScreen::Setting how;
-            if(const auto* o=option("Battle speed"))how.speed=o->at==0?0:o->at==2?255:128;
-            if(const auto* o=option("Battle clock"))how.waits=o->at==0;
-            menu_.game().seconds=seconds();
-            battle_=std::make_unique<BattleScreen>(menu_.rules(),menu_.game(),*battle,how);
-        }catch(const std::exception& error){event_=Menu::Event::refused;std::cerr<<"FFSeraph: the battle cannot be fought: "<<error.what()<<'\n';}
+        if(const auto battle=menu_.takeBattle();battle&&!fight({int(*battle),false}))event_=Menu::Event::refused;
         if(chooses){
             for(std::size_t i=0;i<menu_.options.size();++i)settings_.choose(kept(i),menu_.options[i].values[menu_.options[i].at]);
             if(menu_.page()!="config")settings_.write();
@@ -549,6 +562,7 @@ private:
     BattlePictures battlePictures_;
     BattleArt battleArt_;
     std::unique_ptr<BattleScreen> battle_;
+    bool met_=false;         // it came on the map
     Menu::Event event_=Menu::Event::none;
     ImagePixels hand_;
     bool pointer_=false,pad_=false;
@@ -588,6 +602,7 @@ private:
     bool on_=false;
 };
 
+constexpr int closingSteps=18; // steps of the game the map takes to close before a battle
 constexpr int placeShown=75; // steps of the game the name of a place stands over the map
 
 Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
@@ -602,6 +617,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     std::unique_ptr<MenuWindow> menu;
     std::string shownPlace;
     int placeSteps=0;
+    bool stepped=false; // the party came to another square, and nobody has asked yet whether a battle comes there
     const auto arrive=[&]{shownPlace=traveller.place();placeSteps=shownPlace.empty()?0:placeShown;};
     // The songs: the map says which, whoever comes to it.
     Music music(module.folder,module.tables,MusicDevice::rate);
@@ -609,13 +625,14 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     int heardOn=traveller.map();
     SaveFolder saves(module,keepFolder()/module.id/"saves",
         [&]{return SaveFolder::Now{traveller.whereabouts(),menu->seconds(),traveller.place()};},
-        [&](const SaveFolder::Now& now){traveller.goOn(now.spot);menu->goOn(now.seconds);arrive();heardOn=traveller.map();music.begin(heardOn);});
+        [&](const SaveFolder::Now& now){traveller.goOn(now.spot);stepped=false;menu->goOn(now.seconds);arrive();heardOn=traveller.map();music.begin(heardOn);});
     try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
     if(menu){
         menu->menu().saves=&saves;
         menu->menu().jukebox=&listening;
         traveller.setOpened([&](int mark){return chestOpened(menu->menu().game(),mark);});
+        traveller.setGame(&menu->menu().game());
     }
     Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
     const auto listen=[&]{ // what Config says for the ear
@@ -632,6 +649,22 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     const auto& cheats=module.ruleset.cheats;
     const bool mayPassWalls=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
     bool menuOpen=false;
+    // A battle that comes on the map: the picture closes, then it begins. What waited at a place speaks before and after it.
+    std::optional<Met> comes;
+    const Waits* waited=nullptr;
+    int closing=0;
+    const auto speak=[&](const std::vector<int>& says){
+        std::vector<Line> lines;
+        for(const int line:says)lines.push_back(traveller.residents().line(line));
+        if(!lines.empty())menu->say(std::move(lines));
+    };
+    const auto meets=[&](const Waits& w){waited=&w;comes=Met{w.battle,false};closing=0;speak(w.says);};
+    if(menu)menu->over=[&](Battle::End how){
+        const auto* w=std::exchange(waited,nullptr);
+        if(!w||how!=Battle::End::won)return;
+        Fights::win(menu->menu().game(),w->mark);
+        speak(w->after);
+    };
     const auto act=[&](int key,bool pad=false){ // what a key or a button does in the open menu
         Menu::Key pressed;
         switch(key){
@@ -655,11 +688,10 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     const auto ask=[&]{
         const auto found=menu?traveller.address():Traveller::Answer{nullptr,nullptr,traveller.ask()};
         if(found.person){
-            std::vector<Line> lines;
-            for(const int line:found.person->says)lines.push_back(traveller.residents().line(line));
-            menu->say(std::move(lines));
+            speak(found.person->says);
             if(found.person->heals){menu->menu().rules().heal(menu->menu().game(),found.person->heals);sounds.play(Menu::eventName(Menu::Event::used));}
-        }else if(found.chest){
+        }else if(found.fight)meets(*found.fight);
+        else if(found.chest){
             const auto before=menu->menu().game().opened.size();
             menu->say({{"",openChest(menu->menu().game(),menu->menu().rules(),*found.chest)}});
             sounds.play(Menu::eventName(menu->menu().game().opened.size()>before?Menu::Event::used:Menu::Event::refused));
@@ -688,6 +720,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                     menu->goOnSpeaking();
                 else stage.padEvent(e);
             }
+            else if(comes&&(toggles||leaves))continue; // a battle is about to begin
             else if(toggles&&menu&&menu->fights())continue; // nobody leaves a battle by the menu's key
             else if(toggles&&menu){
                 menuOpen=!menuOpen;
@@ -734,8 +767,21 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         }
         for(int step=0;step<due;++step){
             // Nobody walks while the menu is open or somebody speaks; only who was on the way in when it opened arrives.
-            if((menu&&menu->speaking())||(menuOpen&&!traveller.walker().walking()&&!traveller.changing()))continue;
+            if((menu&&menu->speaking()))continue;
+            if(comes){ // nobody moves any more
+                if(++closing<=closingSteps)continue;
+                if(menu->meet(*comes))menuOpen=true;else waited=nullptr;
+                comes.reset();closing=0;
+                continue;
+            }
+            if((menuOpen&&!traveller.walker().walking()&&!traveller.changing()))continue;
             traveller.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get()));
+            stepped=stepped||traveller.arrived();
+            if(menu&&stepped&&!menuOpen){ // who opened the menu on the way meets it when it is closed
+                stepped=false;
+                if(const auto* w=traveller.waits())meets(*w);
+                else if(const auto met=menu->menu().rules().walked(menu->menu().game(),traveller.map(),traveller.walker().x(),traveller.walker().y());met.battle>=0){comes=met;closing=0;}
+            }
             if(traveller.map()!=heardOn){heardOn=traveller.map();music.arrive(heardOn);}
             if(traveller.place()!=shownPlace)arrive();
             else if(placeSteps>0&&!menuOpen)--placeSteps;
@@ -759,6 +805,11 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                 SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
                 const SDL_Rect to{0,0,width*scale,height*scale};
                 SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
+                if(comes&&closing>0){ // bars close over the picture from both sides in turn
+                    SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
+                    const int bar=8*scale,wide=width*scale,shut=wide*std::min(closing,closingSteps)/closingSteps;
+                    for(int row=0;row*bar<height*scale;++row){const SDL_Rect over{row%2?wide-shut:0,row*bar,shut,bar};SDL_RenderFillRect(renderer.get(),&over);}
+                }
                 if(menu&&menu->speaking()){
                     int outputWidth=0,outputHeight=0;
                     SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);

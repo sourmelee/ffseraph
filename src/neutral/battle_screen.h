@@ -24,7 +24,8 @@ public:
     static constexpr int steps=60; // of the clock in a second
     // The rules and the game must outlive this. What the battle leaves goes into the game when it is over; after a
     // battle that is lost the game is the one it was before.
-    BattleScreen(const Rules&,Game&,std::size_t battle,Setting);
+    BattleScreen(const Rules&,Game&,const Met&,Setting);
+    BattleScreen(const Rules& rules,Game& game,std::size_t battle,Setting setting):BattleScreen(rules,game,Met{int(battle),false},setting){}
 
     void step(bool runs);      // a sixtieth of a second; `runs`: the keys to run away are held
     bool press(Key);           // false: the battle is over and was left
@@ -80,7 +81,7 @@ public:
     Battle::End end() const {return end_;}
     std::string itemName(int number) const;            // of the bag
 private:
-    void begin(std::size_t battle);
+    void begin(const Met&);
     void ask();                // whoever is ready and not yet asked
     void drop();               // nobody is asked any more
     void choose();             // OK on what is open

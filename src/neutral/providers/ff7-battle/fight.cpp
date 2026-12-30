@@ -20,6 +20,7 @@ constexpr int skillKind=7;       // of Materia: what learns from enemies
 constexpr int noBackTurned=0x3D6;  // the one battle between two groups in which the middle one of the party has nobody behind them
 constexpr int slotsBreak=0x2C;    // the break whose three wheels are pictures
 constexpr int sentenceDone=0x36; // the attack that a death sentence is
+constexpr int canBeSurprised=0x10; // of a battle's flags: the party may have the first strike
 enum Ended {lostAll=2,gotAway=4,sentAway=8,finished=0x20};
 constexpr int duel=8; // of the flags a script sets: one against one, with nothing but limit breaks
 constexpr int speedOfDuel=0x80; // whatever the player has set
@@ -42,9 +43,10 @@ std::uint32_t Dice::oneByRest(std::uint32_t mask){
 }
 
 // --- Who stands there -----------------------------------------------------------
-Fight::Fight(const Book& book,const Doors7& doors,const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed):
+Fight::Fight(const Book& book,const Doors7& doors,const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed,bool surprise):
     book_(book),doors_(doors),dice_(book.chances,chance),meeting_(book.meetings.at(battle)),battle_(int(battle)),bag_(game.bag),gil_(game.gil){
     shared_=game.shared;fled_=int(game.fled);played_=game.seconds;otherChance_=chance|1;
+    if(surprise&&meeting_.flags&canBeSurprised&&!meeting_.kind)meeting_.kind=1; // BATINI.X 801B23E0
     clock_=doors_.time->clock(speed);
     stand(game,worths);
     meet(battle);

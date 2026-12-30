@@ -74,7 +74,7 @@ struct Extra {
     void (*write)(Out&,const Game&);
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
 };
-extern const std::array<Extra,9> extras;
+extern const std::array<Extra,10> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -151,7 +151,7 @@ std::size_t charactersIn(In& in,const Game& g){
     return n;
 }
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,9> extras{{
+const std::array<Extra,10> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -333,6 +333,17 @@ const std::array<Extra,9> extras{{
              g.characters[i].back=in.flag();
          }
      }},
+    // The way: what the rule of its battles keeps between two squares, the fights that waited at a place and are won, and the cheat that no battle comes.
+    {"ROAD",1,
+     [](const Game& g){return !g.road.empty()||!g.fought.empty()||g.peace;},
+     [](Out& o,const Game& g){o.row(g.road);o.row(g.fought);o.u8(g.peace);},
+     [](In& in,unsigned,Game& g,const Rules& rules,const Tables&){
+         const auto road=in.row();
+         g.fought=in.row();g.peace=in.flag();
+         require(std::adjacent_find(g.fought.begin(),g.fought.end(),[](int a,int b){return a>=b;})==g.fought.end()&&(g.fought.empty()||(g.fought.front()>=0&&g.fought.back()<=65535)),
+             "The saved game is damaged: a fight cannot be right.");
+         if(rules.encounters()&&road.size()==g.road.size())g.road=road; // of another rule by now: the way begins anew
+     }},
 }};
 // For each name of the file its place in `now`, -1 where these rules have none of that name.
 std::vector<int> matched(const std::vector<std::string>& names,const std::vector<std::string>& now){
@@ -384,12 +395,12 @@ bool same(const Character& a,const Character& b){
 }
 }
 bool sameGame(const Game& a,const Game& b){
-    const auto& [characters,party,bag,stock,gil,opened,guardians,met,jobs,cards,designs,visited,savePoint,chance,magicOrder,shared,fled,seconds]=a;
+    const auto& [characters,party,bag,stock,gil,opened,guardians,met,jobs,cards,designs,visited,road,fought,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
     (void)savePoint; // is not saved: where the party stands says it
     (void)seconds;   // is saved beside the game: Played::seconds
     return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
         alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&opened==b.opened&&
-        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled;
+        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled&&road==b.road&&fought==b.fought&&peace==b.peace;
 }
 
 std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,const Played& played,std::uint64_t savedAt){

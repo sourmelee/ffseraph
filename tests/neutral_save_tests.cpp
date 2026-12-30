@@ -124,6 +124,9 @@ Game played(const Module& module,const Rules& rules,std::uint32_t seed){
     game.chance=dice()|1;
     if(rules.choices().magicOrder>1)game.magicOrder=below(std::size_t(rules.choices().magicOrder));
     for(int mark=below(9);mark<=65535&&game.opened.size()<std::size_t(seed%40);mark+=1+below(3000))game.opened.push_back(mark); // chests
+    for(auto& number:game.road)number=below(1<<20); // the way
+    for(int mark=below(5);mark<=65535&&game.fought.size()<std::size_t(seed%7);mark+=1+below(9000))game.fought.push_back(mark);
+    game.peace=below(4)==0;
     return game;
 }
 int roundTrips(const Module& module,int many){

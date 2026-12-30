@@ -139,7 +139,7 @@ struct Doors7 {const TimeDoor* time=nullptr;const MindsDoor* minds=nullptr;const
 
 class Fight final:public Battle,public MindScene {
 public:
-    Fight(const Book&,const Doors7&,const Game&,const std::vector<Worth>&,std::size_t battle,std::uint32_t chance,int speed);
+    Fight(const Book&,const Doors7&,const Game&,const std::vector<Worth>&,std::size_t battle,std::uint32_t chance,int speed,bool surprise=false); // surprise: the party has the first strike where the battle lets it
 
     std::size_t places() const override {return placesAll;}
     int ground() const override {return meeting_.stage;}

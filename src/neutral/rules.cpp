@@ -2,6 +2,7 @@
 #include "providers/ff4-pixel-equipment/equipment.h"
 #include "providers/ff4-pixel-levels/levels.h"
 #include "providers/ff4-pixel-magic/magic.h"
+#include "providers/ff7-encounters/encounters.h"
 #include "providers/ff7-equipment/equipment.h"
 #include "providers/ff7-levels/levels.h"
 #include "providers/ff7-limits/limits.h"
@@ -45,11 +46,11 @@ namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
 constexpr const char* notOpen="No ability that is set opens it.";
-constexpr std::array<Made,37> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,38> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
-    {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},
+    {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},{"encounters","ff7-encounters",makeFf7Encounters},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},{"equipment","ffd-equipment",makeFfdEquipment},
     {"abilities","ffd-magic",makeFfdMagic},{"resources","ffd-use",makeFfdUse},
@@ -97,6 +98,7 @@ Rules::Rules(const Ruleset& ruleset,const Tables& tables):tables_(&tables),activ
         if(p.time())doors_.time=p.time();
         if(p.minds())doors_.minds=p.minds();
         if(p.actions())doors_.actions=p.actions();
+        if(p.encounters())doors_.encounters=p.encounters();
         if(p.look())look_=p.look();
     }
     doors_.worth=[this](const Character& c){return worth(c);};
@@ -494,7 +496,18 @@ int Rules::everyAbility(Game& game) const {
     return learned;
 }
 
-std::unique_ptr<Battle> Rules::fight(Game& game,std::size_t battle,int speed) const {
+Met Rules::walked(Game& game,int map,int x,int y) const {
+    const auto* door=doors_.encounters;
+    if(!door||!doors_.actions||game.peace||!door->here(game,map,x,y))return {};
+    std::vector<Worth> worths;
+    bool stands=false;
+    for(const int who:game.party){
+        worths.push_back(who<0?Worth{}:worth(game,who));
+        stands=stands||(who>=0&&worths.back().hp>0);
+    }
+    return stands?door->step(game,map,x,y,worths):Met{};
+}
+std::unique_ptr<Battle> Rules::fight(Game& game,const Met& what,int speed) const {
     if(!doors_.actions)throw std::logic_error("fight: no such door");
     std::vector<Worth> worths;
     bool stands=false;
@@ -504,7 +517,7 @@ std::unique_ptr<Battle> Rules::fight(Game& game,std::size_t battle,int speed) co
     }
     if(!stands)throw std::runtime_error("Nobody of the party can fight.");
     const auto chance=std::uint32_t(game.throwDice(0x10000))<<16|std::uint32_t(game.throwDice(0x10000));
-    return doors_.actions->begin(game,worths,battle,chance,speed);
+    return doors_.actions->met(game,worths,what,chance,speed);
 }
 std::string Rules::buy(Game& game,const Good& good,int count) const {
     const auto* shops=doors_.shops;

@@ -116,6 +116,7 @@ provider is a part of the neutral core that fills one slot of a ruleset:
 | `battle` | `ff7-battle` |
 | `limits` | `ff7-limits` |
 | `monsters` | `ff7-ai` |
+| `encounters` | `ff7-encounters` |
 | `menus` | `items`, `magic`, `materia`, `equipment`, `status`, `order`, `limit`, `config`, `save`, `cheats` |
 | `look` | `ff7-look` (its own style; FFSeraph's three looks stay in the list) |
 
@@ -141,7 +142,7 @@ jobs, Junction with another party size). So from the first provider on:
   game's equipment may tomorrow. The doors: `time`, `levels`, `sockets`,
   `equipment`, `mp`, `items`, `stocks`, `spells`, `commands`, `materia`,
   `junction`, `gf`, `actions`, `limit`, `jobs`, `abilities`, `cells`, `shops`,
-  `refining`, `remodel`. Each is an interface of the core; each
+  `refining`, `remodel`, `encounters`. Each is an interface of the core; each
   provider's `offers` and `needs` stand in the list of providers and must
   equal FFSentinel's `data/module_providers.json`. A ruleset in which a need is
   not offered is refused at the start with a sentence that names both.
@@ -674,6 +675,8 @@ it always did.
 | `src/neutral/providers/ff7-atb/` | Final Fantasy VII: the clock of a battle and the gauges (door `time`; BATTLE.X 800AE954, BATINI.X 801B0668, 801B085C) |
 | `src/neutral/providers/ff7-ai/` | Final Fantasy VII: the scripts of monsters, battles and characters (door `minds`; the stack machine of BATTLE.X). It knows the language, not what a battle is made of: that it reads through `MindScene` |
 | `src/neutral/providers/ff7-battle/` | Final Fantasy VII: its battles (door `actions`). `book` the module's tables; `fight` who stands there, the rows of orders, the clock, statuses that come and go; `deed` what an order becomes; `blow` hits, damage, statuses, stealing, transformations; `scene` what a script sees; `spoils` what a battle brings (BATRES.X); `ask` what a screen asks. What reads like a fault is the game's and is kept |
+| `src/neutral/providers/ff7-encounters/` | Final Fantasy VII: the battles that come to whoever walks (door `encounters`; FIELD.BIN 800ABA70): the danger that grows with the way over the map's rareness, the four special battles before the six plain ones, not the same one twice where it can be helped, and what Materia say to all of it. A square is what one runs in eight of the game's pictures, one check |
+| `src/neutral/fights.*` | **Fights that wait at a place** (30 December), for every module: the table `fights` (FFSentinel `docs/modules/format.md`, "Battles on the maps"). `Fights` says what waits on a square for this game, `Guards` draws those who are seen and closes their squares until they are beaten |
 | `src/neutral/providers/ff7-shops/` | Final Fantasy VII: its shops (door `shops`; SHOPMENU.MNU 801D1CC4): what each sells, how many can be bought beside what the bag holds and the known characters wear, what is paid for a thing and for a Materia. Buying and selling themselves are the core's (`Rules::buy`, `sell`, `sellStone`), so another game brings only its goods and prices |
 | `src/neutral/providers/items/` | Any game: the bag (door `items`). The module's table `bag` says which tables' rows lie in it and under which numbers, and how many of one it holds; there is a place for every number; `starting_bag` is a new game's. Putting in goes onto what is there, else into the first empty place, never above the most; taking out is all or nothing |
 | `src/neutral/menu.*` | The module's menu as a model without a window: the entries of the card's slot `menus` in its order; a page about one character asks first whose; each page asking the rules through their doors. With their code: `status`, `equipment` (the list is what the bag holds that this character may wear, and beside it what the change would do, reckoned by the rules on a copy), `materia` (a stone between socket and stock; its level by hand only with `cheat=everything`), `items` (the bag; Enter asks for whom and uses, and the list stays open), `magic` (a character's spells; those for battle are dim; O spreads one over the party when something lets it), `order` (the party's places; with `cheat=party` anybody), `config` (what the window offers to choose), `save` (the places for saved games, when the window gives them: an empty one is saved to at once, a full one asks what to do), `cheats` (`everything` also halves the party's HP and MP, to have something to heal, and takes every place for a save point). The others say that they are not built. After a key it says what happened (`event`: moved, chosen, refused, back, used, worn), which is what a look's sounds are named by. It names no game |
@@ -968,6 +971,26 @@ neither.
   changes (everybody is as in a new game), who walks along a line, shops
   behind a counter, fights in a chest, doors that open before one's eyes.
 
+- **Battles on the maps** (30 December, for all modules): after a step that
+  ends on another square and takes no way, first a fight that waits there is
+  looked for (the table `fights`: a rectangle of squares, a battle, a mark that
+  it is won, who is seen standing there, what is said before and after), then
+  the ruleset is asked for one that comes by chance (door `encounters`,
+  `Rules::walked`). The map closes, the battle's screen takes its place, and
+  after it one stands where one stood. What the rule keeps between two squares
+  are whole numbers only it understands (`Game::road`); they, the marks and the
+  cheat *Battles on the way* are saved (chunk `ROAD`). **How another game gets
+  it:** a provider in the slot `encounters` with `here`, `step` and `wake`; its
+  `ActionsDoor` may override `met` where a battle one meets differs from one
+  that is chosen (a first strike), else nothing. `ff7-encounters` gives what
+  FFSentinel's `tools/ff7_encounters.py` gives on 300 cases of made-up tables,
+  and that equals the game's field program on 20,000 ways with 385,355 checks.
+  With the first strike in them 1,500 more battles of the owner's module went
+  as in the game (25,619 states, none different). **A battle that is lost** gives the
+  party back as it was before it, on the same square; there is no *game over*.
+  **Not in it yet:** fights in chests, the battle's song, and that a story
+  changes which of a map's two tables is used.
+
 - **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,
   `ff9-equipment`, `ff9-abilities`, `ff9-use` and `ff9-look`, equal to
@@ -1020,6 +1043,7 @@ the test room (M6).
 | M5, first part | `ff7-limits` and `ff7-shops`, the pages Limit and a shop; monsters, attacks, battles and scripts as tables of the module | Equal to the reference rules on every vector; a level is set, things are bought and sold | done 29 December 2026 |
 | M5, the battle's rules | The core's part of a battle (`core/battle.h`); `ff7-atb`, `ff7-battle`, `ff7-ai`; rewards | Equal to the game's own program on the bench; battles are won, lost and run from | done 30 December 2026 |
 | M5, the battle's screen | One screen for every game that has the door `actions`, on the page canvas in the chosen look; reached from the cheats | Battles are won and lost through it | done 30 December 2026 |
+| M5, battles on the maps | The door `encounters`, `ff7-encounters`; the table `fights` | Equal to the reference rule on every vector; one is met, fought and left on a map | done 30 December 2026 |
 | M6 | The test room as a Windows test program | The owner plays it | |
 | M9, the rules of the menu | VIII: levels, weapons, GFs, Junction, stocks, items and spells outside battle, their pages, its look | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Draw and shops wait for M5 |
 | M11, the rules of the menu | IX: levels, equipment, abilities with AP and magic stones, items and spells outside battle, the page Abilities, its two looks | Equal to the reference rules on every vector, made-up tables and the owner's; every page laid out without a fault | done 29 December 2026; battle, Trance and shops wait for M5 |

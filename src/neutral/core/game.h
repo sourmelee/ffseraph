@@ -42,6 +42,9 @@ struct Game {
     std::vector<int> cards;            // by row of the table of cards (door `refining`): how many of each the player has
     std::vector<bool> designs;         // by row of what the door `remodel` makes: whether the player knows how
     std::vector<bool> visited;         // by shop (door `shops`): whether the party has been there
+    std::vector<int> road;             // what the rule of the door `encounters` keeps between two squares: whole numbers only it understands
+    std::vector<int> fought;           // the marks of the fights that waited at a place and are won, in their order (fights.h)
+    bool peace=false;                  // a cheat: no battle comes on the way
     bool savePoint=false;              // whether the party stands where the game can be saved
     std::uint32_t chance=1;            // where the throws of this game stand
     int magicOrder=0;                  // the player's choices that change what a character is worth

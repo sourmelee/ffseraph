@@ -21,6 +21,7 @@ slot.equipment=ff7-equipment
 slot.battle=ff7-battle
 slot.limits=ff7-limits
 slot.monsters=ff7-ai
+slot.encounters=ff7-encounters
 slot.menus=items
 slot.menus=magic
 slot.menus=materia

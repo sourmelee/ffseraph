@@ -9,8 +9,8 @@ int count(std::uint32_t bits){int n=0;for(;bits;bits&=bits-1)++n;return n;}
 constexpr int actsFor=34,hitsFor=40,fallsFor=24,wordsLeast=70,stepsALetter=2,turnsEvery=5;
 }
 
-BattleScreen::BattleScreen(const Rules& rules,Game& game,std::size_t battle,Setting setting):rules_(rules),game_(game),before_(game),setting_(setting){begin(battle);}
-void BattleScreen::begin(std::size_t battle){
+BattleScreen::BattleScreen(const Rules& rules,Game& game,const Met& battle,Setting setting):rules_(rules),game_(game),before_(game),setting_(setting){begin(battle);}
+void BattleScreen::begin(const Met& battle){
     battle_=rules_.fight(game_,battle,setting_.speed);
     last_.assign(battle_->places(),{});
     end_=Battle::End::no;
@@ -387,7 +387,7 @@ void BattleScreen::finish(){
     const auto got=battle_->settle(game_);
     look();
     if(end_==Battle::End::won){
-        if(next>=0){begin(std::size_t(next));return;}
+        if(next>=0){begin({next,false});return;}
         const auto number=[](std::uint32_t n){return std::to_string(n);};
         Leaf sums{"Victory",{line("Experience "+number(got.experience)),line("AP "+number(got.points)),line("Gil "+number(got.gil))}};
         for(const int item:got.items){

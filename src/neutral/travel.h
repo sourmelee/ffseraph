@@ -9,6 +9,7 @@
 // (tests/fixtures/module_ways_route.txt; a module of the owner in a private
 // run): both must stand on the same square of the same map after every step.
 #include "core/whereabouts.h"
+#include "fights.h"
 #include "walk.h"
 #include <deque>
 #include <memory>
@@ -62,13 +63,18 @@ public:
     bool ask();
     // The player asks whoever or whatever is there: somebody, a chest (it is opened by openChest, people.h), else a way.
     // While somebody speaks the game does not step; the next step ends it.
-    struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;bool way=false;};
+    struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;bool way=false;const Waits* fight=nullptr;};
     Answer address();
     ImagePixels render(int width,int height) const;
 
     // Which chests are opened, by their marks: asked whenever it matters. Without it all are closed.
     void setOpened(std::function<bool(int mark)> opened) {opened_=std::move(opened);}
     const Residents& residents() const {return residents_;}
+    // The game that is played, for the fights that wait at a place (fights.h). It must outlive the traveller; without it none waits.
+    void setGame(const Game* game) {game_=game;}
+    // Whether the last step of the game ended on another square, and no way was taken there: a battle may come.
+    bool arrived() const {return arrived_;}
+    const Waits* waits() const {return game_?fights_.at(*game_,map_,walker_->x(),walker_->y(),false):nullptr;}
     const Crowd& crowd() const {return *crowd_;}
 
     // Walls stop nobody (a cheat, for looking at maps one cannot reach on foot yet). The map's edge still does.
@@ -102,6 +108,10 @@ private:
     const Module& module_;
     Ways ways_;
     Residents residents_;
+    Fights fights_;
+    Guards guards_;
+    const Game* game_=nullptr;
+    bool arrived_=false;
     std::function<bool(int)> opened_;
     Figure figure_;
     std::unique_ptr<Walker> walker_;

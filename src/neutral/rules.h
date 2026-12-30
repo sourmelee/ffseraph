@@ -46,6 +46,7 @@ public:
     const RefiningDoor* refining() const {return doors_.refining;}
     const RemodelDoor* remodel() const {return doors_.remodel;}
     const ActionsDoor* actions() const {return doors_.actions;}
+    const EncountersDoor* encounters() const {return doors_.encounters;}
     // The module's own look of the menus; nullptr when its look has no code here or is FFSeraph's.
     const Look* look() const {return look_;}
     // A character of the sizes these rules ask for, with nothing in it.
@@ -144,7 +145,11 @@ public:
     // nobody of the party can fight or nobody waits there. `speed` as the
     // player set it, 0 fast to 255. The rules must outlive the battle; what
     // it leaves and brings goes into the game with Battle::settle.
-    std::unique_ptr<Battle> fight(Game&,std::size_t battle,int speed=128) const;
+    std::unique_ptr<Battle> fight(Game&,const Met&,int speed=128) const;
+    std::unique_ptr<Battle> fight(Game& game,std::size_t battle,int speed=128) const {return fight(game,Met{int(battle),false},speed);}
+    // Somebody has walked onto a square of a map (a row of `maps`): the battle that comes, if one does (door `encounters`).
+    // None comes while nobody of the party can fight, or with the cheat Game::peace.
+    Met walked(Game&,int map,int x,int y) const;
     // Somebody whom the player did not know joins: with the level the rules
     // give them and full HP and MP. Says whether they were new.
     bool join(Game&,int character) const;
