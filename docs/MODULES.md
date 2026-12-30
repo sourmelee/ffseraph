@@ -488,6 +488,8 @@ Measured on 30 December 2026 (D3, magic and what is used outside battle):
   built (`lacks`), so that nobody is asked on whom. The door `cells` says
   which levels of spells the abilities in use open (`schools`), the door
   `jobs` which spells the player's characters learn at all (`learnable`).
+- **The gate:** 355 tests answer as before; seven times, each within its limit
+  (at most 2 % apart) on one machine.
 - **Not here yet:** the game's events (Teleport, tents, books), the screen of
   the Memory items, what both parties learn together, a battle's lists (D5).
 
