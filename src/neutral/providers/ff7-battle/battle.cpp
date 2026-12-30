@@ -24,7 +24,7 @@ public:
         book_.value={at("strength"),at("dexterity"),at("luck"),at("attack"),at("defence"),at("magic_attack"),at("magic_defence"),at("hp"),at("mp"),at("cover"),at("experience_more")};
     }
     void meet(const Doors& doors) override {
-        doors_={doors.time,doors.minds,doors.limit,doors.bag,doors.levels,doors.stones};
+        doors_={doors.time,doors.minds,doors.limit,doors.bag,doors.levels,doors.stones,doors.abilities,doors.jobs};
         const auto need=[](const void* door,const char* name){if(!door)throw std::runtime_error("The battles of this ruleset need a provider for the door \""+std::string(name)+"\", and none is there.");};
         need(doors.time,"time");need(doors.bag,"items");
     }

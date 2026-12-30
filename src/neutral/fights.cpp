@@ -33,10 +33,13 @@ Fights::Fights(const Tables& tables){
     const auto maps=rowsOf("maps"),figures=rowsOf("figures"),lines=rowsOf("talk");
     const Columns c{*t};
     const WhenColumns when(*t);
+    const Column* repeat=c.find("repeat",false);
     const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*battle=c.find("battle",true),*mark=c.find("mark",true),*wide=c.find("wide",false),*high=c.find("high",false),
         *needs=c.find("needs",false),*asked=c.find("asked",false),*figure=c.find("figure",false),*facing=c.find("facing",false),*there=c.find("there",false),*says=c.list("says"),*after=c.list("after");
     for(std::size_t i=0;i<t->rows;++i){
         Waits w;
+        w.repeat=c.of(repeat,i,0,0,1)!=0;
+        if(w.repeat&&!c.of(asked,i,0,0,1))wrong("can repeat only a fight the player asks for.");
         w.row=int(i);w.map=int(c.of(map,i,0,0,maps-1));w.x=int(c.of(x,i,0,-4096,4096));w.y=int(c.of(y,i,0,-4096,4096));w.wide=int(c.of(wide,i,1,1,1024));w.high=int(c.of(high,i,1,1,1024));
         w.battle=int(c.of(battle,i,0,0,1<<30));w.mark=int(c.of(mark,i,0,0,65535));w.needs=int(c.of(needs,i,-1,-1,65535));w.asked=c.of(asked,i,0,0,1)!=0;
         w.figure=int(c.of(figure,i,-1,-1,figures-1));w.facing=unsigned(c.of(facing,i,1,0,3));

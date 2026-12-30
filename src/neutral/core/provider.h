@@ -111,6 +111,7 @@ struct JobsDoor {
     virtual std::vector<Lesson> lessons(int job) const=0; // level for level
     virtual int cost(int job,int level) const=0;          // the points it takes to leave a level of it, 0: none can
     virtual bool changes(const Character&) const=0;       // whether they can take another job at all
+    virtual bool changesOutfit() const {return true;}      // whether changing job puts the equipment away
     // The jobs a character can take now, in the order of the game's menu.
     virtual std::vector<int> offers(const Game&,const Character&) const=0;
     virtual int slots(const Character&) const=0;            // for abilities, in the job they have

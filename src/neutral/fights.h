@@ -2,7 +2,7 @@
 // Fights that wait at a place of a module's maps (docs/MODULES.md, "Battles
 // on the maps"): the table `fights` in the columns every module shares
 // (FFSentinel docs/modules/format.md). Whoever steps onto one of its squares
-// fights; once it is won it does not come again. Nothing in it belongs to one
+// fights. Only an explicitly repeatable, requested fight can return. Nothing in it belongs to one
 // game: what comes by chance is the door `encounters`.
 //
 // The rule in words and its reference are FFSentinel's tools/module_fights.py.
@@ -20,6 +20,7 @@ struct Waits {
     int needs=-1;                          // it waits only once the fight with this mark is won
     When when;                             // the story has it there: `from` and `before` alone
     bool asked=false;                      // it begins only when the player asks, on its square or before it
+    bool repeat=false;                     // keep the first win for story gates, allow another challenge
     int figure=-1;                         // who is seen on its first square until it is won: a row of `figures`
     unsigned facing=1;
     std::vector<int> says,after;           // rows of `talk`: before it begins, and when it is won
@@ -35,7 +36,7 @@ public:
     const Waits* at(const Game&,int map,int x,int y,bool asked) const;
     static bool won(const Game&,int mark);
     static void win(Game&,int mark);
-    static bool waits(const Game& game,const Waits& w) {return !won(game,w.mark)&&(w.needs<0||won(game,w.needs))&&w.when.holds(game.story);}
+    static bool waits(const Game& game,const Waits& w) {return (w.repeat||!won(game,w.mark))&&(w.needs<0||won(game,w.needs))&&w.when.holds(game.story);}
 private:
     std::vector<Waits> all_;
 };

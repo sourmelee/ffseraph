@@ -8,6 +8,7 @@
 #include "providers/ff7-limits/limits.h"
 #include "providers/ff7-look/look.h"
 #include "providers/ff7-materia/materia.h"
+#include "providers/prism-training/training.h"
 #include "providers/ff7-shops/shops.h"
 #include "providers/ff7-ai/minds.h"
 #include "providers/ff7-atb/clock.h"
@@ -53,8 +54,9 @@ namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
 constexpr const char* notOpen="No ability that is set opens it.";
-constexpr std::array<Made,44> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,45> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
+    {"abilities","prism-training",makePrismTraining},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},{"encounters","ff7-encounters",makeFf7Encounters},
@@ -696,7 +698,7 @@ std::string Rules::change(Game& game,int character,int job) const {
     if(std::find(offered.begin(),offered.end(),job)==offered.end())return "That job cannot be taken.";
     Game tried=game;
     auto& changed=tried.characters[std::size_t(character)];
-    if(const auto *equipment=doors_.equipment;const auto* bag=doors_.bag){
+    if(const auto *equipment=doors_.equipment;const auto* bag=jobs->changesOutfit()?doors_.bag:nullptr){
         if(equipment)for(std::size_t place=0;place<changed.worn.size();++place)if(changed.worn[place]>=0){
             const int number=bag->number(equipment->places()[place].table,changed.worn[place]);
             if(number>=0&&bag->add(tried,number,1)<1)return "The bag has no room for what is worn now.";

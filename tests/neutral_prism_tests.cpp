@@ -1,0 +1,72 @@
+// Run seraph_neutral_prism_tests PATH_TO_PRISM_HALL. No files are written.
+#include "neutral/core/battle.h"
+#include "neutral/fights.h"
+#include "neutral/save.h"
+#include <iostream>
+#include <stdexcept>
+
+using namespace seraph::neutral;
+namespace {
+void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void win(const Rules& rules,Game& game,const Waits& match,unsigned ap){
+    auto battle=rules.fight(game,std::size_t(match.battle),17);
+    for(int tick=0;tick<30000&&battle->end()==Battle::End::no;++tick){
+        battle->tick(false);
+        for(int i=0;i<200&&battle->act();++i)battle->take();
+        if(battle->end()!=Battle::End::no)break;
+        for(int who:battle->ready()){
+            Order order;
+            order.who=who;
+            order.command=1; // Attack
+            for(std::size_t i=0;i<battle->places();++i){
+                auto foe=battle->at(i);
+                if(foe.there&&foe.foe&&foe.hp>0){order.at=1u<<i;break;}
+            }
+            if(order.at)check(battle->order(order),"attack rejected");
+        }
+    }
+    check(battle->end()==Battle::End::won,"sparring victory");
+    check(battle->settle(game).points==ap,"battle AP");
+    check(!battle->settle(game).points,"repeated settlement");
+    Fights::win(game,match.mark);
+    check(Fights::waits(game,match),"rematch");
+    auto once=match;
+    once.repeat=false;
+    check(!Fights::waits(game,once),"ordinary battle repeated");
+    std::cout<<"Win, "<<ap<<" AP and rematch available\n";
+}
+}
+int main(int argc,char** argv){
+    try{
+        check(argc==2,"pass the Prism Hall module folder");
+        const auto m=loadModule(std::filesystem::u8path(argv[1]));
+        const Rules r(m.ruleset,m.tables);
+        const Fights fights(m.tables);
+        check(r.jobs()&&r.abilities()&&r.stones()&&r.junction()&&fights.all().size()>=2,"missing systems");
+        Played play;
+        play.spot.map=m.startMap;
+        play.spot.x=9;play.spot.y=8;
+        auto& g=play.game;
+        g=r.newGame(1);
+        auto hero=[&]() -> const Character& {return g.characters.at(0);};
+        auto stat=[&](const char* name){return r.worth(g,0).values.at(std::size_t(r.values().need(name,"test")));};
+        const auto initial=hero();
+        const int hp=stat("hp");
+        check(r.junction(g,0,0,0,initial).empty()&&stat("hp")==hp+180,"HP junction");
+        check(r.automatic(g,0,0,hero()).empty()&&hero().junctions.at(2)==1,"automatic junction");
+        check(r.change(g,0,1).empty()&&hero().job==1,"job selection");
+        check(hero().worn==initial.worn&&hero().stones.at(0).kind==initial.stones.at(0).kind,"job changed gear");
+        check(r.turn(g,0,0).empty()&&!r.turn(g,0,3).empty(),"worn and locked skills");
+        win(r,g,fights.all()[0],4);
+        check(hero().jobs.at(1).level==1&&hero().learned.at(0)==4,"job level and gear AP");
+        check(hero().stones.at(0).points==initial.stones.at(0).points+4,"Materia AP");
+        check(r.wear(g,0,1,1).empty()&&hero().chosen.at(0),"learned skill lost on equipment change");
+        win(r,g,fights.all()[1],6);
+        check(hero().jobs.at(1).level==2&&r.turn(g,0,3).empty(),"mastery skill");
+        check(!r.turn(g,0,1).empty(),"Focus cap");
+        check(r.change(g,0,2).empty()&&hero().chosen.at(3),"job mastery not retained");
+        const auto restored=decodeSave(m,r,encodeSave(m,r,play,1));
+        check(sameGame(g,restored.game)&&play.spot==restored.spot,"mixed save round trip");
+        std::cout<<"Prism Hall progression and save passed\n";
+    }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

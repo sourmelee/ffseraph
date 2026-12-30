@@ -135,7 +135,16 @@ private:
 };
 int bitsOf(std::uint32_t);
 
-struct Doors7 {const TimeDoor* time=nullptr;const MindsDoor* minds=nullptr;const LimitDoor* limit=nullptr;const BagDoor* bag=nullptr;const LevelsDoor* levels=nullptr;const StonesDoor* stones=nullptr;};
+struct Doors7 {
+    const TimeDoor* time=nullptr;
+    const MindsDoor* minds=nullptr;
+    const LimitDoor* limit=nullptr;
+    const BagDoor* bag=nullptr;
+    const LevelsDoor* levels=nullptr;
+    const StonesDoor* stones=nullptr;
+    const AbilitiesDoor* abilities=nullptr;
+    const JobsDoor* jobs=nullptr;
+};
 
 class Fight final:public Battle,public MindScene {
 public:

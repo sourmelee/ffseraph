@@ -48,6 +48,9 @@ Spoils Fight::settle(Game& game){
         Spoils::Grown grown;
         grown.character=c.row;grown.from=c.level;
         if(won&&f.who>=0&&!(f.statuses&outOfIt)){
+            // A mixed ruleset may also award AP for worn equipment and jobs.
+            if(doors_.abilities)grown.learnt=doors_.abilities->gain(c,int(out.points));
+            if(doors_.jobs)doors_.jobs->gain(c,int(out.points));
             if(doors_.stones){
                 const auto kinds=c.stones;
                 const auto got=doors_.stones->gain(c,out.points);

@@ -508,10 +508,11 @@ struct Pages:PageFrame {
         const int person=menu.character(),leaf=menu.leaf(),part=int(menu.line());
         const auto& c=game.characters[std::size_t(person)];
         const auto& door=*rules.junction();
-        const auto& guardians=*rules.guardians();
+        const auto* guardians=rules.guardians();
         const auto& stocks=*rules.stocks();
         const bool open=menu.listOpen();
-        header(leaf==0?"Guardians":leaf==1?"Abilities":"Junction",leafEntry(),small?name(person):open?"":leafHint());
+        header(leaf==0?"Guardians":leaf==1?"Abilities":"Junction",guardians?leafEntry():std::vector<Entry>{},
+               small?name(person):open?"":guardians?leafHint():memberHint());
         const auto beings=menu.guardians();
         const auto places=menu.stands();
         const auto slots=door.opened(game,person);
@@ -529,7 +530,7 @@ struct Pages:PageFrame {
             lines(81+leaf,r,1,count,part,!open,[&](int i,Rect cell){
                 const auto tone=open&&i==part?accent:ink;
                 if(leaf==0){
-                    const int one=beings[std::size_t(i)],with=guardians.with(game,one);
+                    const int one=beings[std::size_t(i)],with=guardians->with(game,one);
                     labelled(cell,-1,being(one),with<0?"":name(with),with==person?accent:with<0?ink:dim);
                     return;
                 }
@@ -576,7 +577,7 @@ struct Pages:PageFrame {
             if(open)return menu.cursor()<offered.size()&&offered[menu.cursor()]>=0?menu.help(table,offered[menu.cursor()]):"Take it out.";
             if(part>=count)return {};
             if(leaf==0){
-                const int with=guardians.with(game,beings[std::size_t(part)]);
+                const int with=guardians->with(game,beings[std::size_t(part)]);
                 return with<0?"Goes with nobody. It opens places and brings abilities.":with==person?"Goes with "+name(with)+". Choose it again to part them.":"Goes with "+name(with)+".";
             }
             if(leaf==1)return set(part)<0?(std::size_t(part)<slots.commands?"A command of battle.":"An ability."):menu.help(table,set(part));

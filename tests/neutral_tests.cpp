@@ -72,7 +72,10 @@ std::string swapped(std::string s,const std::string& from,const std::string& to)
     const auto at=s.find(from);check(at!=std::string::npos,"the card has no "+from);
     return s.replace(at,from.size(),to);
 }
-std::string without(std::string s,const std::string& line){return swapped(std::move(s),line+"\n","");}
+std::string without(std::string s,const std::string& line){
+    const auto ending=has(s,line+"\r\n")?"\r\n":"\n";
+    return swapped(std::move(s),line+ending,"");
+}
 // The cases of FFSentinel tools/module_vectors.py: the reference rules there,
 // run on this module's own tables. Each line is a rule, what goes in, "=",
 // what must come out. Returns how many cases of each rule were equal; throws

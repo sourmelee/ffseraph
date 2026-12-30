@@ -176,6 +176,7 @@ if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
+    src/neutral/providers/prism-training/training.cpp
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/providers/ff7-limits/limits.cpp
     src/neutral/providers/ff7-shops/shops.cpp src/neutral/providers/ff7-encounters/encounters.cpp src/neutral/providers/ff7-atb/clock.cpp src/neutral/providers/ff7-ai/minds.cpp
     src/neutral/providers/ff7-battle/ask.cpp
@@ -765,6 +766,9 @@ if(SERAPH_MODULES)
   seraph_test(NAME neutral_battle_pages COMMAND seraph_neutral_battle_page_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" 24)
   seraph_test(NAME neutral_battles_by_lot COMMAND seraph_neutral_battle_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example" 200)
   add_executable(seraph_neutral_tests tests/neutral_tests.cpp)
+  # Optional local integration check. The owner's mixed module stays outside the tree.
+  add_executable(seraph_neutral_prism_tests EXCLUDE_FROM_ALL tests/neutral_prism_tests.cpp)
+  target_link_libraries(seraph_neutral_prism_tests PRIVATE seraph_neutral)
   target_link_libraries(seraph_neutral_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_core_contracts COMMAND seraph_neutral_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_vectors.txt")

@@ -274,9 +274,13 @@ bool Menu::onCells() const {return page_=="abilities"&&rules_.cells();}
 bool Menu::built(std::string_view page) const {
     return page=="status"||page=="order"||page=="cheats"||(page=="equipment"&&rules_.equipment())||
         (page=="materia"&&rules_.sockets()&&rules_.stones())||(page=="items"&&rules_.bag())||(page=="magic"&&rules_.uses())||(page=="jobs"&&rules_.jobs())||(page=="config"&&!options.empty())||(page=="abilities"&&(rules_.cells()||rules_.abilities()))||
-        (page=="limit"&&rules_.limit())||(page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.guardians()&&rules_.stocks())||(page=="save"&&saves)||(page=="ability"&&rules_.refining());
+        (page=="limit"&&rules_.limit())||(page=="gf"&&rules_.guardians())||(page=="junction"&&rules_.junction()&&rules_.stocks())||(page=="save"&&saves)||(page=="ability"&&rules_.refining());
 }
-int Menu::leaves() const {return page_=="junction"||(page_=="status"&&rules_.junction())?3:page_=="status"?2:1;}
+int Menu::leaves() const {
+    if(page_=="junction")return rules_.guardians()?3:1;
+    if(page_=="status")return rules_.junction()&&rules_.guardians()?3:2;
+    return 1;
+}
 std::vector<int> Menu::guardians() const {
     std::vector<int> out;
     for(std::size_t i=0;i<game_.guardians.size();++i)if(game_.guardians[i].here)out.push_back(int(i));
@@ -323,7 +327,10 @@ void Menu::enter(const std::string& page){
     // Whose? Asked on the first page, where the party stands.
     if(aboutOne(page)&&!choosing_&&members().size()>1){choosing_=true;return;}
     page_=page;cursor_=0;leaf_=0;list_=choosing_=calling_=anybody_=false;
-    if(page_=="junction")before_=game_.characters[std::size_t(character())];
+    if(page_=="junction"){
+        before_=game_.characters[std::size_t(character())];
+        if(!rules_.guardians())leaf_=2; // direct spell junctions have no guardian or command pages
+    }
     if(page_=="jobs"){bar_=true;jobAct_=JobAct::change;look();}
     if(page_=="equipment"){bar_=false;wearOrder_=0;}
     if(byCommand()){bar_=true;command_=0;}
@@ -1464,7 +1471,7 @@ void Menu::junctions(Screen& out) const {
         for(std::size_t v=0;v<rules_.values().size();++v)
             R.push_back({padded(capital(rules_.values()[v].name),12)+std::to_string(now.values[v])+(after.values[v]!=now.values[v]?" -> "+std::to_string(after.values[v]):"")});
     }catch(const std::exception& error){R.push_back({error.what()});}
-    out.keys=list_?"Up Down: choose   Enter: take   Backspace: close the list":"Up Down: choose   Enter: change   Left Right: leaf   "+std::string(members().size()>1?"Q E: character   ":"")+"Backspace: back";
+    out.keys=list_?"Up Down: choose   Enter: take   Backspace: close the list":"Up Down: choose   Enter: change   "+std::string(leaves()>1?"Left Right: leaf   ":"")+(members().size()>1?"Q E: character   ":"")+"Backspace: back";
 }
 void Menu::beings(Screen& out) const {
     const auto& door=*rules_.guardians();

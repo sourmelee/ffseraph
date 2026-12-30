@@ -11,6 +11,31 @@ Plan, audit, format and the handoff of the whole program are in FFSentinel:
 the binding wording of the framework's rules for code.** Where a rule says
 "owner", the owner of the project decided it on 29 December 2026.
 
+### Prism Hall training rules (2026-12-31)
+
+The optional `prism-training` provider runs alongside `ff7-materia`.
+It uses the VII scale throughout. This original combination uses the
+shared jobs, learning, spell stock and junction interfaces. It has no
+Guardian Force dependency. Keep the existing VIII and IX providers for
+games that need their own rules. The table contract is in FFSentinel
+`docs/modules/format.md` under **Prism training**.
+
+Choose a job for its stat bonus. Rank costs and the final mastery skill
+come from `prism_jobs`. Changing jobs preserves gear and socketed stones.
+Spend up to three Focus on passive skills in Abilities. Worn items teach
+the skills listed in `prism_skills`. The VII battle provider awards AP
+to the surviving members' skills and jobs when those doors are present.
+Junction uses `prism_spells` directly. All four systems use the normal
+save chunks. A field fight can opt in to rematches with `asked=1` and
+`repeat=1`. Its first win still counts for story requirements.
+
+Build the optional target `seraph_neutral_prism_tests` and pass the
+local Prism Hall folder as its sole argument. It checks both drills,
+AP, equipment changes, mastery, junction values, the Focus limit,
+repeat and one-time fights and an in-memory save round trip. It
+expects the initial training layout and rewards. The module stays
+outside the repository.
+
 ## The rules of the framework
 
 ### 1. Final Fantasy Dimensions stays sealed (owner)
