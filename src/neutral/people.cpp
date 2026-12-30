@@ -46,7 +46,7 @@ Residents::Residents(const Tables& tables){
         const auto lastFigure=figures?std::int64_t(figures->rows)-1:-1;
         const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*figure=c.find("figure",true),*facing=c.find("facing",false),*solid=c.find("solid",false),
             *turns=c.find("turns",false),*moves=c.find("moves",false),*treads=c.find("treads",false),*pause=c.find("pause",false),*pace=c.find("pace",false),*areaX=c.find("area_x",false),
-            *areaY=c.find("area_y",false),*areaWide=c.find("area_wide",false),*areaHigh=c.find("area_high",false),*over=c.find("over",false),*heals=c.find("heals",false),*there=c.find("there",false);
+            *areaY=c.find("area_y",false),*areaWide=c.find("area_wide",false),*areaHigh=c.find("area_high",false),*over=c.find("over",false),*heals=c.find("heals",false),*level=c.find("level",false),*there=c.find("there",false);
         const auto* keeps=people->find("keeps");
         if(keeps&&keeps->kind!=ColumnKind::list)wrong("people","has a column keeps that is no list.");
         constexpr std::int64_t far=4096,wide=65535;
@@ -55,7 +55,8 @@ Residents::Residents(const Tables& tables){
             Person p;
             p.row=int(i);p.map=int(c.of(map,i,0,0,lastMap));p.x=int(c.of(x,i,0,-far,far));p.y=int(c.of(y,i,0,-far,far));
             p.figure=int(c.of(figure,i,-1,-1,lastFigure));p.facing=unsigned(c.of(facing,i,1,0,3));
-            p.solid=c.of(solid,i,1,0,1)!=0;p.turns=c.of(turns,i,1,0,1)!=0;p.walks=c.of(moves,i,0,0,1)!=0;p.treads=c.of(treads,i,0,0,1)!=0;p.over=int(c.of(over,i,0,0,farthest));p.heals=int(c.of(heals,i,0,0,7));
+            p.solid=c.of(solid,i,1,0,1)!=0;p.turns=c.of(turns,i,1,0,1)!=0;p.walks=c.of(moves,i,0,0,1)!=0;p.treads=c.of(treads,i,0,0,1)!=0;p.over=int(c.of(over,i,0,0,farthest));p.heals=int(c.of(heals,i,0,0,7));p.level=int(c.of(level,i,0,-1,3));
+            if(p.level<0&&(p.solid||p.walks||says->listSize(i)))wrong("people","has somebody in row "+std::to_string(i)+" who is on no level of the map and yet more than seen.");
             p.pause=int(c.of(pause,i,95,1,wide));p.pace=int(c.of(pace,i,12,1,255));
             p.areaX=int(c.of(areaX,i,0,-far,far));p.areaY=int(c.of(areaY,i,0,-far,far));p.areaWide=int(c.of(areaWide,i,0,0,wide));p.areaHigh=int(c.of(areaHigh,i,0,0,wide));
             for(std::size_t k=0;keeps&&k<keeps->listSize(i);++k){
@@ -76,13 +77,13 @@ Residents::Residents(const Tables& tables){
     if(const auto* chests=tables.find("chests");chests&&chests->find("mark")){
         const Columns c{*chests,"chests"};
         const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*mark=c.find("mark",true),*number=c.find("number",false),*count=c.find("count",false),
-            *gil=c.find("gil",false),*stone=c.find("stone",false),*solid=c.find("solid",false),*closed=c.find("closed",false),*opened=c.find("opened",false),*there=c.find("there",false);
+            *gil=c.find("gil",false),*stone=c.find("stone",false),*solid=c.find("solid",false),*closed=c.find("closed",false),*opened=c.find("opened",false),*level=c.find("level",false),*there=c.find("there",false);
         for(std::size_t i=0;i<chests->rows;++i){
             Chest b;
             b.row=int(i);b.map=int(c.of(map,i,0,0,lastMap));b.x=int(c.of(x,i,0,-4096,4096));b.y=int(c.of(y,i,0,-4096,4096));b.mark=int(c.of(mark,i,0,0,65535));
             b.number=int(c.of(number,i,-1,-1,1<<30));b.count=int(c.of(count,i,1,1,65535));b.gil=std::uint32_t(c.of(gil,i,0,0,std::numeric_limits<std::uint32_t>::max()));
             b.stone=int(c.of(stone,i,-1,-1,65535));
-            b.solid=c.of(solid,i,1,0,1)!=0;b.closed=int(c.of(closed,i,0,0,65535));b.opened=int(c.of(opened,i,0,0,65535));
+            b.solid=c.of(solid,i,1,0,1)!=0;b.closed=int(c.of(closed,i,0,0,65535));b.opened=int(c.of(opened,i,0,0,65535));b.level=int(c.of(level,i,0,0,3));
             if(c.of(there,i,1,0,1))chests_.push_back(b);
         }
     }
@@ -99,13 +100,14 @@ std::vector<const Chest*> Residents::chestsOn(int map) const {
 }
 
 Crowd::Crowd(const std::filesystem::path& folder,const Tables& tables,const Residents& all,int map,int arrivals,const ModuleMap& land,
-    std::function<bool(int,int,unsigned)> may,Asks way,const Story& story):folder_(folder),tables_(&tables),all_(&all),row_(map),map_(&land),may_(std::move(may)),way_(std::move(way)){
+    std::function<bool(int,int,unsigned,int)> may,Asks way,const Story& story):folder_(folder),tables_(&tables),all_(&all),row_(map),map_(&land),may_(std::move(may)),way_(std::move(way)){
     lots_=(std::uint32_t(map)+1U)*2654435761U+std::uint32_t(arrivals)*40503U;
     if(!lots_)lots_=1;
     for(const auto* p:all.on(map)){
         if(!p->there||!p->when.holds(story)||!land.inside(p->x,p->y))continue;
         if(!p->keeps.empty()&&p->keeps.back()>=land.width*land.height)wrong("people","names a square in row "+std::to_string(p->row)+" that its map does not have.");
         Somebody one{p,p->x,p->y,p->facing};
+        one.level=p->level<0?-1:land.on(p->level);
         if(p->walks)one.wait=p->pause*below(101)/100+1;
         here_.push_back(one);
         dress(*p);
@@ -131,6 +133,7 @@ Crowd::Somebody& Crowd::add(const Person& p){ // in the order of the table
     turned_=nullptr;
     dress(p);
     Somebody one{&p,p.x,p.y,p.facing};
+    one.level=p.level<0?-1:map_->on(p.level);
     one.wait=p.pause;
     return *here_.insert(std::find_if(here_.begin(),here_.end(),[&](const Somebody& s){return s.who->row>p.row;}),one);
 }
@@ -165,27 +168,32 @@ void Crowd::staged(const Sent& sent){
         ++s.trodden;
         s.pace=to!=sent.end()?to->second.pace:s.who->pace;
         if(to!=sent.end()&&!s.walking)if(const auto d=towards(s.x,s.y,to->second)){s.facing=*d;s.walking=true;s.elapsed=0;}
-        if(s.walking&&++s.elapsed>=s.pace){s.x+=stepX[s.facing];s.y+=stepY[s.facing];s.walking=false;s.elapsed=0;s.wait=s.who->pause;}
+        if(s.walking&&++s.elapsed>=s.pace){arrive(s);s.wait=s.who->pause;}
     }
 }
-bool Crowd::Somebody::on(int px,int py) const {return (x==px&&y==py)||(walking&&x+stepX[facing]==px&&y+stepY[facing]==py);}
+void Crowd::arrive(Somebody& s) const {
+    const auto to=map_->next(s.x,s.y,s.facing,s.level);
+    s.x=to.x;s.y=to.y;s.walking=false;s.elapsed=0;
+    if(s.level>=0)s.level=map_->lifted(s.x,s.y,s.level);
+}
+bool Crowd::on(const Somebody& s,int x,int y,int level) const {return s.level==level&&((s.x==x&&s.y==y)||(s.walking&&map_->next(s.x,s.y,s.facing,s.level)==ModuleMap::Square{x,y}));}
 int Crowd::below(int n){
     lots_^=lots_<<13;lots_^=lots_>>17;lots_^=lots_<<5;
     return int((lots_>>8)%std::uint32_t(n));
 }
 int Crowd::pause(const Person& p){return std::max(1,p.pause*(80+below(41))/100);}
-bool Crowd::taken(int x,int y,const Somebody* but) const {
-    return std::any_of(here_.begin(),here_.end(),[&](const Somebody& s){return &s!=but&&s.who->solid&&s.on(x,y);})||
-        std::any_of(chests_.begin(),chests_.end(),[&](const Chest* c){return c->solid&&c->x==x&&c->y==y;});
+bool Crowd::taken(int x,int y,int level,const Somebody* but) const {
+    return std::any_of(here_.begin(),here_.end(),[&](const Somebody& s){return &s!=but&&s.who->solid&&on(s,x,y,level);})||
+        std::any_of(chests_.begin(),chests_.end(),[&](const Chest* c){return c->solid&&c->x==x&&c->y==y&&map_->on(c->level)==level;});
 }
-bool Crowd::taken(int x,int y) const {return taken(x,y,nullptr);}
+bool Crowd::taken(int x,int y,int level) const {return taken(x,y,level,nullptr);}
 bool Crowd::free(const Somebody& s,unsigned d,const Asks& party) const {
     const auto& p=*s.who;
-    const int x=s.x+stepX[d],y=s.y+stepY[d];
+    const auto [x,y]=map_->next(s.x,s.y,d,s.level);
     if(p.areaWide&&(x<p.areaX||y<p.areaY||x>=p.areaX+p.areaWide||y>=p.areaY+p.areaHigh))return false;
     if(!p.keeps.empty()&&!std::binary_search(p.keeps.begin(),p.keeps.end(),y*map_->width+x))return false;
-    if(!may_(s.x,s.y,d)||way_(x,y))return false;
-    return !p.solid||(!taken(x,y,&s)&&!party(x,y));
+    if(!may_(s.x,s.y,d,s.level)||way_(x,y,s.level))return false;
+    return !p.solid||(!taken(x,y,s.level,&s)&&!party(x,y,s.level));
 }
 void Crowd::tick(const Asks& party){
     said();
@@ -193,7 +201,7 @@ void Crowd::tick(const Asks& party){
         const auto& p=*s.who;
         ++s.trodden;s.pace=p.pace;
         if(s.walking){
-            if(++s.elapsed>=p.pace){s.x+=stepX[s.facing];s.y+=stepY[s.facing];s.walking=false;s.elapsed=0;s.wait=pause(p);}
+            if(++s.elapsed>=p.pace){arrive(s);s.wait=pause(p);}
             continue;
         }
         if(!p.walks||--s.wait>0)continue;
@@ -208,18 +216,20 @@ void Crowd::tick(const Asks& party){
     }
 }
 void Crowd::said(){if(turned_)turned_->facing=looked_;turned_=nullptr;}
-Crowd::Answer Crowd::ask(int x,int y,unsigned facing,const std::function<bool(int)>& opened,const std::function<bool(const Person&)>& speaks){
+Crowd::Answer Crowd::ask(int x,int y,unsigned facing,int level,const std::function<bool(int)>& opened,const std::function<bool(const Person&)>& speaks){
     said();
-    const int i=x+stepX[facing],j=y+stepY[facing];
+    const auto front=map_->next(x,y,facing,level);
+    const int i=front.x,j=front.y;
     // Somebody with something to say, `between` squares behind the one before the party.
     const auto somebody=[&](int between)->Somebody*{
-        for(auto& s:here_)if((!s.who->says.empty()||(speaks&&speaks(*s.who)))&&s.who->over>=between&&s.on(i+stepX[facing]*between,j+stepY[facing]*between))return &s;
+        const auto there=map_->next(x,y,facing,level,between+1);
+        for(auto& s:here_)if((!s.who->says.empty()||(speaks&&speaks(*s.who)))&&s.who->over>=between&&on(s,there.x,there.y,level))return &s;
         return nullptr;
     };
     auto* found=somebody(0);
     if(!found){
-        for(const auto* c:chests_)if(((c->x==i&&c->y==j)||(c->x==x&&c->y==y))&&!opened(c->mark))return {nullptr,c};
-        if(map_->inside(i,j)&&map_->blocked(i,j)&&std::none_of(here_.begin(),here_.end(),[&](const Somebody& s){return s.on(i,j);}))
+        for(const auto* c:chests_)if(map_->on(c->level)==level&&((c->x==i&&c->y==j)||(c->x==x&&c->y==y))&&!opened(c->mark))return {nullptr,c};
+        if(map_->inside(i,j)&&map_->blocked(i,j,level)&&std::none_of(here_.begin(),here_.end(),[&](const Somebody& s){return on(s,i,j,level);}))
             for(int between=1;between<=farthest&&!found;++between)found=somebody(between);
     }
     if(!found)return {};
@@ -238,11 +248,11 @@ std::vector<Shown> Crowd::shown() const {
         const auto& figure=figures_.at(p.figure);
         const auto& sheet=sheets_.at(p.figure);
         const int pace=s.pace?s.pace:p.pace,way=s.walking?dots*s.elapsed/pace:0;
-        auto front=map_->front(s.x,s.y);
-        if(s.walking)front&=map_->front(s.x+stepX[s.facing],s.y+stepY[s.facing]);
+        auto front=map_->front(s.x,s.y,map_->on(s.level));
+        if(s.walking){const auto to=map_->next(s.x,s.y,s.facing,s.level);front&=map_->front(to.x,to.y,map_->on(s.level));}
         // Who takes longer for a square than the party lifts the feet as much slower.
         const int column=s.walking?figure.column(true,s.elapsed*walkSteps/std::max(walkSteps,pace)+(s.x+s.y)%2*walkSteps):p.treads?figure.column(true,s.trodden/2):0;
-        out.push_back({&sheet,FigureSheet::walking(s.facing,column),s.x*dots+dots/2+stepX[s.facing]*way,s.y*dots+dots/2+stepY[s.facing]*way,front});
+        out.push_back({&sheet,FigureSheet::walking(s.facing,column),s.x*dots+dots/2+stepX[s.facing]*way,s.y*dots+dots/2+stepY[s.facing]*way,front,s.level<0?0:int(map_->levels[std::size_t(s.level)].round)});
     }
     return out;
 }
@@ -257,6 +267,7 @@ std::string Crowd::state() const {
         if(!out.empty())out+=' ';
         for(const int v:{s.who->row,s.x,s.y,int(s.facing),int(s.walking)})out+=std::to_string(v)+' ';
         out+=std::to_string(s.elapsed);
+        if(s.level)out+=' '+std::to_string(s.level);
     }
     return out;
 }

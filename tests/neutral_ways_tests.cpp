@@ -40,11 +40,12 @@ Walked route(const Module& module,const fs::path& file){
         std::istringstream words(line);
         int what=0,map=0,x=0,y=0;unsigned facing=0;std::size_t kept=0;
         if(!(words>>what>>map>>x>>y>>facing>>kept))throw std::runtime_error("The route is damaged.");
+        int level=0;words>>level; // said only where it is not the first
         if(what==4)question(t);else step(t,unsigned(what));
         ++out.steps;
         const auto& w=t.walker();
-        if(t.map()!=map||w.x()!=x||w.y()!=y||w.facing()!=facing||t.remembered()!=kept)
-            throw std::runtime_error("Step "+std::to_string(out.steps)+" ("+line+"): here map "+std::to_string(t.map())+" "+std::to_string(w.x())+","+std::to_string(w.y())+
+        if(t.map()!=map||w.x()!=x||w.y()!=y||w.level()!=level||w.facing()!=facing||t.remembered()!=kept)
+            throw std::runtime_error("Step "+std::to_string(out.steps)+" ("+line+"): here map "+std::to_string(t.map())+" "+std::to_string(w.x())+","+std::to_string(w.y())+" level "+std::to_string(w.level())+
                 " facing "+std::to_string(w.facing())+", "+std::to_string(t.remembered())+" remembered. "+t.said());
     }
     out.ways=std::size_t(t.arrivals());
@@ -110,8 +111,8 @@ int main(int argc,char** argv){
         const Ways ways(module.tables);
         check(ways.size()==10,"the ways that are there in a new game");
         check(ways.row("town")==1&&ways.row("")==-1&&ways.row("elsewhere")==-1&&ways.file(1)=="town"&&ways.file(4).empty()&&ways.file(9).empty()&&ways.place(4)=="A far island","maps by their rows");
-        check(ways.at(0,2,4,false)&&ways.at(0,2,4,false)->toMap==1,"a way that is not there yet hides none that is");
-        check(ways.at(2,4,1,true)&&!ways.at(2,4,1,false),"a way one asks for is not stepped on");
+        check(ways.at(0,2,4,false,0)&&ways.at(0,2,4,false,0)->toMap==1,"a way that is not there yet hides none that is");
+        check(ways.at(2,4,1,true,0)&&!ways.at(2,4,1,false,0),"a way one asks for is not stepped on");
         check(ways.into(2)&&ways.into(2)->map==1&&ways.into(4),"the way into a place, for who has never come in");
 
         Traveller t(module);

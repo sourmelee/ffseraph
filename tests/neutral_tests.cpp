@@ -412,8 +412,8 @@ int main(int argc,char** argv){
         // the side it enters by.
         {
             ModuleMap m;m.width=3;m.height=3;m.dots=32;m.sheets={"room-1"};m.layers.push_back(std::vector<std::uint16_t>(9,1));m.under=1;
-            m.walls.assign(9,ModuleMap::wallFree);m.startX=1;m.startY=1;
-            const auto set=[&](int x,int y,std::uint8_t mark){m.walls[std::size_t(y*3+x)]=mark;};
+            m.levels.resize(1);m.edges.resize(m.layers.size());auto& walls=m.levels[0].walls;walls.assign(9,ModuleMap::wallFree);m.startX=1;m.startY=1;
+            const auto set=[&](int x,int y,std::uint8_t mark){walls[std::size_t(y*3+x)]=mark;};
             set(1,0,ModuleMap::wallSides+0xD); // above the middle: its lower side is shut
             set(0,1,ModuleMap::wallSides+0x0); // left of it: no side open
             set(2,1,ModuleMap::wallOpen);      // right of it: open whatever the sides say

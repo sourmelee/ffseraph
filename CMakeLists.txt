@@ -791,6 +791,9 @@ if(SERAPH_MODULES)
   target_link_libraries(seraph_neutral_people_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_people COMMAND seraph_neutral_people_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_people"
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_people_route.txt")
+  # Maps one walks round, and a map of two levels, on FFSentinel's made-up module for them.
+  seraph_test(NAME neutral_seams COMMAND seraph_neutral_people_tests --seams "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_seams"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_seams_route.txt")
   add_executable(seraph_neutral_ways_tests tests/neutral_ways_tests.cpp)
   target_link_libraries(seraph_neutral_ways_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ways_contracts COMMAND seraph_neutral_ways_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways"

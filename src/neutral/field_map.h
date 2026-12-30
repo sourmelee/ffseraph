@@ -22,7 +22,8 @@ struct FieldMap {
 };
 // Throws std::runtime_error with a sentence when the field cannot hold the map.
 FieldMap fieldMap(const ModuleMap&);
-// Whether a figure on x, y of the layer the figures walk on may step in
-// `direction` (0 up, 1 down, 2 left, 3 right), by the field's own rule.
-bool mayStep(const FieldMap&,int x,int y,unsigned direction);
+// Whether a figure on x, y of a level may step in `direction` (0 up, 1 down,
+// 2 left, 3 right), by the field's own rule: every level of the map is a layer
+// of the field's, and one that goes round is one the field walks round.
+bool mayStep(const FieldMap&,int x,int y,unsigned direction,int level=0);
 }

@@ -29,6 +29,7 @@ struct Way {
     bool asked=false;                // taken only when the player asks for it
     int facing=4;                    // where one looks then: a direction, or 4 as before
     When when;                       // the story has it there
+    int level=-1,toLevel=0;          // the level of its map it lies on (-1: all), and that of the square it leads to (core/map.h)
     bool holds(int px,int py) const {return px>=x&&py>=y&&px<x+wide&&py<y+high;}
 };
 
@@ -43,7 +44,7 @@ public:
     int row(const std::string& map) const;           // the row of `maps` with this file; -1 none
     const std::string& file(int row) const;          // maps/NAME.map; empty: the module has no such map
     const std::string& place(int row) const;         // what the place is called; empty: it has no name
-    const Way* at(int row,int x,int y,bool asked,const Story& story={}) const; // the first way of the table on this square that the story has there
+    const Way* at(int row,int x,int y,bool asked,int level=0,const Story& story={}) const; // the first way of the table on this square of a level that the story has there
     const Way* into(int row) const;                  // the first way of the table that leads here from another map and is remembered
 private:
     std::vector<Way> ways_;                          // those that are there in a new game, in the order of the table
@@ -111,7 +112,7 @@ public:
     // Why the last way was not taken; empty when there is nothing to say.
     const std::string& said() const {return said_;}
 private:
-    struct Spot {int map=0,x=0,y=0;};
+    struct Spot {int map=0,x=0,y=0,level=0;};
     const Story& story() const {static const Story none;return story_?*story_:none;}
     bool take(const Way&,bool there=false);          // `there`: onto its very square, wall or none. False: it leads nowhere this module has; said() tells
     void step(std::optional<unsigned> direction);

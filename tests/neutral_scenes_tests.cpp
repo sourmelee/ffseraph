@@ -110,7 +110,7 @@ int main(int argc,char** argv){
 
         // A way that waits for the story.
         const Ways ways(module.tables);
-        check(!ways.at(0,12,1,true)&&ways.at(0,12,1,true,game.story),"a way that is no way yet");
+        check(!ways.at(0,12,1,true)&&ways.at(0,12,1,true,0,game.story),"a way that is no way yet");
 
         // What a scene asks of the rules.
         using Does=SceneStep::Does;

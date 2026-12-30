@@ -429,11 +429,12 @@ int main(int argc,char** argv){
         }
         // Where the party stands: on from every point of FFSentinel's route a second traveller, sent there by the first one's
         // whereabouts, walks the rest of it to the same squares. The way back out of a house is part of that.
-        {
-            const auto ways=loadModule(fixtures/"module_ways");
+        for(const char* walked:{"module_ways","module_seams"}){ // the second has maps one walks round, and one with two levels
+            const auto ways=loadModule(fixtures/walked);
+            const Rules rules(ways.ruleset,ways.tables);
             std::mt19937 dice(7);
             Traveller one(ways);
-            int came=0,behind=0;
+            int came=0,behind=0,above=0;
             for(int k=0;k<4000;++k){
                 const auto way=std::optional<unsigned>(dice()%4);
                 for(int step=0;step<walkSteps*2+Traveller::fade*2+2;++step)one.tick(step<int(dice()%3+1)*walkSteps?way:std::nullopt);
@@ -441,7 +442,18 @@ int main(int argc,char** argv){
                 while(one.changing()||one.walker().walking())one.tick({});
                 if(k%40)continue;
                 Traveller other(ways),first(ways);
-                other.goOn(one.whereabouts());
+                const auto spot=one.whereabouts();
+                const auto file=encodeSave(ways,rules,{rules.newGame(1),spot,0,{}},0);
+                const bool levels=spot.level||std::any_of(spot.behind.begin(),spot.behind.end(),[](const auto& square){return square.level!=0;});
+                const std::string part="LEVL";
+                check((std::search(file.begin(),file.end(),part.begin(),part.end())!=file.end())==levels,"a save speaks of levels only when somebody is on one");
+                above+=levels;
+                if(levels){ // a level no map can have, and a part that says nothing, are refused
+                    auto bad=file;bad[chunkAt(file,"LEVL")+2]=4;refusal([&]{decodeSave(ways,rules,sealed(bad));});
+                    bad=file;for(auto at=chunkAt(file,"LEVL")+2,end=at+1+spot.behind.size();at<end;++at)bad[at]=0;
+                    refusal([&]{decodeSave(ways,rules,sealed(bad));});
+                }
+                other.goOn(decodeSave(ways,rules,file).spot);
                 check(other.whereabouts()==one.whereabouts(),"goes on where it was");
                 behind+=int(other.remembered());
                 first.goOn(one.whereabouts());
@@ -450,6 +462,7 @@ int main(int argc,char** argv){
                 came+=other.arrivals();
             }
             check(came&&behind,"ways were taken after going on, and squares to come back to were kept");
+            check((above>5)==(walked==std::string("module_seams")),"levels were saved");
             auto gone=one.whereabouts();
             gone.map="a-map-that-is-gone";
             one.goOn(gone);

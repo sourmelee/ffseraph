@@ -19,6 +19,8 @@
 //   CARD  what a list of saves shows: the leader, the party, the place
 //   SPOT  the map by name, the square, the way one looks, and the squares
 //         one can come back to
+//   LEVL  (only when one of them is not on the first level of its map) with a
+//         version (u16) first: the level of each, a byte
 //   RULE  the names of the values and of the places of equipment, and
 //         whether levels were at work
 //   CHAR  every character

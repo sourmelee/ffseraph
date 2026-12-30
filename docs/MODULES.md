@@ -410,7 +410,7 @@ like any other game's and the parts every module needs are built once.
 | D1c | Every figure's sheet as Dimensions has its own; the menus' picture is the battle pose; maps with all their layers | All modules built again pass the checker and are walked | done 29 December 2026 (below) |
 | D2 | `ffd-levels`, `ffd-jobs`: experience and levels, a job's hundredths, job levels by AP, what a level teaches; seen on the test bench | Equal to FFOracle's `job_oracle` vectors and to the sealed core | done 29 December 2026 (below) |
 | D3 | With VII's M4c: the party (two parties), the shared pages, the save's container; then `ffd-equipment`, `ffd-abilities`, `ffd-magic`, the pages `jobs` and `abilities` | A party is equipped, given jobs and abilities, saved and loaded | `ffd-abilities` and its page done 29 December 2026, `ffd-equipment`, `ffd-magic`, `ffd-use` `ffd-parties` and their pages 30 December (below), the save by its own lane; done |
-| D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | |
+| D4 | The field's side: people, doors, chests and the game's own events as scenes of a module (the event machine is shared already); shops | The house of Lux with its people and its door | first part done 30 December 2026 (below): all maps with doors, people and what they say, chests and songs; maps that go round, levels. Open: the events as scenes, shops |
 | D5 | `ffd-atb`, `ffd-battle`, `ffd-ai` on the core's battle events | Equal to FFOracle's battle and action vectors; a battle is won and lost | |
 | D6 | The test room as a Windows test program | The owner plays it | |
 
@@ -420,8 +420,8 @@ Measured on 29 December 2026 (D1), on the owner's files:
   1,192 of its 1,679 maps, 1,069,785 squares, 50,005 of them with only some
   sides open. `seraph_neutral_walls` asked 1,524,860 steps of the field's
   rule with the game's maps and with the module's: none answered differently,
-  and all 688,570 walls are walls in both. (462 maps have a layer that wraps
-  and are not written yet.)
+  and all 688,570 walls are walls in both. (462 maps have a layer that wraps;
+  they are written since 30 December.)
 - `--check-module` reads the module (15 tables, 2,407 rows); the walker shows
   the house of Lux from the module's own sheets with Sol's figure, cut as
   `field_anm.dat` says; a table that leaves no side open and a stool with one
@@ -452,10 +452,9 @@ Measured on 29 December 2026 (D1), on the owner's files:
   page and beside each other, text, cursor and pictures inside, no text cut,
   every line where a tap finds it, and drawing changes nothing. With a folder
   of modules as its second argument it does so with each of them.
-- What a map of the game says and the format cannot yet: a second level (the
-  flags that lift a figure to another layer), counters, squares that hurt or
-  hide, layers that wrap (those maps are not written). The builder counts
-  them.
+- What a map of the game says and the format cannot yet: squares that hurt,
+  hide or let one wade, a sky in the distance. The builder counts them.
+  (Levels, counters and layers that wrap came on 30 December, below.)
 - **D1c, the sheets** (owner, 29 December, after playing `683e063`: the
   sheets and walks of the module builders are to be made to the standard of
   FFSeraph and Dimensions; the menus show the battle pose at rest looking
@@ -592,6 +591,27 @@ Measured on 29 December 2026 (D3, abilities in cells):
   for both jobs with nothing worn and nothing set.
 - **Not here yet:** what abilities say to a battle (D5).
 
+Measured on 30 December 2026 (D4, the first part: the maps):
+
+- **All maps of Dimensions that have tiles** are in the module (FFOracle
+  `tools/ffd_module.py --maps all`): 1,655, with 4,408 ways, 7,913 people and
+  things, 1,180 chests, 44 songs; FFSentinel `docs/modules/ffd.md`, "The
+  maps", says how they come out of the game's events and what is simpler than
+  there. From Lux one walks to 85 of them by 199 ways; the story leads to the
+  rest.
+- **`seraph_neutral_walls` with levels and lifts** (`NAME.map@0,1` names the
+  layers of the game its levels are): 1,647 maps, 1,258,891 walls, 3,752,968
+  steps, 1,437 lifts, none answered differently from the sealed core.
+- **The core learned what those maps need, for every module:** maps one walks
+  round, levels, what lies behind, tiles that move, layers with a pace, a
+  level for ways, people and chests, and the chunk `LEVL` of a saved game,
+  written only when somebody or some square to come back to is not on the
+  first level. FFSentinel's made-up module `example-seams` has all of it; the
+  test `neutral_seams` walks its route of 6,000 steps, and both readers judge
+  19,124 damaged files of two of its maps alike.
+- **A module without any of it is as it was:** 27,200 pictures of walks
+  through ten modules are the same to the dot before and after.
+
 Measured on 29 December 2026 (D2, levels and jobs):
 
 - **Equal to the original program:** 625 of its own answers on made-up tables
@@ -670,8 +690,8 @@ it always did.
 | `src/neutral/providers.def` | The slots, the doors and the providers, one line each. Equal to FFSentinel `data/module_providers.json` (its `tools/verify.py` compares). A provider is listed before its code exists; `built` says whether this FFSeraph can run it. None is built yet |
 | `src/neutral/core/tables.*` | The reader of a module's packed tables (`FFMD`): tables and columns by name; refuses a file in which a byte belongs to no part or to two |
 | `src/neutral/core/ruleset.*` | A ruleset from the card's lines; the check of slots, doors, scale, party and cheats, each refusal a sentence that names what is wrong |
-| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size. A square's mark is free, blocked, open whatever the sides say, or the sides of it that are open (the marks a map of Final Fantasy Dimensions' kind needs). Layers may lie on top of everything, also as light that is added, and a square may say which part of a figure stands before the layers over the figures (Final Fantasy VI's rule); files without these are read as before |
-| `src/neutral/field_map.*` | The walls of the module's map as a map of the shared field in memory, and nothing else of it: the walker draws the squares itself, so a map may use any number of sheets. A square's mark is the layer's effect (the field's own table: 1 blocked, 2 open whatever the sides say), the sides it leaves open the pass bits of its chip (sixteen chips, the first of the first list). So `fieldMapPass` (the original's `CheckMovePass`) decides every step, with nothing of the shared field changed. No file of Dimensions is read for it |
+| `src/neutral/core/map.*` | The reader of a module's own map (`FFMP`, `maps/NAME.map`): size, sheets by name, layers of tiles, walls, the start; lands exactly on the declared size. A square's mark is free, blocked, open whatever the sides say, or the sides of it that are open (the marks a map of Final Fantasy Dimensions' kind needs). Layers may lie on top of everything, also as light that is added, and a square may say which part of a figure stands before the layers over the figures (Final Fantasy VI's rule); files without these are read as before. Since 30 December also, all optional: a map one walks **round**, up to four **levels** with walls, fronts and lifts of their own, a colour or picture **behind** the layers, tiles that **move**, layers with a **pace**; `next` is the one place that knows which square lies beside another |
+| `src/neutral/field_map.*` | The walls of the module's map as a map of the shared field in memory, and nothing else of it: the walker draws the squares itself, so a map may use any number of sheets. A square's mark is the layer's effect (the field's own table: 1 blocked, 2 open whatever the sides say), the sides it leaves open the pass bits of its chip (sixteen chips, the first of the first list). So `fieldMapPass` (the original's `CheckMovePass`) decides every step, with nothing of the shared field changed. Each level is a layer of its own, and a step over the seam of a map that goes round is asked at its edges. No file of Dimensions is read for it |
 | `src/neutral/core/figure.*` | A figure from the module's table `figures` and the one layout of every sheet, Dimensions' own (FFSentinel `docs/modules/format.md`): 256 x 512 dots, cells of 48 every 50 from (1, 1); rows down, up, left (right is left turned over) with the standing pose first, then the battle looking left. Or the same with every measure twice as large, for who does not fit a cell. The table `outfits` says which figure a character has in a job (the menus' pictures); without a row it is the character's own |
 | `src/neutral/core/values.h` | The values of a character, by name: a provider brings them, none is built in. A value is reckoned from what it starts from, hundredths added to it and a plain sum on top; the final of another value may be added (attack: strength); it has a least and a most, and a least in the end. Division is toward zero |
 | `src/neutral/core/character.h` | A character as the core keeps it: what it has of each value by itself, what items added, HP and MP now, what it wears in each place, the stones in its sockets. Nothing of one game |
@@ -721,9 +741,9 @@ it always did.
 | `src/neutral/save.*` | A module's saved games (rule 6): the file, `SaveFolder` with its thirty places, and `Saves`, what the menu's page `save` asks. A window without such a place has no such page |
 | `src/neutral/settings.*` | What Config chooses, by name in a text file, for the next run |
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
-| `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. Draws into plain pixels, so it is tested without a window |
+| `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. On a map that goes round the figure walks on over the seam and the picture is drawn across it; a lift changes its level when it arrives. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/travel.*` | **The ways between maps** (29 December): `Ways` reads the table `exits` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Ways between maps"), `Traveller` walks a module's maps with a `Walker` for each: which way a step takes, the squares one can come back to (64), the next map read before the picture goes dark, six steps of the game down and six up. A way into a map the module does not have, or whose file is damaged, is told and not taken. It names no game; a module without these columns is walked on one map as before. The window shows what a place is called (`maps.title`) for two and a half seconds, takes Enter or A as the player's question, and, where the card has the cheat `everything`, G (Y on a controller) lets one walk through walls to look at places no way leads to on foot yet |
-| `src/neutral/people.*` | **People and chests** (30 December): `Residents` reads the tables `people`, `talk` and `chests` by the columns every game shares (FFSentinel `docs/modules/format.md`, "People and chests"), `Crowd` has everybody of the map one is on: who stands in the way, who walks about and where to, who answers when the player asks, what of the chests is drawn. `Traveller` moves them after the party in every step of the game and draws them with it, whoever stands lower in front. What a chest gives goes into the bag, the purse or, a stone (`stone`, a row of the ruleset's stones), into the stock (`openChest`), once, and only when all of it fits. Who or what `heals` (a spring, a bed) makes everybody the player has met whole (`Rules::heal`): HP, MP, what ails them. It names no game; a module without these columns has nobody, as before |
+| `src/neutral/people.*` | **People and chests** (30 December): `Residents` reads the tables `people`, `talk` and `chests` by the columns every game shares (FFSentinel `docs/modules/format.md`, "People and chests"), `Crowd` has everybody of the map one is on: who stands in the way, who walks about and where to, who answers when the player asks, what of the chests is drawn. `Traveller` moves them after the party in every step of the game and draws them with it, whoever stands lower in front. What a chest gives goes into the bag, the purse or, a stone (`stone`, a row of the ruleset's stones), into the stock (`openChest`), once, and only when all of it fits. Who or what `heals` (a spring, a bed) makes everybody the player has met whole (`Rules::heal`): HP, MP, what ails them. Who is on another level (`level`) neither stands in the way nor answers; who is on none (-1) is only seen. It names no game; a module without these columns has nobody, as before |
 | `src/neutral/speech.*` | What somebody says: a window over the map in the menu's look, font and size, a page at a time; any key goes on. While somebody speaks nobody moves |
 | `src/neutral/songs.*` | **Songs on the maps**, the rule (30 December): `Songs` reads the table `songs` and the column `song` of `maps` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Songs on the maps"), `Playing` says which song plays when one comes to a map: the same goes on, another begins, a map that says nothing changes nothing, a number that is no song is silence. Which song a battle lays over the map's (`battles.song`, else `maps.battle_song`; none: the map's goes on) and which one a victory (`maps.won_song`) or the end of the game (`maps.lost_song`) it says too. No sound in it |
 | `src/neutral/music.*`, `music_sdl.h` | The songs as sound: files of `music/` (Ogg Vorbis, or WAV of 16 bits) read on a thread of their own, played by FFSeraph's one mixer (`src/audio_mixer.*`) with the loop the table says, the song before fading within a quarter of a second. **For whoever wants a song of its own for a while** (a battle, the few notes of a chest): `Music::over(number)` lays it over the map's, which stands still to the sample; `finished()` says when a song that is played once is over; `back()` lets the map's go on, `back(true)` begins it again. A damaged or missing file is told and silent. `music_sdl.h` is the device. Config gains *Music* and *Sounds* (off, 1 to 10) and, where a game has two recordings of its songs, *Recording*; the cheat *Songs* lists every song that can be heard and plays it |

@@ -30,7 +30,7 @@ struct Goes {int x=0,y=0;bool along=false;int pace=0;};
 using Sent=std::map<int,Goes>;
 std::optional<unsigned> towards(int x,int y,const Goes&); // the next direction; none: they are there
 struct Person {
-    int row=0,map=0,x=0,y=0;  // the row of `people`, that of `maps`, the square
+    int row=0,map=0,x=0,y=0,level=0; // the row of `people`, that of `maps`, the square and its level; -1: on none, only seen
     int figure=-1;            // a row of `figures`; -1: nobody is seen (a well, a sign)
     unsigned facing=1;
     bool solid=true;          // stands in the way
@@ -47,7 +47,7 @@ struct Person {
     bool there=true;          // else they come only when a scene lets them stand somewhere
 };
 struct Chest {
-    int row=0,map=0,x=0,y=0;
+    int row=0,map=0,x=0,y=0,level=0;
     int mark=0;               // what a saved game remembers; the same chest on two forms of a map has one mark
     int number=-1,count=1;    // of the bag; -1 nothing
     std::uint32_t gil=0;
@@ -81,26 +81,27 @@ struct Shown {
     FigureSheet::Cell cell;
     int px=0,py=0;            // the middle of the square, in dots of the map
     unsigned front=0;         // the parts before the layers over the figures
+    int round=-1;             // where they are seen again beyond a seam: 1 from side to side, 2 from top to bottom, 0 nowhere; -1 as the map goes round
 };
 struct Patch {int x=0,y=0,tile=0;}; // a square of the map's sheets, over the ground
 
 // The people of one map, moving.
 class Crowd {
 public:
-    using Asks=std::function<bool(int x,int y)>;
-    // `may(x,y,direction)`: the field's rule for a step; `way(x,y)`: whether a way lies there. The figures' sheets are read
+    using Asks=std::function<bool(int x,int y,int level)>;
+    // `may(x,y,direction,level)`: the field's rule for a step; `way(x,y,level)`: whether a way lies there. The figures' sheets are read
     // from the module's folder; throws by name when one is missing. `Residents` and the map must outlive the crowd.
     Crowd(const std::filesystem::path& folder,const Tables&,const Residents&,int map,int arrivals,const ModuleMap&,
-          std::function<bool(int,int,unsigned)> may,Asks way,const Story& story={});
+          std::function<bool(int,int,unsigned,int)> may,Asks way,const Story& story={});
     // One step of the game. `party`: whether the party stands on a square or walks to it.
     void tick(const Asks& party);
     // Whether somebody or something solid is on the square.
-    bool taken(int x,int y) const;
+    bool taken(int x,int y,int level) const;
 
-    // Who or what answers when the party, on x, y and looking `facing`, asks. Neither: nobody does.
+    // Who or what answers when the party, on x, y of a level and looking `facing`, asks. Neither: nobody does.
     struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;};
     // `speaks`: who has nothing to say but something to do (a scene).
-    Answer ask(int x,int y,unsigned facing,const std::function<bool(int mark)>& opened,const std::function<bool(const Person&)>& speaks={});
+    Answer ask(int x,int y,unsigned facing,int level,const std::function<bool(int mark)>& opened,const std::function<bool(const Person&)>& speaks={});
     // All is said: who turned round and does not walk about looks again where they looked.
     void said();
 
@@ -125,14 +126,16 @@ private:
         int x,y;unsigned facing;
         int elapsed=0,wait=0,trodden=0,pace=0;    // pace: that of the square they are on the way over
         bool walking=false;
-        bool on(int px,int py) const;
+        int level=0;
     };
+    bool on(const Somebody&,int x,int y,int level) const; // stands on that square, or walks from or to it
     int below(int n);
     Somebody* find(int row);
     Somebody& add(const Person&);
     void dress(const Person&);
+    void arrive(Somebody&) const;                         // on the next square, over a seam or onto another level too
     int pause(const Person&);
-    bool taken(int x,int y,const Somebody* but) const;
+    bool taken(int x,int y,int level,const Somebody* but) const;
     bool free(const Somebody&,unsigned direction,const Asks& party) const;
     std::filesystem::path folder_;
     const Tables* tables_;
@@ -144,7 +147,7 @@ private:
     std::map<int,Figure> figures_;
     std::map<int,ImagePixels> sheets_;
     const ModuleMap* map_;
-    std::function<bool(int,int,unsigned)> may_;
+    std::function<bool(int,int,unsigned,int)> may_;
     Asks way_;
     std::uint32_t lots_=1;
     Somebody* turned_=nullptr;

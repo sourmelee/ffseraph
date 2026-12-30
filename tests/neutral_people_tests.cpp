@@ -5,6 +5,7 @@
 //
 //   seraph_neutral_people_tests FIXTURE ROUTE        the made-up module, and what the rule leaves to this side
 //   seraph_neutral_people_tests --route MODULE ROUTE   a module of the owner (private run)
+//   seraph_neutral_people_tests --seams FIXTURE ROUTE   the made-up module of maps one walks round and of levels: the route, the reader, the pictures
 #include "neutral/module.h"
 #include "neutral/rules.h"
 #include "neutral/save.h"
@@ -44,6 +45,7 @@ Walked route(const Module& module,const fs::path& file){
         std::istringstream words(line);
         int what=0,heard=0,map=0,x=0,y=0,walking=0,dark=0;unsigned facing=0;std::size_t kept=0;std::uint32_t sum=0;
         if(!(words>>what>>heard>>map>>x>>y>>facing>>walking>>dark>>kept>>sum))throw std::runtime_error("The route is damaged.");
+        int level=0;words>>level; // said only where it is not the first
         int answer=-1;
         if(what==4){
             const auto found=t.address();
@@ -52,12 +54,113 @@ Walked route(const Module& module,const fs::path& file){
         }else t.tick(what<4?std::optional<unsigned>(unsigned(what)):std::nullopt);
         ++out.steps;
         const auto& w=t.walker();
-        if(answer!=heard||t.map()!=map||w.x()!=x||w.y()!=y||w.facing()!=facing||w.progress()!=walking||t.darkness()!=dark||t.remembered()!=kept||crc(t.crowd().state())!=sum)
+        if(answer!=heard||t.map()!=map||w.x()!=x||w.y()!=y||w.level()!=level||w.facing()!=facing||w.progress()!=walking||t.darkness()!=dark||t.remembered()!=kept||crc(t.crowd().state())!=sum)
             throw std::runtime_error("Step "+std::to_string(out.steps)+" ("+line+"): here "+std::to_string(answer)+" map "+std::to_string(t.map())+" "+std::to_string(w.x())+","+std::to_string(w.y())+
-                " facing "+std::to_string(w.facing())+" "+std::to_string(w.progress())+" "+std::to_string(t.darkness())+", "+std::to_string(t.remembered())+" remembered; everybody: "+t.crowd().state());
+                " level "+std::to_string(w.level())+" facing "+std::to_string(w.facing())+" "+std::to_string(w.progress())+" "+std::to_string(t.darkness())+", "+std::to_string(t.remembered())+" remembered; everybody: "+t.crowd().state());
     }
     out.ways=std::size_t(t.arrivals());
     return out;
+}
+// A map one walks round has no edge to be seen: with everything on it moved round, a figure moved as far sees the same.
+void seams(const Module& module){
+    std::ifstream in(module.folder/"maps"/"isle.map",std::ios::binary);
+    const std::vector<std::uint8_t> packed((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+    auto isle=ModuleMap::read(packed);
+    check(isle.round==3&&isle.edges[0].paceX==8&&isle.layers.size()==2,"a map one walks round both ways, with a layer that goes slower");
+    const auto far=isle.behind;const auto flicker=isle.moving;
+    check(far.pictures==3&&far.ticks==8&&far.driftX==1&&far.edge.paceX==4&&far.name=="waves"&&flicker.size()==1&&flicker[0].pictures==2,"waves behind it, and a tile that moves");
+    for(auto& e:isle.edges)e=ModuleMap::Edge{3,16,16};
+    isle.behind={};isle.moving.clear();
+    const auto figure=figureOfCharacter(module.tables,0);
+    const auto same=[](const seraph::ImagePixels& a,const seraph::ImagePixels& b,int right){ // b is a, looked at from so many dots further to the right
+        for(int y=0;y<a.height;++y)if(!std::equal(a.rgba.begin()+std::ptrdiff_t(y*a.width+right)*4,a.rgba.begin()+std::ptrdiff_t(y+1)*a.width*4,b.rgba.begin()+std::ptrdiff_t(y)*b.width*4))return false;
+        return true;
+    };
+    {
+        // What lies behind goes at its own pace and does not jump where the map begins again; it drifts, and its pictures come round.
+        auto bare=isle;
+        for(auto& layer:bare.layers)std::fill(layer.begin(),layer.end(),std::uint16_t(0));
+        std::fill(bare.levels[0].walls.begin(),bare.levels[0].walls.end(),ModuleMap::wallFree);
+        for(const int pace:{0,4,16,24}){
+            auto land=bare;land.behind=far;land.behind.pictures=1;land.behind.driftX=0;land.behind.edge.paceX=pace;
+            const auto tall=[&]{auto one=figureSheet(module.folder,figure.name);std::fill(one.rgba.begin(),one.rgba.end(),std::uint8_t(0));return one;}();
+            Walker w(module.folder,land,figure);w.wear(figure,tall);
+            auto before=w.render(200,100);int moved=0;
+            for(int k=0;k<walkSteps*land.width*2;++k){
+                w.tick(3u);const auto now=w.render(200,100);
+                int by=0;while(by<12&&!same(before,now,by))++by;
+                check(by<=(pace*6+15)/16,"what lies behind goes on without a jump");moved+=by;before=now;
+            }
+            check(std::abs(moved-land.width*2*land.dots*pace/16)<=1,"and as far as its pace says: "+std::to_string(moved));
+        }
+        auto land=bare;land.behind=far;
+        Walker w(module.folder,land,figure);
+        const auto first=w.render(200,100);
+        for(int k=0;k<4;++k)w.tick(std::nullopt);
+        check(w.render(200,100).rgba!=first.rgba,"it drifts");
+        for(int k=4;k<48;++k)w.tick(std::nullopt);
+        check(w.render(200,100).rgba==first.rgba,"after 48 steps it has drifted its whole width, and its three pictures have come round twice");
+    }
+    {
+        auto land=isle;land.moving=flicker;
+        Walker w(module.folder,land,figure);
+        const auto first=w.render(200,100);
+        for(int k=0;k<19;++k)w.tick(std::nullopt);
+        check(w.render(200,100).rgba==first.rgba,"a tile is seen as long as the map says");
+        w.tick(std::nullopt);
+        check(w.render(200,100).rgba!=first.rgba,"then its next picture");
+        for(int k=20;k<40;++k)w.tick(std::nullopt);
+        check(w.render(200,100).rgba==first.rgba,"and then the first again");
+        ModuleMap::Moving one{260,4,3,false},back{260,4,3,true};
+        std::string round,forth;
+        for(unsigned k=0;k<24;k+=3){round+=char('a'+one.after(k)-260);forth+=char('a'+back.after(k+2)-260);}
+        check(round=="abcdabcd"&&forth=="abcdcbab","round, and back and forth");
+    }
+    const auto moved=[&](int right,int down){
+        auto m=isle;
+        for(int y=0;y<m.height;++y)for(int x=0;x<m.width;++x){
+            const auto to=m.at((x+right)%m.width,(y+down)%m.height),from=isle.at(x,y);
+            for(std::size_t l=0;l<m.layers.size();++l)m.layers[l][to]=isle.layers[l][from];
+            m.levels[0].walls[to]=isle.levels[0].walls[from];
+        }
+        m.startX=(isle.startX+right)%m.width;m.startY=(isle.startY+down)%m.height;
+        return m;
+    };
+    int pictures=0,over=0;
+    for(const auto [right,down]:{std::pair{0,0},std::pair{5,3},std::pair{isle.width-isle.startX,isle.height-isle.startY},std::pair{1,isle.height-1}}){
+        const auto land=moved(right,down);
+        Walker here(module.folder,isle,figure),there(module.folder,land,figure);
+        const auto other=FigureSheet::walking(1,0);
+        const auto sheet=figureSheet(module.folder,figure.name);
+        std::uint32_t dice=77;
+        for(int k=0;k<900;++k){
+            if(k%24==0)dice=dice*1664525u+1013904223u;
+            const auto d=std::optional<unsigned>(dice>>28&3);
+            const auto x=there.x(),y=there.y();
+            here.tick(d);there.tick(d);
+            over+=std::abs(there.x()-x)>1||std::abs(there.y()-y)>1;
+            check((here.x()+right)%isle.width==there.x()&&(here.y()+down)%isle.height==there.y(),"walks to the same squares");
+            if(k%5)continue;
+            const auto at=[&](int moveX,int moveY){return Shown{&sheet,other,((3+moveX)%isle.width)*isle.dots+16,((2+moveY)%isle.height)*isle.dots+16,0};};
+            const Patch lid{2,2,1},lidThere{(2+right)%isle.width,(2+down)%isle.height,1};
+            check(here.render(400,300,{at(0,0)},{lid}).rgba==there.render(400,300,{at(right,down)},{lidThere}).rgba,"sees the same");
+            ++pictures;
+        }
+    }
+    check(pictures==720&&over>10,"walked over the seam");
+    // The reader refuses what the format does not know, with its own sentence, and never reads past the end.
+    for(const char* name:{"isle","strip","bridge"}){
+        std::ifstream file(module.folder/"maps"/(std::string(name)+".map"),std::ios::binary);
+        const std::vector<std::uint8_t> whole((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+        check(ModuleMap::read(whole).levels.size()==(std::string(name)=="isle"?1u:2u),"its levels");
+        for(std::size_t i=0;i<whole.size();++i)for(const std::uint8_t flip:{0x01,0x04,0x08,0x80,0xFF}){
+            auto bad=whole;bad[i]^=flip;
+            const auto why=refusal([&]{ModuleMap::read(bad);});
+            check(why.empty()||has(why,"The module's map is damaged"),"a damaged map has its own sentence");
+        }
+        for(std::size_t size=0;size<whole.size();++size)
+            check(!refusal([&]{ModuleMap::read(std::vector<std::uint8_t>(whole.begin(),whole.begin()+std::ptrdiff_t(size)));}).empty(),"a cut-off map is refused");
+    }
 }
 std::size_t different(const seraph::ImagePixels& a,const seraph::ImagePixels& b){
     std::size_t n=0;
@@ -73,6 +176,14 @@ int main(int argc,char** argv){
             const auto walked=route(module,fs::u8path(argv[3]));
             std::cout<<module.module<<": "<<walked.steps<<" steps of the game through "<<walked.ways<<" ways, "<<walked.spoken<<" times spoken to somebody, "<<walked.chests<<" chests, everybody where the reference has them ("
                      <<std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-began).count()<<" ms)\n";
+            return 0;
+        }
+        if(argc==4&&std::string(argv[1])=="--seams"){
+            const auto module=loadModule(fs::u8path(argv[2]));
+            const auto walked=route(module,fs::u8path(argv[3]));
+            check(walked.steps==6000&&walked.ways>60&&walked.spoken>50&&walked.chests==5,"the route of the reference, over the edges and on both levels");
+            seams(module);
+            std::cout<<module.module<<": "<<walked.steps<<" steps of the reference's route, "<<checks<<" checks\n";
             return 0;
         }
         if(argc!=3)throw std::runtime_error("usage: seraph_neutral_people_tests FIXTURE ROUTE   or   --route MODULE ROUTE");
@@ -123,7 +234,7 @@ int main(int argc,char** argv){
         check(said.person&&said.person->row==7&&said.person->says.size()==2&&all.line(said.person->says[1]).speaker=="The keeper","the keeper answers over it");
         t.tick(std::nullopt);
         check(!t.address().way&&t.address().person,"and again");
-        check(!t.crowd().taken(3,3)&&t.crowd().taken(2,1)&&t.crowd().taken(5,3),"who and what stands in the way");
+        check(!t.crowd().taken(3,3,0)&&t.crowd().taken(2,1,0)&&t.crowd().taken(5,3,0),"who and what stands in the way");
 
         // What is said, on every screen, in every look and both widths of letters: all of it, in its order, inside its window.
         std::vector<Line> spoken;
@@ -190,7 +301,7 @@ int main(int argc,char** argv){
             // Whoever keeps to certain squares keeps to squares of their map.
             const Residents all(module.tables);
             ModuleMap land;land.width=14;land.height=9;land.sheets.resize(1);
-            const auto gathered=[&]{return refusal([&]{Crowd(module.folder,module.tables,all,0,0,land,[](int,int,unsigned){return true;},[](int,int){return false;});});};
+            const auto gathered=[&]{return refusal([&]{Crowd(module.folder,module.tables,all,0,0,land,[](int,int,unsigned,int){return true;},[](int,int,int){return false;});});};
             check(gathered().empty(),"the village has its people");
             land.height=6;
             check(has(gathered(),"in row 3 that its map does not have"),"a square beyond the map is refused");

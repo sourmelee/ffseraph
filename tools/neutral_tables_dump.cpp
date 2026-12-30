@@ -23,9 +23,17 @@ int main(int argc,char** argv){
                 std::cout<<"OK M:"<<m.width<<":"<<m.height<<":"<<m.dots<<":"<<m.under<<":"<<m.facing<<":"<<m.startX<<":"<<m.startY;
                 for(const auto& s:m.sheets)std::cout<<" S:"<<s;
                 for(const auto& l:m.layers){std::cout<<" L:";for(const auto v:l)std::cout<<v<<",";}
-                std::cout<<" W:";for(const auto v:m.walls)std::cout<<int(v)<<",";
+                const auto marks=[](const char* name,const std::vector<std::uint8_t>& all){if(!all.empty()){std::cout<<name;for(const auto v:all)std::cout<<int(v)<<",";}};
+                marks(" W:",m.levels[0].walls);
                 std::cout<<" O:"<<m.top<<":"<<int(m.light);
-                if(!m.fronts.empty()){std::cout<<" F:";for(const auto v:m.fronts)std::cout<<int(v)<<",";}
+                marks(" F:",m.levels[0].fronts);
+                std::cout<<" E:"<<m.beyond<<":"<<m.round<<":"<<int(m.freeView);
+                for(const auto& e:m.edges)std::cout<<":"<<e.round<<","<<e.paceX<<","<<e.paceY;
+                marks(" U:",m.levels[0].lifts);
+                for(std::size_t n=1;n<m.levels.size();++n){std::cout<<" R:"<<m.levels[n].round;marks(" W:",m.levels[n].walls);marks(" F:",m.levels[n].fronts);marks(" U:",m.levels[n].lifts);}
+                const auto& far=m.behind;
+                std::cout<<" B:"<<int(far.red)<<","<<int(far.green)<<","<<int(far.blue)<<":"<<far.pictures<<":"<<far.ticks<<":"<<far.driftX<<","<<far.driftY<<":"<<far.edge.paceX<<","<<far.edge.paceY<<":"<<far.name;
+                for(const auto& one:m.moving)std::cout<<" A:"<<one.tile<<":"<<one.pictures<<":"<<one.ticks<<":"<<int(one.back);
                 std::cout<<"\n";
             }catch(const std::exception&){std::cout<<"NO\n";}
             continue;

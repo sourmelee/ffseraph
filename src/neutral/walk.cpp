@@ -58,36 +58,44 @@ Walker::Walker(const fs::path& folder,const ModuleMap& map,const Figure& figure)
             throw std::runtime_error("The module's tilesets/"+sheet+".png is "+std::to_string(image.width)+" x "+std::to_string(image.height)+
                 " dots; a sheet of tiles is sixteen squares of "+std::to_string(map_.dots)+" wide and whole squares high.");
     }
+    for(const auto& one:map_.moving)
+        if(((one.tile&255)+one.pictures-1)/16>=sheets_[one.tile>>8].height/map_.dots)throw std::runtime_error("A tile of the module's map moves to pictures that tilesets/"+map_.sheets[one.tile>>8]+".png does not have.");
+    if(map_.behind.pictures){
+        behind_=picture(folder,"backdrops",map_.behind.name);
+        if(behind_.width<16||behind_.height%map_.behind.pictures||behind_.height/map_.behind.pictures<16)
+            throw std::runtime_error("The module's backdrops/"+map_.behind.name+".png is "+std::to_string(behind_.width)+" x "+std::to_string(behind_.height)+
+                " dots; it should hold "+std::to_string(map_.behind.pictures)+" pictures one below the other, each at least 16 x 16.");
+    }
     figureSheet_=figureSheet(folder,figure_.name);
     x_=map_.startX;y_=map_.startY;facing_=map_.facing;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
-void Walker::stand(int x,int y,unsigned facing){
+void Walker::stand(int x,int y,unsigned facing,int level){
     if(facing>3)throw std::runtime_error("A direction is 0 to 3.");
-    if(map_.blocked(x,y)){
+    level=map_.on(level);
+    if(map_.blocked(x,y,level)){
         // Steps across and down counted together; of equally near squares the upper, of those the left one.
         long best=-1;int freeX=x,freeY=y;
         for(int row=0;row<map_.height;++row)for(int column=0;column<map_.width;++column){
-            if(map_.blocked(column,row))continue;
+            if(map_.blocked(column,row,level))continue;
             const long far=std::labs(long(column)-x)+std::labs(long(row)-y);
             if(best<0||far<best){best=far;freeX=column;freeY=row;}
         }
         x=freeX;y=freeY;
     }
-    place(x,y,facing);
+    place(x,y,facing,level);
 }
-void Walker::place(int x,int y,unsigned facing){
+void Walker::place(int x,int y,unsigned facing,int level){
     if(!map_.inside(x,y)||facing>3)throw std::runtime_error("The module's map has no square to stand on.");
-    x_=x;y_=y;facing_=facing;walking_=blocked_=false;elapsed_=walked_=0;
+    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=facing;walking_=blocked_=false;elapsed_=walked_=0;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
-bool Walker::on(int x,int y) const {
-    constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
-    return walking_?(fromX_==x&&fromY_==y)||(fromX_+stepX[facing_]==x&&fromY_+stepY[facing_]==y):x_==x&&y_==y;
+bool Walker::on(int x,int y,int level) const {
+    return level==level_&&(walking_?(fromX_==x&&fromY_==y)||map_.next(fromX_,fromY_,facing_,level_)==ModuleMap::Square{x,y}:x_==x&&y_==y);
 }
-bool Walker::may(int x,int y,unsigned direction) const {return mayStep(field_,x,y,direction);}
+bool Walker::may(int x,int y,unsigned direction,int level) const {return mayStep(field_,x,y,direction,level);}
 
 void Walker::send(std::optional<unsigned> direction){
     const bool through=std::exchange(through_,true);
@@ -96,13 +104,14 @@ void Walker::send(std::optional<unsigned> direction){
     through_=through;
 }
 void Walker::tick(std::optional<unsigned> direction){
+    ++clock_;
     if(direction&&*direction>3)throw std::runtime_error("A direction is 0 to 3.");
     if(!walking_){
         blocked_=false;
         if(direction){
             facing_=*direction; // a figure turns before it walks, also towards a wall
-            constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
-            if(through_?map_.inside(x_+stepX[facing_],y_+stepY[facing_]):mayStep(field_,x_,y_,facing_)&&!(taken_&&taken_(x_+stepX[facing_],y_+stepY[facing_]))){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
+            const auto to=before();
+            if(through_?map_.inside(to.x,to.y):mayStep(field_,x_,y_,facing_,level_)&&!(taken_&&taken_(to.x,to.y,level_))){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
             else blocked_=true;
         }
         if(!walking_)walked_=0;
@@ -112,7 +121,14 @@ void Walker::tick(std::optional<unsigned> direction){
         const auto at=fieldWalkPosition(fromX_,fromY_,facing_,elapsed_,walkSteps);
         px_=at[0];py_=at[1];
         if(elapsed_>=walkSteps){
-            x_=px_/map_.dots;y_=py_/map_.dots;walking_=false;++steps_;
+            const auto to=map_.next(fromX_,fromY_,facing_,level_);
+            x_=to.x;y_=to.y;level_=map_.lifted(x_,y_,level_);walking_=false;++steps_;
+            const auto put=[&](int& at,int square,int& laps){ // over a seam the figure is on the other side now
+                const int now=square*map_.dots+map_.dots/2;
+                laps+=now<at-map_.dots?1:now>at+map_.dots?-1:0;at=now;
+                if(laps>999||laps<-999)laps=0;
+            };
+            put(px_,x_,lapsX_);put(py_,y_,lapsY_);
         }
     }
 }
@@ -120,27 +136,43 @@ void Walker::tick(std::optional<unsigned> direction){
 ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others,const std::vector<Patch>& patches) const {
     if(width<=0||height<=0||width>16384||height>16384)throw std::runtime_error("The view is outside what can be drawn.");
     ImagePixels out;out.width=width;out.height=height;out.rgba.assign(std::size_t(width)*std::size_t(height)*4,0);
-    for(std::size_t i=3;i<out.rgba.size();i+=4)out.rgba[i]=255; // black where the map ends
+    const auto& far=map_.behind;
+    for(std::size_t i=0;i<out.rgba.size();i+=4){out.rgba[i]=far.red;out.rgba[i+1]=far.green;out.rgba[i+2]=far.blue;out.rgba[i+3]=255;} // black where the map ends, unless it says another colour
     const int dots=map_.dots;
-    // The field's own camera: follows the figure, stops at the map's edges, and holds a map smaller than the view in its middle.
-    const int cameraX=fieldCameraPosition(map_.width,width,middle_?(*middle_)[0]:px_,0,16,true,false);
-    const int cameraY=fieldCameraPosition(map_.height,height,middle_?(*middle_)[1]:py_,0,16,true,false);
+    // The field's own camera: follows the figure, stops at the map's edges, and holds a map smaller than the view in its middle;
+    // where the map says so it does not stop. A layer with a pace of its own is seen from another place.
+    // The middle of the picture is the figure, or where a scene looks.
+    const int middleX=middle_?(*middle_)[0]:px_,middleY=middle_?(*middle_)[1]:py_;
+    const auto camera=[&](const ModuleMap::Edge& e,bool on=false){return std::array<int,2>{fieldCameraPosition(map_.width,width,middleX+(e.paceX==16&&!on?0:lapsX_*map_.width*map_.dots),0,unsigned(e.paceX),!map_.freeView,false),
+        fieldCameraPosition(map_.height,height,middleY+(e.paceY==16&&!on?0:lapsY_*map_.height*map_.dots),0,unsigned(e.paceY),!map_.freeView,false)};};
+    const int cameraX=camera({})[0],cameraY=camera({})[1];
+    // Where a thing of `size` dots at `at` is seen along one side: once, or on a map that goes round as often as the view holds it.
+    const auto copies=[&](int at,int size,int whole,int from,int view,bool round){
+        if(!round)return std::vector<int>{at};
+        std::vector<int> out;
+        const int first=from-size+1;
+        for(int i=first+((at-first)%whole+whole)%whole;i<from+view+size;i+=whole)out.push_back(i);
+        return out;
+    };
+    const int wholeX=map_.width*dots,wholeY=map_.height*dots;
+    const bool roundX=(map_.round&1)!=0,roundY=(map_.round&2)!=0;
     // Which parts of the figure lie before the layers over the figures: standing, its own square says it;
     // on the way to the next both squares must (Final Fantasy VI, C0/4FAC and 4FE6).
-    auto before=map_.front(walking_?fromX_:x_,walking_?fromY_:y_);
-    if(walking_){
-        constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
-        before&=map_.front(fromX_+stepX[facing_],fromY_+stepY[facing_]);
-    }
+    auto front=map_.front(walking_?fromX_:x_,walking_?fromY_:y_,level_);
+    if(walking_){const auto to=map_.next(fromX_,fromY_,facing_,level_);front&=map_.front(to.x,to.y,level_);}
     // Everybody from the back to the front: who stands lower lies over who stands higher, the party over who stands beside it.
     std::vector<Shown> all;
-    for(const auto& other:others)if(other.py<=py_)all.push_back(other);
-    all.push_back({&figureSheet_,FigureSheet::walking(facing_,figure_.column(walking_,walked_-1)),px_,py_,before});
-    for(const auto& other:others)if(other.py>py_)all.push_back(other);
+    const auto seen=[&](Shown one){
+        const int size=2*FigureSheet::cell*FigureSheet::times(one.sheet->width,one.sheet->height);
+        const int around=one.round<0?int(map_.round):one.round;
+        for(const int y:copies(one.py,size,wholeY,cameraY,height,(around&2)!=0))for(const int x:copies(one.px,size,wholeX,cameraX,width,(around&1)!=0)){one.px=x;one.py=y;all.push_back(one);}
+    };
+    for(const auto& other:others)seen(other);
+    seen({&figureSheet_,FigureSheet::walking(facing_,figure_.column(walking_,walked_-1)),px_,py_,front,int(map_.levels[std::size_t(level_)].round)});
     std::stable_sort(all.begin(),all.end(),[](const Shown& a,const Shown& b){return a.py<b.py;});
-    const auto figures=[&](bool front){
+    const auto figures=[&](bool before){
         for(const auto& one:all){
-            const unsigned parts=front?one.front:3u&~one.front;
+            const unsigned parts=before?one.front:3u&~one.front;
             const int times=FigureSheet::times(one.sheet->width,one.sheet->height),size=FigureSheet::cell*times;
             const int left=one.px-cameraX-size/2,top=one.py-cameraY+dots/2-size;
             const auto rows=[&](int from,int to){
@@ -150,20 +182,37 @@ ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others
             if(parts&2)rows(size-FigureSheet::lowerPart,size);
         }
     };
-    const int firstX=std::max(0,cameraX/dots-1),firstY=std::max(0,cameraY/dots-1);
-    const int lastX=std::min(map_.width-1,(cameraX+width)/dots+1),lastY=std::min(map_.height-1,(cameraY+height)/dots+1);
+    const auto floor=[](int v,int by){return v>=0?v/by:-((-v+by-1)/by);};
+    if(far.pictures){ // the picture behind everything, as often as the view holds it
+        const int high=behind_.height/far.pictures,row=int(clock_/unsigned(far.ticks)%unsigned(far.pictures))*high;
+        const int fromX=camera(far.edge,true)[0]-int((std::int64_t(clock_)*far.driftX)%behind_.width),fromY=camera(far.edge,true)[1]-int((std::int64_t(clock_)*far.driftY)%high);
+        for(int y=floor(fromY,high)*high;y<fromY+height;y+=high)for(int x=floor(fromX,behind_.width)*behind_.width;x<fromX+width;x+=behind_.width)
+            draw(out,x-fromX,y-fromY,behind_,0,row,behind_.width,high,{false,false});
+    }
+    std::vector<std::uint16_t> now; // which tile is seen for each, where some move
+    if(!map_.moving.empty()){
+        now.resize(map_.sheets.size()*256);
+        for(std::size_t i=0;i<now.size();++i)now[i]=std::uint16_t(i);
+        for(const auto& one:map_.moving)now[one.tile]=one.after(clock_);
+    }
     for(std::size_t l=0;l<map_.layers.size();++l){
         const auto& tiles=map_.layers[l];
         const bool top=l+map_.top>=map_.layers.size();
-        for(int y=firstY;y<=lastY;++y)for(int x=firstX;x<=lastX;++x){
-            const auto tile=tiles[std::size_t(y)*std::size_t(map_.width)+std::size_t(x)];
+        const auto& edge=map_.edges[l];
+        const int fromX=camera(edge)[0],fromY=camera(edge)[1];
+        for(int y=floor(fromY,dots);y*dots<fromY+height;++y)for(int x=floor(fromX,dots);x*dots<fromX+width;++x){
+            // Beyond the edge the layer begins again, or the first shows what the map has for there.
+            const int i=edge.round&1?(x%map_.width+map_.width)%map_.width:x,j=edge.round&2?(y%map_.height+map_.height)%map_.height:y;
+            auto tile=map_.inside(i,j)?tiles[map_.at(i,j)]:l?std::uint16_t(0):map_.beyond;
             if(!tile)continue;
+            if(!now.empty())tile=now[tile];
             const auto& sheet=sheets_[tile>>8];
             const int chip=tile&255;
-            draw(out,x*dots-cameraX,y*dots-cameraY,sheet,(chip&15)*dots,(chip>>4)*dots,dots,dots,{false,top&&map_.light});
+            draw(out,x*dots-fromX,y*dots-fromY,sheet,(chip&15)*dots,(chip>>4)*dots,dots,dots,{false,top&&map_.light});
         }
         if(l+1==map_.under){ // over the last layer under the figures, under the rest
-            for(const auto& p:patches)draw(out,p.x*dots-cameraX,p.y*dots-cameraY,sheets_.at(std::size_t(p.tile>>8)),(p.tile&15)*dots,(p.tile>>4&15)*dots,dots,dots,{false,false});
+            for(const auto& p:patches)for(const int y:copies(p.y*dots,dots,wholeY,cameraY,height,roundY))for(const int x:copies(p.x*dots,dots,wholeX,cameraX,width,roundX))
+                draw(out,x-cameraX,y-cameraY,sheets_.at(std::size_t(p.tile>>8)),(p.tile&15)*dots,(p.tile>>4&15)*dots,dots,dots,{false,false});
             figures(false);
         }
         if(l+1==map_.layers.size()-map_.top)figures(true);

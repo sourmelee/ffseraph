@@ -97,7 +97,7 @@ Parts parts(const std::vector<std::uint8_t>& file){
         const auto flags=in.u32();
         const auto bytes=std::size_t(in.u32());
         const auto* data=in.take(bytes);
-        const bool ours=std::find(known.begin(),known.end(),name)!=known.end()||
+        const bool ours=std::find(known.begin(),known.end(),name)!=known.end()||name=="LEVL"||
             std::any_of(extras.begin(),extras.end(),[&](const Extra& extra){return name==extra.id;});
         require(ours||!(flags&required),"This saved game needs a newer FFSeraph.");
         require(out.of.emplace(name,In{data,bytes}).second,"The saved game is damaged: a part is there twice.");
@@ -457,9 +457,9 @@ std::vector<std::string> placeNames(const Rules& rules){
 }
 
 bool operator==(const Whereabouts& a,const Whereabouts& b){
-    const auto& [map,x,y,facing,behind]=a;
-    return map==b.map&&x==b.x&&y==b.y&&facing==b.facing&&std::equal(behind.begin(),behind.end(),b.behind.begin(),b.behind.end(),
-        [](const Whereabouts::Square& p,const Whereabouts::Square& q){return p.map==q.map&&p.x==q.x&&p.y==q.y;});
+    const auto& [map,x,y,facing,behind,level]=a;
+    return map==b.map&&x==b.x&&y==b.y&&facing==b.facing&&level==b.level&&std::equal(behind.begin(),behind.end(),b.behind.begin(),b.behind.end(),
+        [](const Whereabouts::Square& p,const Whereabouts::Square& q){return p.map==q.map&&p.x==q.x&&p.y==q.y&&p.level==q.level;});
 }
 // Every member of a character and of a game is named here. When one is added to
 // core/character.h or core/game.h this does not compile until it is compared,
@@ -542,6 +542,11 @@ std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,con
         ++chunks;
     };
     for(const char* name:known)chunk(name,out.at(name).b);
+    if(played.spot.level||std::any_of(played.spot.behind.begin(),played.spot.behind.end(),[](const auto& square){return square.level!=0;})){
+        Out o;o.u16(1);o.u8(unsigned(played.spot.level));
+        for(const auto& square:played.spot.behind)o.u8(unsigned(square.level));
+        chunk("LEVL",o.b);
+    }
     for(const auto& extra:extras)if(extra.has(game)){Out o;o.u16(extra.version);extra.writeBy?extra.writeBy(o,game,rules):extra.write(o,game);chunk(extra.id,o.b);}
     Out file;
     for(const char letter:{'F','F','M','S'})file.u8(unsigned(letter));
@@ -565,6 +570,15 @@ Played decodeSave(const Module& module,const Rules& rules,const std::vector<std:
         for(auto& square:out.spot.behind){square.map=in.text();square.x=in.i32();square.y=in.i32();named=named&&validModuleName(square.map);}
         in.end();
         require(named&&(out.spot.map.empty()||validModuleName(out.spot.map))&&out.spot.facing<4,"The saved game is damaged: where the party stands makes no sense.");
+        if(const auto found=part.find("LEVL");found!=part.end()){
+            auto& levels=found->second;
+            require(levels.u16()==1,"This saved game needs a newer FFSeraph.");
+            out.spot.level=int(levels.u8());
+            bool any=out.spot.level!=0,right=out.spot.level<4;
+            for(auto& square:out.spot.behind){square.level=int(levels.u8());any=any||square.level;right=right&&square.level<4;}
+            levels.end();
+            require(any&&right,"The saved game is damaged: where the party stands makes no sense.");
+        }
     }
     std::vector<int> values,places;
     bool levelled=false;

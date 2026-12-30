@@ -38,27 +38,30 @@ public:
     // The same with others on the map, and squares changed over the ground.
     ImagePixels render(int width,int height,const std::vector<Shown>&,const std::vector<Patch>&) const;
 
-    // Stands on a square of the map, or on the free one nearest to it when that one is blocked or outside (travel.h).
-    void stand(int x,int y,unsigned facing);
-    // Stands on this very square, walls or none; and looks another way, standing.
-    void place(int x,int y,unsigned facing);
+    // Stands on a square of a level of the map, or on the free one nearest to it when that one is blocked or outside (travel.h).
+    void stand(int x,int y,unsigned facing,int level=0);
+    // Stands on this very square, walls or none (level -1: on the level it is on); and looks another way, standing.
+    void place(int x,int y,unsigned facing,int level=-1);
     void look(unsigned facing) {if(!walking_)facing_=facing&3u;}
     // The middle of the picture, in dots of the map; none: the figure's.
     void setMiddle(std::optional<std::array<int,2>> middle) {middle_=middle;}
     // Another figure walks in the place of this one, with its sheet (figureSheet).
     void wear(const Figure& figure,ImagePixels sheet) {figure_=figure;figureSheet_=std::move(sheet);}
     // Whether somebody is on a square: nobody walks onto that one. Whom walls do not stop, people do not stop either.
-    void setTaken(std::function<bool(int x,int y)> taken) {taken_=std::move(taken);}
-    // Whether the figure stands on a square or walks to it.
-    bool on(int x,int y) const;
+    void setTaken(std::function<bool(int x,int y,int level)> taken) {taken_=std::move(taken);}
+    // Whether the figure stands on a square of a level or walks to it.
+    bool on(int x,int y,int level) const;
     // The field's rule for a step from a square.
-    bool may(int x,int y,unsigned direction) const;
+    bool may(int x,int y,unsigned direction,int level) const;
     // Walls stop nobody; the map's edge still does.
     void setThroughWalls(bool on) {through_=on;}
     bool throughWalls() const {return through_;}
 
     int x() const {return x_;}
     int y() const {return y_;}
+    int level() const {return level_;}
+    // The square before the figure, `by` steps on.
+    ModuleMap::Square before(int by=1) const {return map_.next(x_,y_,facing_,level_,by);}
     int pixelX() const {return px_;}
     int pixelY() const {return py_;}
     unsigned facing() const {return facing_;}
@@ -72,9 +75,11 @@ private:
     FieldMap field_;
     Figure figure_;
     std::vector<ImagePixels> sheets_;
-    ImagePixels figureSheet_;
-    std::function<bool(int,int)> taken_;
-    int x_=0,y_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
+    ImagePixels figureSheet_,behind_;
+    std::function<bool(int,int,int)> taken_;
+    int x_=0,y_=0,level_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
+    int lapsX_=0,lapsY_=0;     // how often one has gone round, for what goes at another pace
+    unsigned clock_=0;         // steps of the game on this map
     std::optional<std::array<int,2>> middle_;
     unsigned facing_=1;
     bool walking_=false,blocked_=false,through_=false;
