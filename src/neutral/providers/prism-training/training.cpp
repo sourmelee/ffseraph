@@ -18,7 +18,8 @@ void require(bool ok,const std::string& reason){
 const Column& field(const Tables& t,std::string_view table,std::string_view name){return reads(t,me,table,name);}
 std::size_t rows(const Tables& t,std::string_view table,std::size_t max){
     const auto n=t.table(table).rows;
-    require(n>0&&n<=max,"wrong number of rows in "+std::string(table));
+    // An empty schema switches off this part of training for a new preset.
+    require(n<=max,"wrong number of rows in "+std::string(table));
     const auto& names=field(t,table,"name");
     field(t,table,"help");
     for(std::size_t i=0;i<n;++i)require(!names.text(i).empty(),"each row needs a name");
@@ -131,7 +132,8 @@ struct Job {
     Job(const Tables& t,std::size_t row,std::size_t skills):boost(t,jobsName,row),
         mastery(std::size_t(field(t,jobsName,"mastery").number(row))){
         const auto& prices=field(t,jobsName,"steps");
-        require(mastery<skills&&prices.listSize(row)>0&&prices.listSize(row)<=12,"a job needs a mastery and 1 to 12 levels");
+        require((mastery<skills||(!skills&&mastery==std::size_t(noRow)))&&prices.listSize(row)>0&&prices.listSize(row)<=12,
+                "a job needs a mastery when skills are enabled and 1 to 12 levels");
         for(std::size_t i=0;i<prices.listSize(row);++i){
             const int cost=int(prices.listValue(row,i));
             require(cost>0,"a job level must cost AP");
@@ -168,6 +170,7 @@ public:
     std::size_t many()const override{return jobs.size();}
     bool hasLevels(int job)const override{return job>=0&&std::size_t(job)<jobs.size();}
     std::vector<Lesson> lessons(int job)const override{
+        if(!skills_.most())return {};
         const auto& j=jobs.at(std::size_t(job));
         return {{int(j.steps.size()),Lesson::Kind::ability,int(j.mastery)}};
     }
@@ -195,7 +198,7 @@ public:
             state.points+=add;points-=add;
             if(state.points<next)break;
             state.points=0;++state.level;++out.levels;
-            if(state.level==int(j.steps.size())){
+            if(state.level==int(j.steps.size())&&skills_.most()){
                 const int before=c.learned.at(j.mastery);
                 skills_.master(c,j.mastery);
                 if(c.learned.at(j.mastery)>before)out.learned=lessons(c.job);
@@ -303,34 +306,43 @@ private:
 };
 class Training final:public Provider {
 public:
-    explicit Training(const Tables& t):skills_(t),jobs_(t,skills_),stock_(spellsName,t.table(spellsName).rows),junctions_(t,stock_){
+    explicit Training(const Tables& t):skills_(t),jobs_(t,skills_),stock_(spellsName,t.table(spellsName).rows),junctions_(t,stock_),spells_(t.table(spellsName).rows!=0){
         stock_.connect(&junctions_);
     }
     void bring(ValueList& values)const override{
+        if(!learning())return;
         ValueRule rule;
         rule.name=skills_.currency();rule.least=0;rule.most=focus;rule.provider=me;
         values.add(std::move(rule));
     }
     void bind(const ValueList& values)override{
-        jobs_.bind(values);skills_.bind(values);junctions_.bind(values);
+        jobs_.bind(values);
+        if(learning())skills_.bind(values);
+        if(spells_)junctions_.bind(values);
     }
     void meet(const Doors& doors)override{
         require(doors.equipment&&doors.stones&&doors.levels,"equipment, Materia and levels are required");
         skills_.connect(*doors.equipment);
     }
-    void begin(Character& c)const override{jobs_.begin(c);junctions_.begin(c);}
-    void stage(const Character& c,Stage& s)const override{
-        jobs_.stage(c,s);skills_.stage(c,s);junctions_.stage(c,s);
+    void begin(Character& c)const override{
+        if(jobs())jobs_.begin(c);
+        if(spells_)junctions_.begin(c);
     }
-    const JobsDoor* jobs()const override{return &jobs_;}
-    const AbilitiesDoor* learning()const override{return &skills_;}
-    const StocksDoor* stocks()const override{return &stock_;}
-    const JunctionDoor* junction()const override{return &junctions_;}
+    void stage(const Character& c,Stage& s)const override{
+        if(jobs())jobs_.stage(c,s);
+        if(learning())skills_.stage(c,s);
+        if(spells_)junctions_.stage(c,s);
+    }
+    const JobsDoor* jobs()const override{return jobs_.many()?&jobs_:nullptr;}
+    const AbilitiesDoor* learning()const override{return skills_.most()?&skills_:nullptr;}
+    const StocksDoor* stocks()const override{return spells_?&stock_:nullptr;}
+    const JunctionDoor* junction()const override{return spells_?&junctions_:nullptr;}
 private:
     Skills skills_;
     Jobs jobs_;
     StockPile stock_;
     Junctions junctions_;
+    bool spells_;
 };
 }
 std::unique_ptr<Provider> makePrismTraining(const Tables& tables){return std::make_unique<Training>(tables);}

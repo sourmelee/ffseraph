@@ -1,6 +1,7 @@
 // Run seraph_neutral_prism_tests PATH_TO_PRISM_HALL. No files are written.
 #include "neutral/core/battle.h"
 #include "neutral/fights.h"
+#include "neutral/menu.h"
 #include "neutral/save.h"
 #include <iostream>
 #include <stdexcept>
@@ -38,6 +39,34 @@ void win(const Rules& rules,Game& game,const Waits& match,unsigned ap){
 }
 int main(int argc,char** argv){
     try{
+        if(argc==3&&std::string(argv[1])=="--preset"){
+            const auto m=loadModule(std::filesystem::u8path(argv[2]));
+            Menu menu(m);
+            const auto& r=menu.rules();
+            auto& g=menu.game();
+            check(!g.party.empty()&&g.party.front()>=0,"missing party");
+            check(r.look()&&r.look()->others.size()==4,"courtyard styles");
+            (void)menu.screen();
+            if(m.tables.find("prism_jobs")){
+                check(bool(r.jobs())==bool(m.tables.table("prism_jobs").rows),"jobs switch");
+                check(bool(r.abilities())==bool(m.tables.table("prism_skills").rows),"learning switch");
+                check(bool(r.junction())==bool(m.tables.table("prism_spells").rows),"junction switch");
+                check(bool(r.stocks())==bool(r.junction()),"stocks switch");
+                Played play;
+                play.spot.map=m.startMap;
+                play.game=g;
+                if(r.jobs())r.jobs()->gain(play.game.characters.front(),10);
+                const auto saved=decodeSave(m,r,encodeSave(m,r,play,1));
+                check(sameGame(play.game,saved.game),"preset save");
+            }
+            if(r.actions()){
+                const Fights fights(m.tables);
+                for(const auto& fight:fights.all())
+                    check(bool(r.fight(g,std::size_t(fight.battle),17)),"unavailable trainer");
+            }
+            std::cout<<"Preset launched, combat "<<bool(r.actions())<<"\n";
+            return 0;
+        }
         check(argc==2,"pass the Prism Hall module folder");
         const auto m=loadModule(std::filesystem::u8path(argv[1]));
         const Rules r(m.ruleset,m.tables);

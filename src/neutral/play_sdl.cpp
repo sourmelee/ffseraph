@@ -421,7 +421,7 @@ std::filesystem::path keepFolder(){return programFolder()/"library";}
 // and the size the player chose, and what the hand and a pointer do.
 class MenuWindow {
 public:
-    MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,Settings& settings,std::uint32_t chance=1):renderer_(renderer),settings_(settings),menu_(module,chance),
+    MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,Settings& settings,std::uint32_t chance=1,std::string_view initialLook={}):renderer_(renderer),settings_(settings),menu_(module,chance),
         painter_(renderer,program),portraits_(module),battlePictures_(module),battleArt_(battlePictures_.art()),opened_(std::chrono::steady_clock::now()),used_(opened_){
         if(!painter_.ready())throw std::runtime_error("PixelMplus12-Regular.ttf is not beside the program.");
         // The hand is the game's own in every look: the module's, else that of an imported Dimensions, else a bar marks the line.
@@ -457,6 +457,11 @@ public:
         // What the player chose before. A module with a look of its own begins with that one, whatever was
         // chosen in another (docs/MODULES.md, rule 3); only what was chosen in itself is kept for it.
         for(std::size_t i=0;i<menu_.options.size();++i)menu_.options[i].at=settings_.chosen(kept(i),menu_.options[i].values,menu_.options[i].at);
+        if(!initialLook.empty()){
+            auto& style=menu_.options.front();
+            const auto at=std::find(style.values.begin(),style.values.end(),initialLook);
+            if(at!=style.values.end())style.at=std::size_t(at-style.values.begin());
+        }
         art_.picture=[this](int character,int job,int width,int height,Condition condition){return portraits_.of(character,job,width,height,condition);};
         settle();
     }
@@ -725,7 +730,7 @@ private:
 constexpr int closingSteps=18; // steps of the game the map takes to close before a battle
 constexpr int placeShown=75; // steps of the game the name of a place stands over the map
 
-Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
+Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,std::string_view initialLook={}){
     const auto module=loadModule(folder);
     Traveller traveller(module);
     auto& renderer=stage.renderer;
@@ -765,7 +770,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     SaveFolder saves(module,keepFolder()/module.id/"saves",
         [&]{return SaveFolder::Now{traveller.whereabouts(),menu->seconds(),traveller.place()};},
         [&](const SaveFolder::Now& now){fallen=-1;traveller.goOn(now.spot);story->goOn();effects.clear();sounds.quiet();sceneSong=Songs::nothing;menu->goOn(now.seconds);arrive();songsHere(true);});
-    try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
+    try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()),initialLook);}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
     if(menu){
         menu->menu().saves=&saves;
@@ -1462,12 +1467,13 @@ std::optional<int> shellCommandLine(int argc,char** argv){
                 throw std::runtime_error("The size of the pictures is WIDTHxHEIGHT, 320x240 to 4096x4096.");
             return drawPages(fs::u8path(argv[2]),fs::u8path(argv[3]),width,height);
         }
-        if(argc!=3)return std::nullopt;
+        const bool withLook=argc==5&&std::string_view(argv[1])=="--module"&&std::string_view(argv[3])=="--look";
+        if(argc!=3&&!withLook)return std::nullopt;
         const std::string first=argv[1];
         if(first=="--modules")return list(fs::u8path(argv[2]),false);
         if(first!="--module")return std::nullopt;
         GameWindow stage("FFSeraph modules test");
-        while(play(stage,fs::u8path(argv[2]),false)==Left::anew){}
+        while(play(stage,fs::u8path(argv[2]),false,withLook?argv[4]:"")==Left::anew){}
         return 0;
     }catch(const std::exception& error){
         // A game program for players has no console on Windows: say it in a window too.

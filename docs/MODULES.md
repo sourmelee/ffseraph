@@ -36,6 +36,13 @@ repeat and one-time fights and an in-memory save round trip. It
 expects the initial training layout and rewards. The module stays
 outside the repository.
 
+Sunstone Court presets may leave any of the three training tables empty
+to omit that system. With no skills, set job mastery to null. The normal
+populated tables still work. Pass `--preset FOLDER` to the same test to
+check a configured module, its menus, save round trip and trainer setups.
+The desktop player accepts `--module FOLDER --look NAME` to start with a
+specific available menu appearance. Config still changes it during play.
+
 ## The rules of the framework
 
 ### 1. Final Fantasy Dimensions stays sealed (owner)
