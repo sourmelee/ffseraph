@@ -32,6 +32,7 @@ Fights::Fights(const Tables& tables){
     const auto rowsOf=[&](const char* name){const auto* found=tables.find(name);return found?std::int64_t(found->rows):0;};
     const auto maps=rowsOf("maps"),figures=rowsOf("figures"),lines=rowsOf("talk");
     const Columns c{*t};
+    const WhenColumns when(*t);
     const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*battle=c.find("battle",true),*mark=c.find("mark",true),*wide=c.find("wide",false),*high=c.find("high",false),
         *needs=c.find("needs",false),*asked=c.find("asked",false),*figure=c.find("figure",false),*facing=c.find("facing",false),*there=c.find("there",false),*says=c.list("says"),*after=c.list("after");
     for(std::size_t i=0;i<t->rows;++i){
@@ -44,6 +45,7 @@ Fights::Fights(const Tables& tables){
             if(line<0||line>=lines)wrong("says a line in row "+std::to_string(i)+" that is not there.");
             to->push_back(int(line));
         }
+        w.when=when.row(i);w.when.needs=w.when.without=-1;
         if(c.of(there,i,1,0,1))all_.push_back(std::move(w));
     }
 }

@@ -28,6 +28,7 @@ struct Way {
     bool remembers=true;             // the square one leaves is one to come back to
     bool asked=false;                // taken only when the player asks for it
     int facing=4;                    // where one looks then: a direction, or 4 as before
+    When when;                       // the story has it there
     bool holds(int px,int py) const {return px>=x&&py>=y&&px<x+wide&&py<y+high;}
 };
 
@@ -42,7 +43,7 @@ public:
     int row(const std::string& map) const;           // the row of `maps` with this file; -1 none
     const std::string& file(int row) const;          // maps/NAME.map; empty: the module has no such map
     const std::string& place(int row) const;         // what the place is called; empty: it has no name
-    const Way* at(int row,int x,int y,bool asked) const; // the first way of the table on this square
+    const Way* at(int row,int x,int y,bool asked,const Story& story={}) const; // the first way of the table on this square that the story has there
     const Way* into(int row) const;                  // the first way of the table that leads here from another map and is remembered
 private:
     std::vector<Way> ways_;                          // those that are there in a new game, in the order of the table
@@ -64,8 +65,10 @@ public:
     bool ask();
     // The player asks whoever or whatever is there: somebody, a chest (it is opened by openChest, people.h), else a way.
     // While somebody speaks the game does not step; the next step ends it.
-    struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;bool way=false;const Waits* fight=nullptr;};
-    Answer address();
+    struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;bool way=false;const Waits* fight=nullptr;bool scene=false;};
+    Answer address() {return address({},{});}
+    // With scenes (scenes.h): who has something to do though nothing to say, and whether one begins on the squares under and before the party.
+    Answer address(const std::function<bool(const Person&)>& speaks,const std::function<bool(int x,int y)>& asked);
     ImagePixels render(int width,int height) const;
 
     // Which chests are opened, by their marks: asked whenever it matters. Without it all are closed.
@@ -73,7 +76,17 @@ public:
     const Residents& residents() const {return residents_;}
     // The game that is played: whoever stands first in its party is who walks, dressed for their job, and the fights that wait
     // at a place (fights.h) ask it. It must outlive the traveller; without it the module's first character walks and none waits.
-    void setGame(const Game* game) {game_=game;}
+    void setGame(const Game* game) {game_=game;if(game)story_=&game->story;}
+    // The story alone, where there is no game (tests).
+    void setStory(const Story* story) {story_=story;}
+
+    // For scenes: one step of the game in which everybody goes where they are sent (-1 the party), and nobody by themselves.
+    void staged(const Sent&);
+    Crowd& people() {return *crowd_;}
+    Walker& party() {return *walker_;}
+    // The party comes to another map as through a door, onto this very square; what it remembers stays. False: that map cannot be read.
+    bool go(int map,int x,int y,unsigned facing);
+    void refresh() {crowd_->refresh(story());}
     // Whether the last step of the game ended on another square, and no way was taken there: a battle may come.
     bool arrived() const {return arrived_;}
     const Waits* waits() const {return game_?fights_.at(*game_,map_,walker_->x(),walker_->y(),false):nullptr;}
@@ -99,7 +112,8 @@ public:
     const std::string& said() const {return said_;}
 private:
     struct Spot {int map=0,x=0,y=0;};
-    bool take(const Way&);                           // false: it leads nowhere this module has; said() tells
+    const Story& story() const {static const Story none;return story_?*story_:none;}
+    bool take(const Way&,bool there=false);          // `there`: onto its very square, wall or none. False: it leads nowhere this module has; said() tells
     void step(std::optional<unsigned> direction);
     void change();                                   // in the dark: the next map
     void follow();                                   // whoever stands first in the party walks
@@ -114,6 +128,7 @@ private:
     Fights fights_;
     Guards guards_;
     const Game* game_=nullptr;
+    const Story* story_=nullptr;
     bool arrived_=false;
     std::function<bool(int)> opened_;
     Figure figure_;

@@ -28,6 +28,7 @@ Ways::Ways(const Tables& tables){
     const Column *map=need("map"),*x=need("x"),*y=need("y"),*toMap=need("to_map"),*toX=need("to_x"),*toY=need("to_y"),*way=need("way");
     const Column *wide=numbers(*exits,"wide"),*high=numbers(*exits,"high"),*remembers=numbers(*exits,"remembers"),
         *there=numbers(*exits,"there"),*asked=numbers(*exits,"asked"),*facing=numbers(*exits,"facing_to");
+    const WhenColumns when(*exits);
     on_.resize(files_.size());
     for(std::size_t i=0;i<exits->rows;++i){
         const auto or_=[&](const Column* c,std::int64_t otherwise){return c?c->number(i):otherwise;};
@@ -40,7 +41,7 @@ Ways::Ways(const Tables& tables){
         Way w;
         w.map=int(from);w.x=int(x->number(i));w.y=int(y->number(i));w.wide=int(across);w.high=int(down);
         w.toMap=int(std::max<std::int64_t>(-1,toMap->number(i)));w.toX=int(toX->number(i));w.toY=int(toY->number(i));
-        w.kind=Way::Kind(kind);w.remembers=or_(remembers,1)!=0;w.asked=or_(asked,0)!=0;w.facing=int(looks);
+        w.when=when.row(i);w.kind=Way::Kind(kind);w.remembers=or_(remembers,1)!=0;w.asked=or_(asked,0)!=0;w.facing=int(looks);
         on_[std::size_t(from)].push_back(ways_.size());ways_.push_back(w);
     }
 }
@@ -56,9 +57,9 @@ const std::string& Ways::place(int row) const {
     static const std::string none;
     return row<0||std::size_t(row)>=places_.size()?none:places_[std::size_t(row)];
 }
-const Way* Ways::at(int row,int x,int y,bool asked) const {
+const Way* Ways::at(int row,int x,int y,bool asked,const Story& story) const {
     if(row<0||std::size_t(row)>=on_.size())return nullptr;
-    for(const auto i:on_[std::size_t(row)])if(ways_[i].asked==asked&&ways_[i].holds(x,y))return &ways_[i];
+    for(const auto i:on_[std::size_t(row)])if(ways_[i].asked==asked&&ways_[i].holds(x,y)&&ways_[i].when.holds(story))return &ways_[i];
     return nullptr;
 }
 const Way* Ways::into(int row) const {
@@ -73,7 +74,7 @@ Traveller::Traveller(const Module& module):module_(module),ways_(module.tables),
 }
 std::unique_ptr<Crowd> Traveller::gather(int row,const Walker& walker,int arrivals) const {
     return std::make_unique<Crowd>(module_.folder,module_.tables,residents_,row,arrivals,walker.map(),
-        [&walker](int x,int y,unsigned d){return walker.may(x,y,d);},[this,row](int x,int y){return ways_.at(row,x,y,false)||ways_.at(row,x,y,true);});
+        [&walker](int x,int y,unsigned d){return walker.may(x,y,d);},[this,row](int x,int y){return ways_.at(row,x,y,false,story())||ways_.at(row,x,y,true,story());},story());
 }
 void Traveller::settle(std::unique_ptr<Crowd> crowd){
     crowd_=std::move(crowd);
@@ -86,7 +87,20 @@ std::unique_ptr<Walker> Traveller::open(int row) const {
     return std::make_unique<Walker>(module_.folder,loadModuleMap(module_.folder,ways_.file(row)),figure_);
 }
 
-bool Traveller::take(const Way& way){
+bool Traveller::go(int map,int x,int y,unsigned facing){
+    Way way;
+    way.toMap=map;way.toX=x;way.toY=y;way.remembers=false;way.facing=int(facing);
+    return take(way,true);
+}
+void Traveller::staged(const Sent& sent){
+    follow();
+    arrived_=false;
+    if(dark_){step(std::nullopt);return;} // nobody moves while the picture changes
+    const auto leads=sent.find(-1);
+    walker_->send(leads==sent.end()||walker_->walking()?std::nullopt:towards(walker_->x(),walker_->y(),leads->second));
+    crowd_->staged(sent);
+}
+bool Traveller::take(const Way& way,bool there){
     said_.clear();
     Spot to{way.toMap,way.toX,way.toY};
     if(way.kind==Way::Kind::back){
@@ -101,7 +115,8 @@ bool Traveller::take(const Way& way){
     }
     try{
         next_=open(to.map);
-        next_->stand(to.x,to.y,way.facing<4?unsigned(way.facing):walker_->facing());
+        const auto facing=way.facing<4?unsigned(way.facing):walker_->facing();
+        if(there)next_->place(to.x,to.y,facing);else next_->stand(to.x,to.y,facing);
         next_->setThroughWalls(walker_->throughWalls());
         nextCrowd_=gather(to.map,*next_,arrivals_+1);
     }catch(const std::exception& error){next_.reset();said_=error.what();return false;}
@@ -156,18 +171,19 @@ void Traveller::step(std::optional<unsigned> direction){
     walker_->tick(direction);
     if(walker_->steps()!=before){
         said_.clear();
-        if(const auto* way=ways_.at(map_,walker_->x(),walker_->y(),false))take(*way);
+        if(const auto* way=ways_.at(map_,walker_->x(),walker_->y(),false,story()))take(*way);
         arrived_=!dark_;
     }else if(walker_->blocked()&&(!stood||walker_->facing()!=faced)){ // against a door that is a closed square, or past the map's edge; once, however long the key is held
         const int x=walker_->x()+stepX[walker_->facing()],y=walker_->y()+stepY[walker_->facing()];
         if(!walker_->map().blocked(x,y))return; // only a side is shut
-        if(const auto* way=ways_.at(map_,x,y,false))take(*way);
+        if(const auto* way=ways_.at(map_,x,y,false,story()))take(*way);
     }
 }
-Traveller::Answer Traveller::address(){
+Traveller::Answer Traveller::address(const std::function<bool(const Person&)>& speaks,const std::function<bool(int,int)>& asked){
     if(dark_||walker_->walking())return {};
-    const auto found=crowd_->ask(walker_->x(),walker_->y(),walker_->facing(),[this](int mark){return opened(mark);});
+    const auto found=crowd_->ask(walker_->x(),walker_->y(),walker_->facing(),[this](int mark){return opened(mark);},speaks);
     if(found.person||found.chest)return {found.person,found.chest,false};
+    if(asked&&asked(walker_->x()+stepX[walker_->facing()],walker_->y()+stepY[walker_->facing()]))return {nullptr,nullptr,false,nullptr,true};
     if(game_){
         const int x=walker_->x(),y=walker_->y(),i=x+stepX[walker_->facing()],j=y+stepY[walker_->facing()];
         const auto* fight=guards_.at(*game_,i,j); // whoever stands there, however the fight begins
@@ -179,8 +195,8 @@ Traveller::Answer Traveller::address(){
 }
 bool Traveller::ask(){
     if(dark_||walker_->walking())return false;
-    const auto* way=ways_.at(map_,walker_->x(),walker_->y(),true);
-    if(!way)way=ways_.at(map_,walker_->x()+stepX[walker_->facing()],walker_->y()+stepY[walker_->facing()],true);
+    const auto* way=ways_.at(map_,walker_->x(),walker_->y(),true,story());
+    if(!way)way=ways_.at(map_,walker_->x()+stepX[walker_->facing()],walker_->y()+stepY[walker_->facing()],true,story());
     return way&&take(*way);
 }
 Whereabouts Traveller::whereabouts() const {

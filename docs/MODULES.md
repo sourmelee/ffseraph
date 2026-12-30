@@ -1049,6 +1049,22 @@ neither.
   ways, four chests, three people, two fights that wait and one by chance.
   There are no scenes, no bomb and no way back against the clock yet.
 
+- **Scenes and a story** (30 December, for all modules): what a story does on
+  the maps is rows too, `scenes` and `scene_steps` (say, walk, stand, battle,
+  join, song, sound, shake, fade, go ...), and no code for a further game.
+  `core/story.h` has the story in `Game`: a number, marks and a countdown,
+  saved as the chunk `STRY`; `When` is what people, ways, fights, scenes and
+  `map_changes` (other songs, no battles by chance) ask before they are there.
+  `scenes.*` plays them over the `Traveller`: `StoryStage::tick` takes the
+  place of `Traveller::tick`, `Effects` is what happens to the picture,
+  `fulfil` what is asked of the rules, the rest is the window's. The rule is
+  FFSentinel's `tools/module_scenes.py`; `neutral_scenes` walks 4,000 steps
+  with it on a made-up module, everybody square for square and every scene as
+  far. A countdown stands at the top right on the map and in a battle, goes on
+  while somebody speaks and in the menu, and ends a battle when it runs out.
+  While the menu is open nobody moves any more, and it does not open in a
+  scene or on the way through a door.
+
 - **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,
   `ff9-equipment`, `ff9-abilities`, `ff9-use` and `ff9-look`, equal to

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
+#include <utility>
 
 namespace seraph::neutral {
 namespace fs=std::filesystem;
@@ -74,7 +75,10 @@ void Walker::stand(int x,int y,unsigned facing){
         }
         x=freeX;y=freeY;
     }
-    if(!map_.inside(x,y))throw std::runtime_error("The module's map has no square to stand on.");
+    place(x,y,facing);
+}
+void Walker::place(int x,int y,unsigned facing){
+    if(!map_.inside(x,y)||facing>3)throw std::runtime_error("The module's map has no square to stand on.");
     x_=x;y_=y;facing_=facing;walking_=blocked_=false;elapsed_=walked_=0;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
@@ -85,6 +89,12 @@ bool Walker::on(int x,int y) const {
 }
 bool Walker::may(int x,int y,unsigned direction) const {return mayStep(field_,x,y,direction);}
 
+void Walker::send(std::optional<unsigned> direction){
+    const bool through=std::exchange(through_,true);
+    blocked_=false;
+    tick(direction);
+    through_=through;
+}
 void Walker::tick(std::optional<unsigned> direction){
     if(direction&&*direction>3)throw std::runtime_error("A direction is 0 to 3.");
     if(!walking_){
@@ -113,8 +123,8 @@ ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others
     for(std::size_t i=3;i<out.rgba.size();i+=4)out.rgba[i]=255; // black where the map ends
     const int dots=map_.dots;
     // The field's own camera: follows the figure, stops at the map's edges, and holds a map smaller than the view in its middle.
-    const int cameraX=fieldCameraPosition(map_.width,width,px_,0,16,true,false);
-    const int cameraY=fieldCameraPosition(map_.height,height,py_,0,16,true,false);
+    const int cameraX=fieldCameraPosition(map_.width,width,middle_?(*middle_)[0]:px_,0,16,true,false);
+    const int cameraY=fieldCameraPosition(map_.height,height,middle_?(*middle_)[1]:py_,0,16,true,false);
     // Which parts of the figure lie before the layers over the figures: standing, its own square says it;
     // on the way to the next both squares must (Final Fantasy VI, C0/4FAC and 4FE6).
     auto before=map_.front(walking_?fromX_:x_,walking_?fromY_:y_);

@@ -28,6 +28,7 @@ public:
     const Songs& songs() const {return songs_;}
     void begin(int mapRow);           // a game begins or goes on here
     void arrive(int mapRow);          // one has come to this map
+    void says(int mapRow,const Songs::Said& said) {songs_.says(mapRow,said);} // before begin or arrive
     void over(int number);            // this song, over the map's; a number that cannot be heard is silence
     void back(bool anew=false);       // the map's song again: where it stood, or from its beginning
     bool isOver() const {return over_!=nullptr;}

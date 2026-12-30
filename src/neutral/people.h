@@ -11,17 +11,24 @@
 #include "core/figure.h"
 #include "core/game.h"
 #include "core/map.h"
+#include "core/story.h"
 #include "core/tables.h"
 #include "../image_assets.h"
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace seraph::neutral {
 class Rules;
+// Whom a scene has sent somewhere (scenes.h): a row of `people`, or -1 the leader of the party. First across, then up or down; `along`: the other way round.
+struct Goes {int x=0,y=0;bool along=false;int pace=0;};
+using Sent=std::map<int,Goes>;
+std::optional<unsigned> towards(int x,int y,const Goes&); // the next direction; none: they are there
 struct Person {
     int row=0,map=0,x=0,y=0;  // the row of `people`, that of `maps`, the square
     int figure=-1;            // a row of `figures`; -1: nobody is seen (a well, a sign)
@@ -36,6 +43,8 @@ struct Person {
     int areaX=0,areaY=0,areaWide=0,areaHigh=0; // where they walk; wide 0: anywhere on the map
     std::vector<int> keeps;   // if any: the only squares they walk to, y * width of the map + x, in order
     std::vector<int> says;    // rows of `talk`
+    When when;                // the story has them there
+    bool there=true;          // else they come only when a scene lets them stand somewhere
 };
 struct Chest {
     int row=0,map=0,x=0,y=0;
@@ -48,14 +57,14 @@ struct Chest {
 };
 struct Line {std::string speaker,text;};
 
-// Everybody of a module, and its chests: those that are there in a new game.
+// Everybody of a module, and its chests that are there.
 class Residents {
 public:
     Residents()=default;
     // Throws with a sentence when columns or rows are not what the format says. A module without the tables, or with
     // some from before they had common columns, has nobody.
     explicit Residents(const Tables&);
-    const std::vector<Person>& people() const {return people_;}
+    const std::vector<Person>& people() const {return people_;} // every row of the table
     const std::vector<Chest>& chests() const {return chests_;}
     const Line& line(int row) const {return talk_.at(std::size_t(row));}
     std::vector<const Person*> on(int map) const;
@@ -82,7 +91,7 @@ public:
     // `may(x,y,direction)`: the field's rule for a step; `way(x,y)`: whether a way lies there. The figures' sheets are read
     // from the module's folder; throws by name when one is missing. `Residents` and the map must outlive the crowd.
     Crowd(const std::filesystem::path& folder,const Tables&,const Residents&,int map,int arrivals,const ModuleMap&,
-          std::function<bool(int,int,unsigned)> may,Asks way);
+          std::function<bool(int,int,unsigned)> may,Asks way,const Story& story={});
     // One step of the game. `party`: whether the party stands on a square or walks to it.
     void tick(const Asks& party);
     // Whether somebody or something solid is on the square.
@@ -90,9 +99,20 @@ public:
 
     // Who or what answers when the party, on x, y and looking `facing`, asks. Neither: nobody does.
     struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;};
-    Answer ask(int x,int y,unsigned facing,const std::function<bool(int mark)>& opened);
+    // `speaks`: who has nothing to say but something to do (a scene).
+    Answer ask(int x,int y,unsigned facing,const std::function<bool(int mark)>& opened,const std::function<bool(const Person&)>& speaks={});
     // All is said: who turned round and does not walk about looks again where they looked.
     void said();
+
+    // For scenes (scenes.h). Everybody moves as they are sent, nobody by themselves.
+    void staged(const Sent&);
+    struct Where {int x=0,y=0;bool walking=false;};
+    std::optional<Where> where(int row) const;           // none: they are not there
+    void look(int row,unsigned facing);
+    void stand(int row,int x,int y,unsigned facing);     // there or not; the figure's sheet is read then
+    void leave(int row);                                 // until the map is left
+    void refresh(const Story&);                          // whom the story takes away goes, whom it brings stands at their place
+    void forget(){turned_=nullptr;}                      // who turned round stays so
 
     std::vector<Shown> shown() const;
     std::vector<Patch> patches(const std::function<bool(int mark)>& opened) const;
@@ -103,14 +123,22 @@ private:
     struct Somebody {
         const Person* who;
         int x,y;unsigned facing;
-        int elapsed=0,wait=0,trodden=0;
+        int elapsed=0,wait=0,trodden=0,pace=0;    // pace: that of the square they are on the way over
         bool walking=false;
         bool on(int px,int py) const;
     };
     int below(int n);
+    Somebody* find(int row);
+    Somebody& add(const Person&);
+    void dress(const Person&);
     int pause(const Person&);
     bool taken(int x,int y,const Somebody* but) const;
     bool free(const Somebody&,unsigned direction,const Asks& party) const;
+    std::filesystem::path folder_;
+    const Tables* tables_;
+    const Residents* all_;
+    int row_;
+    std::set<int> gone_;
     std::vector<Somebody> here_;
     std::vector<const Chest*> chests_;
     std::map<int,Figure> figures_;

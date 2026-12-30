@@ -59,11 +59,17 @@ const Song* Songs::find(int number) const {
     const auto at=numbers_.find(number);
     return at==numbers_.end()?nullptr:&songs_[at->second];
 }
-namespace {int at(const std::vector<int>& rows,int row){return row<0||std::size_t(row)>=rows.size()?Songs::nothing:rows[std::size_t(row)];}}
-int Songs::of(int mapRow) const {return at(maps_,mapRow);}
-int Songs::ofBattle(int mapRow,int battleRow) const {const int own=at(battles_,battleRow);return own!=nothing?own:at(fought_,mapRow);}
-int Songs::ofVictory(int mapRow) const {return at(won_,mapRow);}
-int Songs::ofDefeat(int mapRow) const {return at(lost_,mapRow);}
+int Songs::at(const std::vector<int>& rows,int row,int told) const {
+    if(row>=0&&row==told_&&told!=asBefore)return told;
+    return row<0||std::size_t(row)>=rows.size()?nothing:rows[std::size_t(row)];
+}
+int Songs::of(int mapRow) const {return at(maps_,mapRow,said_.song);}
+int Songs::ofBattle(int mapRow,int battleRow) const {
+    const int own=battleRow<0||std::size_t(battleRow)>=battles_.size()?nothing:battles_[std::size_t(battleRow)];
+    return own!=nothing?own:at(fought_,mapRow,said_.battle);
+}
+int Songs::ofVictory(int mapRow) const {return at(won_,mapRow,said_.won);}
+int Songs::ofDefeat(int mapRow) const {return at(lost_,mapRow,said_.lost);}
 bool Songs::any() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard();});}
 bool Songs::twoRecordings() const {return std::any_of(songs_.begin(),songs_.end(),[](const Song& s){return s.heard()&&!s.older.file.empty();});}
 

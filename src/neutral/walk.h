@@ -11,6 +11,7 @@
 #include "people.h"
 #include "field_map.h"
 #include "module.h"
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -29,6 +30,8 @@ public:
     // One step of the game. `direction` is the direction held (0 up, 1 down,
     // 2 left, 3 right), or none.
     void tick(std::optional<unsigned> direction);
+    // The same for a scene: nothing but the map's edge stops who is sent.
+    void send(std::optional<unsigned> direction);
     // The view, `width` x `height` dots, the figure in its middle where the
     // map's edges allow.
     ImagePixels render(int width,int height) const {return render(width,height,{},{});}
@@ -37,6 +40,11 @@ public:
 
     // Stands on a square of the map, or on the free one nearest to it when that one is blocked or outside (travel.h).
     void stand(int x,int y,unsigned facing);
+    // Stands on this very square, walls or none; and looks another way, standing.
+    void place(int x,int y,unsigned facing);
+    void look(unsigned facing) {if(!walking_)facing_=facing&3u;}
+    // The middle of the picture, in dots of the map; none: the figure's.
+    void setMiddle(std::optional<std::array<int,2>> middle) {middle_=middle;}
     // Another figure walks in the place of this one, with its sheet (figureSheet).
     void wear(const Figure& figure,ImagePixels sheet) {figure_=figure;figureSheet_=std::move(sheet);}
     // Whether somebody is on a square: nobody walks onto that one. Whom walls do not stop, people do not stop either.
@@ -67,6 +75,7 @@ private:
     ImagePixels figureSheet_;
     std::function<bool(int,int)> taken_;
     int x_=0,y_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
+    std::optional<std::array<int,2>> middle_;
     unsigned facing_=1;
     bool walking_=false,blocked_=false,through_=false;
 };

@@ -76,7 +76,7 @@ struct Extra {
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
     void (*writeBy)(Out&,const Game&,const Rules&)=nullptr;              // in the place of `write`, for what needs the rules to be written
 };
-extern const std::array<Extra,11> extras;
+extern const std::array<Extra,12> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -189,7 +189,7 @@ std::vector<int> party(In& in,const Game& game){
     return saved;
 }
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,11> extras{{
+const std::array<Extra,12> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -382,6 +382,16 @@ const std::array<Extra,11> extras{{
              "The saved game is damaged: a fight cannot be right.");
          if(rules.encounters()&&road.size()==g.road.size())g.road=road; // of another rule by now: the way begins anew
      }},
+    // How far the story has come: its number, its marks, and what is left of a countdown.
+    {"STRY",1,
+     [](const Game& g){return g.story.begun();},
+     [](Out& o,const Game& g){o.i32(g.story.number);o.row(g.story.marks);o.i32(g.story.clock);},
+     [](In& in,unsigned,Game& g,const Rules&,const Tables&){
+         g.story.number=in.i32();g.story.marks=in.row();g.story.clock=in.i32();
+         const auto& marks=g.story.marks;
+         require(g.story.number>=0&&g.story.clock>=-1&&std::adjacent_find(marks.begin(),marks.end(),[](int a,int b){return a>=b;})==marks.end()&&(marks.empty()||(marks.front()>=0&&marks.back()<=65535)),
+             "The saved game is damaged: its story cannot be right.");
+     }},
     // Of several parties and bags: those that wait, which are in use, and what everybody knows who carries a bag.
     {"PRTS",1,
      [](const Game& g){return !g.parties.empty();},
@@ -480,13 +490,13 @@ bool same(const Pack& a,const Pack& b){
 }
 }
 bool sameGame(const Game& a,const Game& b){
-    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fought,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
+    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fought,story,peace,savePoint,chance,magicOrder,shared,fled,seconds]=a;
     (void)savePoint; // is not saved: where the party stands says it
     (void)seconds;   // is saved beside the game: Played::seconds
     return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
         alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&opened==b.opened&&
         parties==b.parties&&alike(packs,b.packs,[](const Pack& x,const Pack& y){return same(x,y);})&&led==b.led&&carried==b.carried&&same(together,b.together)&&
-        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled&&road==b.road&&fought==b.fought&&peace==b.peace;
+        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&shared==b.shared&&fled==b.fled&&road==b.road&&fought==b.fought&&story==b.story&&peace==b.peace;
 }
 
 std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,const Played& played,std::uint64_t savedAt){
@@ -688,8 +698,9 @@ std::string SaveFolder::load(std::size_t slot,const Rules& rules,Game& game){
     try{
         auto played=whole(file(slot),[&](const auto& bytes){return decodeSave(module_,rules,bytes);});
         played.game.savePoint=game.savePoint;played.game.seconds=played.seconds;
-        loaded_({played.spot,played.seconds,{}}); // may refuse; then the game stays the one it was
-        game=std::move(played.game);
+        std::swap(game,played.game); // where one stands depends on its story
+        try{loaded_({played.spot,played.seconds,{}});}
+        catch(...){std::swap(game,played.game);throw;} // refused: the game stays the one it was
         return {};
     }catch(const std::exception& e){return e.what();}
 }

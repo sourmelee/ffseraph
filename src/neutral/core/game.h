@@ -4,6 +4,7 @@
 // providers of the ruleset say how large each part is and fill it for a new
 // game.
 #include "character.h"
+#include "story.h"
 #include <bitset>
 #include <vector>
 
@@ -57,6 +58,7 @@ struct Game {
     std::vector<bool> visited;         // by shop (door `shops`): whether the party has been there
     std::vector<int> road;             // what the rule of the door `encounters` keeps between two squares: whole numbers only it understands
     std::vector<int> fought;           // the marks of the fights that waited at a place and are won, in their order (fights.h)
+    Story story;                       // how far it has come (scenes.h)
     bool peace=false;                  // a cheat: no battle comes on the way
     bool savePoint=false;              // whether the party stands where the game can be saved
     std::uint32_t chance=1;            // where the throws of this game stand

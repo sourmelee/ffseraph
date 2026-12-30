@@ -81,7 +81,7 @@ int main(int argc,char** argv){
         check(walked.steps==4000&&walked.ways>10&&walked.spoken>20&&walked.chests==5,"the route of the reference, everybody square for square");
 
         const Residents all(module.tables);
-        check(all.people().size()==9&&all.chests().size()==5&&all.on(1).size()==2&&all.chestsOn(0).size()==3,"those that are there in a new game");
+        check(all.people().size()==10&&!all.people()[5].there&&Traveller(module).crowd().size()==7&&all.chests().size()==5&&all.on(1).size()==2&&all.chestsOn(0).size()==3,"those that are there in a new game");
         check(all.people()[1].figure==-1&&!all.people()[1].turns&&all.people()[1].says==std::vector<int>{1}&&all.line(1).speaker.empty()&&has(all.line(1).text,"a well"),"a well that is asked");
 
         // Chests: into the bag and the purse, once; what does not fit stays.

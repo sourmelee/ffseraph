@@ -18,6 +18,7 @@ struct Waits {
     int battle=0;                          // a row of the table of battles
     int mark=0;                            // what a saved game remembers when it is won
     int needs=-1;                          // it waits only once the fight with this mark is won
+    When when;                             // the story has it there: `from` and `before` alone
     bool asked=false;                      // it begins only when the player asks, on its square or before it
     int figure=-1;                         // who is seen on its first square until it is won: a row of `figures`
     unsigned facing=1;
@@ -34,7 +35,7 @@ public:
     const Waits* at(const Game&,int map,int x,int y,bool asked) const;
     static bool won(const Game&,int mark);
     static void win(Game&,int mark);
-    static bool waits(const Game& game,const Waits& w) {return !won(game,w.mark)&&(w.needs<0||won(game,w.needs));}
+    static bool waits(const Game& game,const Waits& w) {return !won(game,w.mark)&&(w.needs<0||won(game,w.needs))&&w.when.holds(game.story);}
 private:
     std::vector<Waits> all_;
 };

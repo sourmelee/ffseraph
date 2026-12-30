@@ -31,6 +31,8 @@ class Songs {
 public:
     static constexpr int silence=-1;  // nothing plays
     static constexpr int nothing=-1;  // what a map says that says nothing: what plays goes on
+    static constexpr int asBefore=-2; // what the story says of a map's song that it leaves to the table `maps`
+    struct Said {int song=asBefore,battle=asBefore,won=asBefore,lost=asBefore;};
     Songs()=default;
     // Throws with a sentence when a column or a row is not what the format says. A module without the table has none.
     explicit Songs(const Tables&);
@@ -40,11 +42,16 @@ public:
     int ofBattle(int mapRow,int battleRow) const; // laid over the map's as a battle begins there: the battle's own, else the map's for battles; `nothing`: the map's goes on
     int ofVictory(int mapRow) const;  // laid over it when the battle is won; `nothing`: what plays goes on
     int ofDefeat(int mapRow) const;   // heard when the game is over; `nothing`: silence
+    // The story has other songs for this map (scenes.h, MapChange); for one map at a time.
+    void says(int mapRow,const Said& said) {told_=mapRow;said_=said;}
     bool any() const;                 // one of them can be heard
     bool twoRecordings() const;       // one of them has an older recording
 private:
     std::vector<Song> songs_;
     std::map<int,std::size_t> numbers_;
+    int told_=-1;                     // the map said_ is about
+    Said said_;
+    int at(const std::vector<int>& rows,int row,int told) const;
     std::vector<int> maps_,fought_,won_,lost_,battles_; // rows of maps: song, battle_song, won_song, lost_song; rows of battles: song
 };
 
