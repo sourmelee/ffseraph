@@ -154,6 +154,7 @@ struct ActionsDoor {
     virtual std::size_t battles() const=0;
     virtual std::string about(std::size_t battle) const=0;              // who waits there, in words; empty: nobody
     virtual std::vector<int> waiting(std::size_t battle) const=0;       // the same as rows of the table `monsters`, one for each
+    virtual int ground(std::size_t battle) const=0;                     // where it is fought, as Battle::ground
     // Everything handed in must outlive the battle. `worths` by the party's places.
     virtual std::unique_ptr<Battle> begin(const Game&,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const=0;
 };

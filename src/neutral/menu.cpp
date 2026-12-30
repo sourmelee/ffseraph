@@ -37,10 +37,18 @@ Menu::Menu(const Module& module,std::uint32_t chance):module_(module),rules_(mod
     if(entries_.empty())throw std::runtime_error("The module \""+module.title+"\" names no page for its menu.");
     game_.savePoint=cheat("everything"); // the maps have no save points yet: what needs one can be tried with the cheat
     if(const auto* actions=rules_.actions();actions&&cheat("everything"))for(std::size_t i=0;i<actions->battles();++i)if(!actions->about(i).empty())battles_.push_back(i);
-    // The page of battles begins with the first the module has every picture for.
-    if(const auto* pictures=module.tables.find("monster_pictures"))if(const auto* whose=pictures->find("monster"))for(std::size_t i=0;i<battles_.size();++i){
+    // The page of battles begins where the module has the most to show: with the longest row of battles it has every
+    // picture for, of those who wait there and of the place. Those are the battles of its chapter.
+    const auto pictured=[&](std::string_view table,std::string_view column,int number){
+        const auto* t=module.tables.find(table);const auto* whose=t?t->find(column):nullptr;
+        for(std::size_t k=0;whose&&k<t->rows;++k)if(whose->number(k)==number)return true;
+        return false;
+    };
+    for(std::size_t i=0,longest=0,row=0;i<battles_.size();++i){
         const auto who=rules_.actions()->waiting(battles_[i]);
-        if(std::all_of(who.begin(),who.end(),[&](int monster){for(std::size_t k=0;k<pictures->rows;++k)if(whose->number(k)==monster)return true;return false;})){fought_=i;break;}
+        const bool whole=pictured("backdrops","ground",rules_.actions()->ground(battles_[i]))&&std::all_of(who.begin(),who.end(),[&](int monster){return pictured("monster_pictures","monster",monster);});
+        row=whole?row+1:0;
+        if(row>longest){longest=row;fought_=i+1-row;}
     }
 }
 std::string Menu::word(std::string name){return capital(std::move(name));}
