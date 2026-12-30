@@ -19,6 +19,7 @@
 #include "portraits.h"
 #include "save.h"
 #include "settings.h"
+#include "speech.h"
 #include "shelf.h"
 #include "travel.h"
 #include "walk.h"
@@ -404,6 +405,18 @@ public:
         width_=width;height_=height;
         painter_.paint(page());
     }
+    // Somebody says something: shown over the map, a page at a time, until it is all said.
+    void say(std::vector<Line> lines){said_=std::move(lines);saidPage_=0;}
+    bool speaking()const{return !said_.empty();}
+    void drawSpeech(int width,int height){
+        width_=width;height_=height;
+        const auto style=styled();
+        const auto pages=speechPages(style,said_);
+        saidPages_=pages.size();
+        const auto at=std::min(saidPage_,pages.size()-1);
+        painter_.paint(speechWindow(style,pages[at],at+1<pages.size()),true);
+    }
+    void goOnSpeaking(){if(++saidPage_>=saidPages_)said_.clear();}
     // False: the menu was left.
     bool press(Menu::Key key,bool pad){
         pointer_=false;pad_=pad;
@@ -456,6 +469,10 @@ private:
         return open;
     }
     FieldMenuPresentation page(){
+        const auto style=styled();
+        return menuPage(menu_,style,art_);
+    }
+    PartyPageStyle styled(){
         PagePainter::Setting setting;
         setting.look=look();setting.font=int(menu_.options[1].at);
         setting.percent=menu_.options[2].at==0?60:menu_.options[2].at==2?150:100;
@@ -464,7 +481,7 @@ private:
         auto style=painter_.begin(width_,height_,setting);
         style.location=menu_.module().title;
         style.time=Menu::clock(seconds());
-        return menuPage(menu_,style,art_);
+        return style;
     }
     SDL_Renderer* renderer_;
     Settings& settings_;
@@ -478,6 +495,8 @@ private:
     bool pointer_=false,pad_=false;
     int width_=0,height_=0;
     std::uint32_t before_=0; // seconds played before opened_
+    std::vector<Line> said_;
+    std::size_t saidPage_=0,saidPages_=1;
     Clock::time_point opened_,used_;
 };
 
@@ -503,7 +522,10 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         [&](const SaveFolder::Now& now){traveller.goOn(now.spot);menu->goOn(now.seconds);arrive();});
     try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
-    if(menu)menu->menu().saves=&saves;
+    if(menu){
+        menu->menu().saves=&saves;
+        traveller.setOpened([&](int mark){return chestOpened(menu->menu().game(),mark);});
+    }
     Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
     Words words(renderer.get()); // the hint over the map
     Painter painter(renderer.get(),module,nullptr);
@@ -531,6 +553,19 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         if(!menu->press(pressed,pad))menuOpen=false; // back on the first page closes it
         sounds.play(Menu::eventName(menu->menu().event()));
     };
+    // The player asks on the map: somebody speaks, a chest is opened, a way is taken.
+    const auto ask=[&]{
+        const auto found=menu?traveller.address():Traveller::Answer{nullptr,nullptr,traveller.ask()};
+        if(found.person){
+            std::vector<Line> lines;
+            for(const int line:found.person->says)lines.push_back(traveller.residents().line(line));
+            menu->say(std::move(lines));
+        }else if(found.chest){
+            const auto before=menu->menu().game().opened.size();
+            menu->say({{"",openChest(menu->menu().game(),menu->menu().rules(),*found.chest)}});
+            sounds.play(Menu::eventName(menu->menu().game().opened.size()>before?Menu::Event::used:Menu::Event::refused));
+        }
+    };
     // A place of the window in dots of what is drawn.
     const auto dots=[&](int x,int y){
         int windowWidth=0,windowHeight=0,outputWidth=0,outputHeight=0;
@@ -548,6 +583,12 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
             const bool leaves=(e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_ESCAPE)||
                               (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK);
             if(e.type==SDL_QUIT)return Left::closed;
+            else if(menu&&menu->speaking()){ // whatever the player presses, the next page
+                if((e.type==SDL_KEYDOWN&&!e.key.repeat&&(e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER||e.key.keysym.sym==SDLK_SPACE||e.key.keysym.sym==SDLK_BACKSPACE||e.key.keysym.sym==SDLK_ESCAPE))||
+                   (e.type==SDL_CONTROLLERBUTTONDOWN&&(e.cbutton.button==SDL_CONTROLLER_BUTTON_A||e.cbutton.button==SDL_CONTROLLER_BUTTON_B))||(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT))
+                    menu->goOnSpeaking();
+                else stage.padEvent(e);
+            }
             else if(toggles&&menu){
                 menuOpen=!menuOpen;
                 sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
@@ -555,7 +596,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
             else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it leaves the module
             else if(stage.padEvent(e))continue;
             else if(!menuOpen&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&(e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER||e.key.keysym.sym==SDLK_SPACE))||
-                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_A)))traveller.ask();
+                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_A)))ask();
             else if(!menuOpen&&mayPassWalls&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_g)||
                                 (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_Y)))traveller.setThroughWalls(!traveller.throughWalls());
             else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
@@ -584,7 +625,9 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         while(next<=now&&due<4){next+=gameTick;++due;}
         if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
         for(int step=0;step<due;++step){
-            traveller.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get())); // nobody walks while the menu is open
+            // Nobody walks while the menu is open or somebody speaks; only who was on the way in when it opened arrives.
+            if((menu&&menu->speaking())||(menuOpen&&!traveller.walker().walking()&&!traveller.changing()))continue;
+            traveller.tick(menuOpen?std::nullopt:heldDirection(stage.pad.get()));
             if(traveller.place()!=shownPlace)arrive();
             else if(placeSteps>0&&!menuOpen)--placeSteps;
         }
@@ -607,7 +650,11 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                 SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
                 const SDL_Rect to{0,0,width*scale,height*scale};
                 SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
-                if(words.ready()&&(menu||fromList)){ // say what is there
+                if(menu&&menu->speaking()){
+                    int outputWidth=0,outputHeight=0;
+                    SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+                    menu->drawSpeech(outputWidth,outputHeight);
+                }else if(words.ready()&&(menu||fromList)){ // say what is there
                     std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
                     if(mayPassWalls)hint+=traveller.throughWalls()?"   G: walls stop you again":"   G: walk through walls";
                     const int high=words.lineHeight()+10,wide=words.width(hint)+18;

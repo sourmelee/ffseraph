@@ -65,9 +65,18 @@ const Way* Ways::into(int row) const {
     return nullptr;
 }
 
-Traveller::Traveller(const Module& module):module_(module),ways_(module.tables),walker_(std::make_unique<Walker>(module)){
+Traveller::Traveller(const Module& module):module_(module),ways_(module.tables),residents_(module.tables),walker_(std::make_unique<Walker>(module)){
     figure_=figureOfCharacter(module.tables,std::size_t(module.ruleset.startParty.front())); // the walker above has refused a module that begins with nobody
     map_=ways_.row(module.startMap);
+    settle(gather(map_,*walker_,0));
+}
+std::unique_ptr<Crowd> Traveller::gather(int row,const Walker& walker,int arrivals) const {
+    return std::make_unique<Crowd>(module_.folder,module_.tables,residents_,row,arrivals,walker.map(),
+        [&walker](int x,int y,unsigned d){return walker.may(x,y,d);},[this,row](int x,int y){return ways_.at(row,x,y,false)||ways_.at(row,x,y,true);});
+}
+void Traveller::settle(std::unique_ptr<Crowd> crowd){
+    crowd_=std::move(crowd);
+    walker_->setTaken([who=crowd_.get()](int x,int y){return who->taken(x,y);});
 }
 const std::string& Traveller::place() const {return ways_.place(map_);}
 void Traveller::setThroughWalls(bool on){walker_->setThroughWalls(on);if(next_)next_->setThroughWalls(on);}
@@ -92,6 +101,7 @@ bool Traveller::take(const Way& way){
         next_=open(to.map);
         next_->stand(to.x,to.y,way.facing<4?unsigned(way.facing):walker_->facing());
         next_->setThroughWalls(walker_->throughWalls());
+        nextCrowd_=gather(to.map,*next_,arrivals_+1);
     }catch(const std::exception& error){next_.reset();said_=error.what();return false;}
     arrival_=to;taken_=way;dark_=1;
     return true;
@@ -106,9 +116,16 @@ void Traveller::change(){
         if(behind_.size()>kept)behind_.pop_front();
     }
     walker_=std::move(next_);map_=arrival_.map;taken_.reset();++arrivals_;
+    settle(std::move(nextCrowd_));
 }
 
 void Traveller::tick(std::optional<unsigned> direction){
+    crowd_->said();
+    const bool still=dark_!=0; // while the picture changes nobody moves
+    step(direction);
+    if(!still&&!dark_)crowd_->tick([this](int x,int y){return walker_->on(x,y);});
+}
+void Traveller::step(std::optional<unsigned> direction){
     if(dark_){
         if(dark_==fade)change();
         if(++dark_>2*fade)dark_=0;
@@ -126,6 +143,12 @@ void Traveller::tick(std::optional<unsigned> direction){
         if(!walker_->map().blocked(x,y))return; // only a side is shut
         if(const auto* way=ways_.at(map_,x,y,false))take(*way);
     }
+}
+Traveller::Answer Traveller::address(){
+    if(dark_||walker_->walking())return {};
+    const auto found=crowd_->ask(walker_->x(),walker_->y(),walker_->facing(),[this](int mark){return opened(mark);});
+    if(found.person||found.chest)return {found.person,found.chest,false};
+    return {nullptr,nullptr,ask()};
 }
 bool Traveller::ask(){
     if(dark_||walker_->walking())return false;
@@ -150,14 +173,15 @@ void Traveller::goOn(const Whereabouts& there){
     walker->setThroughWalls(walker_->throughWalls());
     walker_=std::move(walker);
     map_=found?row:ways_.row(module_.startMap);
-    next_.reset();taken_.reset();behind_.clear();said_.clear();dark_=0;
+    next_.reset();nextCrowd_.reset();taken_.reset();behind_.clear();said_.clear();dark_=0;
+    settle(gather(map_,*walker_,arrivals_));
     if(found)for(const auto& square:there.behind)if(const int from=ways_.row(square.map);from>=0){
         behind_.push_back({from,square.x,square.y});
         if(behind_.size()>kept)behind_.pop_front();
     }
 }
 ImagePixels Traveller::render(int width,int height) const {
-    auto out=walker_->render(width,height);
+    auto out=walker_->render(width,height,crowd_->shown(),crowd_->patches([this](int mark){return opened(mark);}));
     if(!dark_)return out;
     const int light=dark_<=fade?fade-dark_:dark_-fade; // down to nothing, and up again
     for(std::size_t i=0;i+3<out.rgba.size();i+=4)for(std::size_t c=0;c<3;++c)out.rgba[i+c]=std::uint8_t(out.rgba[i+c]*light/fade);

@@ -1,0 +1,226 @@
+#include "people.h"
+#include "rules.h"
+#include "walk.h"
+#include <algorithm>
+#include <limits>
+#include <stdexcept>
+
+namespace seraph::neutral {
+namespace {
+constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
+constexpr int farthest=8; // the most squares between the party and somebody who is spoken to
+[[noreturn]] void wrong(const std::string& table,const std::string& what){throw std::runtime_error("The module's table "+table+" "+what+" Build the module again.");}
+// The columns of a table in the common form: numbers, each with what holds where there is none.
+struct Columns {
+    const Table& t;
+    std::string name;
+    const Column* find(std::string_view column,bool needed) const {
+        const auto* c=t.find(column);
+        if(!c&&needed)wrong(name,"has no column "+std::string(column)+".");
+        if(c&&(c->kind==ColumnKind::text||c->kind==ColumnKind::list))wrong(name,"has a column "+std::string(column)+" that holds no numbers.");
+        return c;
+    }
+    // A number of a row within its bounds.
+    std::int64_t of(const Column* c,std::size_t row,std::int64_t otherwise,std::int64_t least,std::int64_t most) const {
+        const auto v=c?c->number(row):otherwise;
+        if(v<least||v>most)wrong(name,"says something in row "+std::to_string(row)+" that cannot be.");
+        return v;
+    }
+};
+}
+
+Residents::Residents(const Tables& tables){
+    const auto* maps=tables.find("maps");
+    const auto* file=maps?maps->find("map"):nullptr;
+    if(!file||file->kind!=ColumnKind::text)return;
+    const auto lastMap=std::int64_t(maps->rows)-1;
+    if(const auto* people=tables.find("people");people&&people->find("says")){
+        const Columns c{*people,"people"};
+        const auto* says=people->find("says");
+        const auto* talk=tables.find("talk");
+        const auto* speaker=talk?talk->find("speaker"):nullptr;
+        const auto* text=talk?talk->find("text"):nullptr;
+        if(says->kind!=ColumnKind::list||!text||!speaker||text->kind!=ColumnKind::text||speaker->kind!=ColumnKind::text)wrong("people","has a column says that is no list of rows of talk.");
+        for(std::size_t i=0;i<talk->rows;++i)talk_.push_back({speaker->texts[i],text->texts[i]});
+        const auto *figures=tables.find("figures");
+        const auto lastFigure=figures?std::int64_t(figures->rows)-1:-1;
+        const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*figure=c.find("figure",true),*facing=c.find("facing",false),*solid=c.find("solid",false),
+            *turns=c.find("turns",false),*moves=c.find("moves",false),*treads=c.find("treads",false),*pause=c.find("pause",false),*pace=c.find("pace",false),*areaX=c.find("area_x",false),
+            *areaY=c.find("area_y",false),*areaWide=c.find("area_wide",false),*areaHigh=c.find("area_high",false),*over=c.find("over",false),*there=c.find("there",false);
+        constexpr std::int64_t far=4096,wide=65535;
+        for(std::size_t i=0;i<people->rows;++i){
+            Person p;
+            p.row=int(i);p.map=int(c.of(map,i,0,0,lastMap));p.x=int(c.of(x,i,0,-far,far));p.y=int(c.of(y,i,0,-far,far));
+            p.figure=int(c.of(figure,i,-1,-1,lastFigure));p.facing=unsigned(c.of(facing,i,1,0,3));
+            p.solid=c.of(solid,i,1,0,1)!=0;p.turns=c.of(turns,i,1,0,1)!=0;p.walks=c.of(moves,i,0,0,1)!=0;p.treads=c.of(treads,i,0,0,1)!=0;p.over=int(c.of(over,i,0,0,farthest));
+            p.pause=int(c.of(pause,i,95,1,wide));p.pace=int(c.of(pace,i,12,1,255));
+            p.areaX=int(c.of(areaX,i,0,-far,far));p.areaY=int(c.of(areaY,i,0,-far,far));p.areaWide=int(c.of(areaWide,i,0,0,wide));p.areaHigh=int(c.of(areaHigh,i,0,0,wide));
+            for(std::size_t k=0;k<says->listSize(i);++k){
+                const auto line=says->listValue(i,k);
+                if(line<0||std::size_t(line)>=talk_.size())wrong("people","says a line in row "+std::to_string(i)+" that is not there.");
+                p.says.push_back(int(line));
+            }
+            if(c.of(there,i,1,0,1))people_.push_back(std::move(p));
+        }
+    }
+    if(const auto* chests=tables.find("chests");chests&&chests->find("mark")){
+        const Columns c{*chests,"chests"};
+        const Column *map=c.find("map",true),*x=c.find("x",true),*y=c.find("y",true),*mark=c.find("mark",true),*number=c.find("number",false),*count=c.find("count",false),
+            *gil=c.find("gil",false),*solid=c.find("solid",false),*closed=c.find("closed",false),*opened=c.find("opened",false),*there=c.find("there",false);
+        for(std::size_t i=0;i<chests->rows;++i){
+            Chest b;
+            b.row=int(i);b.map=int(c.of(map,i,0,0,lastMap));b.x=int(c.of(x,i,0,-4096,4096));b.y=int(c.of(y,i,0,-4096,4096));b.mark=int(c.of(mark,i,0,0,65535));
+            b.number=int(c.of(number,i,-1,-1,1<<30));b.count=int(c.of(count,i,1,1,65535));b.gil=std::uint32_t(c.of(gil,i,0,0,std::numeric_limits<std::uint32_t>::max()));
+            b.solid=c.of(solid,i,1,0,1)!=0;b.closed=int(c.of(closed,i,0,0,65535));b.opened=int(c.of(opened,i,0,0,65535));
+            if(c.of(there,i,1,0,1))chests_.push_back(b);
+        }
+    }
+}
+std::vector<const Person*> Residents::on(int map) const {
+    std::vector<const Person*> out;
+    for(const auto& p:people_)if(p.map==map)out.push_back(&p);
+    return out;
+}
+std::vector<const Chest*> Residents::chestsOn(int map) const {
+    std::vector<const Chest*> out;
+    for(const auto& c:chests_)if(c.map==map)out.push_back(&c);
+    return out;
+}
+
+Crowd::Crowd(const std::filesystem::path& folder,const Tables& tables,const Residents& all,int map,int arrivals,const ModuleMap& land,
+    std::function<bool(int,int,unsigned)> may,Asks way):map_(&land),may_(std::move(may)),way_(std::move(way)){
+    lots_=(std::uint32_t(map)+1U)*2654435761U+std::uint32_t(arrivals)*40503U;
+    if(!lots_)lots_=1;
+    for(const auto* p:all.on(map)){
+        if(!land.inside(p->x,p->y))continue;
+        Somebody one{p,p->x,p->y,p->facing};
+        if(p->walks)one.wait=p->pause*below(101)/100+1;
+        here_.push_back(one);
+        if(p->figure<0||figures_.count(p->figure))continue;
+        const auto figure=figureOf(tables,std::size_t(p->figure));
+        sheets_.emplace(p->figure,figureSheet(folder,figure.name));
+        figures_.emplace(p->figure,figure);
+    }
+    const auto sheets=int(land.sheets.size());
+    for(const auto* c:all.chestsOn(map)){
+        if(!land.inside(c->x,c->y))continue;
+        if((c->closed>>8)>=sheets||(c->opened>>8)>=sheets)wrong("chests","draws a square in row "+std::to_string(c->row)+" from a sheet that its map does not have.");
+        chests_.push_back(c);
+    }
+}
+bool Crowd::Somebody::on(int px,int py) const {return (x==px&&y==py)||(walking&&x+stepX[facing]==px&&y+stepY[facing]==py);}
+int Crowd::below(int n){
+    lots_^=lots_<<13;lots_^=lots_>>17;lots_^=lots_<<5;
+    return int((lots_>>8)%std::uint32_t(n));
+}
+int Crowd::pause(const Person& p){return std::max(1,p.pause*(80+below(41))/100);}
+bool Crowd::taken(int x,int y,const Somebody* but) const {
+    return std::any_of(here_.begin(),here_.end(),[&](const Somebody& s){return &s!=but&&s.who->solid&&s.on(x,y);})||
+        std::any_of(chests_.begin(),chests_.end(),[&](const Chest* c){return c->solid&&c->x==x&&c->y==y;});
+}
+bool Crowd::taken(int x,int y) const {return taken(x,y,nullptr);}
+bool Crowd::free(const Somebody& s,unsigned d,const Asks& party) const {
+    const auto& p=*s.who;
+    const int x=s.x+stepX[d],y=s.y+stepY[d];
+    if(p.areaWide&&(x<p.areaX||y<p.areaY||x>=p.areaX+p.areaWide||y>=p.areaY+p.areaHigh))return false;
+    if(!may_(s.x,s.y,d)||way_(x,y))return false;
+    return !p.solid||(!taken(x,y,&s)&&!party(x,y));
+}
+void Crowd::tick(const Asks& party){
+    said();
+    for(auto& s:here_){
+        const auto& p=*s.who;
+        ++s.trodden;
+        if(s.walking){
+            if(++s.elapsed>=p.pace){s.x+=stepX[s.facing];s.y+=stepY[s.facing];s.walking=false;s.elapsed=0;s.wait=pause(p);}
+            continue;
+        }
+        if(!p.walks||--s.wait>0)continue;
+        std::vector<unsigned> left{0,1,2,3};
+        while(!left.empty()){
+            const auto at=left.begin()+below(int(left.size()));
+            const unsigned d=*at;
+            left.erase(at);
+            if(free(s,d,party)){s.facing=d;s.walking=true;s.elapsed=0;break;}
+        }
+        if(!s.walking)s.wait=pause(p);
+    }
+}
+void Crowd::said(){if(turned_)turned_->facing=looked_;turned_=nullptr;}
+Crowd::Answer Crowd::ask(int x,int y,unsigned facing,const std::function<bool(int)>& opened){
+    said();
+    const int i=x+stepX[facing],j=y+stepY[facing];
+    // Somebody with something to say, `between` squares behind the one before the party.
+    const auto somebody=[&](int between)->Somebody*{
+        for(auto& s:here_)if(!s.who->says.empty()&&s.who->over>=between&&s.on(i+stepX[facing]*between,j+stepY[facing]*between))return &s;
+        return nullptr;
+    };
+    auto* found=somebody(0);
+    if(!found){
+        for(const auto* c:chests_)if(((c->x==i&&c->y==j)||(c->x==x&&c->y==y))&&!opened(c->mark))return {nullptr,c};
+        if(map_->inside(i,j)&&map_->blocked(i,j)&&std::none_of(here_.begin(),here_.end(),[&](const Somebody& s){return s.on(i,j);}))
+            for(int between=1;between<=farthest&&!found;++between)found=somebody(between);
+    }
+    if(!found)return {};
+    if(found->who->turns&&!found->walking){
+        if(!found->who->walks){turned_=found;looked_=found->facing;}
+        found->facing=facing^1U;
+    }
+    return {found->who,nullptr};
+}
+std::vector<Shown> Crowd::shown() const {
+    std::vector<Shown> out;
+    const int dots=map_->dots;
+    for(const auto& s:here_){
+        const auto& p=*s.who;
+        if(p.figure<0)continue;
+        const auto& figure=figures_.at(p.figure);
+        const auto& sheet=sheets_.at(p.figure);
+        const int way=s.walking?dots*s.elapsed/p.pace:0;
+        auto front=map_->front(s.x,s.y);
+        if(s.walking)front&=map_->front(s.x+stepX[s.facing],s.y+stepY[s.facing]);
+        // Who takes longer for a square than the party lifts the feet as much slower.
+        const int column=s.walking?figure.column(true,s.elapsed*walkSteps/std::max(walkSteps,p.pace)+(s.x+s.y)%2*walkSteps):p.treads?figure.column(true,s.trodden/2):0;
+        out.push_back({&sheet,FigureSheet::walking(s.facing,column),s.x*dots+dots/2+stepX[s.facing]*way,s.y*dots+dots/2+stepY[s.facing]*way,front});
+    }
+    return out;
+}
+std::vector<Patch> Crowd::patches(const std::function<bool(int)>& opened) const {
+    std::vector<Patch> out;
+    for(const auto* c:chests_)if(const int tile=opened(c->mark)?c->opened:c->closed)out.push_back({c->x,c->y,tile});
+    return out;
+}
+std::string Crowd::state() const {
+    std::string out;
+    for(const auto& s:here_){
+        if(!out.empty())out+=' ';
+        for(const int v:{s.who->row,s.x,s.y,int(s.facing),int(s.walking)})out+=std::to_string(v)+' ';
+        out+=std::to_string(s.elapsed);
+    }
+    return out;
+}
+
+bool chestOpened(const Game& game,int mark){return std::binary_search(game.opened.begin(),game.opened.end(),mark);}
+std::string openChest(Game& game,const Rules& rules,const Chest& chest){
+    if(chestOpened(game,chest.mark))return "It is empty.";
+    std::string found;
+    if(chest.number>=0){
+        const auto* bag=rules.bag();
+        const auto* kind=bag?bag->kindOf(chest.number):nullptr;
+        if(!kind)return "What is in it is not in the module yet.";
+        const auto name=rules.name(kind->table,chest.number-kind->first);
+        const auto before=game.bag;
+        if(bag->add(game,chest.number,chest.count)<chest.count){
+            game.bag=before;
+            return "There is no room for "+name+" in the bag. The chest stays closed.";
+        }
+        found="Found "+name+(chest.count>1?" x "+std::to_string(chest.count):"")+".";
+    }
+    if(chest.gil){
+        game.gil=chest.gil>std::numeric_limits<std::uint32_t>::max()-game.gil?std::numeric_limits<std::uint32_t>::max():game.gil+chest.gil;
+        found+=(found.empty()?"Found ":" And ")+std::to_string(chest.gil)+" gil.";
+    }
+    game.opened.insert(std::upper_bound(game.opened.begin(),game.opened.end(),chest.mark),chest.mark);
+    return found.empty()?"It is empty.":found;
+}
+}

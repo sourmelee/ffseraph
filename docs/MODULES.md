@@ -196,10 +196,11 @@ theirs, thirty places a module.
   compile until it is compared there. **For whoever adds one:** compare it,
   and add an `Extra`, a chunk of its own with a version, written only where
   there is any of it: saves of every other module stay as they are. There are
-  seven: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
+  eight: stones (`STON`), jobs with abilities in cells (`JOBS`), spells held by number with what is
   set (`HELD`), guardians (`GRDN`), limit breaks (`LIMT`), what
   is learned from what is worn (`LRND`), cards, what the player knows how to
-  make and the shops visited (`MADE`). Give `played()` in the test something to
+  make and the shops visited (`MADE`), the chests that are opened, by the mark
+  the game itself knows them by (`CHST`). Give `played()` in the test something to
   put there. A member that changes how old saves are read raises the version
   of its chunk, not of the file. `tests/fixtures/saves/` holds files of made-up
   games as this version wrote them; the test reads them for good. When a new
@@ -574,6 +575,8 @@ it always did.
 | `src/neutral/module.*` | A module from its folder: card, ruleset, tables, and the map a new game begins on with its sheets found in `tilesets/` |
 | `src/neutral/walk.*` | The walker: one figure on a module's map. Steps by `fieldMapPass`, the way between two squares by `fieldWalkPosition` (a square in six steps of the game, as measured on Dimensions' walking fixture), the view by `fieldCameraPosition`; tiles and figure drawn from the module's own pictures, the layers over the figures after it, but for the part of the figure that its square puts before them; layers on top last, light added. Draws into plain pixels, so it is tested without a window |
 | `src/neutral/travel.*` | **The ways between maps** (29 December): `Ways` reads the table `exits` by the columns every game shares (FFSentinel `docs/modules/format.md`, "Ways between maps"), `Traveller` walks a module's maps with a `Walker` for each: which way a step takes, the squares one can come back to (64), the next map read before the picture goes dark, six steps of the game down and six up. A way into a map the module does not have, or whose file is damaged, is told and not taken. It names no game; a module without these columns is walked on one map as before. The window shows what a place is called (`maps.title`) for two and a half seconds, takes Enter or A as the player's question, and, where the card has the cheat `everything`, G (Y on a controller) lets one walk through walls to look at places no way leads to on foot yet |
+| `src/neutral/people.*` | **People and chests** (30 December): `Residents` reads the tables `people`, `talk` and `chests` by the columns every game shares (FFSentinel `docs/modules/format.md`, "People and chests"), `Crowd` has everybody of the map one is on: who stands in the way, who walks about and where to, who answers when the player asks, what of the chests is drawn. `Traveller` moves them after the party in every step of the game and draws them with it, whoever stands lower in front. What a chest gives goes into the bag or the purse (`openChest`), once, and only when all of it fits. It names no game; a module without these columns has nobody, as before |
+| `src/neutral/speech.*` | What somebody says: a window over the map in the menu's look, font and size, a page at a time; any key goes on. While somebody speaks nobody moves |
 | `src/neutral/shelf.*` | What lies in `modules/`: every folder that holds a module or was meant to, by its title or with the reason why it cannot be opened; never throws. Folders whose name begins with `_` or `.` are left out |
 | `src/neutral/pages.*` | The menu's pages as drawn pages (`FieldMenuPresentation`), laid out from the model with the frame every page of FFSeraph shares: the bar, the description, lists, small and tall screens, a finger's rows. Families of layouts: FFD, Advance, Remaster; a module's own look follows Advance's. A number whose rules are not built is left out, never made up. It names no game and draws no window or letter |
 | `src/neutral/portraits.*` | A character's picture in the menus, by Dimensions' own rule (`party_pages.cpp`): the figure as it waits in battle, looking left; on its knees with an eighth of its HP or less; lying with none. Only who has no figure is shown by a face, where it has at most 64 dots. Always dot for dot; what does not fit is not shown |
@@ -590,6 +593,7 @@ it always did.
 | `tests/neutral_ff9_tests.cpp`, `tests/fixtures/module_example_ff9*` | `neutral_ff9_rules`: 1,193 cases of FFSentinel's reference rules for Final Fantasy IX on made-up tables (its `tools/ff9_module_vectors.py`), and a game played with them: what is worn, set and paid for adds up. `--vectors MODULE VECTORS` runs any module's |
 | `tests/neutral_ffd_tests.cpp`, `tests/fixtures/module_example_jobs*` | `neutral_ffd_rules`: 759 answers of the original program itself (`libjniproxy.so` on FFOracle's ARM bench, on made-up tables) asked of the plain functions, 3,586 cases of FFOracle's reference asked through the doors on a made-up module with jobs and abilities, changing a job, raising its cap, mastering all, setting and taking out abilities, and what is refused. `--vectors MODULE FILE` asks a built module. Files by FFOracle's `tools/ffd_module_vectors.py`; `neutral_menu_pages_jobs` draws every page of that module |
 | `tests/neutral_ways_tests.cpp`, `tests/fixtures/module_ways*` | `neutral_ways_contracts`: the traveller against FFSentinel's `tools/module_ways.py` on its made-up module of four maps, 400 steps through 123 ways, the same square of the same map after each; the dark, what is told, damaged maps, walls that stop nobody. `seraph_neutral_ways_tests --route MODULE ROUTE` does it with a module of the owner |
+| `tests/neutral_people_tests.cpp`, `tests/fixtures/module_people*` | `neutral_people`: everybody on two made-up maps against FFSentinel's `tools/module_people.py`, 4,000 steps, the same square, look and part of the way after each, and the same answers; chests and the bag, what is seen, what is refused, and 699 windows of speech on nine screens. `seraph_neutral_people_tests --route MODULE ROUTE` does it with a module of the owner |
 | `tools/neutral_tables_dump.cpp` | For FFSentinel `tools/module_agree.py`: both readers of packed tables and of packed maps on thousands of damaged files |
 | `tools/neutral_walls_check.cpp` | `seraph_neutral_walls ANDROID GROUP MAP FILE ...`, a private run on the owner's files: every step of a map of the module `ffd` asked of the field's rule twice, with the game's own map and chips and with the module's packed map; the answers must be the same |
 
@@ -805,6 +809,18 @@ neither.
   The gate: left out, the files the build is made from are the same, so the
   game is.
 
+- **People and chests on the maps** (30 December, for all modules): people
+  stand and walk about by the game's own clock, stand in the way or do not,
+  turn to who speaks to them, also over a counter, and say what the module's
+  table `talk` has. Chests give what they hold and stay open, also in a saved
+  game. A module needs nothing for it but the columns in its tables; the first
+  is Final Fantasy IV of the Pixel Remasters (492 people in a new game, 396
+  chests), where 30,000 steps through 96 ways agree with the reference. Seen
+  on Linux in a window with keys sent to it: the town of Baron, somebody who
+  speaks, three chests of the castle opened. **Not in it yet:** what a story
+  changes (everybody is as in a new game), who walks along a line, shops
+  behind a counter, fights in a chest, doors that open before one's eyes.
+
 - **Final Fantasy IX's rules and menu** (29 December, owner: "in the same
   spirit as the FFVII and FFVIII module"): five providers, `ff9-levels`,
   `ff9-equipment`, `ff9-abilities`, `ff9-use` and `ff9-look`, equal to
@@ -837,6 +853,7 @@ the test room (M6).
 | M4c, second part | `items` (the bag); the stock; a game with its party; wearing from the bag, stones from the stock; the menu's pages as plain text, both cheats as entries | Equal to the rule on every vector; a party is equipped and given Materia from bag and stock; nothing is lost or made | done 29 December 2026 |
 | M4c, third part | A module's own look as data (`look`, `icons/`), read by `ff7-look`; the module's menu drawn by it | The fixture's made-up look and VII's are drawn; a missing picture falls back to plain windows | done 29 December 2026 |
 | M4c, saves | The file of a saved game for every module, its page, what Config chooses kept between runs | Everything a game holds comes back; no damaged or foreign file is taken | done 29 December 2026 |
+| Maps, people and chests | Everybody on a module's maps, what they say, what lies in the chests | A route of the reference agrees step by step, made-up and the owner's; what is opened is saved | done 30 December 2026 |
 | M4c, the rest | The module's look in FFSeraph's one list of looks and the pages on FFSeraph's canvas (platform work, shown in pictures first) | A party is equipped, saved and loaded | |
 | M5, first part | `ff7-limits` and `ff7-shops`, the pages Limit and a shop; monsters, attacks, battles and scripts as tables of the module | Equal to the reference rules on every vector; a level is set, things are bought and sold | done 29 December 2026 |
 | M5, the battle (next) | The core's part of a battle; `ff7-atb`, `ff7-battle`, `ff7-ai`; the battle screen; rewards | Equal to the game's own program on the bench; a battle is won and lost | |

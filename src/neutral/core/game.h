@@ -35,6 +35,7 @@ struct Game {
     std::vector<BagPlace> bag;         // place for place, in the player's order
     std::vector<Stone> stock;          // stones owned and not worn, place for place
     std::uint32_t gil=0;
+    std::vector<int> opened;           // the marks of the chests that are opened, in their order (people.h)
     std::vector<Guardian> guardians;   // every row of the table the door `gf` names
     std::vector<bool> known;           // by character: whether the player has met them; who is not yet known joins with a level of their own
     std::vector<bool> jobs;            // by row of the table of the door `jobs`: those the party can choose from

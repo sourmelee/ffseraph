@@ -1,0 +1,26 @@
+FFSeraph game card 1
+id=module-example-people
+saves=1
+title=Example of people and chests
+author=FFSentinel
+version=1
+base=ffd
+ruleset=example
+content=module/1
+module=example-people
+local=0
+party=1 0 1
+slot.turns=ff1-rounds
+slot.growth=ff1-levels
+slot.abilities=ff1-magic
+slot.resources=items
+slot.equipment=ff1-equipment
+slot.battle=ff1-battle
+slot.monsters=ff1-ai
+slot.menus=items
+slot.menus=status
+slot.menus=config
+slot.look=ffseraph
+cheat=everything
+start.party=0
+start.map=village

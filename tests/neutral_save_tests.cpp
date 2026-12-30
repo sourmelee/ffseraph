@@ -119,6 +119,7 @@ Game played(const Module& module,const Rules& rules,std::uint32_t seed){
     for(auto& p:game.bag)if(p.number>=0&&below(3)==0)p.count=1+below(std::size_t(rules.bag()->kindOf(p.number)->most));
     game.chance=dice()|1;
     if(rules.choices().magicOrder>1)game.magicOrder=below(std::size_t(rules.choices().magicOrder));
+    for(int mark=below(9);mark<=65535&&game.opened.size()<std::size_t(seed%40);mark+=1+below(3000))game.opened.push_back(mark); // chests
     return game;
 }
 int roundTrips(const Module& module,int many){
@@ -178,7 +179,7 @@ int main(int argc,char** argv){
             check(sameGame(decodeSave(module,rules,encodeSave(module,rules,then,0)).game,then.game)&&!sameGame(then.game,rules.newGame(77)),"a game of an earlier version is saved again as it is");
             ++old;
         }
-        check(old>=8,"the files of earlier versions are there");
+        check(old>=9,"the files of earlier versions are there");
 
         const Rules rules(first.ruleset,first.tables),others(second.ruleset,second.tables);
         const Played now{played(first,rules,9),{first.startMap,3,4,2,{{"cellar",1,2}}},3600,"Somewhere"};

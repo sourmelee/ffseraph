@@ -108,14 +108,14 @@ PartyPageStyle PagePainter::begin(int width,int height,const Setting& setting){
     style.prompts=[&s](std::string t){return s.prompts(std::move(t));};
     return style;
 }
-void PagePainter::paint(const FieldMenuPresentation& page){
+void PagePainter::paint(const FieldMenuPresentation& page,bool over){
     auto& s=*state_;auto& canvas=s.canvas;
     check(SDL_SetRenderDrawBlendMode(s.renderer,SDL_BLENDMODE_BLEND));
     canvas.nextFrame();
     canvas.ui(s.space,UiAnchor::topLeft);
-    canvas.fill({-1,0,s.space.width+2,s.space.height+1},s.setting.own?0x000000ff:0x0c183aff);
-    const auto over=[&](int i){return std::find(page.overlays.begin(),page.overlays.end(),i)!=page.overlays.end();};
-    for(int i=0;i<int(page.windows.size());++i)if(!over(i))s.panel(page.windows[std::size_t(i)]);
+    if(!over)canvas.fill({-1,0,s.space.width+2,s.space.height+1},s.setting.own?0x000000ff:0x0c183aff);
+    const auto above=[&](int i){return std::find(page.overlays.begin(),page.overlays.end(),i)!=page.overlays.end();};
+    for(int i=0;i<int(page.windows.size());++i)if(!above(i))s.panel(page.windows[std::size_t(i)]);
     const auto covered=[&](double x,double y){
         return std::any_of(page.overlays.begin(),page.overlays.end(),[&](int i){const auto& w=page.windows[std::size_t(i)];return x>=w[0]&&x<w[0]+w[2]&&y>=w[1]&&y<w[1]+w[3];});
     };

@@ -38,7 +38,8 @@ public:
     };
     // What a page is to be laid out for, in an output of so many dots. Valid until the next call.
     PartyPageStyle begin(int width,int height,const Setting&);
-    void paint(const FieldMenuPresentation&);
+    // `over`: what is in the output already stays around the page's windows.
+    void paint(const FieldMenuPresentation&,bool over=false);
     // A point of the output in the page's units.
     std::array<double,2> toPage(double x,double y) const;
     void capture(const std::filesystem::path& bmp); // the output as a picture, for tools

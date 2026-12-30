@@ -8,6 +8,7 @@
 // steps, as in the field of Dimensions (measured on its walking fixture).
 #include "../image_assets.h"
 #include "core/figure.h"
+#include "people.h"
 #include "field_map.h"
 #include "module.h"
 #include <optional>
@@ -30,10 +31,18 @@ public:
     void tick(std::optional<unsigned> direction);
     // The view, `width` x `height` dots, the figure in its middle where the
     // map's edges allow.
-    ImagePixels render(int width,int height) const;
+    ImagePixels render(int width,int height) const {return render(width,height,{},{});}
+    // The same with others on the map, and squares changed over the ground.
+    ImagePixels render(int width,int height,const std::vector<Shown>&,const std::vector<Patch>&) const;
 
     // Stands on a square of the map, or on the free one nearest to it when that one is blocked or outside (travel.h).
     void stand(int x,int y,unsigned facing);
+    // Whether somebody is on a square: nobody walks onto that one. Whom walls do not stop, people do not stop either.
+    void setTaken(std::function<bool(int x,int y)> taken) {taken_=std::move(taken);}
+    // Whether the figure stands on a square or walks to it.
+    bool on(int x,int y) const;
+    // The field's rule for a step from a square.
+    bool may(int x,int y,unsigned direction) const;
     // Walls stop nobody; the map's edge still does.
     void setThroughWalls(bool on) {through_=on;}
     bool throughWalls() const {return through_;}
@@ -44,6 +53,7 @@ public:
     int pixelY() const {return py_;}
     unsigned facing() const {return facing_;}
     bool walking() const {return walking_;}
+    int progress() const {return walking_?elapsed_:0;} // steps of the game on the way to the next square
     bool blocked() const {return blocked_;} // the last step asked for ran into a wall
     int steps() const {return steps_;}      // squares walked
     const ModuleMap& map() const {return map_;}
@@ -53,6 +63,7 @@ private:
     Figure figure_;
     std::vector<ImagePixels> sheets_;
     ImagePixels figureSheet_;
+    std::function<bool(int,int)> taken_;
     int x_=0,y_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
     unsigned facing_=1;
     bool walking_=false,blocked_=false,through_=false;

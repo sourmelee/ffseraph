@@ -79,6 +79,12 @@ void Walker::stand(int x,int y,unsigned facing){
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
+bool Walker::on(int x,int y) const {
+    constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
+    return walking_?(fromX_==x&&fromY_==y)||(fromX_+stepX[facing_]==x&&fromY_+stepY[facing_]==y):x_==x&&y_==y;
+}
+bool Walker::may(int x,int y,unsigned direction) const {return mayStep(field_,x,y,direction);}
+
 void Walker::tick(std::optional<unsigned> direction){
     if(direction&&*direction>3)throw std::runtime_error("A direction is 0 to 3.");
     if(!walking_){
@@ -86,7 +92,7 @@ void Walker::tick(std::optional<unsigned> direction){
         if(direction){
             facing_=*direction; // a figure turns before it walks, also towards a wall
             constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
-            if(through_?map_.inside(x_+stepX[facing_],y_+stepY[facing_]):mayStep(field_,x_,y_,facing_)){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
+            if(through_?map_.inside(x_+stepX[facing_],y_+stepY[facing_]):mayStep(field_,x_,y_,facing_)&&!(taken_&&taken_(x_+stepX[facing_],y_+stepY[facing_]))){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
             else blocked_=true;
         }
         if(!walking_)walked_=0;
@@ -101,7 +107,7 @@ void Walker::tick(std::optional<unsigned> direction){
     }
 }
 
-ImagePixels Walker::render(int width,int height) const {
+ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others,const std::vector<Patch>& patches) const {
     if(width<=0||height<=0||width>16384||height>16384)throw std::runtime_error("The view is outside what can be drawn.");
     ImagePixels out;out.width=width;out.height=height;out.rgba.assign(std::size_t(width)*std::size_t(height)*4,0);
     for(std::size_t i=3;i<out.rgba.size();i+=4)out.rgba[i]=255; // black where the map ends
@@ -116,15 +122,23 @@ ImagePixels Walker::render(int width,int height) const {
         constexpr int stepX[]{0,0,-1,1},stepY[]{-1,1,0,0};
         before&=map_.front(fromX_+stepX[facing_],fromY_+stepY[facing_]);
     }
-    const auto figure=[&](unsigned parts){
-        const auto cell=FigureSheet::walking(facing_,figure_.column(walking_,walked_-1));
-        const int times=FigureSheet::times(figureSheet_.width,figureSheet_.height),size=FigureSheet::cell*times;
-        const int left=px_-cameraX-size/2,top=py_-cameraY+dots/2-size;
-        const auto rows=[&](int from,int to){
-            draw(out,left,top+from,figureSheet_,cell.x(times),cell.y(times)+from,size,to-from,{cell.mirrored,false});
-        };
-        if(parts&1)rows(0,size-FigureSheet::lowerPart);
-        if(parts&2)rows(size-FigureSheet::lowerPart,size);
+    // Everybody from the back to the front: who stands lower lies over who stands higher, the party over who stands beside it.
+    std::vector<Shown> all;
+    for(const auto& other:others)if(other.py<=py_)all.push_back(other);
+    all.push_back({&figureSheet_,FigureSheet::walking(facing_,figure_.column(walking_,walked_-1)),px_,py_,before});
+    for(const auto& other:others)if(other.py>py_)all.push_back(other);
+    std::stable_sort(all.begin(),all.end(),[](const Shown& a,const Shown& b){return a.py<b.py;});
+    const auto figures=[&](bool front){
+        for(const auto& one:all){
+            const unsigned parts=front?one.front:3u&~one.front;
+            const int times=FigureSheet::times(one.sheet->width,one.sheet->height),size=FigureSheet::cell*times;
+            const int left=one.px-cameraX-size/2,top=one.py-cameraY+dots/2-size;
+            const auto rows=[&](int from,int to){
+                draw(out,left,top+from,*one.sheet,one.cell.x(times),one.cell.y(times)+from,size,to-from,{one.cell.mirrored,false});
+            };
+            if(parts&1)rows(0,size-FigureSheet::lowerPart);
+            if(parts&2)rows(size-FigureSheet::lowerPart,size);
+        }
     };
     const int firstX=std::max(0,cameraX/dots-1),firstY=std::max(0,cameraY/dots-1);
     const int lastX=std::min(map_.width-1,(cameraX+width)/dots+1),lastY=std::min(map_.height-1,(cameraY+height)/dots+1);
@@ -138,8 +152,11 @@ ImagePixels Walker::render(int width,int height) const {
             const int chip=tile&255;
             draw(out,x*dots-cameraX,y*dots-cameraY,sheet,(chip&15)*dots,(chip>>4)*dots,dots,dots,{false,top&&map_.light});
         }
-        if(l+1==map_.under)figure(3u&~before); // over the last layer under the figures, under the rest
-        if(before&&l+1==map_.layers.size()-map_.top)figure(before);
+        if(l+1==map_.under){ // over the last layer under the figures, under the rest
+            for(const auto& p:patches)draw(out,p.x*dots-cameraX,p.y*dots-cameraY,sheets_.at(std::size_t(p.tile>>8)),(p.tile&15)*dots,(p.tile>>4&15)*dots,dots,dots,{false,false});
+            figures(false);
+        }
+        if(l+1==map_.layers.size()-map_.top)figures(true);
     }
     return out;
 }

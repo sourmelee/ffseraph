@@ -1,0 +1,127 @@
+#pragma once
+// Who stands on a module's maps, and the chests there (docs/MODULES.md,
+// "People and chests"): the tables `people`, `talk` and `chests` in the
+// columns every module shares (FFSentinel docs/modules/format.md). Nothing in
+// it belongs to one game.
+//
+// The rule is FFSentinel's tools/module_people.py, which walks the same routes
+// (tests/fixtures/module_people_route.txt; the owner's modules in a private
+// run): after every step of the game everybody stands on the same square,
+// looks the same way and has come as far on the way to the next one.
+#include "core/figure.h"
+#include "core/game.h"
+#include "core/map.h"
+#include "core/tables.h"
+#include "../image_assets.h"
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace seraph::neutral {
+class Rules;
+struct Person {
+    int row=0,map=0,x=0,y=0;  // the row of `people`, that of `maps`, the square
+    int figure=-1;            // a row of `figures`; -1: nobody is seen (a well, a sign)
+    unsigned facing=1;
+    bool solid=true;          // stands in the way
+    bool turns=true;          // looks at who speaks to them
+    bool walks=false;         // walks about, else stays
+    bool treads=false;        // shows the walk on the spot while standing
+    int over=0;               // may be spoken to over so many closed squares: 1 over a counter
+    int pause=95,pace=12;     // steps of the game between two walks, and for a square
+    int areaX=0,areaY=0,areaWide=0,areaHigh=0; // where they walk; wide 0: anywhere on the map
+    std::vector<int> says;    // rows of `talk`
+};
+struct Chest {
+    int row=0,map=0,x=0,y=0;
+    int mark=0;               // what a saved game remembers; the same chest on two forms of a map has one mark
+    int number=-1,count=1;    // of the bag; -1 nothing
+    std::uint32_t gil=0;
+    bool solid=true;
+    int closed=0,opened=0;    // squares of the map's sheets drawn there (sheet * 256 + tile), 0 nothing
+};
+struct Line {std::string speaker,text;};
+
+// Everybody of a module, and its chests: those that are there in a new game.
+class Residents {
+public:
+    Residents()=default;
+    // Throws with a sentence when columns or rows are not what the format says. A module without the tables, or with
+    // some from before they had common columns, has nobody.
+    explicit Residents(const Tables&);
+    const std::vector<Person>& people() const {return people_;}
+    const std::vector<Chest>& chests() const {return chests_;}
+    const Line& line(int row) const {return talk_.at(std::size_t(row));}
+    std::vector<const Person*> on(int map) const;
+    std::vector<const Chest*> chestsOn(int map) const;
+private:
+    std::vector<Person> people_;
+    std::vector<Chest> chests_;
+    std::vector<Line> talk_;
+};
+
+// What is drawn on a map beside the party (walk.h).
+struct Shown {
+    const ImagePixels* sheet=nullptr;
+    FigureSheet::Cell cell;
+    int px=0,py=0;            // the middle of the square, in dots of the map
+    unsigned front=0;         // the parts before the layers over the figures
+};
+struct Patch {int x=0,y=0,tile=0;}; // a square of the map's sheets, over the ground
+
+// The people of one map, moving.
+class Crowd {
+public:
+    using Asks=std::function<bool(int x,int y)>;
+    // `may(x,y,direction)`: the field's rule for a step; `way(x,y)`: whether a way lies there. The figures' sheets are read
+    // from the module's folder; throws by name when one is missing. `Residents` and the map must outlive the crowd.
+    Crowd(const std::filesystem::path& folder,const Tables&,const Residents&,int map,int arrivals,const ModuleMap&,
+          std::function<bool(int,int,unsigned)> may,Asks way);
+    // One step of the game. `party`: whether the party stands on a square or walks to it.
+    void tick(const Asks& party);
+    // Whether somebody or something solid is on the square.
+    bool taken(int x,int y) const;
+
+    // Who or what answers when the party, on x, y and looking `facing`, asks. Neither: nobody does.
+    struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;};
+    Answer ask(int x,int y,unsigned facing,const std::function<bool(int mark)>& opened);
+    // All is said: who turned round and does not walk about looks again where they looked.
+    void said();
+
+    std::vector<Shown> shown() const;
+    std::vector<Patch> patches(const std::function<bool(int mark)>& opened) const;
+    // For the comparison with the reference: everybody's row, square, direction, whether they walk, and how far they have come.
+    std::string state() const;
+    std::size_t size() const {return here_.size();}
+private:
+    struct Somebody {
+        const Person* who;
+        int x,y;unsigned facing;
+        int elapsed=0,wait=0,trodden=0;
+        bool walking=false;
+        bool on(int px,int py) const;
+    };
+    int below(int n);
+    int pause(const Person&);
+    bool taken(int x,int y,const Somebody* but) const;
+    bool free(const Somebody&,unsigned direction,const Asks& party) const;
+    std::vector<Somebody> here_;
+    std::vector<const Chest*> chests_;
+    std::map<int,Figure> figures_;
+    std::map<int,ImagePixels> sheets_;
+    const ModuleMap* map_;
+    std::function<bool(int,int,unsigned)> may_;
+    Asks way_;
+    std::uint32_t lots_=1;
+    Somebody* turned_=nullptr;
+    unsigned looked_=1;
+};
+
+// Opens a chest for the party: what is in it goes into the bag or the purse, and it is marked. What the player is told;
+// a chest whose contents do not fit stays closed.
+std::string openChest(Game&,const Rules&,const Chest&);
+bool chestOpened(const Game&,int mark);
+}

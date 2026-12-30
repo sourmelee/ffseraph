@@ -60,7 +60,16 @@ public:
     void tick(std::optional<unsigned> direction);
     // The player asks (Enter, A): a way under one's feet or before one that waits for it. True: it is taken.
     bool ask();
+    // The player asks whoever or whatever is there: somebody, a chest (it is opened by openChest, people.h), else a way.
+    // While somebody speaks the game does not step; the next step ends it.
+    struct Answer {const Person* person=nullptr;const Chest* chest=nullptr;bool way=false;};
+    Answer address();
     ImagePixels render(int width,int height) const;
+
+    // Which chests are opened, by their marks: asked whenever it matters. Without it all are closed.
+    void setOpened(std::function<bool(int mark)> opened) {opened_=std::move(opened);}
+    const Residents& residents() const {return residents_;}
+    const Crowd& crowd() const {return *crowd_;}
 
     // Walls stop nobody (a cheat, for looking at maps one cannot reach on foot yet). The map's edge still does.
     void setThroughWalls(bool on);
@@ -75,6 +84,7 @@ public:
     int map() const {return map_;}                   // the row of `maps`; -1: the module has no table of them
     const std::string& place() const;                // what the place is called; may be empty
     bool changing() const {return dark_!=0;}         // on the way through a door
+    int darkness() const {return dark_;}             // steps of the game into the change, 0 none
     std::size_t remembered() const {return behind_.size();}
     int arrivals() const {return arrivals_;}         // how often a way was taken
     // Why the last way was not taken; empty when there is nothing to say.
@@ -82,15 +92,23 @@ public:
 private:
     struct Spot {int map=0,x=0,y=0;};
     bool take(const Way&);                           // false: it leads nowhere this module has; said() tells
+    void step(std::optional<unsigned> direction);
     void change();                                   // in the dark: the next map
     std::unique_ptr<Walker> open(int row) const;
+    // Everybody on the map of `walker_`, as they are when one comes.
+    std::unique_ptr<Crowd> gather(int row,const Walker&,int arrivals) const;
+    void settle(std::unique_ptr<Crowd>);             // they and the walker stand in each other's way
+    bool opened(int mark) const {return opened_&&opened_(mark);}
     const Module& module_;
     Ways ways_;
+    Residents residents_;
+    std::function<bool(int)> opened_;
     Figure figure_;
     std::unique_ptr<Walker> walker_;
     std::deque<Spot> behind_;
     std::string said_;
     std::optional<Way> taken_;
+    std::unique_ptr<Crowd> crowd_,nextCrowd_;
     std::unique_ptr<Walker> next_;                   // read before the picture goes dark, so that a damaged map changes nothing
     Spot arrival_;
     int map_=-1,dark_=0,arrivals_=0;                 // dark_: steps into the change, 1 to 2 * fade

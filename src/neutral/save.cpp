@@ -74,7 +74,7 @@ struct Extra {
     void (*write)(Out&,const Game&);
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
 };
-extern const std::array<Extra,7> extras;
+extern const std::array<Extra,8> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -151,7 +151,7 @@ std::size_t charactersIn(In& in,const Game& g){
     return n;
 }
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,7> extras{{
+const std::array<Extra,8> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -305,6 +305,15 @@ const std::array<Extra,7> extras{{
          }
          take(in,g.designs);take(in,g.visited);
      }},
+    // The chests that are opened, by their marks.
+    {"CHST",1,
+     [](const Game& g){return !g.opened.empty();},
+     [](Out& o,const Game& g){o.row(g.opened);},
+     [](In& in,unsigned,Game& g,const Rules&,const Tables&){
+         g.opened=in.row();
+         require(std::adjacent_find(g.opened.begin(),g.opened.end(),[](int a,int b){return a>=b;})==g.opened.end()&&(g.opened.empty()||(g.opened.front()>=0&&g.opened.back()<=65535)),
+             "The saved game is damaged: a chest cannot be right.");
+     }},
 }};
 // For each name of the file its place in `now`, -1 where these rules have none of that name.
 std::vector<int> matched(const std::vector<std::string>& names,const std::vector<std::string>& now){
@@ -356,10 +365,10 @@ bool same(const Character& a,const Character& b){
 }
 }
 bool sameGame(const Game& a,const Game& b){
-    const auto& [characters,party,bag,stock,gil,guardians,met,jobs,cards,designs,visited,savePoint,chance,magicOrder]=a;
+    const auto& [characters,party,bag,stock,gil,opened,guardians,met,jobs,cards,designs,visited,savePoint,chance,magicOrder]=a;
     (void)savePoint; // is not saved: where the party stands says it
     return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
-        alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&
+        alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&opened==b.opened&&
         alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder;
 }
 

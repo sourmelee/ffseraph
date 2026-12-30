@@ -189,7 +189,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff9-levels/levels.cpp src/neutral/providers/ff9-equipment/equipment.cpp src/neutral/providers/ff9-abilities/abilities.cpp
     src/neutral/providers/ff9-use/use.cpp src/neutral/providers/ff9-look/look.cpp
     src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
-    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/save.cpp src/neutral/settings.cpp)
+    src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")
   target_include_directories(seraph_neutral PUBLIC src)
   target_link_libraries(seraph_neutral PUBLIC seraph_core)
@@ -766,6 +766,10 @@ if(SERAPH_MODULES)
               "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_example_ff9_vectors.txt")
 
   # The ways between a module's maps against FFSentinel's rule (tools/module_ways.py), on its made-up module of four maps.
+  add_executable(seraph_neutral_people_tests tests/neutral_people_tests.cpp)
+  target_link_libraries(seraph_neutral_people_tests PRIVATE seraph_neutral)
+  seraph_test(NAME neutral_people COMMAND seraph_neutral_people_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_people"
+              "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_people_route.txt")
   add_executable(seraph_neutral_ways_tests tests/neutral_ways_tests.cpp)
   target_link_libraries(seraph_neutral_ways_tests PRIVATE seraph_neutral)
   seraph_test(NAME neutral_ways_contracts COMMAND seraph_neutral_ways_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/module_ways"

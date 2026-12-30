@@ -30,6 +30,7 @@
 //   GRDN  guardians, and with whom they go
 //   LIMT  limit breaks: what is known, the level chosen, the gauge
 //   LRND  what is learned from what is worn, and what of it is set
+//   CHST  the chests that are opened, by their marks
 //   MADE  the cards, what the player knows how to make, the shops visited
 #include "core/whereabouts.h"
 #include "module.h"
