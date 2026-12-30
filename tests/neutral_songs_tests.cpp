@@ -110,7 +110,14 @@ int main(int argc,char** argv){
 
         // The tables.
         const Songs songs(module.tables);
-        check(songs.any()&&songs.twoRecordings()&&songs.all().size()==4,"the songs of the module");
+        check(songs.any()&&songs.twoRecordings()&&songs.all().size()==6,"the songs of the module");
+        {   // Recordings no map has a number for (the PSP's of IV): in the list, each apart, and named by no map.
+            const int first=songs.all()[4].number,second=songs.all()[5].number;
+            check(first<Songs::nothing&&second<Songs::nothing&&first!=second&&songs.find(first)==&songs.all()[4]&&!songs.find(Songs::nothing),"songs without a number");
+            Music music(fixture,module.tables,8000);
+            music.begin(0);music.settle();music.over(second);music.settle();
+            check(music.playing()==second&&music.said().empty()&&heard(music,1000)[900]==900,"a song without a number is played from the list");
+        }
         check(songs.of(0)==10&&songs.of(1)==11&&songs.of(2)==Songs::nothing&&songs.of(4)==99&&songs.of(5)==Songs::nothing&&songs.of(-1)==Songs::nothing,"what the maps say");
         check(songs.find(11)&&songs.find(11)->name=="A town"&&!songs.find(99)&&songs.find(13)&&!songs.find(13)->heard()&&!songs.find(12)->repeats,"songs by their numbers; notes without sound are not heard");
         check(!Songs(Tables{}).any()&&Songs(Tables{}).of(0)==Songs::nothing,"a module without songs has none");

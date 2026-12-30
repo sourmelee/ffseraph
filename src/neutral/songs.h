@@ -20,7 +20,7 @@ struct Recording {
     std::int64_t first=-1,last=-1;    // samples; -1: the whole file
 };
 struct Song {
-    int number=0;                     // what maps and scripts call it by
+    int number=0;                     // what maps and scripts call it by; below -1: they have no number for it, and this one is the program's own
     std::string name;                 // its title; may be empty
     Recording now,older;              // older: the game's own earlier recording, when it has two
     bool repeats=true;                // false: it is played once

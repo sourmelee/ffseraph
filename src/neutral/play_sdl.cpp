@@ -582,7 +582,7 @@ public:
         const auto* maps=tables.find("maps");
         for(const auto& song:music.songs().all())if(song.heard()){
             Entry e;
-            e.name=song.name.empty()?"Song "+std::to_string(song.number):song.name;
+            e.name=!song.name.empty()?song.name:song.number<0?song.now.file.substr(0,song.now.file.rfind('.')):"Song "+std::to_string(song.number);
             for(std::size_t i=0;maps&&i<maps->rows;++i)e.maps+=music.songs().of(int(i))==song.number;
             entries_.push_back(std::move(e));numbers_.push_back(song.number);
         }

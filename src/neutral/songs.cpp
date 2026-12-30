@@ -32,7 +32,7 @@ Recording recording(const Column* file,const Column* first,const Column* last,st
 }
 Songs::Songs(const Tables& tables){
     if(const auto* maps=tables.find("maps"))if(const auto* song=maps->find("song");song&&song->kind!=ColumnKind::text&&song->kind!=ColumnKind::list)
-        for(const auto v:song->numbers)maps_.push_back(v<std::numeric_limits<int>::min()||v>std::numeric_limits<int>::max()?nothing:int(v));
+        for(const auto v:song->numbers)maps_.push_back(v<0||v>std::numeric_limits<int>::max()?nothing:int(v));
     const auto* t=tables.find("songs");
     if(!t||!text(*t,"file"))return;
     const Column *file=text(*t,"file"),*old=text(*t,"file_old"),*name=text(*t,"name"),*number=numbers(*t,"number"),*first=numbers(*t,"loop_first"),
@@ -40,8 +40,8 @@ Songs::Songs(const Tables& tables){
     for(std::size_t i=0;i<t->rows;++i){
         Song s;
         const auto called=number?number->number(i):std::int64_t(i);
-        if(called<0||called>1000000)wrong("gives row "+std::to_string(i)+" the number "+std::to_string(called)+".");
-        s.number=int(called);
+        if(called<-1||called>1000000)wrong("gives row "+std::to_string(i)+" the number "+std::to_string(called)+".");
+        s.number=called<0?nothing-1-int(i):int(called); // no map can name it, the list of songs can
         if(name)s.name=name->text(i);
         s.now=recording(file,first,last,i);
         s.older=recording(old,oldFirst,oldLast,i);
