@@ -211,23 +211,12 @@ private:
     std::map<std::pair<int,int>,Owned<SDL_Texture,SDL_DestroyTexture>> fillings_;
 };
 
-// The sounds of the module's own look: the file its table names for what a key
-// made happen. Without a device for sound, or without sounds, it is silent.
+// Every short sound of a module goes to one device with three voices: those of the menu, which the look names; those scenes ask for, rows of the table
+// `effects`; and one of these that is heard again and again until it is told to end. In a voice the newest sound takes the place of the one before.
 class Sounds {
 public:
-    Sounds(const Module& module,const Look* look){
-        if(!look||look->sounds.empty())return;
-        if(SDL_InitSubSystem(SDL_INIT_AUDIO)!=0){say(SDL_GetError());return;}
-        started_=true;
-        SDL_AudioSpec want{};
-        want.freq=44100;want.format=AUDIO_S16SYS;want.channels=2;want.samples=512;
-        device_=SDL_OpenAudioDevice(nullptr,0,&want,nullptr,0);
-        if(!device_){say(SDL_GetError());return;}
-        for(const auto& [event,name]:look->sounds){
-            auto made=read(module,name,want);
-            if(!made.empty())heard_[event]=std::move(made);
-        }
-        SDL_PauseAudioDevice(device_,0);
+    explicit Sounds(const Module& module):module_(module){
+        if(const auto* table=module.tables.find("effects"))if(const auto* file=table->find("file");file&&file->kind==ColumnKind::text)files_=file->texts;
     }
     ~Sounds(){
         if(device_)SDL_CloseAudioDevice(device_);
@@ -235,98 +224,93 @@ public:
     }
     Sounds(const Sounds&)=delete;
     Sounds& operator=(const Sounds&)=delete;
-    void play(std::string_view event){ // the newest sound takes the place of the one before
-        const auto found=heard_.find(std::string(event));
-        if(!device_||found==heard_.end())return;
-        SDL_ClearQueuedAudio(device_);
-        queue(device_,found->second,loudness);
+    void open(const Look* look){ // the menu's: the module's own, in every look
+        if((!look||look->sounds.empty())&&std::all_of(files_.begin(),files_.end(),[](const std::string& f){return f.empty();}))return;
+        if(SDL_InitSubSystem(SDL_INIT_AUDIO)!=0){say(SDL_GetError());return;}
+        started_=true;
+        want_.freq=44100;want_.format=AUDIO_S16SYS;want_.channels=2;want_.samples=512;want_.userdata=this;
+        want_.callback=[](void* me,Uint8* out,int size){static_cast<Sounds*>(me)->mix(reinterpret_cast<std::int16_t*>(out),std::size_t(size)/2);};
+        device_=SDL_OpenAudioDevice(nullptr,0,&want_,nullptr,0);
+        if(!device_){say(SDL_GetError());return;}
+        if(look)for(const auto& [event,name]:look->sounds)if(auto made=read(name);!made.empty())heard_[event]=std::move(made);
+        SDL_PauseAudioDevice(device_,0);
     }
-    float loudness=1;
-    static void queue(SDL_AudioDeviceID device,const std::vector<Uint8>& sound,float loudness){
-        if(loudness>=1){SDL_QueueAudio(device,sound.data(),Uint32(sound.size()));return;}
-        std::vector<std::int16_t> softer(sound.size()/2);
-        std::memcpy(softer.data(),sound.data(),softer.size()*2);
-        for(auto& sample:softer)sample=std::int16_t(float(sample)*loudness);
-        SDL_QueueAudio(device,softer.data(),Uint32(softer.size()*2));
+    void play(std::string_view event){
+        if(const auto found=heard_.find(std::string(event));found!=heard_.end())begin(menu,&found->second);
+    }
+    void scene(int row,bool again){ // a row of `effects`, -1 none; `again` for the voice that does not end by itself
+        const std::vector<std::int16_t>* sound=nullptr;
+        if(device_&&row>=0&&std::size_t(row)<files_.size()&&!files_[std::size_t(row)].empty()){
+            auto found=read_.find(row);
+            if(found==read_.end())found=read_.emplace(row,read(files_[std::size_t(row)])).first;
+            sound=&found->second;
+        }
+        if(again||row<0)begin(repeated,sound);
+        else begin(once,sound);
+    }
+    void quiet(){begin(once,nullptr);begin(repeated,nullptr);}
+    void map(bool heard){ // a battle or the menu stands before the map: what is repeated there waits
+        if(heard==heard_map_||!device_)return;
+        SDL_LockAudioDevice(device_);heard_map_=heard;SDL_UnlockAudioDevice(device_);
+    }
+    void loudness(float to){
+        if(device_)SDL_LockAudioDevice(device_);
+        loudness_=to;
+        if(device_)SDL_UnlockAudioDevice(device_);
+    }
+private:
+    enum Which {menu,once,repeated,voices};
+    struct Voice {const std::vector<std::int16_t>* sound=nullptr;std::size_t at=0;};
+    void begin(Which which,const std::vector<std::int16_t>* sound){
+        if(!device_)return;
+        SDL_LockAudioDevice(device_);
+        voices_[which]={sound&&!sound->empty()?sound:nullptr,0};
+        SDL_UnlockAudioDevice(device_);
+    }
+    void mix(std::int16_t* out,std::size_t many){ // on the device's own thread
+        for(std::size_t i=0;i<many;++i){
+            int sum=0;
+            for(int k=0;k<voices;++k){
+                auto& v=voices_[k];
+                if(!v.sound||(k==repeated&&!heard_map_))continue;
+                sum+=(*v.sound)[v.at];
+                if(++v.at==v.sound->size()){v.at=0;if(k!=repeated)v.sound=nullptr;}
+            }
+            out[i]=std::int16_t(std::clamp(int(float(sum)*loudness_),-32768,32767));
+        }
     }
     // sounds/NAME.wav as the device wants it; empty, and why is said, when it cannot be played.
-    static std::vector<Uint8> read(const Module& module,const std::string& name,const SDL_AudioSpec& want){
+    std::vector<std::int16_t> read(const std::string& name) const {
         if(!validModuleName(name)){say("\""+name+"\" is not a name a module can give");return {};}
         SDL_AudioSpec is{};
         Uint8* samples=nullptr;
         Uint32 size=0;
-        if(!SDL_LoadWAV((module.folder/"sounds"/(name+".wav")).u8string().c_str(),&is,&samples,&size)){say("sounds/"+name+".wav: "+SDL_GetError());return {};}
+        if(!SDL_LoadWAV((module_.folder/"sounds"/(name+".wav")).u8string().c_str(),&is,&samples,&size)){say("sounds/"+name+".wav: "+SDL_GetError());return {};}
         SDL_AudioCVT change;
-        std::vector<Uint8> made;
-        if(size>0&&size<16u<<20&&SDL_BuildAudioCVT(&change,is.format,is.channels,is.freq,want.format,want.channels,want.freq)>=0){
-            made.resize(std::size_t(size)*std::size_t(std::max(1,change.len_mult)));
-            std::copy(samples,samples+size,made.begin());
-            change.buf=made.data();change.len=int(size);change.len_cvt=int(size);
-            if(change.needed&&SDL_ConvertAudio(&change)!=0)made.clear();
-            else made.resize(std::size_t(change.len_cvt));
+        std::vector<std::int16_t> made;
+        if(size>0&&size<16u<<20&&SDL_BuildAudioCVT(&change,is.format,is.channels,is.freq,want_.format,want_.channels,want_.freq)>=0){
+            std::vector<Uint8> room(std::size_t(size)*std::size_t(std::max(1,change.len_mult)));
+            std::copy(samples,samples+size,room.begin());
+            change.buf=room.data();change.len=int(size);change.len_cvt=int(size);
+            if(!change.needed||SDL_ConvertAudio(&change)==0){
+                made.resize(std::size_t(change.len_cvt)/4*2); // whole pairs of samples
+                std::memcpy(made.data(),room.data(),made.size()*2);
+            }
         }
         SDL_FreeWAV(samples);
         if(made.empty())say("sounds/"+name+".wav cannot be played");
         return made;
     }
     static void say(const std::string& why){std::cerr<<"FFSeraph: a sound is missing: "<<why<<'\n';}
-private:
-    bool started_=false;
-    SDL_AudioDeviceID device_=0;
-    std::map<std::string,std::vector<Uint8>> heard_;
-};
-
-// The sounds scenes ask for: rows of the table `effects`, sounds/NAME.wav. One is heard once, over the one before; another again and again until it is told to end.
-class Noises {
-public:
-    explicit Noises(const Module& module):module_(module){
-        const auto* table=module.tables.find("effects");
-        const auto* file=table?table->find("file"):nullptr;
-        if(!file||file->kind!=ColumnKind::text||std::all_of(file->texts.begin(),file->texts.end(),[](const std::string& f){return f.empty();}))return;
-        if(SDL_InitSubSystem(SDL_INIT_AUDIO)!=0){Sounds::say(SDL_GetError());return;}
-        started_=true;
-        files_=file->texts;
-        want_.freq=44100;want_.format=AUDIO_S16SYS;want_.channels=2;want_.samples=512;
-        for(auto& device:devices_){
-            device=SDL_OpenAudioDevice(nullptr,0,&want_,nullptr,0);
-            if(!device)Sounds::say(SDL_GetError());else SDL_PauseAudioDevice(device,0);
-        }
-    }
-    ~Noises(){
-        for(const auto device:devices_)if(device)SDL_CloseAudioDevice(device);
-        if(started_)SDL_QuitSubSystem(SDL_INIT_AUDIO);
-    }
-    Noises(const Noises&)=delete;
-    Noises& operator=(const Noises&)=delete;
-    void play(int row,bool again){
-        if(again||row<0){again_=-1;if(devices_[1])SDL_ClearQueuedAudio(devices_[1]);}
-        if(row<0||std::size_t(row)>=files_.size()||files_[std::size_t(row)].empty())return;
-        if(again){again_=row;return;} // tick() begins it
-        if(!devices_[0])return;
-        SDL_ClearQueuedAudio(devices_[0]);
-        Sounds::queue(devices_[0],of(row),loudness);
-    }
-    void quiet(){play(-1,true);if(devices_[0])SDL_ClearQueuedAudio(devices_[0]);}
-    void tick(bool heard){ // often; `heard` false: a battle or the menu stands before the map
-        if(again_<0||!devices_[1])return;
-        const auto& sound=of(again_);
-        if(sound.empty()){again_=-1;return;}
-        if(!heard)SDL_ClearQueuedAudio(devices_[1]);
-        else if(SDL_GetQueuedAudioSize(devices_[1])<44100)Sounds::queue(devices_[1],sound,loudness);
-    }
-    float loudness=1;
-private:
-    const std::vector<Uint8>& of(int row){
-        const auto found=read_.find(row);
-        return found!=read_.end()?found->second:read_.emplace(row,Sounds::read(module_,files_[std::size_t(row)],want_)).first->second;
-    }
     const Module& module_;
-    std::vector<std::string> files_;
-    std::map<int,std::vector<Uint8>> read_;
+    std::vector<std::string> files_;                      // of `effects`
+    std::map<std::string,std::vector<std::int16_t>> heard_; // the menu's, by what happened
+    std::map<int,std::vector<std::int16_t>> read_;        // the scenes', as they are asked for
     SDL_AudioSpec want_{};
-    std::array<SDL_AudioDeviceID,2> devices_{};
-    bool started_=false;
-    int again_=-1;
+    SDL_AudioDeviceID device_=0;
+    bool started_=false,heard_map_=true;
+    float loudness_=1;
+    std::array<Voice,voices> voices_{};
 };
 
 // Where the menu's windows and lines stand in a picture of width x height dots.
@@ -464,7 +448,7 @@ public:
         const std::vector<std::string> loud{"Off","1","2","3","4","5","6","7","8","9","10"};
         const Songs songs(module.tables);
         if(songs.any())menu_.options.push_back({"Music",loud,8,"How loud the songs are."});
-        if(menu_.rules().look()&&!menu_.rules().look()->sounds.empty())menu_.options.push_back({"Sounds",loud,8,"How loud the sounds of the menu are."});
+        if((menu_.rules().look()&&!menu_.rules().look()->sounds.empty())||module.tables.find("effects"))menu_.options.push_back({"Sounds",loud,8,"How loud the sounds of the menu and of scenes are."});
         if(menu_.rules().actions()){
             menu_.options.push_back({"Battle speed",{"Fast","Normal","Slow"},1,"How quickly the gauges of a battle fill."});
             menu_.options.push_back({"Battle clock",{"Wait","Active"},0,"Wait: the gauges stand still while a list is open or somebody is aimed at. Active: they go on."});
@@ -760,7 +744,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     Story untold;       // where the module has no menu, and so no game
     std::unique_ptr<StoryStage> story;
     Effects effects;
-    Noises noises(module);
+    Sounds sounds(module);
     int sceneSong=Songs::nothing;                    // laid over the map's by a scene
     std::optional<int> battleSong;                   // what a scene says of the song of its battle
     // The songs: the map says which, whoever comes to it.
@@ -780,7 +764,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
     };
     SaveFolder saves(module,keepFolder()/module.id/"saves",
         [&]{return SaveFolder::Now{traveller.whereabouts(),menu->seconds(),traveller.place()};},
-        [&](const SaveFolder::Now& now){fallen=-1;traveller.goOn(now.spot);story->goOn();effects.clear();noises.quiet();sceneSong=Songs::nothing;menu->goOn(now.seconds);arrive();songsHere(true);});
+        [&](const SaveFolder::Now& now){fallen=-1;traveller.goOn(now.spot);story->goOn();effects.clear();sounds.quiet();sceneSong=Songs::nothing;menu->goOn(now.seconds);arrive();songsHere(true);});
     try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()));}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
     if(menu){
@@ -791,10 +775,10 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         traveller.setGame(&menu->menu().game());
     }
     story=std::make_unique<StoryStage>(module,traveller,menu?menu->menu().game().story:untold);
-    Sounds sounds(module,menu?menu->menu().rules().look():nullptr); // the module's, in every look: they are the game's own
+    sounds.open(menu?menu->menu().rules().look():nullptr);
     const auto listen=[&]{ // what Config says for the ear
         if(!menu)return;
-        music.loudness(menu->loudness("Music"));music.older(menu->older());sounds.loudness=noises.loudness=menu->loudness("Sounds");
+        music.loudness(menu->loudness("Music"));music.older(menu->older());sounds.loudness(menu->loudness("Sounds"));
     };
     listen();songsHere(true);
     std::unique_ptr<MusicDevice> device;
@@ -897,8 +881,8 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         case SceneStep::Does::say:if(menu)speak(s.says);break;
         case SceneStep::Does::battle:if(menu){comes=Met{s.a,false};closing=0;battleSong=s.b;}break;
         case SceneStep::Does::song:sceneSong=s.a;ground=unknown;break; // heard at once, also when it is the one that plays
-        case SceneStep::Does::sound:noises.play(s.a,s.b!=0);break;
-        case SceneStep::Does::over:if(menu){fallen=0;effects.clear();noises.quiet();}break;
+        case SceneStep::Does::sound:sounds.scene(s.a,s.b!=0);break;
+        case SceneStep::Does::over:if(menu){fallen=0;effects.clear();sounds.quiet();}break;
         default:if(!menu||!fulfil(menu->menu().game(),menu->menu().rules(),s))effects.ask(s);
         }
     };
@@ -910,13 +894,13 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         return std::array<double,2>{windowWidth?double(x)*outputWidth/windowWidth:0,windowHeight?double(y)*outputHeight/windowHeight:0};
     };
 
-    const auto countdown=[&](int width,int scale){ // what is left of it, at the top right
+    const auto countdown=[&](int width,int scale,int top){ // what is left of it, at the top right
         const int left=menu?menu->menu().game().story.clock:untold.clock;
         if(left<0||!words.ready())return;
         const auto text=clockWords(left);
         const int high=words.lineHeight()+10,wide=words.width(text)+18;
-        painter.box(width-wide-6,6,wide,high,scale);
-        painter.words(words,text,width-wide+3,11,scale);
+        painter.box(width-wide-6,top,wide,high,scale);
+        painter.words(words,text,width-wide+3,top+5,scale);
     };
 
     using Clock=std::chrono::steady_clock;
@@ -991,7 +975,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
         if(!menuOpen)listening.stop(); // a song one listened to in the menu does not go on outside it
         songsHere(false);
         battleSongs();
-        noises.tick(!menuOpen&&fallen<0);
+        sounds.map(!menuOpen&&fallen<0);
         music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
         if(menuOpen&&menu->fights()){ // the clock of a battle goes twice as often; to run away both keys to the side are held
             const auto* keys=SDL_GetKeyboardState(nullptr);
@@ -1037,7 +1021,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                 int outputWidth=0,outputHeight=0;
                 SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
                 menu->draw(outputWidth,outputHeight);
-                if(menu->fights())countdown(width,scale);
+                if(menu->fights())countdown(width,scale,30); // under the line that says what somebody does
             }else if(fallen>=0){ // out of the dark come the words
                 int outputWidth=0,outputHeight=0;
                 SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
@@ -1065,7 +1049,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList){
                     SDL_RenderFillRect(renderer.get(),nullptr);
                     SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_NONE);
                 }
-                countdown(width,scale);
+                countdown(width,scale,6);
                 if(comes&&closing>0){ // bars close over the picture from both sides in turn
                     SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
                     const int bar=8*scale,wide=width*scale,shut=wide*std::min(closing,closingSteps)/closingSteps;

@@ -1095,6 +1095,9 @@ neither.
   while somebody speaks and in the menu, and ends a battle when it runs out.
   While the menu is open nobody moves any more, and it does not open in a
   scene or on the way through a door.
+  Every short sound goes to one device with three voices: the menu's, that of
+  a scene (table `effects`), and one that is heard again and again until the
+  scene ends it; it waits while a battle or the menu stands before the map.
 
 - **Vehicles** (30 December, for all modules): the rule is FFSentinel's
   `tools/module_vehicles.py`. The test `neutral_vehicles_contracts` goes its
