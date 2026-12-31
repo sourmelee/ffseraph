@@ -171,7 +171,7 @@ target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/
 # Dimensions' own, for games with other rules. Off: no line of it is compiled
 # and the programs are what they were. On: the card of a game module is taken,
 # and the game shell turns to the neutral core for it.
-option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OFF)
+option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" ON)
 if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
