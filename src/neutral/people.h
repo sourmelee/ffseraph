@@ -43,6 +43,7 @@ struct Person {
     int areaX=0,areaY=0,areaWide=0,areaHigh=0; // where they walk; wide 0: anywhere on the map
     std::vector<int> keeps;   // if any: the only squares they walk to, y * width of the map + x, in order
     std::vector<int> says;    // rows of `talk`
+    int shop=-1;               // optional shop row, opened instead of a line
     When when;                // the story has them there
     bool there=true;          // else they come only when a scene lets them stand somewhere
 };

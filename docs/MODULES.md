@@ -44,6 +44,22 @@ import portals, the mixed rules save round trip and trainer setups.
 The desktop player accepts `--module FOLDER --look NAME` to start with a
 specific available menu appearance. Config still changes it during play.
 
+### Original inventory in Slatewatch
+
+The `prism-use` resources provider reads field remedies from each item
+or spell. Empty `field` means battle only. The other values are `hp`,
+`mp`, `both` and `revive`, with a positive `amount`. A cast spends MP
+once and only if a target benefits. Only revival affects fallen allies.
+With a shop provider, an NPC may open a store directly by specifying
+`people.opens_shop` (shop row, -1 for no shop). This is separate from
+edition-specific shop data.
+
+Run `seraph_neutral_prism_tests --slate FOLDER` on the original local
+Slatewatch preset for the merchant, field items, spell, pact, side
+rooms, six victories, AP, equipment retention and save round trip.
+The inventory and battle content are authored independently. The combat
+formulas and timing still use the VII scale. Other modules are unchanged.
+
 ## The rules of the framework
 
 ### 1. Final Fantasy Dimensions stays sealed (owner)

@@ -177,6 +177,7 @@ if(SERAPH_MODULES)
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
     src/neutral/providers/ff7-materia/materia.cpp src/neutral/providers/items/bag.cpp src/neutral/providers/ff7-look/look.cpp
     src/neutral/providers/prism-training/training.cpp
+    src/neutral/providers/prism-use/use.cpp
     src/neutral/providers/mp/mp.cpp src/neutral/providers/ff7-use/use.cpp src/neutral/providers/ff7-limits/limits.cpp
     src/neutral/providers/ff7-shops/shops.cpp src/neutral/providers/ff7-encounters/encounters.cpp src/neutral/providers/ff7-atb/clock.cpp src/neutral/providers/ff7-ai/minds.cpp
     src/neutral/providers/ff7-battle/ask.cpp

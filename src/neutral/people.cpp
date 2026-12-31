@@ -51,8 +51,11 @@ Residents::Residents(const Tables& tables){
         if(keeps&&keeps->kind!=ColumnKind::list)wrong("people","has a column keeps that is no list.");
         constexpr std::int64_t far=4096,wide=65535;
         const WhenColumns when(*people);
+        const auto* shops=tables.find("shops");
+        const auto* opens=c.find("opens_shop",false);
         for(std::size_t i=0;i<people->rows;++i){
             Person p;
+            p.shop=int(c.of(opens,i,-1,-1,shops?std::int64_t(shops->rows)-1:-1));
             p.row=int(i);p.map=int(c.of(map,i,0,0,lastMap));p.x=int(c.of(x,i,0,-far,far));p.y=int(c.of(y,i,0,-far,far));
             p.figure=int(c.of(figure,i,-1,-1,lastFigure));p.facing=unsigned(c.of(facing,i,1,0,3));
             p.solid=c.of(solid,i,1,0,1)!=0;p.turns=c.of(turns,i,1,0,1)!=0;p.walks=c.of(moves,i,0,0,1)!=0;p.treads=c.of(treads,i,0,0,1)!=0;p.over=int(c.of(over,i,0,0,farthest));p.heals=int(c.of(heals,i,0,0,7));p.level=int(c.of(level,i,0,-1,3));
@@ -223,7 +226,7 @@ Crowd::Answer Crowd::ask(int x,int y,unsigned facing,int level,const std::functi
     // Somebody with something to say, `between` squares behind the one before the party.
     const auto somebody=[&](int between)->Somebody*{
         const auto there=map_->next(x,y,facing,level,between+1);
-        for(auto& s:here_)if((!s.who->says.empty()||(speaks&&speaks(*s.who)))&&s.who->over>=between&&on(s,there.x,there.y,level))return &s;
+        for(auto& s:here_)if((s.who->shop>=0||!s.who->says.empty()||(speaks&&speaks(*s.who)))&&s.who->over>=between&&on(s,there.x,there.y,level))return &s;
         return nullptr;
     };
     auto* found=somebody(0);

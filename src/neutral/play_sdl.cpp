@@ -871,6 +871,11 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
         const auto found=menu?story->address():Traveller::Answer{nullptr,nullptr,traveller.ask()};
         if(found.scene)return;
         if(found.person){
+            if(found.person->shop>=0&&menu->menu().openShop(std::size_t(found.person->shop))){
+                menuOpen=true;
+                sounds.play(Menu::eventName(Menu::Event::ok));
+                return;
+            }
             speak(found.person->says);
             if(found.person->heals){menu->menu().rules().heal(menu->menu().game(),found.person->heals);sounds.play(Menu::eventName(Menu::Event::used));}
         }else if(found.fight)meets(*found.fight);

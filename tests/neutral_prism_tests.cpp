@@ -40,6 +40,76 @@ void win(const Rules& rules,Game& game,const Waits& match,unsigned ap){
 }
 int main(int argc,char** argv){
     try{
+        if(argc==3&&std::string(argv[1])=="--slate"){
+            const auto m=loadModule(std::filesystem::u8path(argv[2]));
+            Menu menu(m);
+            const auto& r=menu.rules();
+            auto& g=menu.game();
+            Traveller visit(m);
+            visit.setGame(&g);
+            auto step=[&](unsigned direction){
+                while(visit.changing())visit.tick(std::nullopt);
+                visit.tick(direction);
+                while(visit.walker().walking()||visit.changing())visit.tick(std::nullopt);
+            };
+            const Fights fights(m.tables);
+            check(fights.all().size()==6&&visit.address().fight,"starting challenge");
+            check(r.shops()&&r.shops()->count()==3,"shops");
+            check(visit.go(0,4,6,0),"merchant");
+            while(visit.changing())visit.tick(std::nullopt);
+            const auto seller=visit.address().person;
+            check(seller&&seller->shop==0&&menu.openShop(0),"no merchant");
+            check(r.buy(g,r.shops()->goods(0).at(0),1).empty()&&g.gil==229,"buy fruit");
+            check(visit.go(0,4,6,2),"chest");
+            while(visit.changing())visit.tick(std::nullopt);
+            const auto chest=visit.address().chest;
+            check(chest&&!openChest(g,r,*chest).empty(),"chest contents");
+            for(int i=1;i<=2;++i){
+                check(visit.go(0,i==1?4:10,7,1),"side hall");
+                step(1);
+                check(visit.map()==i,"enter hall");
+                step(1);
+                check(visit.map()==0,"return home");
+            }
+            auto hero=[&]() -> Character& {return g.characters.at(0);};
+            hero().hp=40;hero().mp=0;
+            check(r.use(g,0,0).empty()&&hero().mp==40&&hero().hp==40,"MP remedy");
+            check(r.use(g,1,0).empty()&&hero().hp==160,"HP remedy");
+            hero().hp=0;
+            check(!r.use(g,1,0).empty()&&r.use(g,6,0).empty()&&hero().hp==100,"revival");
+            const auto stats=r.worth(g,0);
+            bool mended=false;
+            for(const auto& list:stats.abilities.lists)if(list.name=="magic"){
+                for(const auto& spell:list.places)if(spell&&spell->number==2){
+                    const int before=hero().mp;
+                    check(r.cast(g,0,*spell,2,0,false).empty()&&hero().hp==240&&hero().mp==before-4,"field magic");
+                    mended=true;
+                }
+            }
+            check(mended,"initial healing materia");
+            const auto practice=r.fight(g,0,17);
+            Order pact;
+            pact.who=1;pact.command=3;
+            check(!practice->choices(1,pact).empty(),"pact command");
+            r.heal(g,7);
+            check(r.junction(g,0,0,0,hero()).empty()&&r.change(g,0,1).empty(),"junction and job");
+            check(r.turn(g,0,0).empty(),"gear lesson");
+            const unsigned ap[]={12,18,24,30,34,55};
+            for(int i=0;i<6;++i){
+                r.heal(g,7);
+                win(r,g,fights.all()[i],ap[i]);
+                if(i==0){
+                    check(hero().learned.at(0)==12&&hero().jobs.at(1).level==1,"rank and lesson");
+                    check(r.wear(g,0,1,3).empty()&&hero().chosen.at(0),"persistent lesson");
+                }
+            }
+            check(hero().stones.at(0).points>=100&&hero().jobs.at(1).level==3,"stone and mastery");
+            Played play;
+            play.spot=visit.whereabouts();play.game=g;
+            check(sameGame(g,decodeSave(m,r,encodeSave(m,r,play,1)).game),"slate save");
+            std::cout<<"Slatewatch passed\n";
+            return 0;
+        }
         if(argc==3&&std::string(argv[1])=="--preset"){
             const auto m=loadModule(std::filesystem::u8path(argv[2]));
             Menu menu(m);
@@ -50,6 +120,7 @@ int main(int argc,char** argv){
             (void)menu.screen();
             Traveller visit(m);
             visit.setGame(&g);
+            const bool slate=m.ruleset.name=="prism-slate";
             auto step=[&](unsigned direction){
                 while(visit.changing())visit.tick(std::nullopt);
                 visit.tick(std::nullopt);
@@ -57,16 +128,16 @@ int main(int argc,char** argv){
                 while(visit.walker().walking()||visit.changing())visit.tick(std::nullopt);
             };
             for(int room=1;room<=2;++room){
-                check(visit.go(0,room==1?3:15,9,1),"courtyard entry");
+                check(visit.go(0,slate?(room==1?4:10):(room==1?3:15),slate?7:9,1),"courtyard entry");
                 step(1);
                 check(visit.map()==room,"side room");
                 step(1);
                 check(visit.map()==0,"side room return");
             }
             for(int i=3;i<int(m.tables.table("maps").rows);++i){
-                const int x=6+3*(i-3);
-                check(visit.go(0,x+(i==3?1:-1),4,3),"portal entry");
-                step(i==3?2:3);
+                const int x=slate?(i==3?5:i==4?6:9):6+3*(i-3);
+                check(visit.go(0,x,5,0),"portal entry");
+                step(0);
                 check(visit.map()==i,"visit imported map");
                 check(visit.address().way,"return from imported map");
                 while(visit.changing())visit.tick(std::nullopt);

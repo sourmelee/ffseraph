@@ -14,6 +14,7 @@
 #include "providers/ff7-atb/clock.h"
 #include "providers/ff7-battle/battle.h"
 #include "providers/ff7-use/use.h"
+#include "providers/prism-use/use.h"
 #include "providers/ffd-abilities/abilities.h"
 #include "providers/ffd-equipment/equipment.h"
 #include "providers/ffd-jobs/jobs.h"
@@ -54,9 +55,10 @@ namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
 constexpr const char* notOpen="No ability that is set opens it.";
-constexpr std::array<Made,45> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,46> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"abilities","prism-training",makePrismTraining},
+    {"resources","prism-use",makePrismUse},
     {"resources","mp",makeMp},{"resources","ff7-use",makeFf7Use},{"look","ff7-look",makeFf7Look},
     {"limits","ff7-limits",makeFf7Limits},{"resources","ff7-shops",makeFf7Shops},
     {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},{"encounters","ff7-encounters",makeFf7Encounters},
