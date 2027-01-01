@@ -657,9 +657,77 @@ int main(int argc,char** argv){
                 for(int i=0;i<3;++i)on.tick(3u);
                 check(on.walking()&&seen(on,192+on.pixelX()+4,96+39)==beam,"on the way the beam still covers the figure");
                 for(int i=0;i<3;++i)on.tick(3u);
-                check(on.x()==4&&on.y()==1&&seen(on,192+on.pixelX(),96+39)==body&&seen(on,192+on.pixelX(),96+54)==beam,"on the marked square its upper part lies before the beam, its lower part behind it");
+                check(on.x()==4&&on.y()==1&&seen(on,192+on.pixelX(),96+39)==std::array<int,4>{60,170,91,255}&&seen(on,192+on.pixelX(),96+54)==beam,"on the arrival tick its upper part lies before the beam in the active stride pose");
+                on.tick(std::nullopt);
+                check(seen(on,192+on.pixelX(),96+39)==body&&seen(on,192+on.pixelX(),96+54)==beam,"on the marked square its upper part lies before the beam, its lower part behind it");
                 along(3,2);along(1,2);
                 check(on.x()==6&&on.y()==3&&seen(on,192+on.pixelX(),96+120)==std::array<int,4>{240,255,255,255},"light on top is added to the figure, also where it lies in front of the rest");
+            }
+            {   // Walking animation parity with regular FFSeraph (field_control.cpp / field_motor.cpp):
+                // continuous 30 Hz walk cycle with no tile-boundary jolt to standing, 1-tick arrival grace before idle,
+                // phase reset on direction change, and wall-push behavior matching field_walk_tests.cpp.
+                ModuleMap open;
+                open.width=12;open.height=6;open.dots=32;open.sheets={"room-1"};
+                open.layers.push_back(std::vector<std::uint16_t>(std::size_t(open.width*open.height),1));
+                open.under=1;open.levels.resize(1);open.edges.resize(1);
+                open.levels[0].walls.assign(std::size_t(open.width*open.height),ModuleMap::wallFree);
+                for(int x=0;x<open.width;++x){open.levels[0].walls[std::size_t(x)]=ModuleMap::wallBlocked;open.levels[0].walls[std::size_t((open.height-1)*open.width+x)]=ModuleMap::wallBlocked;}
+                for(int y=0;y<open.height;++y){open.levels[0].walls[std::size_t(y*open.width)]=ModuleMap::wallBlocked;open.levels[0].walls[std::size_t(y*open.width+open.width-1)]=ModuleMap::wallBlocked;}
+                open.startX=1;open.startY=1;open.facing=3;
+                // Encode column 0/1/2 directly in RGB so every rendered frame reports its exact sheet column.
+                ImagePixels coded{FigureSheet::width,FigureSheet::height,std::vector<std::uint8_t>(std::size_t(FigureSheet::width*FigureSheet::height)*4,0)};
+                for(int row=0;row<3;++row)for(int col=0;col<3;++col)for(int y=0;y<FigureSheet::cell;++y)for(int x=0;x<FigureSheet::cell;++x){
+                    const auto p=(std::size_t(FigureSheet::first+FigureSheet::pitch*row+y)*std::size_t(FigureSheet::width)+std::size_t(FigureSheet::first+FigureSheet::pitch*col+x))*4;
+                    coded.rgba[p]=std::uint8_t(10+col);coded.rgba[p+1]=std::uint8_t(20+row);coded.rgba[p+2]=200;coded.rgba[p+3]=255;
+                }
+                const auto drawnColumn=[](const Walker& w){
+                    const auto v=w.render(640,384);
+                    // Open map is 384x192, centered at (128, 96) in 640x384; sample inside the figure cell.
+                    const int cx=128+w.pixelX(),cy=96+w.pixelY()-8;
+                    const auto p=(std::size_t(cy)*std::size_t(v.width)+std::size_t(cx))*4;
+                    check(v.rgba[p+2]==200,"figure pixel sampled");
+                    return int(v.rgba[p])-10;
+                };
+                Walker w(fixture,open,walkerFigure);w.wear(walkerFigure,coded);
+                check(drawnColumn(w)==0,"standing starts on column 0");
+                // 48 ticks (8 continuous tiles right): must match regular FFSeraph's phase 1..48 with zero tile-boundary jolts.
+                for(int t=1;t<=48;++t){
+                    w.tick(3u);
+                    const int expected=walkerFigure.walk[std::size_t((t/walkerFigure.ticks)%int(walkerFigure.walk.size()))];
+                    check(drawnColumn(w)==expected,"continuous walk tick "+std::to_string(t)+" shows column "+std::to_string(expected));
+                }
+                check(w.x()==9&&w.y()==1&&!w.walking(),"walked 8 squares");
+                // Arrival tick (tick 48 -> phase 0 -> col 1) stayed in walk pose; first idle tick returns to standing (0).
+                w.tick(std::nullopt);
+                check(drawnColumn(w)==0,"first idle tick returns to standing column 0");
+                // Walk 3 tiles left (18 ticks -> arrival tick 18 is col 1), then turn down: phase resets to start fresh 3-tick stride.
+                for(int t=1;t<=18;++t)w.tick(2u);
+                check(w.x()==6&&!w.walking()&&drawnColumn(w)==1,"tile 3 arrival tick keeps active stride without jolting to 0");
+                for(int t=1;t<=16;++t){
+                    w.tick(1u);
+                    const int expected=walkerFigure.walk[std::size_t((t/walkerFigure.ticks)%int(walkerFigure.walk.size()))];
+                    check(drawnColumn(w)==expected,"direction change resets walk phase at tick "+std::to_string(t));
+                }
+                // Walk right into the far wall (x=10) and keep holding right: continues walking-in-place like regular FFSeraph.
+                w.place(9,2,3);
+                for(int t=1;t<=6;++t)w.tick(3u);
+                check(w.x()==10&&!w.walking()&&drawnColumn(w)==0,"arrived next to wall");
+                for(int t=7;t<=22;++t){
+                    w.tick(3u);
+                    const int expected=walkerFigure.walk[std::size_t((t/walkerFigure.ticks)%int(walkerFigure.walk.size()))];
+                    check(w.blocked()&&w.x()==10&&drawnColumn(w)==expected,"pushing already-faced wall keeps walking animation at tick "+std::to_string(t));
+                }
+                // Turning into a different blocked wall (bottom wall at y=4 -> pressing down while at y=4) switches to stationary idle.
+                w.place(10,4,3);
+                for(int t=1;t<=6;++t)w.tick(3u); // idle against right wall (was not walking before hitting it)
+                check(w.blocked()&&drawnColumn(w)==0,"pushing wall from idle stays idle");
+                w.place(9,4,3);
+                for(int t=1;t<=8;++t)w.tick(3u); // walking into right wall
+                check(drawnColumn(w)==2,"walking into right wall is animating");
+                w.tick(1u); // press down into blocked bottom wall (different direction)
+                check(w.blocked()&&w.facing()==1&&drawnColumn(w)==0,"blocked turn to another wall issues stationary idle face");
+                w.tick(1u);
+                check(w.blocked()&&drawnColumn(w)==0,"holding blocked turned direction stays idle");
             }
             {   // Who does not fit a cell has the sheet with every measure twice as large; the figure in it is shown just the same.
                 const auto one=decodePngPortable(Bytes::load(fixture/"figures"/"walker.png"));

@@ -339,11 +339,12 @@ void Traveller::tick(std::optional<unsigned> direction){
     arrived_=false;
     const bool still=dark_!=0; // while the picture changes nobody moves
     // Who sits in something quick goes several steps of who walks, a square at most.
+    // Animation advances once per 30 Hz game tick (matching regular FFSeraph's single motor tick).
     const auto many=[&]{return quick_&&!still&&fleet_->in>=0&&boards_<0?std::min(walkSteps,vehicles_.all()[std::size_t(fleet_->in)].quick):1;};
-    for(int n=0;n<many()&&(!n||!dark_);++n)step(direction);
+    for(int n=0;n<many()&&(!n||!dark_);++n)step(direction,n==0);
     if(!still&&!dark_)crowd_->tick([this](int x,int y,int level){return walker_->on(x,y,level);});
 }
-void Traveller::step(std::optional<unsigned> direction){
+void Traveller::step(std::optional<unsigned> direction,bool advanceAnimation){
     if(dark_){
         if(dark_==fade)change();
         if(++dark_>2*fade)dark_=0;
@@ -353,7 +354,7 @@ void Traveller::step(std::optional<unsigned> direction){
     const bool stood=walker_->blocked();
     const auto faced=walker_->facing();
     if(direction&&!walker_->walking())begin(*direction);
-    walker_->tick(direction);
+    walker_->tick(direction,advanceAnimation);
     if(walker_->steps()!=before){
         said_.clear();
         if(boards_>=0){sit(*fleet_,std::exchange(boards_,-1));dress(*walker_,waters_,*fleet_);}

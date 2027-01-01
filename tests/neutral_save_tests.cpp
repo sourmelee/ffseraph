@@ -450,6 +450,7 @@ int main(int argc,char** argv){
                 const auto way=dice()%4;
                 for(int step=int(dice()%30);step>=0;--step)one.tick(way);
                 while(one.changing()||one.walker().walking())one.tick({});
+                one.tick({}); // settle to standing idle before comparing against a freshly loaded save
                 if(k%100==0)one.goOn({"coast",5,3,1,{}});
                 const auto file=encodeSave(module,rules,{game,one.whereabouts(),0,{}},0);
                 auto then=decodeSave(module,rules,file);

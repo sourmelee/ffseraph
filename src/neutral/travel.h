@@ -146,7 +146,7 @@ private:
     bool letsOut(int vehicle,int x,int y) const {return waters_->letsOut(vehicle,x,y)&&!walker_->map().blocked(x,y,walker_->level());}
     const ImagePixels& craft(const std::string& sheet) const;
     std::vector<bool> shore() const;                 // the squares beside those who walks reaches without taking a way
-    void step(std::optional<unsigned> direction);
+    void step(std::optional<unsigned> direction,bool advanceAnimation=true);
     void change();                                   // in the dark: the next map
     void follow();                                   // whoever stands first in the party walks
     std::unique_ptr<Walker> open(int row) const;

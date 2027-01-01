@@ -125,10 +125,14 @@ private:
     struct Somebody {
         const Person* who;
         int x,y;unsigned facing;
-        int elapsed=0,wait=0,trodden=0,pace=0;    // pace: that of the square they are on the way over
+        int elapsed=0,wait=0,pace=0;    // pace: that of the square they are on the way over
         bool walking=false;
         int level=0;
+        int animPhase=0;
+        unsigned animFacing=1;
+        bool animWalking=false;
     };
+    void advanceAnim(Somebody&) const;
     bool on(const Somebody&,int x,int y,int level) const; // stands on that square, or walks from or to it
     int below(int n);
     Somebody* find(int row);
