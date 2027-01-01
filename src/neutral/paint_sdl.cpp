@@ -4,6 +4,7 @@
 #include "../page_canvas.h"
 #include "../portrait_layout.h"
 #include <algorithm>
+#include <chrono>
 #include <map>
 
 namespace seraph::neutral {
@@ -20,7 +21,9 @@ struct PagePainter::State {
     Setting setting;
     UiSpace space;
     PageFade fade;
+    std::chrono::steady_clock::time_point started=std::chrono::steady_clock::now();
     std::uint64_t pageKey=0;
+    double monotonicMs()const{return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();}
     std::map<int,int> scroll;             // the first row shown of each list, kept between frames
     std::map<std::string,int> widths;     // kept while font and scale stay
     std::pair<int,double> measured{-1,0};
@@ -98,7 +101,7 @@ void PagePainter::pageChanged(std::uint64_t key){
     auto& s=*state_;
     s.pageKey=key;
     const auto pace=motionPaces[std::size_t(std::clamp(s.setting.look,0,int(motionPaces.size())-1))];
-    s.fade.page(key,s.setting.clock,pace,s.setting.animations,false);
+    s.fade.page(key,s.monotonicMs(),pace,s.setting.animations,false);
 }
 void PagePainter::overlayBox(int outputWidth,int outputHeight,int x,int y,const std::string& text,bool rightAlign){
     if(text.empty()||outputWidth<=0||outputHeight<=0)return;
@@ -179,8 +182,8 @@ void PagePainter::paint(const FieldMenuPresentation& page,bool over){
         s.words(page,split,page.text.size());
     }
     canvas.hands();
-    if(s.setting.animations){
-        const double d=s.fade.dark(s.setting.clock);
+    if(!over&&s.setting.animations){
+        const double d=s.fade.dark(s.monotonicMs());
         if(d>0.0){
             const auto alpha=std::uint32_t(std::clamp(int(std::lround(d*255.0)),0,255));
             canvas.fill({-1,0,s.space.width+2,s.space.height+1},alpha);

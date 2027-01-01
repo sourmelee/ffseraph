@@ -1322,7 +1322,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
     };
     const auto act=[&](Menu::Key pressed,bool pad=false){
         if(!menu)return;
-        if(!menu->press(pressed,pad)){menuOpen=false;blockDash();}
+        if(!menu->press(pressed,pad)){menuOpen=false;menu->notifyPageKey(0);blockDash();}
         sounds.play(Menu::eventName(menu->event()));
     };
     // Build SettingsPage for Pause / Boosts / Display / Graphics / Gameplay / Battle Quick Menu overlays.
@@ -1686,7 +1686,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
     const auto togglePartyMenu=[&]{
         if(!menu||fallen>=0||comes||story->playing()||traveller.changing()||menu->fights())return;
         menuOpen=!menuOpen;
-        if(!menuOpen)blockDash();
+        if(!menuOpen){menu->notifyPageKey(0);blockDash();}
         else menu->notifyPageKey(std::hash<std::string>{}(menu->menu().page())+1);
         sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
     };
