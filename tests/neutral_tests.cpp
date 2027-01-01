@@ -7,9 +7,11 @@
 #include "neutral/field_map.h"
 #include "neutral/walk.h"
 #include "neutral/travel.h"
+#include "neutral/minimap.h"
 #include "neutral/module.h"
 #include "neutral/rules.h"
 #include "neutral/menu.h"
+#include "neutral/battle_screen.h"
 #include "image_assets.h"
 #include <map>
 #include <sstream>
@@ -1218,6 +1220,91 @@ int main(int argc,char** argv){
             check(has(shelf[0].wrong,"tables are damaged"),"a damaged one says what is wrong");
             check(shelf[2].title=="older"&&has(shelf[2].wrong,"no ffseraph-game.txt")&&has(shelf[2].wrong,"Build the module again"),
                 "one from a builder older than the card says that it has to be built again");
+        }
+
+        // --- Field dash, minimap, Walk-Through-Walls in Cheats, boosts, and battle QoL.
+        {
+            // 1. Field dash: on foot with dash=true, each tile takes dashSteps (3) ticks instead of walkSteps (6).
+            Walker wWalk(module),wDash(module);
+            wWalk.place(1,3,3);wDash.place(1,3,3);
+            for(int t=0;t<dashSteps;++t){wWalk.tick(3u,true,false);wDash.tick(3u,true,true);}
+            check(wDash.x()==2&&!wDash.walking()&&wDash.steps()==1,"dashing finishes one tile in dashSteps (3) ticks");
+            check(wWalk.x()==1&&wWalk.walking()&&wWalk.steps()==0,"normal walking is still mid-tile after 3 ticks");
+            // Dash into a wall: blocked identically to walking.
+            wDash.place(1,1,0);
+            wDash.tick(0u,true,true);
+            check(wDash.blocked()&&!wDash.walking()&&wDash.x()==1&&wDash.y()==1,"dashing into a wall stops cleanly");
+
+            // 2. Minimap renderer: produces non-empty RGBA image and updates as the player moves.
+            Traveller tMap(module);
+            const Rules rules(module.ruleset,module.tables);
+            auto game=rules.newGame(11);
+            tMap.setGame(&game);
+            const auto mm1=renderMinimap(tMap,&game);
+            check(mm1.width>8&&mm1.height>8&&mm1.rgba.size()==std::size_t(mm1.width)*std::size_t(mm1.height)*4,"minimap renders RGBA pixels");
+            for(int k=0;k<dashSteps;++k)tMap.tick(3u,true);
+            check(tMap.walker().x()==2,"traveller dashes on foot in 3 ticks");
+            const auto mm2=renderMinimap(tMap,&game);
+            check(mm2.width==mm1.width&&mm2.height==mm1.height&&mm2.rgba!=mm1.rgba,"minimap player dot moves with the party");
+
+            // 3. Walk-Through-Walls toggle lives inside Cheats menu.
+            Menu m(module,11);
+            bool wallPass=false;
+            m.throughWalls=[&]{return wallPass;};
+            m.setThroughWalls=[&](bool on){wallPass=on;};
+            const auto cList=m.cheats();
+            const auto wtAt=std::find(cList.begin(),cList.end(),Menu::Cheat::throughWalls);
+            check(wtAt!=cList.end(),"Walk through walls appears in Cheats");
+            using Key=Menu::Key;
+            while(!m.page().empty())m.press(Key::back);
+            for(std::size_t i=0;i<m.entries().size();++i)if(m.entries()[i]=="cheats"){m.stand(i);m.press(Key::ok);break;}
+            check(m.page()=="cheats","entered Cheats page");
+            m.stand(std::size_t(wtAt-cList.begin()));
+            m.press(Key::ok);
+            check(wallPass&&has(m.said(),"no longer stop"),"Cheats toggles walk-through-walls on");
+            m.press(Key::ok);
+            check(!wallPass&&has(m.said(),"stop the party again"),"Cheats toggles walk-through-walls off");
+
+            // 4. Encounter rate boosts (Half / Off) & Free Magic boost.
+            Game gEnc=rules.newGame(5);
+            gEnc.boosts.encounters=2; // Off
+            for(int k=0;k<300;++k)check(rules.walked(gEnc,0,5,3).battle<0,"encounters=Off suppresses random battles");
+            check(gEnc.assisted,"encounters=Off marks save Assisted");
+            Game gHalf=rules.newGame(5);
+            gHalf.boosts.encounters=1; // Half
+            int halfSteps=0;Met halfMet;
+            while(halfMet.battle<0&&halfSteps<1000){halfMet=rules.walked(gHalf,0,5,3);++halfSteps;}
+            check(halfMet.battle>=0&&halfSteps>10&&gHalf.assisted,"encounters=Half still triggers encounters at half rate and marks Assisted");
+
+            // 5. Battle boosts (fullGauge, noDamage, oneHit, expRate/apRate/gilRate, healAfter) + BattleScreen Auto-battle & Run toggle.
+            if(rules.actions()){
+                Game gBase=rules.newGame(17);
+                Game gBoost=gBase;
+                gBoost.boosts.fullGauge=true;
+                gBoost.boosts.noDamage=true;
+                gBoost.boosts.oneHit=true;
+                gBoost.boosts.expRate=4;
+                gBoost.boosts.apRate=3;
+                gBoost.boosts.gilRate=2;
+                gBoost.boosts.healAfter=true;
+                gBoost.characters[0].hp=1;
+                BattleScreen bs(rules,gBoost,Met{0,false},{128,true,false});
+                bs.setAutoBattle(true);
+                check(bs.autoBattle()&&!bs.runToggle(),"auto-battle toggle state");
+                for(int step=0;step<4000&&bs.open()!=BattleScreen::Open::results;++step)bs.step(false);
+                check(bs.end()==Battle::End::won,"auto-battle with boosts wins cleanly");
+                check(gBoost.assisted,"boosted battle stamps Assisted");
+                const auto w0=rules.worth(gBoost,0);
+                check(gBoost.characters[0].hp==w0.hp&&gBoost.characters[0].mp==w0.mp,"healAfter restores HP and MP after victory");
+
+                // One-press Run toggle in BattleScreen.
+                Game gRun=rules.newGame(17);
+                BattleScreen bsRun(rules,gRun,Met{0,false},{128,true,false});
+                bsRun.setRunToggle(true);
+                check(bsRun.runToggle(),"runToggle enabled");
+                bsRun.step(false);
+                check(bsRun.runs(),"runToggle engages running even when shoulder keys are not held");
+            }
         }
 
         // --- The command line.

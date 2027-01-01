@@ -63,6 +63,11 @@ public:
     const Aims& aims() const {return aims_;}
     bool runs() const {return runs_;}
     bool stands() const {return !shows_.empty()||(setting_.waits&&open_!=Open::nothing&&open_!=Open::commands);} // the clock
+    // Battle QoL (matching regular FFSeraph): Auto-battle repeats each ready member's last order (or Attack); Run toggle keeps running on.
+    bool autoBattle() const {return autoBattle_;}
+    void setAutoBattle(bool on){autoBattle_=on;}
+    bool runToggle() const {return runToggle_;}
+    void setRunToggle(bool on){runToggle_=on;}
 
     // Everybody as they are to be shown: while something is shown, as they were just before it.
     const std::vector<Standing>& standings() const {return shown_;}
@@ -84,6 +89,7 @@ public:
 private:
     void begin(const Met&);
     void ask();                // whoever is ready and not yet asked
+    void autoAct();            // repeat the ready member's last chosen order (or Attack) when Auto-battle is on
     void drop();               // nobody is asked any more
     void choose();             // OK on what is open
     void after(Open);          // what comes after it
@@ -110,6 +116,7 @@ private:
     int who_=-1,beside_=-1;
     std::size_t cursor_=0,command_=0,first_=0;
     bool second_=false,runs_=false,all_=false,left_=false;
+    bool autoBattle_=false,runToggle_=false;
     Order order_;
     std::vector<Choice> choices_;
     std::vector<Wheel> wheels_;
@@ -119,7 +126,7 @@ private:
     std::vector<Leaf> leaves_;
     std::size_t leaf_=0;
     Battle::End end_=Battle::End::no;
-    struct Last {std::size_t command=0,line=0;};
-    std::vector<Last> last_;   // by place: where the hand was
+    struct Last {std::size_t command=0,line=0;std::optional<Order> order;};
+    std::vector<Last> last_;   // by place: where the hand was and the last order given
 };
 }

@@ -201,7 +201,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff9-battle/ask.cpp src/neutral/providers/ff9-battle/battle.cpp src/neutral/providers/ff9-battle/blows.cpp
     src/neutral/providers/ff9-battle/book.cpp src/neutral/providers/ff9-battle/deed.cpp src/neutral/providers/ff9-battle/fight.cpp
     src/neutral/providers/ff9-battle/scene.cpp src/neutral/providers/ff9-battle/spoils.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/vehicles.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/minimap.cpp src/neutral/vehicles.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/battle_screen.cpp src/neutral/battle_page.cpp src/neutral/battle_art.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/fights.cpp src/neutral/scenes.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")

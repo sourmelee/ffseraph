@@ -1653,8 +1653,9 @@ struct Pages:PageFrame {
             if(!slot.card){put(slot.there?"Cannot be loaded":"Empty",c,0,slot.there?danger:dim);return;}
             const auto& card=*slot.card;
             const int top=c[1]+(c[3]-2*s.step)/2,leftW=c[2]-wideTime-10;
-            put(leader(card),{c[0],card.level?top:c[1],pictures?wideName+4:leftW,card.level?s.step:c[3]},0,ink);
-            if(card.level)put("LV "+std::to_string(card.level),{c[0],top+s.step,leftW,s.step},0,detail);
+            const std::string sub=(card.level?"LV "+std::to_string(card.level):"")+(card.assisted?(card.level?"  Assisted":"Assisted"):"");
+            put(leader(card),{c[0],sub.empty()?c[1]:top,pictures?wideName+4:leftW,sub.empty()?c[3]:s.step},0,ink);
+            if(!sub.empty())put(sub,{c[0],top+s.step,leftW,s.step},0,card.assisted?accent:detail);
             const auto [above,below]=when(card);
             put(above,{c[0]+leftW+10,top,wideTime,s.step},4,ink);
             put(below,{c[0]+leftW+10,top+s.step,wideTime,s.step},4,detail);
@@ -1715,7 +1716,12 @@ FieldMenuPresentation settings(const Menu& menu,const PartyPageStyle& style){
     }else{
         page.id=2;page.title="Cheats";
         const auto all=menu.cheats();
-        for(const auto cheat:all)page.rows.push_back({std::string(Menu::cheatName(cheat))});
+        for(const auto cheat:all){
+            std::string value;
+            if(cheat==Menu::Cheat::peace)value=menu.game().peace?"Off":"On";
+            else if(cheat==Menu::Cheat::throughWalls)value=(menu.throughWalls&&menu.throughWalls())?"On":"Off";
+            page.rows.push_back({std::string(Menu::cheatName(cheat)),std::move(value)});
+        }
         page.hint=menu.cursor()>=all.size()?"This module switches no cheat on.":menu.cheatHelp(all[menu.cursor()]);
     }
     return settingsPage(page,style);

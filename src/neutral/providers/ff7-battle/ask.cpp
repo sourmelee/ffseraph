@@ -41,7 +41,7 @@ std::vector<Choice> Fight::choices(std::size_t place,const Order& o) const {
     const bool second=twice(place,o)&&o.what>=0;
     if(const char* list=listOf(o.command)){
         int left=f.mp;
-        const auto costs=[&](const Spell& s){return s.cost;};
+        const auto costs=[&](const Spell& s){return boosts_.freeMagic&&place<std::size_t(partySize)?0:s.cost;};
         for(const auto& l:a.lists)if(l.name==list){
             if(second)for(const auto& s:l.places)if(s&&s->number==o.what)left-=costs(*s);
             for(const auto& s:l.places)if(s){

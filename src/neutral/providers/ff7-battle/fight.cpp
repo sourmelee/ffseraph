@@ -44,7 +44,7 @@ std::uint32_t Dice::oneByRest(std::uint32_t mask){
 
 // --- Who stands there -----------------------------------------------------------
 Fight::Fight(const Book& book,const Doors7& doors,const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed,bool surprise):
-    book_(book),doors_(doors),dice_(book.chances,chance),meeting_(book.meetings.at(battle)),battle_(int(battle)),bag_(game.bag),gil_(game.gil){
+    book_(book),doors_(doors),boosts_(game.boosts),dice_(book.chances,chance),meeting_(book.meetings.at(battle)),battle_(int(battle)),bag_(game.bag),gil_(game.gil){
     shared_=game.shared;fled_=int(game.fled);played_=game.seconds;otherChance_=chance|1;
     if(surprise&&meeting_.flags&canBeSurprised&&!meeting_.kind)meeting_.kind=1; // BATINI.X 801B23E0
     clock_=doors_.time->clock(speed);
@@ -239,7 +239,8 @@ void Fight::tick(bool away){
         auto& f=f_[std::size_t(i)];
         const int most=doors_.time->full();
         if(f.gauge>=most)continue;
-        f.gauge=std::min(most,f.gauge+(still_&bit(i)?0:f.swift?4*f.step:f.step));
+        if(boosts_.fullGauge&&i<partySize&&!(still_&bit(i))&&f.step>0)f.gauge=most;
+        else f.gauge=std::min(most,f.gauge+(still_&bit(i)?0:f.swift?4*f.step:f.step));
         if(f.gauge==most){full(i);f.swift=false;}
     }
     if(flags_&duel){ // the bars rise with the time a script has set

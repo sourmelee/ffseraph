@@ -17,6 +17,7 @@
 #include "command_line.h"
 #include "look_ffseraph.h"
 #include "menu.h"
+#include "minimap.h"
 #include "music_sdl.h"
 #include "pages.h"
 #include "paint_sdl.h"
@@ -28,17 +29,23 @@
 #include "shelf.h"
 #include "travel.h"
 #include "walk.h"
+#include "../desktop_controls.h"
 #include "../device_layout.h"
 #include "../frame_pacing.h"
 #include "../image_assets.h"
+#include "../presentation.h"
+#include "../touch_pad.h"
 #include "../ui_look.h"
 #include <SDL.h>
 #include <SDL_ttf.h>
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <ctime>
 #include <cstring>
 #include <exception>
 #include <filesystem>
+#include <iomanip>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -258,6 +265,9 @@ public:
         loudness_=to;
         if(device_)SDL_UnlockAudioDevice(device_);
     }
+    void pause(bool on){
+        if(device_)SDL_PauseAudioDevice(device_,on?1:0);
+    }
 private:
     enum Which {menu,once,repeated,voices};
     struct Voice {const std::vector<std::int16_t>* sound=nullptr;std::size_t at=0;};
@@ -361,17 +371,316 @@ void drawMenu(SDL_Renderer* renderer,Words& words,Painter& painter,const Menu::S
     painter.words(words,screen.keys,margin+pad+2,height-below-margin+pad+line,scale,false,!painter.own()); // a look's dim ink is for what cannot be chosen
 }
 
-std::optional<unsigned> heldDirection(SDL_GameController* pad){
+// Regular FFSeraph keyboard/controller translation helpers (matching linux_desktop.cpp).
+unsigned portableKey(SDL_Keycode key){
+    using namespace desktop;
+    if(key>=SDLK_a&&key<=SDLK_z)return 'A'+unsigned(key-SDLK_a);
+    if(key>=SDLK_0&&key<=SDLK_9)return unsigned(key);
+    if(key>=SDLK_F1&&key<=SDLK_F12)return keyF1+unsigned(key-SDLK_F1);
+    switch(key){
+    case SDLK_UP:return keyUp;case SDLK_DOWN:return keyDown;
+    case SDLK_LEFT:return keyLeft;case SDLK_RIGHT:return keyRight;
+    case SDLK_RETURN:case SDLK_KP_ENTER:return keyReturn;
+    case SDLK_SPACE:return keySpace;
+    case SDLK_LSHIFT:case SDLK_RSHIFT:return keyShift;
+    case SDLK_BACKSPACE:return keyBack;case SDLK_ESCAPE:return keyEscape;case SDLK_TAB:return keyTab;
+    case SDLK_AC_BACK:return keyEscape;
+    case SDLK_INSERT:return keyInsert;case SDLK_DELETE:return keyDelete;
+    default:return 0;
+    }
+}
+constexpr unsigned exchangeXY(unsigned buttons){
+    using namespace desktop;
+    return (buttons&~(padX|padY))|((buttons&padX)?padY:0)|((buttons&padY)?padX:0);
+}
+unsigned portableButton(Uint8 button,bool nintendo){
+    using namespace desktop;
+    unsigned bit=0;
+    switch(button){
+    case SDL_CONTROLLER_BUTTON_DPAD_UP:bit=padDpadUp;break;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:bit=padDpadDown;break;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:bit=padDpadLeft;break;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:bit=padDpadRight;break;
+    case SDL_CONTROLLER_BUTTON_A:bit=padA;break;
+    case SDL_CONTROLLER_BUTTON_B:bit=padB;break;
+    case SDL_CONTROLLER_BUTTON_X:bit=padX;break;
+    case SDL_CONTROLLER_BUTTON_Y:bit=padY;break;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:bit=padLeftShoulder;break;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:bit=padRightShoulder;break;
+    case SDL_CONTROLLER_BUTTON_LEFTSTICK:bit=padLeftThumb;break;
+    case SDL_CONTROLLER_BUTTON_RIGHTSTICK:bit=padRightThumb;break;
+    case SDL_CONTROLLER_BUTTON_START:bit=padStart;break;
+    case SDL_CONTROLLER_BUTTON_BACK:bit=padBack;break;
+    default:return 0;
+    }
+    return nintendo?exchangeXY(bit):bit;
+}
+int detectControllerFamily(SDL_GameController* pad){
+    if(!pad)return 0;
+    switch(SDL_GameControllerGetType(pad)){
+    case SDL_CONTROLLER_TYPE_PS3:case SDL_CONTROLLER_TYPE_PS4:case SDL_CONTROLLER_TYPE_PS5:return 1;
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:return 2;
+    default:break;
+    }
+    if(const char* raw=SDL_GameControllerName(pad)){
+        std::string lower(raw);
+        for(char& c:lower)if(c>='A'&&c<='Z')c=char(c+32);
+        if(lower.find("playstation")!=std::string::npos||lower.find("dualshock")!=std::string::npos||
+           lower.find("dualsense")!=std::string::npos||lower.find("ps3")!=std::string::npos||
+           lower.find("ps4")!=std::string::npos||lower.find("ps5")!=std::string::npos)return 1;
+        if(lower.find("nintendo")!=std::string::npos||lower.find("switch")!=std::string::npos||
+           lower.find("joy-con")!=std::string::npos||lower.find("pro controller")!=std::string::npos)return 2;
+    }
+    return 0;
+}
+bool keyHeldDesktop(unsigned code){
     const auto* keys=SDL_GetKeyboardState(nullptr);
-    const auto key=[&](SDL_Scancode a,SDL_Scancode b){return keys[a]||keys[b];};
-    const auto button=[&](SDL_GameControllerButton b){return pad&&SDL_GameControllerGetButton(pad,b);};
-    const auto axis=[&](SDL_GameControllerAxis a){return pad?int(SDL_GameControllerGetAxis(pad,a)):0;};
+    using namespace desktop;
+    if(code>='A'&&code<='Z')return keys[SDL_SCANCODE_A+int(code-'A')]!=0;
+    if(code>='0'&&code<='9')return keys[code=='0'?SDL_SCANCODE_0:SDL_SCANCODE_1+int(code-'1')]!=0;
+    if(code>=keyF1&&code<=keyF12)return keys[SDL_SCANCODE_F1+int(code-keyF1)]!=0;
+    switch(code){
+    case keyUp:return keys[SDL_SCANCODE_UP]!=0;
+    case keyDown:return keys[SDL_SCANCODE_DOWN]!=0;
+    case keyLeft:return keys[SDL_SCANCODE_LEFT]!=0;
+    case keyRight:return keys[SDL_SCANCODE_RIGHT]!=0;
+    case keyReturn:return keys[SDL_SCANCODE_RETURN]||keys[SDL_SCANCODE_KP_ENTER];
+    case keySpace:return keys[SDL_SCANCODE_SPACE]!=0;
+    case keyShift:return keys[SDL_SCANCODE_LSHIFT]||keys[SDL_SCANCODE_RSHIFT];
+    case keyBack:return keys[SDL_SCANCODE_BACKSPACE]!=0;
+    case keyEscape:return keys[SDL_SCANCODE_ESCAPE]!=0;
+    case keyTab:return keys[SDL_SCANCODE_TAB]!=0;
+    case keyInsert:return keys[SDL_SCANCODE_INSERT]!=0;
+    case keyDelete:return keys[SDL_SCANCODE_DELETE]!=0;
+    default:return false;
+    }
+}
+bool padMaskHeld(SDL_GameController* pad,unsigned mask,bool nintendo){
+    if(!pad||!mask)return false;
+    if(nintendo)mask=exchangeXY(mask);
+    using namespace desktop;
+    const auto btn=[&](SDL_GameControllerButton b){return SDL_GameControllerGetButton(pad,b)!=0;};
+    unsigned held=0;
+    if(btn(SDL_CONTROLLER_BUTTON_DPAD_UP))held|=padDpadUp;
+    if(btn(SDL_CONTROLLER_BUTTON_DPAD_DOWN))held|=padDpadDown;
+    if(btn(SDL_CONTROLLER_BUTTON_DPAD_LEFT))held|=padDpadLeft;
+    if(btn(SDL_CONTROLLER_BUTTON_DPAD_RIGHT))held|=padDpadRight;
+    if(btn(SDL_CONTROLLER_BUTTON_A))held|=padA;
+    if(btn(SDL_CONTROLLER_BUTTON_B))held|=padB;
+    if(btn(SDL_CONTROLLER_BUTTON_X))held|=padX;
+    if(btn(SDL_CONTROLLER_BUTTON_Y))held|=padY;
+    if(btn(SDL_CONTROLLER_BUTTON_LEFTSHOULDER))held|=padLeftShoulder;
+    if(btn(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))held|=padRightShoulder;
+    if(btn(SDL_CONTROLLER_BUTTON_LEFTSTICK))held|=padLeftThumb;
+    if(btn(SDL_CONTROLLER_BUTTON_RIGHTSTICK))held|=padRightThumb;
+    if(btn(SDL_CONTROLLER_BUTTON_START))held|=padStart;
+    if(btn(SDL_CONTROLLER_BUTTON_BACK))held|=padBack;
+    if(SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERLEFT)>8000)held|=leftTrigger;
+    if(SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERRIGHT)>8000)held|=rightTrigger;
+    return (held&mask)==mask;
+}
+bool actionMatchesKey(const DesktopControls& controls,int action,unsigned key){
+    if(!key)return false;
+    if(controls.keys[action]==key)return true;
+    const auto alt=controlActions[action].alternate;
+    if(alt&&alt==key&&(controls.keys[action]==controlActions[action].key||(action==cancelControl&&controls.keys[action]==desktop::keyShift)))return true;
+    // Also support WASD alongside arrow defaults when unassigned elsewhere.
+    if(action==upControl&&key=='W')return true;
+    if(action==downControl&&key=='S'&&controls.keys[sortControl]!='S')return true;
+    if(action==leftControl&&key=='A')return true;
+    if(action==rightControl&&key=='D')return true;
+    return false;
+}
+bool actionMatchesPad(const DesktopControls& controls,int action,unsigned bit){
+    return controls.controller&&bit&&controls.pad[action]==bit;
+}
+bool actionHeld(const DesktopControls& controls,SDL_GameController* pad,bool nintendo,int action){
+    if(keyHeldDesktop(controls.keys[action]))return true;
+    const auto alt=controlActions[action].alternate;
+    if(alt&&(controls.keys[action]==controlActions[action].key||(action==cancelControl&&controls.keys[action]==desktop::keyShift))&&keyHeldDesktop(alt))return true;
+    return controls.controller&&padMaskHeld(pad,controls.pad[action],nintendo);
+}
+
+// Left analog stick menu navigation with clean edge + repeat timing.
+struct StickRepeater {
+    using Clock=std::chrono::steady_clock;
+    int held=-1; // 0 up, 1 down, 2 left, 3 right
+    Clock::time_point next{};
+    std::optional<int> poll(SDL_GameController* pad){
+        if(!pad){held=-1;return std::nullopt;}
+        const int x=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTX);
+        const int y=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTY);
+        constexpr int thresh=16000;
+        int dir=-1;
+        if(std::abs(y)>=std::abs(x)){
+            if(y<-thresh)dir=0;else if(y>thresh)dir=1;
+        }else{
+            if(x<-thresh)dir=2;else if(x>thresh)dir=3;
+        }
+        if(dir<0){held=-1;return std::nullopt;}
+        const auto now=Clock::now();
+        if(dir!=held){
+            held=dir;
+            next=now+std::chrono::milliseconds(280);
+            return dir;
+        }
+        if(now>=next){
+            next=now+std::chrono::milliseconds(95);
+            return dir;
+        }
+        return std::nullopt;
+    }
+    void reset(){held=-1;}
+};
+
+// Shared preferences for Display, Graphics, Gameplay, and Boosts (persisted in module-settings.txt).
+struct ShellPrefs {
+    bool fullscreen=false;
+    int screenFit=0;       // 0 Automatic, 1 Expanded, 2 Pixel-perfect, 3 Pixel-perfect crop, 4 Custom
+    int zoom=0;            // 0 Auto, 1..8
+    int windowPreset=0;    // index into presentationWindowPresets
+    int aspect=0;          // 0 Auto, 1 16:9, 2 4:3, 3 5:3
+    int safeMargin=0;      // 0, 8, 16, 24, 32, 48, 64
+    int fpsOverlay=0;      // 0 Hidden, 1 FPS, 2 FPS and timings
+    bool menuAnimations=true;
+    int windowColors=0;    // 0 FFSeraph default, 1 Android default, 2 Mobile default, 3 Charcoal, 4 Forest
+    int gameSpeed=1;       // 1, 2, 4
+    bool resumeOnLaunch=false;
+    bool minimap=false;
+    int touchPadMode=0;    // 0 Auto, 1 On, 2 Off
+    Boosts boosts;
+
+    static constexpr std::array<int,8> rateChoices{0,1,2,4,10,25,50,100};
+    static constexpr std::array<int,7> marginChoices{0,8,16,24,32,48,64};
+    static int stepRate(int current,int delta){
+        int idx=1;
+        for(int i=0;i<int(rateChoices.size());++i)if(rateChoices[std::size_t(i)]==current)idx=i;
+        const int n=int(rateChoices.size());
+        return rateChoices[std::size_t((idx+delta+n)%n)];
+    }
+    static int stepMargin(int current,int delta){
+        int idx=0;
+        for(int i=0;i<int(marginChoices.size());++i)if(marginChoices[std::size_t(i)]==current)idx=i;
+        const int n=int(marginChoices.size());
+        return marginChoices[std::size_t((idx+delta+n)%n)];
+    }
+    PresentationSettings presentation() const {
+        PresentationSettings p;
+        p.fit=ScreenFit(std::clamp(screenFit,0,4));
+        p.fitZoom=std::clamp(zoom,0,8);
+        p.aspect=AspectPreset(std::clamp(aspect,0,3));
+        p.safeMargin=std::clamp(safeMargin,0,presentationMaxSafeMargin);
+        if(windowPreset>=0&&windowPreset<int(presentationWindowPresets.size())){
+            p.windowWidth=presentationWindowPresets[std::size_t(windowPreset)][0];
+            p.windowHeight=presentationWindowPresets[std::size_t(windowPreset)][1];
+        }
+        p.sanitize();
+        return p;
+    }
+    void load(const Settings& s){
+        const auto pick=[&](const std::string& key,const std::vector<std::string>& vals,std::size_t def){return int(s.chosen(key,vals,def));};
+        const std::vector<std::string> yn{"off","on"};
+        fullscreen=pick("pref:fullscreen",yn,0)!=0;
+        screenFit=pick("pref:fit",{"auto","expanded","pixel","crop","custom"},0);
+        zoom=pick("pref:zoom",{"auto","1","2","3","4","5","6","7","8"},0);
+        aspect=pick("pref:aspect",{"auto","16:9","4:3","5:3"},0);
+        safeMargin=marginChoices[std::size_t(pick("pref:margin",{"0","8","16","24","32","48","64"},0))];
+        fpsOverlay=pick("pref:fps",{"hidden","fps","timings"},0);
+        menuAnimations=pick("pref:anim",yn,1)!=0;
+        windowColors=pick("pref:colors",{"seraph","android","mobile","charcoal","forest"},0);
+        {const int sp=pick("pref:speed",{"1","2","4"},0);gameSpeed=sp==1?2:sp==2?4:1;}
+        resumeOnLaunch=pick("pref:resume",yn,0)!=0;
+        minimap=pick("pref:minimap",yn,0)!=0;
+        touchPadMode=pick("pref:touchpad",{"auto","on","off"},0);
+        const std::vector<std::string> rates{"0","1","2","4","10","25","50","100"};
+        boosts.expRate=rateChoices[std::size_t(pick("boost:exp",rates,1))];
+        boosts.apRate=rateChoices[std::size_t(pick("boost:ap",rates,1))];
+        boosts.gilRate=rateChoices[std::size_t(pick("boost:gil",rates,1))];
+        boosts.encounters=pick("boost:encounters",{"normal","half","off"},0);
+        boosts.noDamage=pick("boost:nodamage",yn,0)!=0;
+        boosts.freeMagic=pick("boost:freemagic",yn,0)!=0;
+        boosts.fullGauge=pick("boost:fullgauge",yn,0)!=0;
+        boosts.oneHit=pick("boost:onehit",yn,0)!=0;
+        boosts.healAfter=pick("boost:healafter",yn,0)!=0;
+        boosts.saveAnywhere=pick("boost:saveanywhere",yn,0)!=0;
+        boosts.reserveShare=pick("boost:reserveshare",yn,0)!=0;
+    }
+    void save(Settings& s) const {
+        const auto yn=[](bool v){return v?"on":"off";};
+        s.choose("pref:fullscreen",yn(fullscreen));
+        static const std::array<const char*,5> fits{"auto","expanded","pixel","crop","custom"};
+        s.choose("pref:fit",fits[std::size_t(std::clamp(screenFit,0,4))]);
+        s.choose("pref:zoom",zoom==0?"auto":std::to_string(zoom));
+        static const std::array<const char*,4> aspects{"auto","16:9","4:3","5:3"};
+        s.choose("pref:aspect",aspects[std::size_t(std::clamp(aspect,0,3))]);
+        s.choose("pref:margin",std::to_string(safeMargin));
+        static const std::array<const char*,3> fps{"hidden","fps","timings"};
+        s.choose("pref:fps",fps[std::size_t(std::clamp(fpsOverlay,0,2))]);
+        s.choose("pref:anim",yn(menuAnimations));
+        static const std::array<const char*,5> colors{"seraph","android","mobile","charcoal","forest"};
+        s.choose("pref:colors",colors[std::size_t(std::clamp(windowColors,0,4))]);
+        s.choose("pref:speed",std::to_string(gameSpeed));
+        s.choose("pref:resume",yn(resumeOnLaunch));
+        s.choose("pref:minimap",yn(minimap));
+        static const std::array<const char*,3> pads{"auto","on","off"};
+        s.choose("pref:touchpad",pads[std::size_t(std::clamp(touchPadMode,0,2))]);
+        s.choose("boost:exp",std::to_string(boosts.expRate));
+        s.choose("boost:ap",std::to_string(boosts.apRate));
+        s.choose("boost:gil",std::to_string(boosts.gilRate));
+        static const std::array<const char*,3> encs{"normal","half","off"};
+        s.choose("boost:encounters",encs[std::size_t(std::clamp(boosts.encounters,0,2))]);
+        s.choose("boost:nodamage",yn(boosts.noDamage));
+        s.choose("boost:freemagic",yn(boosts.freeMagic));
+        s.choose("boost:fullgauge",yn(boosts.fullGauge));
+        s.choose("boost:onehit",yn(boosts.oneHit));
+        s.choose("boost:healafter",yn(boosts.healAfter));
+        s.choose("boost:saveanywhere",yn(boosts.saveAnywhere));
+        s.choose("boost:reserveshare",yn(boosts.reserveShare));
+        s.write();
+    }
+};
+
+std::optional<unsigned> heldDirection(const DesktopControls& controls,SDL_GameController* pad,bool nintendo,TouchControl touch){
+    if(touch==TouchControl::up)return 0u;
+    if(touch==TouchControl::down)return 1u;
+    if(touch==TouchControl::left)return 2u;
+    if(touch==TouchControl::right)return 3u;
+    const auto* keys=SDL_GetKeyboardState(nullptr);
+    const auto axis=[&](SDL_GameControllerAxis a){return pad&&controls.controller?int(SDL_GameControllerGetAxis(pad,a)):0;};
     constexpr int far=16000;
-    if(key(SDL_SCANCODE_UP,SDL_SCANCODE_W)||button(SDL_CONTROLLER_BUTTON_DPAD_UP)||axis(SDL_CONTROLLER_AXIS_LEFTY)<-far)return 0u;
-    if(key(SDL_SCANCODE_DOWN,SDL_SCANCODE_S)||button(SDL_CONTROLLER_BUTTON_DPAD_DOWN)||axis(SDL_CONTROLLER_AXIS_LEFTY)>far)return 1u;
-    if(key(SDL_SCANCODE_LEFT,SDL_SCANCODE_A)||button(SDL_CONTROLLER_BUTTON_DPAD_LEFT)||axis(SDL_CONTROLLER_AXIS_LEFTX)<-far)return 2u;
-    if(key(SDL_SCANCODE_RIGHT,SDL_SCANCODE_D)||button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)||axis(SDL_CONTROLLER_AXIS_LEFTX)>far)return 3u;
+    if(actionHeld(controls,pad,nintendo,upControl)||keys[SDL_SCANCODE_W]||axis(SDL_CONTROLLER_AXIS_LEFTY)<-far)return 0u;
+    if(actionHeld(controls,pad,nintendo,downControl)||(keys[SDL_SCANCODE_S]&&controls.keys[sortControl]!='S')||axis(SDL_CONTROLLER_AXIS_LEFTY)>far)return 1u;
+    if(actionHeld(controls,pad,nintendo,leftControl)||keys[SDL_SCANCODE_A]||axis(SDL_CONTROLLER_AXIS_LEFTX)<-far)return 2u;
+    if(actionHeld(controls,pad,nintendo,rightControl)||keys[SDL_SCANCODE_D]||axis(SDL_CONTROLLER_AXIS_LEFTX)>far)return 3u;
     return std::nullopt;
+}
+
+// Draw the translucent on-screen touch pad matching touch_pad.h.
+void drawTouchPad(SDL_Renderer* renderer,Words& words,const TouchPadLayout& pad,TouchControl active){
+    SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+    const auto box=[&](const PixelRect& r,const char* label,bool lit){
+        const SDL_Rect bg{r.x,r.y,r.width,r.height};
+        SDL_SetRenderDrawColor(renderer,lit?72:16,lit?110:28,lit?188:60,lit?190:130);
+        SDL_RenderFillRect(renderer,&bg);
+        SDL_SetRenderDrawColor(renderer,210,224,244,lit?230:160);
+        SDL_RenderDrawRect(renderer,&bg);
+        if(label&&*label&&words.ready()){
+            const int sc=std::max(1,r.height/26);
+            const int tw=words.width(label)*sc,th=words.lineHeight()*sc;
+            words.draw(label,(r.x+(r.width-tw)/2)/sc,(r.y+(r.height-th)/2)/sc,sc,{240,245,255,255});
+        }
+    };
+    const int c=pad.cell;
+    box({pad.dpad.x+c,pad.dpad.y,c,c},"^",active==TouchControl::up);
+    box({pad.dpad.x+c,pad.dpad.y+2*c,c,c},"v",active==TouchControl::down);
+    box({pad.dpad.x,pad.dpad.y+c,c,c},"<",active==TouchControl::left);
+    box({pad.dpad.x+2*c,pad.dpad.y+c,c,c},">",active==TouchControl::right);
+    box(pad.confirm,"A",active==TouchControl::confirm);
+    box(pad.cancel,"B",active==TouchControl::cancel);
+    box(pad.menu,"M",active==TouchControl::menu);
+    box(pad.pause,"||",active==TouchControl::pause);
+    SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
 }
 
 // The window, kept while one goes from the list of modules to a module and back.
@@ -383,28 +692,98 @@ struct GameWindow {
         renderer.reset(SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_ACCELERATED|SDL_RENDERER_PRESENTVSYNC));
         if(!renderer)renderer.reset(SDL_CreateRenderer(window.get(),-1,SDL_RENDERER_SOFTWARE));
         if(!renderer)throw std::runtime_error(std::string("The window could not be drawn into: ")+SDL_GetError());
+        for(int i=0;i<SDL_NumJoysticks();++i)if(SDL_IsGameController(i)){
+            pad.reset(SDL_GameControllerOpen(i));
+            if(pad){padFamily=detectControllerFamily(pad.get());break;}
+        }
     }
     // A controller that comes or goes, whoever reads the events.
     bool padEvent(const SDL_Event& e){
-        if(e.type==SDL_CONTROLLERDEVICEADDED&&!pad){pad.reset(SDL_GameControllerOpen(e.cdevice.which));return true;}
-        if(e.type==SDL_CONTROLLERDEVICEREMOVED&&pad&&e.cdevice.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get()))){pad.reset();return true;}
+        if(e.type==SDL_CONTROLLERDEVICEADDED&&!pad){
+            pad.reset(SDL_GameControllerOpen(e.cdevice.which));
+            padFamily=detectControllerFamily(pad.get());
+            return true;
+        }
+        if(e.type==SDL_CONTROLLERDEVICEREMOVED&&pad&&e.cdevice.which==SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad.get()))){
+            pad.reset();padFamily=0;
+            return true;
+        }
         return false;
     }
-    // The picture that fills the window: as many dots as it holds at a whole-number scale.
-    struct Size {int width=0,height=0,scale=1;};
-    Size size() const {
+    void setFullscreen(bool on){
+        fullscreen=on;
+        SDL_SetWindowFullscreen(window.get(),on?SDL_WINDOW_FULLSCREEN_DESKTOP:0);
+    }
+    void applyWindowSize(int w,int h){
+        if(fullscreen||w<=0||h<=0)return;
+        SDL_SetWindowSize(window.get(),w,h);
+    }
+    std::string saveScreenshot(const std::filesystem::path& folder) const {
+        int outW=0,outH=0;
+        SDL_GetRendererOutputSize(renderer.get(),&outW,&outH);
+        if(outW<=0||outH<=0)return {};
+        Owned<SDL_Surface,SDL_FreeSurface> surface(SDL_CreateRGBSurfaceWithFormat(0,outW,outH,32,SDL_PIXELFORMAT_RGBA32),SDL_FreeSurface);
+        if(!surface||SDL_RenderReadPixels(renderer.get(),nullptr,SDL_PIXELFORMAT_RGBA32,surface->pixels,surface->pitch)!=0)return {};
+        std::error_code ec;
+        std::filesystem::create_directories(folder,ec);
+        const auto now=std::chrono::system_clock::now();
+        const auto t=std::chrono::system_clock::to_time_t(now);
+        std::tm tm{};
+#ifdef _WIN32
+        localtime_s(&tm,&t);
+#else
+        localtime_r(&t,&tm);
+#endif
+        const auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count()%1000;
+        std::ostringstream name;
+        name<<"ffseraph-"<<std::put_time(&tm,"%Y%m%d-%H%M%S")<<'-'<<std::setw(3)<<std::setfill('0')<<ms<<".bmp";
+        const auto path=folder/name.str();
+        if(SDL_SaveBMP(surface.get(),path.u8string().c_str())!=0)return {};
+        return name.str();
+    }
+    // The picture that fills the window: honors Display settings (Screen fit, Zoom, Aspect).
+    struct Size {int width=0,height=0,scale=1;PixelRect dest{};PixelRect viewport{};};
+    Size size(const ShellPrefs* prefs=nullptr) const {
         Size out;
         int outputWidth=0,outputHeight=0;
         SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
         if(outputWidth<=0||outputHeight<=0)return out;
-        out.scale=std::max(1,std::min(outputWidth/640,outputHeight/384));
-        out.width=std::min(16384,(outputWidth+out.scale-1)/out.scale);out.height=std::min(16384,(outputHeight+out.scale-1)/out.scale);
+        if(!prefs){
+            out.scale=std::max(1,std::min(outputWidth/640,outputHeight/384));
+            out.width=std::min(16384,(outputWidth+out.scale-1)/out.scale);
+            out.height=std::min(16384,(outputHeight+out.scale-1)/out.scale);
+            out.viewport={0,0,outputWidth,outputHeight};
+            out.dest={0,0,out.width*out.scale,out.height*out.scale};
+            return out;
+        }
+        const PixelRect region{0,0,outputWidth,outputHeight};
+        PresentationSettings p=prefs->presentation();
+        ScreenFit resolved=p.fit==ScreenFit::automatic?ScreenFit::expanded:p.fit;
+        bool expanded=(resolved==ScreenFit::expanded||resolved==ScreenFit::pixelCrop||resolved==ScreenFit::custom);
+        if(resolved==ScreenFit::pixelPerfect)expanded=false;
+        const PixelRect vp=presentationViewport(region,p);
+        p=screenFitSettings(p,resolved,vp,expanded);
+        const auto layout=computePresentationLayout(region,p,expanded);
+        out.viewport=layout.viewport;
+        out.scale=std::max(1,layout.field.integerScale);
+        if(expanded){
+            out.width=std::clamp((vp.width+out.scale-1)/out.scale,1,16384);
+            out.height=std::clamp((vp.height+out.scale-1)/out.scale,1,16384);
+            out.dest={vp.x,vp.y,out.width*out.scale,out.height*out.scale};
+        }else{
+            out.width=presentationNativeWidth;
+            out.height=presentationNativeHeight;
+            const int dw=out.width*out.scale,dh=out.height*out.scale;
+            out.dest={vp.x+(vp.width-dw)/2,vp.y+(vp.height-dh)/2,dw,dh};
+        }
         return out;
     }
     Sdl sdl;
     Owned<SDL_Window,SDL_DestroyWindow> window;
     Owned<SDL_Renderer,SDL_DestroyRenderer> renderer;
     Owned<SDL_GameController,SDL_GameControllerClose> pad;
+    int padFamily=0; // 0 xbox, 1 playstation, 2 nintendo
+    bool fullscreen=false;
 };
 
 // The folder of the program, where the fonts, the modules and an imported Dimensions lie.
@@ -422,7 +801,7 @@ std::filesystem::path keepFolder(){return programFolder()/"library";}
 class MenuWindow {
 public:
     MenuWindow(SDL_Renderer* renderer,const Module& module,const std::filesystem::path& program,Settings& settings,std::uint32_t chance=1,std::string_view initialLook={}):renderer_(renderer),settings_(settings),menu_(module,chance),
-        painter_(renderer,program),portraits_(module),battlePictures_(module),battleArt_(battlePictures_.art()),opened_(std::chrono::steady_clock::now()),used_(opened_){
+        painter_(renderer,program,keepFolder()/"font.ttf"),portraits_(module),battlePictures_(module),battleArt_(battlePictures_.art()),opened_(std::chrono::steady_clock::now()),used_(opened_){
         if(!painter_.ready())throw std::runtime_error("PixelMplus12-Regular.ttf is not beside the program.");
         // The hand is the game's own in every look: the module's, else that of an imported Dimensions, else a bar marks the line.
         if(const auto* first=menu_.rules().look()){
@@ -481,7 +860,41 @@ public:
     // A battle takes the place of the menu until it is over; it is chosen on the menu's page of battles.
     bool fights()const{return battle_!=nullptr;}
     const BattleScreen* battle()const{return battle_.get();}
+    BattleScreen* battleMutable(){return battle_.get();}
     int fought()const{return fought_;}                    // the row of the battle that is or was last fought
+    void setPadFamily(int family){padFamily_=family;}
+    void setShellPrefs(const ShellPrefs* prefs){prefs_=prefs;}
+    void syncOption(std::size_t idx,int delta){
+        if(idx>=menu_.options.size()||menu_.options[idx].values.empty())return;
+        auto& o=menu_.options[idx];
+        const int n=int(o.values.size());
+        o.at=std::size_t((int(o.at)+delta+n)%n);
+        settings_.choose(kept(idx),o.values[o.at]);
+        settings_.write();
+        settle();
+    }
+    void drawSettingsOverlay(int width,int height,const SettingsPage& sp){
+        width_=width;height_=height;
+        const auto style=styled();
+        painter_.paint(settingsPage(sp,style),true);
+    }
+    std::optional<std::size_t> settingsHit(int width,int height,const SettingsPage& sp,double x,double y){
+        width_=width;height_=height;
+        const auto shown=settingsPage(sp,styled());
+        const auto at=painter_.toPage(x,y);
+        return lineAt(shown,at[0],at[1]);
+    }
+    std::uint32_t settingsCommandHit(int width,int height,const SettingsPage& sp,double x,double y){
+        width_=width;height_=height;
+        const auto shown=settingsPage(sp,styled());
+        const auto at=painter_.toPage(x,y);
+        return entryAt(shown,at[0],at[1]);
+    }
+    void drawStatusBox(int width,int height,int x,int y,const std::string& text,bool rightAlign=false){
+        painter_.overlayBox(width,height,x,y,text,rightAlign);
+    }
+    void notifyPageKey(std::uint64_t key){painter_.pageChanged(key);}
+    void setPointer(bool pointer,bool pad){pointer_=pointer;pad_=pad;}
     // A battle that came on the map: when it is over the menu is closed, not left on a page; `over` is told how it ended.
     bool meet(const Met& what){used_=Clock::now();fallen_=0;return met_=fight(what,true);}
     std::function<void(Battle::End)> over;
@@ -620,8 +1033,11 @@ private:
             if(on)return true;
             return leave();
         }
-        const bool chooses=menu_.page()=="config",open=menu_.press(key);
+        const bool chooses=menu_.page()=="config";
+        const std::string beforePage=menu_.page();
+        const bool open=menu_.press(key);
         event_=menu_.event();
+        if(menu_.page()!=beforePage)painter_.pageChanged(std::hash<std::string>{}(menu_.page())+1);
         if(const auto battle=menu_.takeBattle();battle&&!fight({int(*battle),false},false))event_=Menu::Event::refused;
         if(chooses){
             for(std::size_t i=0;i<menu_.options.size();++i)settings_.choose(kept(i),menu_.options[i].values[menu_.options[i].at]);
@@ -638,6 +1054,10 @@ private:
         PagePainter::Setting setting;
         setting.look=look();setting.font=int(menu_.options[1].at);
         setting.percent=menu_.options[2].at==0?60:menu_.options[2].at==2?150:100;
+        setting.family=padFamily_;
+        setting.colorPreset=prefs_?prefs_->windowColors:0;
+        setting.animations=prefs_?prefs_->menuAnimations:true;
+        setting.safeMargin=prefs_?prefs_->safeMargin:0;
         setting.own=ownLook()?&own_[menu_.options[0].at]->own:nullptr;
         setting.hand=&hand_;setting.pointer=pointer_;setting.pad=pad_;setting.clock=since(used_);
         auto style=painter_.begin(width_,height_,setting);
@@ -667,6 +1087,8 @@ private:
     Menu::Event event_=Menu::Event::none;
     ImagePixels hand_;
     bool pointer_=false,pad_=false;
+    int padFamily_=0;
+    const ShellPrefs* prefs_=nullptr;
     int width_=0,height_=0;
     std::uint32_t before_=0; // seconds played before opened_
     std::vector<Line> said_;
@@ -734,17 +1156,30 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
     const auto module=loadModule(folder);
     Traveller traveller(module);
     auto& renderer=stage.renderer;
-    SDL_SetWindowTitle(stage.window.get(),(module.title+" - FFSeraph modules test").c_str());
+    SDL_SetWindowTitle(stage.window.get(),(module.title+" - FFSeraph").c_str());
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
-    int textureWidth=0,textureHeight=0;
-    // The menu: there when the module's rules can be run and the font lies beside the program.
+    Owned<SDL_Texture,SDL_DestroyTexture> minimapTex(nullptr,SDL_DestroyTexture);
+    int textureWidth=0,textureHeight=0,minimapW=0,minimapH=0;
+    // Load shared DesktopControls (matching regular FFSeraph defaults & controls.cfg).
+    DesktopControls controls;
+    controls.file=programFolder()/"controls.cfg";
+    controls.load();
+    // Load shared shell preferences (Display, Graphics, Gameplay, Boosts).
     Settings settings(keepFolder()/"module-settings.txt");
+    ShellPrefs prefs;
+    prefs.load(settings);
+    if(prefs.fullscreen!=stage.fullscreen)stage.setFullscreen(prefs.fullscreen);
+    if(prefs.windowPreset>0&&prefs.windowPreset<int(presentationWindowPresets.size())){
+        const auto& wp=presentationWindowPresets[std::size_t(prefs.windowPreset)];
+        stage.applyWindowSize(wp[0],wp[1]);
+    }
     std::unique_ptr<MenuWindow> menu;
-    std::string shownPlace;
-    int placeSteps=0;
+    std::string shownPlace,toastText;
+    int placeSteps=0,toastSteps=0;
     constexpr int fallenWords=45;
     int fallen=-1;      // the game is over: steps of the game since then, up to fallenWords; -1 it is not
     const auto arrive=[&]{shownPlace=traveller.place();placeSteps=shownPlace.empty()?0:placeShown;};
+    const auto toast=[&](std::string msg,int ticks=75){toastText=std::move(msg);toastSteps=ticks;};
     // The story: its scenes, and what they do to the picture.
     Story untold;       // where the module has no menu, and so no game
     std::unique_ptr<StoryStage> story;
@@ -772,10 +1207,20 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
         [&](const SaveFolder::Now& now){fallen=-1;traveller.goOn(now.spot);story->goOn();effects.clear();sounds.quiet();sceneSong=Songs::nothing;menu->goOn(now.seconds);arrive();songsHere(true);});
     try{menu=std::make_unique<MenuWindow>(renderer.get(),module,programFolder(),settings,std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count()),initialLook);}
     catch(const std::exception& error){std::cerr<<"FFSeraph: no menu: "<<error.what()<<'\n';}
+    const auto& cheats=module.ruleset.cheats;
+    const bool mayPassWalls=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
     if(menu){
+        menu->setShellPrefs(&prefs);
+        menu->setPadFamily(stage.padFamily);
         menu->menu().saves=&saves;
         menu->menu().jukebox=&listening;
         menu->menu().harbour=&stable;
+        if(mayPassWalls){
+            menu->menu().throughWalls=[&]{return traveller.throughWalls();};
+            menu->menu().setThroughWalls=[&](bool on){traveller.setThroughWalls(on);};
+        }
+        menu->menu().game().boosts=prefs.boosts;
+        if(!prefs.boosts.original())menu->menu().game().assisted=true;
         traveller.setOpened([&](int mark){return chestOpened(menu->menu().game(),mark);});
         traveller.setGame(&menu->menu().game());
     }
@@ -788,13 +1233,28 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
     listen();songsHere(true);
     std::unique_ptr<MusicDevice> device;
     if(music.songs().any())device=std::make_unique<MusicDevice>(music);
-    Words words(renderer.get()); // the hint over the map
+    Words words(renderer.get()); // contextual prompts & toasts over the map
     Painter painter(renderer.get(),module,nullptr);
-    // What the place is called, for a moment after one has come there; and the cheat that lets one look at maps no way leads to on foot.
     arrive();
-    const auto& cheats=module.ruleset.cheats;
-    const bool mayPassWalls=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
+    // Resume on launch: load newest save (manual, quick, or recovery) when preference is enabled.
+    if(menu&&prefs.resumeOnLaunch){
+        if(const auto newest=saves.newestFile()){
+            const auto err=saves.loadFrom(*newest,menu->menu().rules(),menu->menu().game());
+            if(err.empty()){
+                menu->menu().game().boosts=prefs.boosts;
+                toast("Resumed saved game.");
+            }
+        }
+    }
     bool menuOpen=false;
+    // Pause / Options / Boosts / Battle Quick Menu overlay (mirrors regular FFSeraph).
+    enum class Overlay {none,pause,boosts,display,graphics,gameplay,battleQuick};
+    Overlay overlay=Overlay::none,overlayBack=Overlay::none;
+    int overlayCursor=0;
+    std::string overlayNotice;
+    // Dash guard (matching regular FFSeraph linux_desktop.cpp): closing a menu with Cancel never triggers a dash until released & re-pressed.
+    bool dashBlocked=false;
+    const auto blockDash=[&]{dashBlocked=true;};
     // A battle that comes on the map: the picture closes, then it begins. What waited at a place speaks before and after it.
     std::optional<Met> comes;
     const Waits* waited=nullptr;
@@ -815,7 +1275,6 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
     // The songs of a battle (songs.h): one is laid over the map's as it begins, another when it is won; the map's goes on where it stood when it is left.
     enum class Hears {map,battle,victory,defeat} hears=Hears::map;
     const auto lay=[&](int song,Hears now){if(song!=Songs::nothing)music.over(song);hears=now;};
-    // Under those of a battle and over that of the map: what a scene has laid there, else the song of what the party rides.
     constexpr int unknown=-2;
     int ground=Songs::nothing;
     const auto grounds=[&]{
@@ -838,33 +1297,301 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
     const auto whatNow=[&]{
         std::vector<std::string> answers;
         const auto kept=saves.slots();
-        const bool loads=std::any_of(kept.begin(),kept.end(),[](const Saves::Slot& s){return s.card.has_value();});
+        const bool hasQuick=saves.quickSlot().card.has_value();
+        const bool hasAuto=saves.recoverySlot().card.has_value();
+        const bool loads=hasQuick||hasAuto||std::any_of(kept.begin(),kept.end(),[](const Saves::Slot& s){return s.card.has_value();});
+        if(hasAuto)answers.emplace_back("Load Auto-Save");
+        if(hasQuick)answers.emplace_back("Load Quick Save");
         if(loads)answers.emplace_back("Load a saved game");
         answers.emplace_back("New game");
         answers.emplace_back(fromList?"List of modules":"Leave");
-        menu->ask("What now?",std::move(answers),[&,loads](std::size_t which){
+        menu->ask("What now?",std::move(answers),[&,hasAuto,hasQuick,loads](std::size_t which){
+            if(hasAuto&&!which--){
+                if(const auto err=saves.loadRecovery(menu->menu().rules(),menu->menu().game());err.empty())toast("Loaded Auto-Save.");
+                else toast(err);
+                return;
+            }
+            if(hasQuick&&!which--){
+                if(const auto err=saves.loadQuick(menu->menu().rules(),menu->menu().game());err.empty())toast("Loaded Quick Save.");
+                else toast(err);
+                return;
+            }
             if(loads&&!which--){menu->menu().toLoad();menuOpen=true;return;}
             leftFor=which?Left::back:Left::anew;
         });
     };
-    const auto act=[&](int key,bool pad=false){ // what a key or a button does in the open menu
-        Menu::Key pressed;
-        switch(key){
-        case SDLK_UP:case SDLK_w:pressed=Menu::Key::up;break;
-        case SDLK_DOWN:case SDLK_s:pressed=Menu::Key::down;break;
-        case SDLK_LEFT:case SDLK_a:pressed=Menu::Key::left;break;
-        case SDLK_RIGHT:case SDLK_d:pressed=Menu::Key::right;break;
-        case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:pressed=Menu::Key::ok;break;
-        case SDLK_BACKSPACE:case SDLK_ESCAPE:pressed=Menu::Key::back;break;
-        case SDLK_q:pressed=Menu::Key::previous;break;
-        case SDLK_e:pressed=Menu::Key::next;break;
-        case SDLK_z:pressed=Menu::Key::less;break;
-        case SDLK_x:pressed=Menu::Key::more;break;
-        case SDLK_o:pressed=Menu::Key::order;break;
-        default:return;
-        }
-        if(!menu->press(pressed,pad))menuOpen=false; // back on the first page closes it
+    const auto act=[&](Menu::Key pressed,bool pad=false){
+        if(!menu)return;
+        if(!menu->press(pressed,pad)){menuOpen=false;blockDash();}
         sounds.play(Menu::eventName(menu->event()));
+    };
+    // Build SettingsPage for Pause / Boosts / Display / Graphics / Gameplay / Battle Quick Menu overlays.
+    struct OverlaySpec {SettingsPage page;std::vector<int> ids;};
+    const auto buildOverlay=[&]()->OverlaySpec{
+        OverlaySpec out;
+        auto& p=out.page;
+        p.notice=overlayNotice;
+        const auto add=[&](int id,std::string label,std::string value={},bool cycles=false){
+            out.ids.push_back(id);
+            p.rows.push_back({std::move(label),std::move(value),cycles});
+        };
+        const auto yn=[](bool v){return v?"On":"Off";};
+        if(overlay==Overlay::pause){
+            p.id=101;p.title="Paused";
+            add(0,"Resume");
+            if(menu){
+                add(1,"Quick Save");
+                if(saves.quickSlot().card)add(2,"Load Quick Save");
+                if(saves.recoverySlot().card)add(3,"Load Auto-Save");
+                add(4,"Load Saved Game");
+                add(5,"Boosts",prefs.boosts.original()?"Original":"Active");
+            }
+            add(6,"Display");
+            if(menu)add(7,"Graphics");
+            add(8,"Gameplay");
+            if(fromList)add(9,"Return to Module List");
+            add(10,"Quit");
+            p.hint="Gameplay and audio are paused. Press Resume or Cancel to continue.";
+        }else if(overlay==Overlay::battleQuick&&menu&&menu->battleMutable()){
+            p.id=106;p.title="Battle Options";
+            const auto* b=menu->battle();
+            add(0,"Auto-battle",yn(b->autoBattle()),true);
+            add(1,"Run away",yn(b->runToggle()),true);
+            add(2,"Boosts",prefs.boosts.original()?"Original":"Active");
+            add(3,"Resume battle");
+            p.hint="Auto-battle repeats each character's last order. Run away keeps fleeing active.";
+        }else if(overlay==Overlay::boosts&&menu){
+            p.id=102;p.title="Boosts";p.note="Left/Right: change";
+            const auto& b=prefs.boosts;
+            static const std::array<const char*,3> encNames{"Normal","Half","Off"};
+            add(0,"EXP rate",std::to_string(b.expRate)+"x",true);
+            add(1,"AP rate",std::to_string(b.apRate)+"x",true);
+            add(2,"Gil rate",std::to_string(b.gilRate)+"x",true);
+            add(3,"Random battles",encNames[std::size_t(std::clamp(b.encounters,0,2))],true);
+            add(4,"Party takes no damage",yn(b.noDamage),true);
+            add(5,"Magic costs no MP",yn(b.freeMagic),true);
+            add(6,"ATB always full",yn(b.fullGauge),true);
+            add(7,"One-hit kills",yn(b.oneHit),true);
+            add(8,"Full heal after battle",yn(b.healAfter),true);
+            add(9,"Save anywhere",yn(b.saveAnywhere),true);
+            add(10,"Reserves gain EXP and AP",yn(b.reserveShare),true);
+            add(11,"Gift: Restore HP and MP");
+            add(12,"Gift: +100,000 gil");
+            if(menu->menu().rules().levels()&&menu->menu().rules().levels()->gains())add(13,"Gift: Level up party");
+            if(menu->menu().rules().limit())add(14,"Gift: Fill limit gauges");
+            add(15,"Reset boosts to original");
+            p.hint="Gameplay boosts apply immediately and mark the save Assisted.";
+        }else if(overlay==Overlay::display){
+            p.id=103;p.title="Display";p.note="Left/Right: change";
+            static const std::array<const char*,5> fitNames{"Automatic","Expanded","Pixel-perfect","Pixel-perfect crop","Custom"};
+            static const std::array<const char*,4> aspNames{"Auto","16:9","4:3","5:3"};
+            const auto& wp=presentationWindowPresets[std::size_t(std::clamp(prefs.windowPreset,0,int(presentationWindowPresets.size())-1))];
+            const std::string winLabel=wp[0]?std::to_string(wp[0])+"x"+std::to_string(wp[1]):"Keep";
+            add(0,"Fullscreen",yn(prefs.fullscreen),true);
+            add(1,"Screen fit",fitNames[std::size_t(std::clamp(prefs.screenFit,0,4))],true);
+            add(2,"Zoom",prefs.zoom==0?"Auto":std::to_string(prefs.zoom)+"x",true);
+            add(3,"Window size",winLabel,true);
+            add(4,"Aspect ratio",aspNames[std::size_t(std::clamp(prefs.aspect,0,3))],true);
+            add(5,"Safe margin",std::to_string(prefs.safeMargin)+" px",true);
+            p.hint="Display settings match regular FFSeraph presentation scaling.";
+        }else if(overlay==Overlay::graphics&&menu){
+            p.id=104;p.title="Graphics";p.note="Left/Right: change";
+            static const std::array<const char*,3> fpsNames{"Hidden","FPS","FPS and timings"};
+            static const std::array<const char*,5> colNames{"FFSeraph default","Android default","Mobile default","Charcoal","Forest"};
+            const auto& opts=menu->menu().options;
+            if(opts.size()>0)add(0,"Menu look",opts[0].values[opts[0].at],true);
+            if(opts.size()>1)add(1,"Font",opts[1].values[opts[1].at],true);
+            if(opts.size()>2)add(2,"Menu size",opts[2].values[opts[2].at],true);
+            add(3,"Frame rate",fpsNames[std::size_t(std::clamp(prefs.fpsOverlay,0,2))],true);
+            add(4,"Menu animations",yn(prefs.menuAnimations),true);
+            add(5,"Window colors",colNames[std::size_t(std::clamp(prefs.windowColors,0,4))],true);
+            p.hint="Custom font.ttf beside saves is auto-loaded into Font. Window colors apply to FFSeraph looks.";
+        }else if(overlay==Overlay::gameplay){
+            p.id=105;p.title="Gameplay";p.note="Left/Right: change";
+            static const std::array<const char*,3> tpNames{"Auto","On","Off"};
+            add(0,"Game speed",std::to_string(prefs.gameSpeed)+"x",true);
+            add(1,"Resume on launch",yn(prefs.resumeOnLaunch),true);
+            add(2,"Field minimap",yn(prefs.minimap),true);
+            add(3,"Touch pad",tpNames[std::size_t(std::clamp(prefs.touchPadMode,0,2))],true);
+            p.hint="Game speed speeds up walking and battles while keeping music tempo normal.";
+        }
+        if(!out.ids.empty())overlayCursor=std::clamp(overlayCursor,0,int(out.ids.size())-1);
+        else overlayCursor=0;
+        p.cursor=overlayCursor;
+        return out;
+    };
+    const auto openOverlay=[&](Overlay which,Overlay backTo=Overlay::none){
+        overlay=which;overlayBack=backTo;overlayCursor=0;overlayNotice.clear();
+        if(menu)menu->notifyPageKey(std::uint64_t(which)+1000);
+        sounds.play(Menu::eventName(Menu::Event::ok));
+    };
+    const auto closeOverlay=[&]{
+        if(overlayBack!=Overlay::none){
+            overlay=overlayBack;overlayBack=Overlay::none;overlayCursor=0;overlayNotice.clear();
+            if(menu)menu->notifyPageKey(std::uint64_t(overlay)+1000);
+        }else{
+            overlay=Overlay::none;overlayNotice.clear();blockDash();
+        }
+        sounds.play(Menu::eventName(Menu::Event::back));
+    };
+    const auto applyBoostsToGame=[&]{
+        if(!menu)return;
+        menu->menu().game().boosts=prefs.boosts;
+        if(!prefs.boosts.original())menu->menu().game().assisted=true;
+    };
+    const auto handleOverlayKey=[&](Menu::Key key,bool pad=false){
+        if(menu)menu->setPointer(false,pad);
+        const auto spec=buildOverlay();
+        if(spec.ids.empty()){closeOverlay();return;}
+        const int n=int(spec.ids.size());
+        if(key==Menu::Key::up){overlayCursor=(overlayCursor+n-1)%n;sounds.play(Menu::eventName(Menu::Event::move));return;}
+        if(key==Menu::Key::down){overlayCursor=(overlayCursor+1)%n;sounds.play(Menu::eventName(Menu::Event::move));return;}
+        if(key==Menu::Key::back){closeOverlay();return;}
+        const int delta=key==Menu::Key::left?-1:1;
+        const bool isCycle=(key==Menu::Key::left||key==Menu::Key::right);
+        if(!isCycle&&key!=Menu::Key::ok)return;
+        const int id=spec.ids[std::size_t(overlayCursor)];
+        overlayNotice.clear();
+        if(overlay==Overlay::pause){
+            if(isCycle)return;
+            if(id==0){overlay=Overlay::none;blockDash();sounds.play(Menu::eventName(Menu::Event::back));}
+            else if(id==1&&menu){
+                const auto err=saves.saveQuick(menu->menu().rules(),menu->menu().game());
+                if(err.empty()){overlayNotice="Quick saved.";toast("Quick saved.");sounds.play(Menu::eventName(Menu::Event::used));}
+                else{overlayNotice=err;sounds.play(Menu::eventName(Menu::Event::refused));}
+            }else if(id==2&&menu){
+                const auto err=saves.loadQuick(menu->menu().rules(),menu->menu().game());
+                if(err.empty()){applyBoostsToGame();overlay=Overlay::none;menuOpen=false;blockDash();toast("Loaded Quick Save.");sounds.play(Menu::eventName(Menu::Event::used));}
+                else{overlayNotice=err;sounds.play(Menu::eventName(Menu::Event::refused));}
+            }else if(id==3&&menu){
+                const auto err=saves.loadRecovery(menu->menu().rules(),menu->menu().game());
+                if(err.empty()){applyBoostsToGame();overlay=Overlay::none;menuOpen=false;blockDash();toast("Loaded Auto-Save.");sounds.play(Menu::eventName(Menu::Event::used));}
+                else{overlayNotice=err;sounds.play(Menu::eventName(Menu::Event::refused));}
+            }else if(id==4&&menu){
+                overlay=Overlay::none;menu->menu().toLoad();menuOpen=true;sounds.play(Menu::eventName(Menu::Event::ok));
+            }else if(id==5)openOverlay(Overlay::boosts,Overlay::pause);
+            else if(id==6)openOverlay(Overlay::display,Overlay::pause);
+            else if(id==7)openOverlay(Overlay::graphics,Overlay::pause);
+            else if(id==8)openOverlay(Overlay::gameplay,Overlay::pause);
+            else if(id==9)leftFor=Left::back;
+            else if(id==10)leftFor=Left::closed;
+        }else if(overlay==Overlay::battleQuick&&menu&&menu->battleMutable()){
+            auto* b=menu->battleMutable();
+            if(id==0){b->setAutoBattle(!b->autoBattle());toast(b->autoBattle()?"Auto-battle: On":"Auto-battle: Off");sounds.play(Menu::eventName(Menu::Event::move));}
+            else if(id==1){b->setRunToggle(!b->runToggle());toast(b->runToggle()?"Run away: On":"Run away: Off");sounds.play(Menu::eventName(Menu::Event::move));}
+            else if(id==2&&!isCycle)openOverlay(Overlay::boosts,Overlay::battleQuick);
+            else if(id==3&&!isCycle){overlay=Overlay::none;blockDash();sounds.play(Menu::eventName(Menu::Event::back));}
+        }else if(overlay==Overlay::boosts&&menu){
+            auto& b=prefs.boosts;
+            bool changed=true;
+            switch(id){
+            case 0:b.expRate=ShellPrefs::stepRate(b.expRate,delta);break;
+            case 1:b.apRate=ShellPrefs::stepRate(b.apRate,delta);break;
+            case 2:b.gilRate=ShellPrefs::stepRate(b.gilRate,delta);break;
+            case 3:b.encounters=(b.encounters+delta+3)%3;break;
+            case 4:b.noDamage=!b.noDamage;break;
+            case 5:b.freeMagic=!b.freeMagic;break;
+            case 6:b.fullGauge=!b.fullGauge;break;
+            case 7:b.oneHit=!b.oneHit;break;
+            case 8:b.healAfter=!b.healAfter;break;
+            case 9:b.saveAnywhere=!b.saveAnywhere;break;
+            case 10:b.reserveShare=!b.reserveShare;break;
+            case 11:
+                if(isCycle){changed=false;break;}
+                menu->menu().rules().heal(menu->menu().game(),7);
+                menu->menu().game().assisted=true;
+                overlayNotice="Party HP, MP, and ailments restored.";
+                sounds.play(Menu::eventName(Menu::Event::used));
+                changed=false;
+                break;
+            case 12:
+                if(isCycle){changed=false;break;}
+                menu->menu().game().gil=std::uint32_t(std::min<std::uint64_t>(9999999ULL,std::uint64_t(menu->menu().game().gil)+100000ULL));
+                menu->menu().game().assisted=true;
+                overlayNotice="Added 100,000 gil.";
+                sounds.play(Menu::eventName(Menu::Event::used));
+                changed=false;
+                break;
+            case 13:
+                if(isCycle){changed=false;break;}
+                if(const auto* levels=menu->menu().rules().levels();levels&&levels->gains()){
+                    auto& g=menu->menu().game();
+                    int risen=0;
+                    for(const int who:g.party)if(who>=0){
+                        auto& c=g.characters[std::size_t(who)];
+                        if(c.level>=levels->topLevel())continue;
+                        const auto nextExp=levels->experience(c.row,c.level);
+                        if(levels->gain(c,nextExp>c.experience?nextExp-c.experience:0,[&]{return g.throwDice(8);}))++risen;
+                    }
+                    g.assisted=true;
+                    overlayNotice=risen?"Party levelled up.":"Party is already at max level.";
+                    sounds.play(Menu::eventName(risen?Menu::Event::used:Menu::Event::refused));
+                }
+                changed=false;
+                break;
+            case 14:
+                if(isCycle){changed=false;break;}
+                if(const auto* lim=menu->menu().rules().limit()){
+                    for(auto& c:menu->menu().game().characters)c.limits.gauge=lim->full();
+                    menu->menu().game().assisted=true;
+                    overlayNotice="All limit gauges filled.";
+                    sounds.play(Menu::eventName(Menu::Event::used));
+                }
+                changed=false;
+                break;
+            case 15:
+                if(isCycle){changed=false;break;}
+                b=Boosts{};
+                overlayNotice="All boosts reset to original.";
+                break;
+            default:changed=false;break;
+            }
+            if(changed){
+                applyBoostsToGame();
+                prefs.save(settings);
+                sounds.play(Menu::eventName(Menu::Event::move));
+            }
+        }else if(overlay==Overlay::display){
+            switch(id){
+            case 0:prefs.fullscreen=!prefs.fullscreen;stage.setFullscreen(prefs.fullscreen);break;
+            case 1:prefs.screenFit=(prefs.screenFit+delta+5)%5;break;
+            case 2:prefs.zoom=(prefs.zoom+delta+9)%9;break;
+            case 3:{
+                const int count=int(presentationWindowPresets.size());
+                prefs.windowPreset=(prefs.windowPreset+delta+count)%count;
+                const auto& wp=presentationWindowPresets[std::size_t(prefs.windowPreset)];
+                stage.applyWindowSize(wp[0],wp[1]);
+                break;
+            }
+            case 4:prefs.aspect=(prefs.aspect+delta+4)%4;break;
+            case 5:prefs.safeMargin=ShellPrefs::stepMargin(prefs.safeMargin,delta);break;
+            default:return;
+            }
+            prefs.save(settings);
+            sounds.play(Menu::eventName(Menu::Event::move));
+        }else if(overlay==Overlay::graphics&&menu){
+            switch(id){
+            case 0:menu->syncOption(0,delta);break;
+            case 1:menu->syncOption(1,delta);break;
+            case 2:menu->syncOption(2,delta);break;
+            case 3:prefs.fpsOverlay=(prefs.fpsOverlay+delta+3)%3;break;
+            case 4:prefs.menuAnimations=!prefs.menuAnimations;break;
+            case 5:prefs.windowColors=(prefs.windowColors+delta+5)%5;break;
+            default:return;
+            }
+            prefs.save(settings);
+            sounds.play(Menu::eventName(Menu::Event::move));
+        }else if(overlay==Overlay::gameplay){
+            switch(id){
+            case 0:prefs.gameSpeed=delta>0?(prefs.gameSpeed==1?2:prefs.gameSpeed==2?4:1):(prefs.gameSpeed==4?2:prefs.gameSpeed==2?1:4);break;
+            case 1:prefs.resumeOnLaunch=!prefs.resumeOnLaunch;break;
+            case 2:prefs.minimap=!prefs.minimap;break;
+            case 3:prefs.touchPadMode=(prefs.touchPadMode+delta+3)%3;break;
+            default:return;
+            }
+            prefs.save(settings);
+            sounds.play(Menu::eventName(Menu::Event::move));
+        }
     };
     // The player asks on the map: somebody speaks, a chest is opened, a way is taken.
     const auto ask=[&]{
@@ -890,7 +1617,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
         for(const auto& s:story->asked())switch(s.does){
         case SceneStep::Does::say:if(menu)speak(s.says);break;
         case SceneStep::Does::battle:if(menu){comes=Met{s.a,false};closing=0;battleSong=s.b;}break;
-        case SceneStep::Does::song:sceneSong=s.a;ground=unknown;break; // heard at once, also when it is the one that plays
+        case SceneStep::Does::song:sceneSong=s.a;ground=unknown;break;
         case SceneStep::Does::sound:sounds.scene(s.a,s.b!=0);break;
         case SceneStep::Does::over:if(menu){fallen=0;effects.clear();sounds.quiet();}break;
         default:if(!menu||!fulfil(menu->menu().game(),menu->menu().rules(),s))effects.ask(s);
@@ -904,100 +1631,362 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
         return std::array<double,2>{windowWidth?double(x)*outputWidth/windowWidth:0,windowHeight?double(y)*outputHeight/windowHeight:0};
     };
 
-    const auto countdown=[&](int width,int scale,int top){ // what is left of it, at the top right
+    const auto countdown=[&](int width,int scale,int top,int offsetX=0,int offsetY=0){ // what is left of it, at the top right
         const int left=menu?menu->menu().game().story.clock:untold.clock;
         if(left<0||!words.ready())return;
         const auto text=clockWords(left);
         const int high=words.lineHeight()+10,wide=words.width(text)+18;
-        painter.box(width-wide-6,top,wide,high,scale);
-        painter.words(words,text,width-wide+3,top+5,scale);
+        painter.box(width-wide-6,top,wide,high,scale,offsetX,offsetY);
+        painter.words(words,text,width-wide+3+offsetX/std::max(1,scale),top+5+offsetY/std::max(1,scale),scale);
     };
 
     using Clock=std::chrono::steady_clock;
     auto next=Clock::now();
+    auto lastWall=next;
+    // Focus-loss pause & FPS timing state.
+    bool windowFocused=true;
+    bool audioPaused=false;
+    StickRepeater stick;
+    // Touch pad tracking.
+    bool touchSeen=false;
+    std::map<SDL_FingerID,TouchControl> fingers;
+    const auto activeTouchDir=[&]()->TouchControl{
+        for(const auto& [id,ctrl]:fingers)if(touchDirection(ctrl))return ctrl;
+        return TouchControl::none;
+    };
+    const auto activeTouchAny=[&]()->TouchControl{
+        for(const auto& [id,ctrl]:fingers)if(ctrl!=TouchControl::none)return ctrl;
+        return TouchControl::none;
+    };
+    const auto touchCancelHeld=[&]()->bool{
+        for(const auto& [id,ctrl]:fingers)if(ctrl==TouchControl::cancel)return true;
+        return false;
+    };
+    // FPS rolling measurement.
+    auto fpsWindowStart=Clock::now();
+    int fpsFrames=0,shownFps=0;
+    double lastFrameMs=0.0;
+
+    // Helper: dispatch a high-level menu/navigation key into whichever UI is currently active.
+    const auto dispatchUiKey=[&](Menu::Key k,bool pad){
+        if(overlay!=Overlay::none){handleOverlayKey(k,pad);return;}
+        if(menu&&menu->speaking()){
+            if(k==Menu::Key::ok||k==Menu::Key::back){menu->goOnSpeaking();if(!menu->speaking())blockDash();}
+            return;
+        }
+        if(fallen>=0&&!menuOpen){
+            if(!menu->asking()){if(fallen>=fallenWords&&(k==Menu::Key::ok||k==Menu::Key::back))whatNow();}
+            else{menu->answer(k);sounds.play(Menu::eventName(menu->event()));}
+            return;
+        }
+        if(menuOpen)act(k,pad);
+    };
+
+    // Helper: toggle Party Menu / Pause / Minimap / Game Speed / Fullscreen / Screenshot.
+    const auto togglePartyMenu=[&]{
+        if(!menu||fallen>=0||comes||story->playing()||traveller.changing()||menu->fights())return;
+        menuOpen=!menuOpen;
+        if(!menuOpen)blockDash();
+        else menu->notifyPageKey(std::hash<std::string>{}(menu->menu().page())+1);
+        sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
+    };
+    const auto togglePause=[&]{
+        if(overlay!=Overlay::none){
+            if(overlay==Overlay::pause){overlay=Overlay::none;blockDash();sounds.play(Menu::eventName(Menu::Event::back));}
+            else closeOverlay();
+            return;
+        }
+        if(fallen>=0||comes)return;
+        openOverlay(Overlay::pause);
+    };
+    const auto toggleMapOrBattleQuick=[&]{
+        if(overlay==Overlay::battleQuick){overlay=Overlay::none;blockDash();sounds.play(Menu::eventName(Menu::Event::back));return;}
+        if(overlay!=Overlay::none)return;
+        if(menuOpen&&menu&&menu->fights()){openOverlay(Overlay::battleQuick);return;}
+        if(!menuOpen&&fallen<0){
+            prefs.minimap=!prefs.minimap;
+            prefs.save(settings);
+            toast(prefs.minimap?"Minimap: On":"Minimap: Off",45);
+        }
+    };
+    const auto cycleSpeed=[&]{
+        prefs.gameSpeed=prefs.gameSpeed==1?2:prefs.gameSpeed==2?4:1;
+        prefs.save(settings);
+        toast("Game speed: "+std::to_string(prefs.gameSpeed)+"x",45);
+    };
+
     for(bool running=true;running;){
+        const auto frameStart=Clock::now();
+        const bool nintendo=(stage.padFamily==2);
+        const bool touchEnabled=(prefs.touchPadMode==1)||(prefs.touchPadMode==0&&touchSeen);
+        int outW=0,outH=0;
+        SDL_GetRendererOutputSize(renderer.get(),&outW,&outH);
+        const auto szNow=stage.size(&prefs);
+        const TouchPadLayout padLayout=touchPadLayout(outW,outH,szNow.dest);
+
         for(SDL_Event e;SDL_PollEvent(&e);){
-            const bool toggles=(e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_TAB)||
-                               (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_START);
-            const bool leaves=(e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_ESCAPE)||
-                              (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK);
             if(e.type==SDL_QUIT)return Left::closed;
-            else if(menu&&menu->speaking()){ // whatever the player presses, the next page
-                if((e.type==SDL_KEYDOWN&&!e.key.repeat&&(e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER||e.key.keysym.sym==SDLK_SPACE||e.key.keysym.sym==SDLK_BACKSPACE||e.key.keysym.sym==SDLK_ESCAPE))||
-                   (e.type==SDL_CONTROLLERBUTTONDOWN&&(e.cbutton.button==SDL_CONTROLLER_BUTTON_A||e.cbutton.button==SDL_CONTROLLER_BUTTON_B))||(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT))
-                    menu->goOnSpeaking();
-                else stage.padEvent(e);
+            if(e.type==SDL_WINDOWEVENT){
+                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST||e.window.event==SDL_WINDOWEVENT_MINIMIZED)windowFocused=false;
+                else if(e.window.event==SDL_WINDOWEVENT_FOCUS_GAINED||e.window.event==SDL_WINDOWEVENT_RESTORED){windowFocused=true;next=Clock::now()+gameTick;}
+                continue;
             }
-            else if(fallen>=0&&!menuOpen){ // the game is over: the words first, then what now
-                if(stage.padEvent(e))continue;
+            if(stage.padEvent(e)){
+                if(menu)menu->setPadFamily(stage.padFamily);
+                continue;
+            }
+            // Touch input handling (touch_pad.h).
+            if(e.type==SDL_FINGERDOWN||e.type==SDL_FINGERMOTION||e.type==SDL_FINGERUP){
+                touchSeen=true;
+                const int tx=int(std::lround(e.tfinger.x*outW)),ty=int(std::lround(e.tfinger.y*outH));
+                const TouchControl hit=(e.type==SDL_FINGERUP)?TouchControl::none:touchHit(padLayout,tx,ty);
+                const TouchControl prev=fingers.count(e.tfinger.fingerId)?fingers[e.tfinger.fingerId]:TouchControl::none;
+                if(e.type==SDL_FINGERUP)fingers.erase(e.tfinger.fingerId);
+                else fingers[e.tfinger.fingerId]=hit;
+                if(e.type==SDL_FINGERDOWN&&hit!=TouchControl::none){
+                    if(hit==TouchControl::pause)togglePause();
+                    else if(hit==TouchControl::menu){
+                        if(overlay!=Overlay::none)closeOverlay();
+                        else if(menuOpen&&menu&&menu->fights())toggleMapOrBattleQuick();
+                        else togglePartyMenu();
+                    }else if(hit==TouchControl::confirm){
+                        if(overlay!=Overlay::none||menuOpen||(menu&&menu->speaking())||fallen>=0)dispatchUiKey(Menu::Key::ok,false);
+                        else ask();
+                    }else if(hit==TouchControl::cancel){
+                        if(overlay!=Overlay::none||menuOpen||(menu&&menu->speaking())||fallen>=0)dispatchUiKey(Menu::Key::back,false);
+                    }else if(overlay!=Overlay::none||menuOpen||fallen>=0){
+                        const Menu::Key k=hit==TouchControl::up?Menu::Key::up:hit==TouchControl::down?Menu::Key::down:hit==TouchControl::left?Menu::Key::left:Menu::Key::right;
+                        dispatchUiKey(k,false);
+                    }
+                }else if(e.type==SDL_FINGERDOWN&&hit==TouchControl::none){
+                    // Direct tap on menu/overlay/speech outside pad buttons.
+                    if(overlay!=Overlay::none&&menu){
+                        const auto spec=buildOverlay();
+                        if(menu->settingsCommandHit(outW,outH,spec.page,tx,ty)==pageBackKey)closeOverlay();
+                        else if(const auto line=menu->settingsHit(outW,outH,spec.page,tx,ty)){overlayCursor=int(*line);handleOverlayKey(Menu::Key::ok,false);}
+                    }else if(menu&&menu->speaking())menu->goOnSpeaking();
+                    else if(menuOpen&&menu){menuOpen=menu->click(tx,ty);if(!menuOpen)blockDash();sounds.play(Menu::eventName(menu->event()));}
+                }
+                (void)prev;
+                continue;
+            }
+            // Global hotkeys (Fullscreen F11 / Alt+Enter, Screenshot F12, Game Speed G, Pause P/F10).
+            if(e.type==SDL_KEYDOWN&&!e.key.repeat){
+                const unsigned k=portableKey(e.key.keysym.sym);
+                const bool alt=(e.key.keysym.mod&KMOD_ALT)!=0;
+                if(actionMatchesKey(controls,26,k)||(alt&&(e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER))){
+                    prefs.fullscreen=!prefs.fullscreen;stage.setFullscreen(prefs.fullscreen);prefs.save(settings);
+                    continue;
+                }
+                if(actionMatchesKey(controls,27,k)){
+                    const auto saved=stage.saveScreenshot(programFolder()/"screenshots");
+                    toast(saved.empty()?"Screenshot failed.":"Saved screenshot: "+saved);
+                    continue;
+                }
+                if(actionMatchesKey(controls,gameSpeedControl,k)){
+                    cycleSpeed();
+                    continue;
+                }
+                if(actionMatchesKey(controls,pauseControl,k)||actionMatchesKey(controls,25,k)){
+                    togglePause();
+                    continue;
+                }
+                if(actionMatchesKey(controls,minimapControl,k)){
+                    toggleMapOrBattleQuick();
+                    continue;
+                }
+            }
+            if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls.controller){
+                const unsigned b=portableButton(e.cbutton.button,nintendo);
+                if(actionMatchesPad(controls,pauseControl,b)){togglePause();continue;}
+                if(actionMatchesPad(controls,minimapControl,b)){toggleMapOrBattleQuick();continue;}
+            }
+
+            // Overlay active (Pause / Boosts / Display / Graphics / Gameplay / Battle Quick Menu).
+            if(overlay!=Overlay::none){
+                if(e.type==SDL_KEYDOWN){
+                    const unsigned k=portableKey(e.key.keysym.sym);
+                    if(actionMatchesKey(controls,upControl,k))handleOverlayKey(Menu::Key::up,false);
+                    else if(actionMatchesKey(controls,downControl,k))handleOverlayKey(Menu::Key::down,false);
+                    else if(actionMatchesKey(controls,leftControl,k))handleOverlayKey(Menu::Key::left,false);
+                    else if(actionMatchesKey(controls,rightControl,k))handleOverlayKey(Menu::Key::right,false);
+                    else if(actionMatchesKey(controls,confirmControl,k))handleOverlayKey(Menu::Key::ok,false);
+                    else if(actionMatchesKey(controls,cancelControl,k)||actionMatchesKey(controls,partyMenuControl,k))handleOverlayKey(Menu::Key::back,false);
+                }else if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls.controller){
+                    const unsigned b=portableButton(e.cbutton.button,nintendo);
+                    if(actionMatchesPad(controls,upControl,b))handleOverlayKey(Menu::Key::up,true);
+                    else if(actionMatchesPad(controls,downControl,b))handleOverlayKey(Menu::Key::down,true);
+                    else if(actionMatchesPad(controls,leftControl,b))handleOverlayKey(Menu::Key::left,true);
+                    else if(actionMatchesPad(controls,rightControl,b))handleOverlayKey(Menu::Key::right,true);
+                    else if(actionMatchesPad(controls,confirmControl,b))handleOverlayKey(Menu::Key::ok,true);
+                    else if(actionMatchesPad(controls,cancelControl,b)||actionMatchesPad(controls,partyMenuControl,b))handleOverlayKey(Menu::Key::back,true);
+                }else if(menu&&e.type==SDL_MOUSEMOTION){
+                    const auto at=dots(e.motion.x,e.motion.y);
+                    const auto spec=buildOverlay();
+                    menu->setPointer(true,false);
+                    if(const auto line=menu->settingsHit(outW,outH,spec.page,at[0],at[1]))overlayCursor=int(*line);
+                }else if(menu&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){
+                    const auto at=dots(e.button.x,e.button.y);
+                    const auto spec=buildOverlay();
+                    menu->setPointer(true,false);
+                    const auto cmd=menu->settingsCommandHit(outW,outH,spec.page,at[0],at[1]);
+                    if(cmd==pageBackKey)closeOverlay();
+                    else if(cmd==settingsLessKey)handleOverlayKey(Menu::Key::left,false);
+                    else if(const auto line=menu->settingsHit(outW,outH,spec.page,at[0],at[1])){overlayCursor=int(*line);handleOverlayKey(Menu::Key::ok,false);}
+                }else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT){
+                    handleOverlayKey(Menu::Key::back,false);
+                }else if(e.type==SDL_MOUSEWHEEL&&e.wheel.y){
+                    handleOverlayKey(e.wheel.y>0?Menu::Key::up:Menu::Key::down,false);
+                }
+                continue;
+            }
+
+            // Speech box active.
+            if(menu&&menu->speaking()){
+                if((e.type==SDL_KEYDOWN&&!e.key.repeat&&(actionMatchesKey(controls,confirmControl,portableKey(e.key.keysym.sym))||actionMatchesKey(controls,cancelControl,portableKey(e.key.keysym.sym))||actionMatchesKey(controls,partyMenuControl,portableKey(e.key.keysym.sym))))||
+                   (e.type==SDL_CONTROLLERBUTTONDOWN&&controls.controller&&(actionMatchesPad(controls,confirmControl,portableButton(e.cbutton.button,nintendo))||actionMatchesPad(controls,cancelControl,portableButton(e.cbutton.button,nintendo))))||
+                   (e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT)){
+                    menu->goOnSpeaking();
+                    if(!menu->speaking())blockDash();
+                }
+                continue;
+            }
+
+            // Game Over screen.
+            if(fallen>=0&&!menuOpen){
                 const bool pad=e.type==SDL_CONTROLLERBUTTONDOWN;
                 if(menu->asking()&&e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu->answerAt(at[0],at[1],false);}
                 else if(menu->asking()&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menu->answerAt(at[0],at[1],true);}
-                else if(pad||e.type==SDL_KEYDOWN||e.type==SDL_MOUSEBUTTONDOWN){
+                else if((pad&&controls.controller)||e.type==SDL_KEYDOWN||e.type==SDL_MOUSEBUTTONDOWN){
                     if(!menu->asking()){if(fallen>=fallenWords&&!(e.type==SDL_KEYDOWN&&e.key.repeat))whatNow();}
-                    else if(pad?e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_UP:e.key.keysym.sym==SDLK_UP||e.key.keysym.sym==SDLK_w)menu->answer(Menu::Key::up);
-                    else if(pad?e.cbutton.button==SDL_CONTROLLER_BUTTON_DPAD_DOWN:e.key.keysym.sym==SDLK_DOWN||e.key.keysym.sym==SDLK_s)menu->answer(Menu::Key::down);
-                    else if(pad?e.cbutton.button==SDL_CONTROLLER_BUTTON_A:e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER||e.key.keysym.sym==SDLK_SPACE)menu->answer(Menu::Key::ok);
-                    else continue;
-                    sounds.play(Menu::eventName(menu->event()));
+                    else{
+                        const unsigned k=e.type==SDL_KEYDOWN?portableKey(e.key.keysym.sym):0;
+                        const unsigned b=pad?portableButton(e.cbutton.button,nintendo):0;
+                        if(pad?actionMatchesPad(controls,upControl,b):actionMatchesKey(controls,upControl,k))menu->answer(Menu::Key::up);
+                        else if(pad?actionMatchesPad(controls,downControl,b):actionMatchesKey(controls,downControl,k))menu->answer(Menu::Key::down);
+                        else if(pad?actionMatchesPad(controls,confirmControl,b):actionMatchesKey(controls,confirmControl,k))menu->answer(Menu::Key::ok);
+                        else continue;
+                        sounds.play(Menu::eventName(menu->event()));
+                    }
+                }
+                continue;
+            }
+
+            // Party Menu / Battle active.
+            if(menuOpen){
+                if(e.type==SDL_KEYDOWN){
+                    const unsigned k=portableKey(e.key.keysym.sym);
+                    if(actionMatchesKey(controls,upControl,k))act(Menu::Key::up,false);
+                    else if(actionMatchesKey(controls,downControl,k))act(Menu::Key::down,false);
+                    else if(actionMatchesKey(controls,leftControl,k))act(Menu::Key::left,false);
+                    else if(actionMatchesKey(controls,rightControl,k))act(Menu::Key::right,false);
+                    else if(actionMatchesKey(controls,confirmControl,k))act(Menu::Key::ok,false);
+                    else if(actionMatchesKey(controls,cancelControl,k)||actionMatchesKey(controls,partyMenuControl,k)||k==desktop::keyBack)act(Menu::Key::back,false);
+                    else if(actionMatchesKey(controls,previousMemberControl,k))act(Menu::Key::previous,false);
+                    else if(actionMatchesKey(controls,nextMemberControl,k))act(Menu::Key::next,false);
+                    else if(k=='Z')act(Menu::Key::less,false);
+                    else if(k=='X')act(Menu::Key::more,false);
+                    else if(actionMatchesKey(controls,optimizeControl,k)||actionMatchesKey(controls,sortControl,k)||actionMatchesKey(controls,shopModeControl,k))act(Menu::Key::order,false);
+                }else if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls.controller){
+                    const unsigned b=portableButton(e.cbutton.button,nintendo);
+                    if(actionMatchesPad(controls,upControl,b))act(Menu::Key::up,true);
+                    else if(actionMatchesPad(controls,downControl,b))act(Menu::Key::down,true);
+                    else if(actionMatchesPad(controls,leftControl,b))act(Menu::Key::left,true);
+                    else if(actionMatchesPad(controls,rightControl,b))act(Menu::Key::right,true);
+                    else if(actionMatchesPad(controls,confirmControl,b))act(Menu::Key::ok,true);
+                    else if(actionMatchesPad(controls,cancelControl,b)||(actionMatchesPad(controls,partyMenuControl,b)&&!(menu&&menu->fights())))act(Menu::Key::back,true);
+                    else if(actionMatchesPad(controls,previousMemberControl,b))act(Menu::Key::previous,true);
+                    else if(actionMatchesPad(controls,nextMemberControl,b))act(Menu::Key::next,true);
+                    else if(b==desktop::padX)act(Menu::Key::less,true);
+                    else if(b==desktop::padY)act(Menu::Key::more,true);
+                    else if(b==desktop::padRightThumb||b==desktop::padLeftThumb)act(Menu::Key::order,true);
+                }else if(e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu->move(at[0],at[1]);}
+                else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menuOpen=menu->click(at[0],at[1]);if(!menuOpen)blockDash();sounds.play(Menu::eventName(menu->event()));}
+                else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(Menu::Key::back,false);
+                else if(e.type==SDL_MOUSEWHEEL&&e.wheel.y)menu->turn(e.wheel.y);
+                continue;
+            }
+
+            // Field exploration input (regular FFSeraph bindings: Esc / Y(Xbox/PS) or X(Nintendo) opens Party Menu).
+            if(e.type==SDL_KEYDOWN&&!e.key.repeat){
+                const unsigned k=portableKey(e.key.keysym.sym);
+                if(actionMatchesKey(controls,partyMenuControl,k)){
+                    if(menu)togglePartyMenu();
+                    else togglePause();
+                }else if(actionMatchesKey(controls,confirmControl,k)){
+                    ask();
+                }
+            }else if(e.type==SDL_CONTROLLERBUTTONDOWN&&controls.controller){
+                const unsigned b=portableButton(e.cbutton.button,nintendo);
+                if(actionMatchesPad(controls,partyMenuControl,b)){
+                    if(menu)togglePartyMenu();
+                    else togglePause();
+                }else if(actionMatchesPad(controls,confirmControl,b)){
+                    ask();
                 }
             }
-            else if(fallen>=0&&toggles)continue; // the page of saved games is left by going back
-            else if(comes&&(toggles||leaves))continue; // a battle is about to begin
-            else if(toggles&&!menuOpen&&(story->playing()||traveller.changing()))continue; // nobody opens the menu in the middle of a scene
-            else if(toggles&&menu&&menu->fights())continue; // nobody leaves a battle by the menu's key
-            else if(toggles&&menu){
-                menuOpen=!menuOpen;
-                sounds.play(Menu::eventName(menuOpen?Menu::Event::ok:Menu::Event::back));
-            }
-            else if(leaves&&!menuOpen)running=false; // in the menu Esc goes a page back; on the map it leaves the module
-            else if(stage.padEvent(e))continue;
-            else if(!menuOpen&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&(e.key.keysym.sym==SDLK_RETURN||e.key.keysym.sym==SDLK_KP_ENTER||e.key.keysym.sym==SDLK_SPACE))||
-                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_A)))ask();
-            else if(!menuOpen&&mayPassWalls&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_g)||
-                                (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_Y)))traveller.setThroughWalls(!traveller.throughWalls());
-            else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
-            else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
-                case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP,true);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_DOWN:act(SDLK_DOWN,true);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:act(SDLK_LEFT,true);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:act(SDLK_RIGHT,true);break;
-                case SDL_CONTROLLER_BUTTON_A:act(SDLK_RETURN,true);break;
-                case SDL_CONTROLLER_BUTTON_B:act(SDLK_BACKSPACE,true);break;
-                case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:act(SDLK_q,true);break;
-                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:act(SDLK_e,true);break;
-                case SDL_CONTROLLER_BUTTON_X:act(SDLK_z,true);break;
-                case SDL_CONTROLLER_BUTTON_Y:act(SDLK_x,true);break;
-                case SDL_CONTROLLER_BUTTON_RIGHTSTICK:act(SDLK_o,true);break;
-                default:break;
-            }
-            else if(menuOpen&&e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu->move(at[0],at[1]);}
-            else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menuOpen=menu->click(at[0],at[1]);sounds.play(Menu::eventName(menu->event()));}
-            else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(SDLK_BACKSPACE);
-            else if(menuOpen&&e.type==SDL_MOUSEWHEEL&&e.wheel.y)menu->turn(e.wheel.y);
         }
-        // The game steps 30 times a second, however often the window is drawn.
+
+        // Left analog stick navigation in overlays, menus, and Game Over prompts.
+        if(stage.pad&&controls.controller&&(overlay!=Overlay::none||menuOpen||(fallen>=0&&menu&&menu->asking()))){
+            if(const auto dir=stick.poll(stage.pad.get())){
+                const Menu::Key k=*dir==0?Menu::Key::up:*dir==1?Menu::Key::down:*dir==2?Menu::Key::left:Menu::Key::right;
+                dispatchUiKey(k,true);
+            }
+        }else{
+            stick.reset();
+        }
+
+        // Focus-loss and Pause audio/simulation freeze.
+        const bool paused=(!windowFocused)||(overlay!=Overlay::none);
+        if(paused!=audioPaused){
+            audioPaused=paused;
+            if(device)device->pause(paused);
+            sounds.pause(paused);
+        }
+
+        // Frame pacing via shared scheduleFrame (30 Hz base, 1x/2x/4x speed, music at normal 1x wall-clock tempo).
         const auto now=Clock::now();
-        int due=0;
-        while(next<=now&&due<4){next+=gameTick;++due;}
-        if(next<=now)next=now+gameTick; // the window stood still for a while: do not catch up
+        const double wallMs=std::clamp(std::chrono::duration<double,std::milli>(now-lastWall).count(),0.0,100.0);
+        lastWall=now;
+        int baseDue=0;
+        if(paused){
+            next=now+gameTick;
+        }else{
+            const bool activePlay=(!menuOpen||(menu&&menu->fights()))&&!(menu&&menu->speaking())&&fallen<0;
+            baseDue=scheduleFrame(now,next,activePlay,prefs.gameSpeed);
+        }
+        const int simDue=baseDue*(paused?0:std::max(1,prefs.gameSpeed));
+
         listen();
         if(!menuOpen)listening.stop(); // a song one listened to in the menu does not go on outside it
         songsHere(false);
         battleSongs();
-        sounds.map(!menuOpen&&fallen<0);
-        music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
-        if(menuOpen&&menu->fights()){ // the clock of a battle goes twice as often; to run away both keys to the side are held
-            const auto* keys=SDL_GetKeyboardState(nullptr);
-            const bool runs=(keys[SDL_SCANCODE_Q]&&keys[SDL_SCANCODE_E])||(stage.pad&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_LEFTSHOULDER)&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
-            for(int step=0;step<2*due&&menuOpen;++step)menuOpen=menu->step(runs);
+        sounds.map(!menuOpen&&fallen<0&&!paused);
+        if(!paused)music.tick(wallMs);
+
+        // Update dashHold guard on the field: only clear dashBlocked once Cancel/Dash is released.
+        const bool dashKeyHeld=actionHeld(controls,stage.pad.get(),nintendo,dashControl)||
+                               actionHeld(controls,stage.pad.get(),nintendo,cancelControl)||
+                               touchCancelHeld();
+        if(!dashKeyHeld)dashBlocked=false;
+        const bool dashActive=dashKeyHeld&&!dashBlocked;
+
+        if(!paused&&menuOpen&&menu&&menu->fights()){ // battle clock runs at 60 Hz * gameSpeed
+            const bool runs=
+                (actionHeld(controls,stage.pad.get(),nintendo,previousMemberControl)&&actionHeld(controls,stage.pad.get(),nintendo,nextMemberControl))||
+                (stage.pad&&controls.controller&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_LEFTSHOULDER)&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
+            for(int step=0;step<2*simDue&&menuOpen;++step)menuOpen=menu->step(runs);
+            if(!menuOpen)blockDash();
         }
         if(leftFor)return *leftFor;
-        for(int step=0;step<due;++step){
+
+        for(int step=0;step<simDue;++step){
+            if(toastSteps>0)--toastSteps;
             if(fallen>=0){if(fallen<fallenWords)++fallen;continue;}
             // Nobody walks while the menu is open or somebody speaks; a countdown goes on.
             effects.tick();
-            if((menu&&menu->speaking())){story->passes();continue;}
+            if(menu&&menu->speaking()){story->passes();continue;}
             if(comes){ // nobody moves any more
                 story->passes();
                 if(++closing<=closingSteps)continue;
@@ -1008,11 +1997,15 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
             if(menuOpen){
                 story->passes();
                 if(!story->runOut())continue;
-                menu->breakOff();menuOpen=false; // whatever one was doing
+                menu->breakOff();menuOpen=false;blockDash();
             }
             const int before=traveller.arrivals();
-            story->tick(heldDirection(stage.pad.get()));
-            if(traveller.arrivals()!=before)effects.came();
+            story->tick(heldDirection(controls,stage.pad.get(),nintendo,activeTouchDir()),dashActive);
+            if(traveller.arrivals()!=before){
+                effects.came();
+                // Auto-save recovery checkpoint on map transitions (never overwrites manual slots 1..30).
+                if(menu&&!story->playing()&&fallen<0)saves.saveRecovery(menu->menu().rules(),menu->menu().game());
+            }
             show();
             if(menu&&traveller.arrived()&&!story->playing()&&fallen<0){
                 if(const auto* w=traveller.waits())meets(*w);
@@ -1022,19 +2015,19 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
             if(traveller.place()!=shownPlace)arrive();
             else if(placeSteps>0&&!menuOpen)--placeSteps;
         }
+        if(paused&&toastSteps>0&&wallMs>=33.0)--toastSteps;
 
-        const auto [width,height,scale]=stage.size(); // a larger window shows more of the map
+        const auto sz=stage.size(&prefs);
+        const int width=sz.width,height=sz.height,scale=sz.scale;
         if(width>0&&height>0){
+            int outputWidth=0,outputHeight=0;
+            SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
             SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
             SDL_RenderClear(renderer.get());
             if(menuOpen){
-                int outputWidth=0,outputHeight=0;
-                SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
                 menu->draw(outputWidth,outputHeight);
-                if(menu->fights())countdown(width,scale,30); // under the line that says what somebody does
-            }else if(fallen>=0){ // out of the dark come the words
-                int outputWidth=0,outputHeight=0;
-                SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+                if(menu->fights())countdown(width,scale,30,sz.dest.x,sz.dest.y);
+            }else if(fallen>=0){
                 menu->drawWords(outputWidth,outputHeight,"G A M E   O V E R");
                 SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_BLEND);
                 SDL_SetRenderDrawColor(renderer.get(),0,0,0,std::uint8_t(255-255*fallen/fallenWords));
@@ -1050,40 +2043,94 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
                 const auto frame=traveller.render(width,height);
                 SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
                 const auto trembles=effects.trembles();
-                const SDL_Rect to{trembles[0]*scale,trembles[1]*scale,width*scale,height*scale};
+                const SDL_Rect vpClip{sz.viewport.x,sz.viewport.y,sz.viewport.width,sz.viewport.height};
+                SDL_RenderSetClipRect(renderer.get(),&vpClip);
+                const SDL_Rect to{sz.dest.x+trembles[0]*scale,sz.dest.y+trembles[1]*scale,sz.dest.width,sz.dest.height};
                 SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&to);
                 const auto flash=effects.flash();
                 for(const auto& c:{flash,Effects::Cover{0,0,0,std::uint8_t(effects.dark())}})if(c.alpha){
                     SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_BLEND);
                     SDL_SetRenderDrawColor(renderer.get(),c.red,c.green,c.blue,c.alpha);
-                    SDL_RenderFillRect(renderer.get(),nullptr);
+                    SDL_RenderFillRect(renderer.get(),&vpClip);
                     SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_NONE);
                 }
-                countdown(width,scale,6);
+                countdown(width,scale,6,sz.dest.x,sz.dest.y);
+                // Field minimap (top-right corner, matching regular FFSeraph).
+                if(prefs.minimap&&!story->playing()&&!(menu&&menu->speaking())){
+                    const auto mm=renderMinimap(traveller,menu?&menu->menu().game():nullptr);
+                    if(!mm.rgba.empty()){
+                        if(!minimapTex||mm.width!=minimapW||mm.height!=minimapH){
+                            minimapTex.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,mm.width,mm.height));
+                            if(minimapTex)SDL_SetTextureBlendMode(minimapTex.get(),SDL_BLENDMODE_BLEND);
+                            minimapW=mm.width;minimapH=mm.height;
+                        }
+                        if(minimapTex){
+                            SDL_UpdateTexture(minimapTex.get(),nullptr,mm.rgba.data(),mm.width*4);
+                            const int mmScale=std::max(1,scale);
+                            const int topPad=((menu?menu->menu().game().story.clock:untold.clock)>=0)?32*scale:8*scale;
+                            const SDL_Rect dst{sz.viewport.right()-mm.width*mmScale-8*mmScale,sz.viewport.y+topPad,mm.width*mmScale,mm.height*mmScale};
+                            SDL_RenderCopy(renderer.get(),minimapTex.get(),nullptr,&dst);
+                        }
+                    }
+                }
                 if(comes&&closing>0){ // bars close over the picture from both sides in turn
                     SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
-                    const int bar=8*scale,wide=width*scale,shut=wide*std::min(closing,closingSteps)/closingSteps;
-                    for(int row=0;row*bar<height*scale;++row){const SDL_Rect over{row%2?wide-shut:0,row*bar,shut,bar};SDL_RenderFillRect(renderer.get(),&over);}
+                    const int bar=8*scale,wide=sz.viewport.width,shut=wide*std::min(closing,closingSteps)/closingSteps;
+                    for(int row=0;row*bar<sz.viewport.height;++row){const SDL_Rect over{sz.viewport.x+(row%2?wide-shut:0),sz.viewport.y+row*bar,shut,bar};SDL_RenderFillRect(renderer.get(),&over);}
                 }
+                SDL_RenderSetClipRect(renderer.get(),nullptr);
                 if(menu&&menu->speaking()){
-                    int outputWidth=0,outputHeight=0;
-                    SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
                     menu->drawSpeech(outputWidth,outputHeight);
-                }else if(words.ready()&&(menu||fromList)&&!story->playing()){ // say what is there
-                    std::string hint=!menu?"Esc: list of modules":fromList?"Tab: menu   Esc: list of modules":"Tab: menu";
-                    if(mayPassWalls)hint+=traveller.throughWalls()?"   G: walls stop you again":"   G: walk through walls";
-                    if(const auto offer=traveller.offer();!offer.empty())hint+="   Enter: "+offer;
-                    const int high=words.lineHeight()+10,wide=words.width(hint)+18;
-                    painter.box(2,height-high-2,wide,high,scale);
-                    painter.words(words,hint,11,height-high+3,scale);
+                }else if(words.ready()&&!story->playing()){
+                    // Clean field viewport: show ONLY contextual prompts (vehicle boarding / dive / dismount), matching regular FFSeraph.
+                    if(const auto offer=traveller.offer();!offer.empty()){
+                        const std::string prompt="Enter: "+offer;
+                        const int high=words.lineHeight()+10,wide=words.width(prompt)+18;
+                        painter.box(8,height-high-8,wide,high,scale,sz.dest.x,sz.dest.y);
+                        painter.words(words,prompt,17+sz.dest.x/std::max(1,scale),height-high-3+sz.dest.y/std::max(1,scale),scale);
+                    }
                 }
-                if(const auto& text=traveller.said().empty()?shownPlace:traveller.said();words.ready()&&(placeSteps>0||!traveller.said().empty())){ // where one is, or why a way was not taken
-                    const int high=words.lineHeight()+10,wide=words.width(text)+18;
-                    painter.box((width-wide)/2,6,wide,high,scale);
-                    painter.words(words,text,(width-wide)/2+9,11,scale);
+                // Temporary place name banner or toast notice (top-center).
+                const std::string banner=(toastSteps>0&&!toastText.empty())?toastText:(!traveller.said().empty()?traveller.said():(placeSteps>0?shownPlace:std::string{}));
+                if(!banner.empty()&&words.ready()){
+                    const int high=words.lineHeight()+10,wide=words.width(banner)+18;
+                    painter.box((width-wide)/2,6,wide,high,scale,sz.dest.x,sz.dest.y);
+                    painter.words(words,banner,(width-wide)/2+9+sz.dest.x/std::max(1,scale),11+sz.dest.y/std::max(1,scale),scale);
                 }
             }
+            // Pause / Options / Boosts / Battle Quick Menu overlay.
+            if(overlay!=Overlay::none&&menu){
+                SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(renderer.get(),0,0,0,150);
+                SDL_RenderFillRect(renderer.get(),nullptr);
+                SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_NONE);
+                menu->drawSettingsOverlay(outputWidth,outputHeight,buildOverlay().page);
+            }
+            // Toast notice over menu/battle when menu is open.
+            if(menuOpen&&overlay==Overlay::none&&toastSteps>0&&!toastText.empty()&&menu){
+                menu->drawStatusBox(outputWidth,outputHeight,8,8,toastText,true);
+            }
+            // Frame rate overlay (Hidden / FPS / FPS and timings).
+            if(prefs.fpsOverlay>0&&menu){
+                std::ostringstream os;
+                os<<shownFps<<" FPS";
+                if(prefs.fpsOverlay>=2)os<<"  "<<std::fixed<<std::setprecision(1)<<lastFrameMs<<" ms";
+                if(prefs.gameSpeed>1)os<<"  "<<prefs.gameSpeed<<"x";
+                menu->drawStatusBox(outputWidth,outputHeight,6,6,os.str(),false);
+            }
+            // On-screen touch pad when enabled or touch has been used.
+            if(touchEnabled&&overlay==Overlay::none&&fallen<0){
+                drawTouchPad(renderer.get(),words,padLayout,activeTouchAny());
+            }
             SDL_RenderPresent(renderer.get());
+            ++fpsFrames;
+            const auto frameEnd=Clock::now();
+            lastFrameMs=std::chrono::duration<double,std::milli>(frameEnd-frameStart).count();
+            if(std::chrono::duration_cast<std::chrono::milliseconds>(frameEnd-fpsWindowStart).count()>=500){
+                const double sec=std::chrono::duration<double>(frameEnd-fpsWindowStart).count();
+                shownFps=sec>0.0?int(std::lround(double(fpsFrames)/sec)):0;
+                fpsFrames=0;fpsWindowStart=frameEnd;
+            }
         }
         SDL_Delay(1);
     }
@@ -1368,6 +2415,7 @@ std::optional<int> list(const std::filesystem::path& folder,bool dimensions){
     };
     read();
     std::size_t at=0;
+    StickRepeater shelfStick;
     for(;;){
         int width=0,height=0,scale=1;
         Menu::Screen screen;
@@ -1408,11 +2456,12 @@ std::optional<int> list(const std::filesystem::path& folder,bool dimensions){
             };
             if(e.type==SDL_QUIT)return 0;
             if(stage.padEvent(e))continue;
-            if(e.type==SDL_KEYDOWN)switch(e.key.keysym.sym){
+            else if(e.type==SDL_KEYDOWN)switch(e.key.keysym.sym){
                 case SDLK_UP:case SDLK_w:step(-1);break;
                 case SDLK_DOWN:case SDLK_s:step(1);break;
                 case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:open=open||!e.key.repeat;break;
                 case SDLK_r:if(!e.key.repeat){read();at=std::min(at,shelf.empty()?0:shelf.size()-1);}break;
+                case SDLK_F11:if(!e.key.repeat)stage.setFullscreen(!stage.fullscreen);break;
                 case SDLK_ESCAPE:if(!e.key.repeat)return 0;break;
                 default:break;
             }
@@ -1428,6 +2477,13 @@ std::optional<int> list(const std::filesystem::path& folder,bool dimensions){
                 if(const auto entry=under(e.button.x,e.button.y)){open=open||*entry==at||e.button.clicks>1;at=*entry;}
             }else if(e.type==SDL_MOUSEWHEEL&&e.wheel.y)step(e.wheel.y>0?-1:1);
         }
+        // Left analog stick navigation on the module shelf.
+        if(stage.pad){
+            if(const auto dir=shelfStick.poll(stage.pad.get())){
+                if(*dir==0&&!shelf.empty())at=(at+shelf.size()-1)%shelf.size();
+                else if(*dir==1&&!shelf.empty())at=(at+1)%shelf.size();
+            }
+        }else shelfStick.reset();
         if(open&&!shelf.empty()){
             if(shelf[at].name.empty())return std::nullopt;
             if(shelf[at].wrong.empty()){

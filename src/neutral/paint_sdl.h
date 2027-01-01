@@ -17,7 +17,8 @@ namespace seraph::neutral {
 class PagePainter {
 public:
     // `fonts`: the folder with PixelMplus12-Regular.ttf and the fonts the player can choose.
-    PagePainter(SDL_Renderer*,const std::filesystem::path& fonts);
+    // `customFont`: optional user-provided font.ttf beside saves (auto-loaded when present).
+    PagePainter(SDL_Renderer*,const std::filesystem::path& fonts,const std::filesystem::path& customFont={});
     ~PagePainter();
     PagePainter(const PagePainter&)=delete;
     PagePainter& operator=(const PagePainter&)=delete;
@@ -31,11 +32,19 @@ public:
     };
     struct Setting {
         int look=0,font=0,percent=100; // look: of FFSeraph's three; with `own` the family of layouts it follows
+        int family=0;                  // 0 xbox, 1 playstation, 2 nintendo (buttons::Family)
+        int colorPreset=0;             // 0 default, 1.. custom window gradient preset for FFSeraph looks
+        bool animations=true;          // menu page fade / window motion animations
         const Own* own=nullptr;
         const ImagePixels* hand=nullptr; // points at the chosen line; without one, or with a pointer, a bar marks it
         bool pointer=false,pad=false;
         double clock=0;                  // milliseconds since the player last did something
+        int safeMargin=0;                // UI safe margin from Display settings
     };
+    // Notify the painter that the displayed menu page changed (triggers subtle page fade when animations are enabled).
+    void pageChanged(std::uint64_t pageKey);
+    // Draw a compact banner/overlay text box in screen space (used for FPS overlay and toasts).
+    void overlayBox(int outputWidth,int outputHeight,int x,int y,const std::string& text,bool rightAlign=false);
     // What a page is to be laid out for, in an output of so many dots. Valid until the next call.
     PartyPageStyle begin(int width,int height,const Setting&);
     // `over`: what is in the output already stays around the page's windows.

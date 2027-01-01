@@ -18,6 +18,7 @@
 
 namespace seraph::neutral {
 inline constexpr int walkSteps=6; // steps of the game a square
+inline constexpr int dashSteps=(walkSteps+1)/2; // steps a square while dashing on foot (regular FFSeraph parity)
 // figures/NAME.png of a module; throws by name when it is missing or not laid out as a figure's sheet (core/figure.h).
 ImagePixels figureSheet(const std::filesystem::path& moduleFolder,const std::string& name);
 class Walker {
@@ -30,7 +31,8 @@ public:
     // One step of the game. `direction` is the direction held (0 up, 1 down,
     // 2 left, 3 right), or none. `advanceAnimation` is false for extra sub-steps
     // taken within the same 30 Hz game tick (vehicles with quick > 1).
-    void tick(std::optional<unsigned> direction,bool advanceAnimation=true);
+    // `dash` halves the tile step duration on foot (3 ticks instead of 6) while keeping 30 Hz animation rate.
+    void tick(std::optional<unsigned> direction,bool advanceAnimation=true,bool dash=false);
     // The same for a scene: nothing but the map's edge stops who is sent.
     void send(std::optional<unsigned> direction);
     // The view, `width` x `height` dots, the figure in its middle where the
@@ -87,7 +89,7 @@ private:
     std::function<bool(int,int,int)> taken_;
     std::function<bool(int,int)> crosses_;
     std::optional<ModuleMap::Square> allowed_;
-    int x_=0,y_=0,level_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,steps_=0;
+    int x_=0,y_=0,level_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,stepDuration_=walkSteps,steps_=0;
     int animPhase_=0;          // ticks elapsed in the current walking animation sequence
     int lapsX_=0,lapsY_=0;     // how often one has gone round, for what goes at another pace
     unsigned clock_=0;         // steps of the game on this map

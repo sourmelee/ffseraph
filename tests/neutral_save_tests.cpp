@@ -514,6 +514,50 @@ int main(int argc,char** argv){
             check(!one.walker().map().blocked(one.walker().x(),one.walker().y())&&one.whereabouts().map==gone.map,"a square that is none: the nearest");
         }
 
+        // --- ASST (Assisted) chunk round-trip, Quick Save, Auto-Save (Recovery), and newestFile().
+        {
+            const auto example=loadModule(fixtures/"module_example");
+            const Rules exRules(example.ruleset,example.tables);
+            auto plainGame=exRules.newGame(42);
+            const auto plainBytes=encodeSave(example,exRules,{plainGame,{"room",1,3,1,{}},100,"Room"},1700000100);
+            const std::string asstTag="ASST";
+            check(std::search(plainBytes.begin(),plainBytes.end(),asstTag.begin(),asstTag.end())==plainBytes.end(),"unassisted save omits ASST chunk");
+            check(!decodeSaveCard(example,plainBytes).assisted,"unassisted SaveCard reports assisted=false");
+
+            auto assistedGame=plainGame;
+            assistedGame.assisted=true;
+            const auto asstBytes=encodeSave(example,exRules,{assistedGame,{"room",2,3,3,{}},120,"Room"},1700000200);
+            check(std::search(asstBytes.begin(),asstBytes.end(),asstTag.begin(),asstTag.end())!=asstBytes.end(),"assisted save writes ASST chunk");
+            check(decodeSaveCard(example,asstBytes).assisted,"assisted SaveCard reports assisted=true");
+            const auto decodedAsst=decodeSave(example,exRules,asstBytes);
+            check(decodedAsst.game.assisted&&sameGame(decodedAsst.game,assistedGame),"ASST chunk round-trips cleanly");
+
+            // Quick Save and Auto-Save recovery never collide with manual slots 1..30 and newestFile() picks latest.
+            std::uint64_t fakeClock=1700001000;
+            SaveFolder::Now current{{"room",1,3,1,{}},50,"Room"};
+            SaveFolder::Now restored{};
+            SaveFolder folder(example,root/"special-saves",[&]{return current;},[&](const SaveFolder::Now& n){restored=n;},[&]{return fakeClock;});
+            check(!folder.newestFile().has_value(),"empty folder has no newest file");
+            check(folder.save(0,exRules,plainGame).empty(),"manual slot 0 saved");
+            fakeClock+=10;
+            current.spot.x=2;
+            check(folder.saveRecovery(exRules,plainGame).empty(),"recovery auto-save written");
+            check(folder.recoverySlot().card.has_value(),"recoverySlot readable");
+            check(folder.newestFile()==folder.recoveryFile(),"newestFile picks recovery when newer than manual slot");
+            fakeClock+=10;
+            current.spot.x=3;
+            check(folder.saveQuick(exRules,assistedGame).empty(),"quick save written");
+            check(folder.quickSlot().card.has_value()&&folder.quickSlot().card->assisted,"quickSlot readable and Assisted");
+            check(folder.newestFile()==folder.quickFile(),"newestFile picks quick save when newest");
+            // Manual slot 0..29 unaffected by quick & recovery.
+            const auto allSlots=folder.slots();
+            check(allSlots[0].there&&!allSlots[1].there,"quick and recovery saves do not touch manual slots");
+            Game loaded=exRules.newGame(1);
+            loaded.boosts.expRate=10;
+            check(folder.loadQuick(exRules,loaded).empty(),"loadQuick succeeds");
+            check(loaded.assisted&&restored.spot.x==3&&loaded.boosts.expRate==10,"loadQuick restores game/spot and preserves player boosts preference");
+        }
+
         std::cout<<"saved games: "<<trips<<" came back as they were"<<(modules?" ("+std::to_string(modules)+" modules of the owner's among them)":"")<<", "
                  <<refused<<" damaged files refused, "<<taken<<" changed ones that still make sense taken, "<<old<<" files of earlier versions read\n";
         return 0;

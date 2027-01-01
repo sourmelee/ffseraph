@@ -90,7 +90,7 @@ void Walker::stand(int x,int y,unsigned facing,int level){
 }
 void Walker::place(int x,int y,unsigned facing,int level){
     if(!map_.inside(x,y)||facing>3)throw std::runtime_error("The module's map has no square to stand on.");
-    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=animFacing_=facing;walking_=animWalking_=blocked_=false;elapsed_=animPhase_=0;
+    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=animFacing_=facing;walking_=animWalking_=blocked_=false;elapsed_=animPhase_=0;stepDuration_=walkSteps;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
@@ -109,7 +109,7 @@ void Walker::send(std::optional<unsigned> direction){
     tick(direction);
     sent_=false;
 }
-void Walker::tick(std::optional<unsigned> direction,bool advanceAnimation){
+void Walker::tick(std::optional<unsigned> direction,bool advanceAnimation,bool dash){
     ++clock_;
     if(direction&&*direction>3)throw std::runtime_error("A direction is 0 to 3.");
     bool switchedToWalk=false;
@@ -121,6 +121,7 @@ void Walker::tick(std::optional<unsigned> direction,bool advanceAnimation){
             const auto to=before();
             if(sent_||crosses_||allowed_?map_.inside(to.x,to.y)&&(sent_||(allowed_&&*allowed_==to)||(crosses_&&crosses_(to.x,to.y))):passes(facing_)){
                 walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;
+                stepDuration_=(dash&&!sent_&&!crosses_)?dashSteps:walkSteps;
                 // Match regular FFSeraph (field_motor.cpp): reset animation phase only when
                 // entering walking from idle or changing facing; preserve phase across continuous tiles.
                 if(!animWalking_||animFacing_!=facing_){animWalking_=true;animFacing_=facing_;animPhase_=0;switchedToWalk=true;}
@@ -138,9 +139,9 @@ void Walker::tick(std::optional<unsigned> direction,bool advanceAnimation){
     }
     if(walking_){
         ++elapsed_;
-        const auto at=fieldWalkPosition(fromX_,fromY_,facing_,elapsed_,walkSteps);
+        const auto at=fieldWalkPosition(fromX_,fromY_,facing_,elapsed_,stepDuration_);
         px_=at[0];py_=at[1];
-        if(elapsed_>=walkSteps){
+        if(elapsed_>=stepDuration_){
             const auto to=map_.next(fromX_,fromY_,facing_,level_);
             x_=to.x;y_=to.y;level_=map_.lifted(x_,y_,level_);walking_=false;++steps_;
             const auto put=[&](int& at,int square,int& laps){ // over a seam the figure is on the other side now

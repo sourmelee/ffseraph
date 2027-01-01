@@ -16,28 +16,42 @@ struct PagePainter::State {
     SDL_Renderer* renderer;
     Canvas canvas;
     UiLook before=uiLook; // the look is one for the whole program: given back when the module is left
+    WindowColors beforeColors=windowColors;
     Setting setting;
     UiSpace space;
+    PageFade fade;
+    std::uint64_t pageKey=0;
     std::map<int,int> scroll;             // the first row shown of each list, kept between frames
     std::map<std::string,int> widths;     // kept while font and scale stay
     std::pair<int,double> measured{-1,0};
-    State(SDL_Renderer* r,const std::filesystem::path& fonts):renderer(r),canvas(r,fonts/"PixelMplus12-Regular.ttf"){
+    State(SDL_Renderer* r,const std::filesystem::path& fonts,const std::filesystem::path& customFont):renderer(r),canvas(r,fonts/"PixelMplus12-Regular.ttf"){
         // The fonts of Options, Graphics, Font, as the game shell adds them.
         canvas.addFace(fonts/"PressStart2P-Regular.ttf",8,"Press Start 2P");
         canvas.addFace(fonts/"FusionPixel12-Subset.ttf",12,"Fusion Pixel 12");
+        if(!customFont.empty()){
+            std::error_code ec;
+            if(std::filesystem::is_regular_file(customFont,ec))canvas.addFace(customFont,12,"Custom (font.ttf)");
+        }
     }
-    ~State(){uiLook=before;}
+    ~State(){uiLook=before;windowColors=beforeColors;}
+
+    static WindowPreset presetFor(int preset){
+        return WindowPreset(std::clamp(preset,0,int(windowPresets.size())-1));
+    }
 
     std::string prompts(std::string text)const{
         using namespace desktop;
         const bool pad=setting.pad;
-        const auto picture=[&](unsigned key,unsigned button){return pad?buttons::pad(button,buttons::Family::xbox):buttons::key(key);};
+        const auto fam=setting.family==1?buttons::Family::playstation:setting.family==2?buttons::Family::nintendo:buttons::Family::xbox;
+        const unsigned xBtn=fam==buttons::Family::nintendo?padY:padX;
+        const unsigned yBtn=fam==buttons::Family::nintendo?padX:padY;
+        const auto picture=[&](unsigned key,unsigned button){return pad?buttons::pad(button,fam):buttons::key(key);};
         const std::pair<const char*,std::string> all[]={
             {"{confirm}",picture(keyReturn,padA)},{"{cancel}",picture(keyBack,padB)},
             {"{horizontal}",pad?picture(0,padDpadLeft|padDpadRight):picture(keyLeft,0)+picture(keyRight,0)},
             {"{vertical}",pad?picture(0,padDpadUp|padDpadDown):picture(keyUp,0)+picture(keyDown,0)},
             {"{members}",picture('Q',padLeftShoulder)+picture('E',padRightShoulder)},
-            {"{level}",picture('Z',padX)+picture('X',padY)},{"{order}",picture('O',padRightThumb)}};
+            {"{level}",picture('Z',xBtn)+picture('X',yBtn)},{"{order}",picture('O',padRightThumb)}};
         for(const auto& [name,shown]:all)for(auto at=text.find(name);at!=std::string::npos;at=text.find(name,at+shown.size()))
             text.replace(at,std::strlen(name),shown);
         return text;
@@ -78,8 +92,32 @@ struct PagePainter::State {
     }
 };
 
-PagePainter::PagePainter(SDL_Renderer* renderer,const std::filesystem::path& fonts):state_(std::make_unique<State>(renderer,fonts)){}
+PagePainter::PagePainter(SDL_Renderer* renderer,const std::filesystem::path& fonts,const std::filesystem::path& customFont):state_(std::make_unique<State>(renderer,fonts,customFont)){}
 PagePainter::~PagePainter()=default;
+void PagePainter::pageChanged(std::uint64_t key){
+    auto& s=*state_;
+    s.pageKey=key;
+    const auto pace=motionPaces[std::size_t(std::clamp(s.setting.look,0,int(motionPaces.size())-1))];
+    s.fade.page(key,s.setting.clock,pace,s.setting.animations,false);
+}
+void PagePainter::overlayBox(int outputWidth,int outputHeight,int x,int y,const std::string& text,bool rightAlign){
+    if(text.empty()||outputWidth<=0||outputHeight<=0)return;
+    auto& s=*state_;
+    const int scale=std::max(1,std::min(outputWidth/640,outputHeight/384));
+    const UiSpace u=fixedUiSpace({0,0,outputWidth,outputHeight},scale);
+    s.canvas.ui(u,UiAnchor::topLeft);
+    const int w=s.canvas.measure(text,12)+14;
+    const int h=s.canvas.lineHeight(12)+8;
+    const int px=rightAlign?std::max(4,u.width-w-x):x;
+    check(SDL_SetRenderDrawBlendMode(s.renderer,SDL_BLENDMODE_BLEND));
+    s.canvas.fill({px,y,w,h},0x081024ccU);
+    s.canvas.fill({px,y,w,1},0x8aa2c8eeU);
+    s.canvas.fill({px,y+h-1,w,1},0x8aa2c8eeU);
+    s.canvas.fill({px,y,1,h},0x8aa2c8eeU);
+    s.canvas.fill({px+w-1,y,1,h},0x8aa2c8eeU);
+    s.canvas.text(text,{px+7,y+4,w-14,h-8},12,0xf0f5ffffU,0);
+    check(SDL_RenderSetClipRect(s.renderer,nullptr));
+}
 bool PagePainter::ready() const {
     try{return state_->canvas.hasBasicText();}catch(const std::exception&){return false;}
 }
@@ -88,10 +126,13 @@ PartyPageStyle PagePainter::begin(int width,int height,const Setting& setting){
     auto& s=*state_;
     s.setting=setting;
     uiLook=UiLook(std::clamp(setting.look,0,int(uiLookNames.size())-1));
+    windowColors.preset=State::presetFor(setting.colorPreset);
     s.canvas.useFace(setting.font);
     s.canvas.cursor(setting.hand&&!setting.hand->rgba.empty()?setting.hand:nullptr,!setting.pointer);
     s.canvas.clock(setting.clock);
-    s.space=fixedUiSpace({0,0,width,height},partyPageScale(width,height,setting.percent));
+    const int margin=std::clamp(setting.safeMargin,0,presentationMaxSafeMargin);
+    const PixelRect box{margin,margin,std::max(1,width-2*margin),std::max(1,height-2*margin)};
+    s.space=fixedUiSpace(box,partyPageScale(box.width,box.height,setting.percent));
     s.canvas.ui(s.space,UiAnchor::topLeft);
     PartyPageStyle style;
     style.look=int(uiLook);style.width=s.space.width;style.height=s.space.height;
@@ -138,6 +179,13 @@ void PagePainter::paint(const FieldMenuPresentation& page,bool over){
         s.words(page,split,page.text.size());
     }
     canvas.hands();
+    if(s.setting.animations){
+        const double d=s.fade.dark(s.setting.clock);
+        if(d>0.0){
+            const auto alpha=std::uint32_t(std::clamp(int(std::lround(d*255.0)),0,255));
+            canvas.fill({-1,0,s.space.width+2,s.space.height+1},alpha);
+        }
+    }
     check(SDL_RenderSetClipRect(s.renderer,nullptr));
 }
 std::array<double,2> PagePainter::toPage(double x,double y) const {

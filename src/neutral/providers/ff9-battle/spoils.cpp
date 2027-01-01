@@ -5,6 +5,13 @@
 
 namespace seraph::neutral::ff9 {
 using namespace status;
+namespace {
+std::uint32_t scaleReward(std::uint32_t base,int rate){
+    if(rate==1)return base;
+    if(rate<=0)return 0;
+    return std::uint32_t(std::min<std::uint64_t>(0xFFFFFFFFu,std::uint64_t(base)*std::uint64_t(rate)));
+}
+}
 
 void Fight::leavings(const Beast& b){ // 800C12CC: the first item always, and perhaps one of the others, each of those once for all monsters of a kind in a battle
     wonGil_+=b.gil;wonExperience_+=b.experience;
@@ -27,9 +34,9 @@ Spoils Fight::settle(Game& game){
     if(doors_.bag)for(std::size_t i=0;i<spent_.size();++i){if(spent_[i]>0)doors_.bag->take(game,int(i),spent_[i]);else if(spent_[i]<0)doors_.bag->add(game,int(i),-spent_[i]);}
     game.gil=std::uint32_t(std::clamp<long long>(gil,0,9999999));
     if(won){
-        out.experience=std::uint32_t(wonExperience_);
-        out.points=wonExperience_||wonGil_||!wonThings_.empty()?std::uint32_t(meeting_.groups[std::size_t(group_)].points):0;
-        out.gil=std::uint32_t(wonGil_+(everyone(ability::millionaire)?wonGil_>>1:0));
+        out.experience=scaleReward(std::uint32_t(wonExperience_),game.boosts.expRate);
+        out.points=scaleReward(wonExperience_||wonGil_||!wonThings_.empty()?std::uint32_t(meeting_.groups[std::size_t(group_)].points):0,game.boosts.apRate);
+        out.gil=scaleReward(std::uint32_t(wonGil_+(everyone(ability::millionaire)?wonGil_>>1:0)),game.boosts.gilRate);
         out.items=wonThings_;
     }else if(escaped){
         long long all=0;
@@ -42,7 +49,7 @@ Spoils Fight::settle(Game& game){
     int sharing=0;
     const auto gets=[&](const Fighter& u){return u.here&&!(u.now&(dead|petrified|zombie|virus))&&u.hp;};
     for(int i=0;i<partySize;++i)sharing+=gets(f[std::size_t(i)]);
-    const auto each=std::uint32_t(wonExperience_)/std::uint32_t(std::max(1,sharing));
+    const auto each=out.experience/std::uint32_t(std::max(1,sharing));
     for(int i=0;i<partySize;++i){
         const auto p=std::size_t(i);
         if(seat_[p]<0)continue;
@@ -61,10 +68,26 @@ Spoils Fight::settle(Game& game){
                 }
                 if(doors_.levels&&doors_.levels->gains())doors_.levels->gain(c,each+(u.can(ability::levelUp)?each>>1:0),[]{return 0;});
             }
+            if(game.boosts.healAfter){
+                c.hp=u.hpMost;c.mp=u.mpMost;c.mood=0;
+            }
         }
         if(doors_.learning)for(const auto& [who,action]:taught_)if(who==i)for(const auto& [place,own]:doors_.learning->list(c))if(own.number==action&&!own.settable&&std::size_t(place)<c.learned.size()&&c.learned[std::size_t(place)]<own.need){c.learned[std::size_t(place)]=own.need;grown.learnt.push_back(place);}
         grown.to=c.level;
         if(won||!grown.learnt.empty())out.grown.push_back(std::move(grown));
+    }
+    if(won&&game.boosts.reserveShare)for(std::size_t who=0;who<game.characters.size();++who){
+        if(who<game.known.size()&&!game.known[who])continue;
+        bool there=false;
+        for(int i=0;i<partySize;++i)if(seat_[std::size_t(i)]>=0&&game.party[std::size_t(seat_[std::size_t(i)])]==int(who))there=true;
+        if(there)continue;
+        auto& c=game.characters[who];
+        Spoils::Grown grown;
+        grown.character=c.row;grown.from=c.level;
+        if(doors_.learning)for(const int place:doors_.learning->gain(c,int(out.points)))grown.learnt.push_back(place);
+        if(doors_.levels&&doors_.levels->gains())doors_.levels->gain(c,each,[]{return 0;});
+        grown.to=c.level;
+        if(grown.to!=grown.from||!grown.learnt.empty())out.grown.push_back(std::move(grown));
     }
     game.shared=shared_;
     if(escaped)++game.fled;

@@ -121,6 +121,13 @@ public:
     // For the comparison with the reference: everybody's row, square, direction, whether they walk, and how far they have come.
     std::string state() const;
     std::size_t size() const {return here_.size();}
+    // Positions of visible people and chests on this map (for minimap overlay).
+    std::vector<std::array<int,3>> peopleSpots() const {
+        std::vector<std::array<int,3>> out;
+        for(const auto& s:here_)if(s.who&&s.who->figure>=0)out.push_back({s.x,s.y,s.level});
+        return out;
+    }
+    const std::vector<const Chest*>& chests() const {return chests_;}
 private:
     struct Somebody {
         const Person* who;

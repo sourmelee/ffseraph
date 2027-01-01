@@ -105,8 +105,8 @@ int main(int argc,char** argv){
         check(t.render(320,240).rgba!=quay,"and one sees the ship");
         int ticks=0;
         const int squares=t.walker().steps();
-        while(t.walker().steps()<squares+2){t.tick(1u);++ticks;}
-        check(ticks==walkSteps,"twice as quick as on foot");
+        while(t.walker().steps()<squares+2){t.tick(1u,true);++ticks;}
+        check(ticks==walkSteps,"twice as quick as on foot (dash does not alter vehicle speed)");
         check(t.walker().x()==12&&t.walker().y()==9,"over the water");
         check(t.address().person==nullptr,"nobody is spoken to from a ship");
         while(t.walker().y()>7)step(t,0);

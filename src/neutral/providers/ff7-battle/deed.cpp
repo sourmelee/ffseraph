@@ -350,7 +350,7 @@ void Fight::refused(const char* why){Happening h;h.kind=Happening::Kind::words;h
 // --- What it costs ---------------------------------------------------------------------------------
 bool Fight::pays(){
     auto& f=f_[std::size_t(d_.who)];
-    const int costs=d_.costs;
+    const int costs=(boosts_.freeMagic&&d_.who<partySize)?0:d_.costs;
     d_.costs=0;
     if(f.marks&mark::free||d_.fated)return true;
     bool cannot=false;
