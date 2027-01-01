@@ -12,6 +12,8 @@ struct SpeechPage {std::string speaker;std::vector<std::string> lines;};
 // The lines somebody says, cut into pages that fit. A line of the table begins a page; a break of line in it stays one;
 // a word that is wider than the window, or writing without spaces, is broken between two letters.
 std::vector<SpeechPage> speechPages(const PartyPageStyle&,const std::vector<Line>&);
+// How wide a line of that window can be, in the page's dots.
+int speechRoom(const PartyPageStyle&);
 FieldMenuPresentation speechWindow(const PartyPageStyle&,const SpeechPage&,bool more);
 // A question with its answers, one below the other; the answers are the page's lines (lineAt, pages.h).
 FieldMenuPresentation questionWindow(const PartyPageStyle&,const std::string& question,const std::vector<std::string>& answers,std::size_t cursor);

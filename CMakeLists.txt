@@ -189,8 +189,9 @@ if(SERAPH_MODULES)
     src/neutral/providers/ffd-levels/levels.cpp src/neutral/providers/ffd-jobs/jobs.cpp src/neutral/providers/ffd-jobs/rules.cpp
     src/neutral/providers/ffd-abilities/abilities.cpp src/neutral/providers/ffd-abilities/rules.cpp
     src/neutral/providers/ffd-equipment/equipment.cpp src/neutral/providers/ffd-equipment/rules.cpp
-    src/neutral/providers/ffd-magic/magic.cpp src/neutral/providers/ffd-magic/rules.cpp src/neutral/providers/ffd-use/use.cpp src/neutral/providers/ffd-use/rules.cpp
+    src/neutral/providers/ffd-magic/magic.cpp src/neutral/providers/ffd-magic/rules.cpp src/neutral/providers/ffd-use/use.cpp src/neutral/providers/ffd-use/rules.cpp src/neutral/providers/ffd-shops/shops.cpp
     src/neutral/core/parties.cpp src/neutral/providers/ffd-parties/parties.cpp src/neutral/providers/ffd-parties/rules.cpp
+    src/neutral/story_data.cpp src/neutral/story_people.cpp src/neutral/story_field.cpp src/neutral/story_field_draw.cpp src/neutral/story_play.cpp
     src/neutral/providers/ff8-levels/levels.cpp src/neutral/providers/ff8-weapons/weapons.cpp src/neutral/providers/ff8-gf/gf.cpp
     src/neutral/providers/ff8-junction/junction.cpp src/neutral/providers/ff8-stocks/stocks.cpp src/neutral/providers/ff8-use/use.cpp
     src/neutral/providers/ff8-look/look.cpp src/neutral/providers/ff8-shops/shops.cpp src/neutral/providers/ff8-refine/refine.cpp
@@ -853,6 +854,9 @@ if(SERAPH_MODULES)
   # A private run on the owner's files: the walls of a module's map against the map of Final Fantasy Dimensions it was made from.
   add_executable(seraph_neutral_walls tools/neutral_walls_check.cpp)
   target_link_libraries(seraph_neutral_walls PRIVATE seraph_neutral)
+  # The same for the story: a module's events in its own field and in Dimensions', step for step (needs the owner's game files).
+  add_executable(seraph_neutral_story_check tools/neutral_story_check.cpp)
+  target_link_libraries(seraph_neutral_story_check PRIVATE seraph_neutral)
 endif()
 add_executable(seraph_graphics_options_tests tests/graphics_options_tests.cpp)
 target_link_libraries(seraph_graphics_options_tests PRIVATE seraph_core)

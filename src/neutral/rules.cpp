@@ -10,6 +10,7 @@
 #include "providers/ff7-materia/materia.h"
 #include "providers/prism-training/training.h"
 #include "providers/ff7-shops/shops.h"
+#include "providers/ffd-shops/shops.h"
 #include "providers/ff7-ai/minds.h"
 #include "providers/ff7-atb/clock.h"
 #include "providers/ff7-battle/battle.h"
@@ -55,7 +56,7 @@ namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
 constexpr const char* notOpen="No ability that is set opens it.";
-constexpr std::array<Made,46> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,47> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"abilities","prism-training",makePrismTraining},
     {"resources","prism-use",makePrismUse},
@@ -64,7 +65,7 @@ constexpr std::array<Made,46> made{{{"growth","ff7-levels",makeFf7Levels},{"equi
     {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},{"encounters","ff7-encounters",makeFf7Encounters},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},{"equipment","ffd-equipment",makeFfdEquipment},
-    {"abilities","ffd-magic",makeFfdMagic},{"resources","ffd-use",makeFfdUse},{"resources","ffd-parties",makeFfdParties},
+    {"abilities","ffd-magic",makeFfdMagic},{"resources","ffd-use",makeFfdUse},{"resources","ffd-parties",makeFfdParties},{"resources","ffd-shops",makeFfdShops},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
     {"resources","ff8-shops",makeFf8Shops},{"resources","ff8-refine",makeFf8Refine},{"resources","ff8-remodel",makeFf8Remodel},{"look","ff8-look",makeFf8Look},
@@ -562,8 +563,9 @@ std::string Rules::buy(Game& game,const Good& good,int count) const {
     if(cost>game.gil)return "There is not enough gil.";
     const auto parts=shops->takes(good);
     for(const auto& part:parts)if(!doors_.bag||doors_.bag->count(game,part.number)<part.count*count)return "Something that it is made of is missing.";
-    if(shops->most(game,good)<count)return good.stone?"The stock has no room.":"No more of it can be carried.";
+    if(shops->most(game,good)<count)return good.stone?"The stock has no room.":good.spell?"The party knows it already.":"No more of it can be carried.";
     if(good.stone)*std::find_if(game.stock.begin(),game.stock.end(),[](const Stone& s){return s.kind<0;})=Stone{good.number,0};
+    else if(good.spell)learnTogether(game,Lesson::Kind::spell,good.number,true);
     else if(const int took=doors_.bag->add(game,good.number,count);took!=count){
         if(took)doors_.bag->take(game,good.number,took);
         return "The bag has no room for it.";

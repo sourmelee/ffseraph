@@ -7,6 +7,7 @@
 #include "story.h"
 #include "fleet.h"
 #include <bitset>
+#include <string>
 #include <vector>
 
 namespace seraph::neutral {
@@ -67,6 +68,9 @@ struct Game {
     int magicOrder=0;                  // the player's choices that change what a character is worth
     std::vector<std::uint8_t> shared;  // bytes the scripts of battles and maps leave each other
     std::uint32_t fled=0;              // battles run from
+    std::vector<std::string> names;    // by character: what the player calls them; empty, or not there: as the table has it
+    std::vector<std::uint8_t> tale;    // what a story that runs on the shared event machine keeps besides, in a form only it reads (story_field.h)
     std::uint32_t seconds=0;           // played, as a battle that asks for it is told; what counts them is who runs the game
+    std::string called(std::size_t who) const {return who<names.size()?names[who]:std::string();}
 };
 }

@@ -25,10 +25,13 @@
 #include "scenes.h"
 #include "settings.h"
 #include "speech.h"
+#include "story_play.h"
 #include "shelf.h"
 #include "travel.h"
 #include "walk.h"
+#include "../audio_assets.h"
 #include "../device_layout.h"
+#include "../field_control.h"
 #include "../frame_pacing.h"
 #include "../image_assets.h"
 #include "../ui_look.h"
@@ -224,8 +227,8 @@ public:
     }
     Sounds(const Sounds&)=delete;
     Sounds& operator=(const Sounds&)=delete;
-    void open(const Look* look){ // the menu's: the module's own, in every look
-        if((!look||look->sounds.empty())&&std::all_of(files_.begin(),files_.end(),[](const std::string& f){return f.empty();}))return;
+    void open(const Look* look,bool tells=false){ // the menu's: the module's own, in every look; `tells`: a story brings sounds of its own
+        if(!tells&&(!look||look->sounds.empty())&&std::all_of(files_.begin(),files_.end(),[](const std::string& f){return f.empty();}))return;
         if(SDL_InitSubSystem(SDL_INIT_AUDIO)!=0){say(SDL_GetError());return;}
         started_=true;
         want_.freq=44100;want_.format=AUDIO_S16SYS;want_.channels=2;want_.samples=512;want_.userdata=this;
@@ -248,7 +251,15 @@ public:
         if(again||row<0)begin(repeated,sound);
         else begin(once,sound);
     }
-    void quiet(){begin(once,nullptr);begin(repeated,nullptr);}
+    void quiet(){begin(once,nullptr);begin(repeated,nullptr);begin(second,nullptr);}
+    // A sound of a story that has its own (story_play.h), an Ogg file by its path, in one of two voices; empty: what plays there ends.
+    void told(std::size_t voice,const std::filesystem::path& file){
+        const auto which=voice?second:once;
+        if(!device_||file.empty()){begin(which,nullptr);return;}
+        auto found=heardFiles_.find(file.string());
+        if(found==heardFiles_.end())found=heardFiles_.emplace(file.string(),readOgg(file)).first;
+        begin(which,&found->second);
+    }
     void map(bool heard){ // a battle or the menu stands before the map: what is repeated there waits
         if(heard==heard_map_||!device_)return;
         SDL_LockAudioDevice(device_);heard_map_=heard;SDL_UnlockAudioDevice(device_);
@@ -259,7 +270,7 @@ public:
         if(device_)SDL_UnlockAudioDevice(device_);
     }
 private:
-    enum Which {menu,once,repeated,voices};
+    enum Which {menu,once,repeated,second,voices};
     struct Voice {const std::vector<std::int16_t>* sound=nullptr;std::size_t at=0;};
     void begin(Which which,const std::vector<std::int16_t>* sound){
         if(!device_)return;
@@ -301,11 +312,27 @@ private:
         if(made.empty())say("sounds/"+name+".wav cannot be played");
         return made;
     }
+    std::vector<std::int16_t> readOgg(const std::filesystem::path& file) const {
+        std::vector<std::int16_t> made;
+        try{
+            const auto clip=decodeVorbis(Bytes::load(file));
+            SDL_AudioCVT change;
+            const auto size=clip.samples.size()*sizeof(std::int16_t);
+            if(size&&size<16u<<20&&SDL_BuildAudioCVT(&change,AUDIO_S16SYS,Uint8(clip.channels),int(clip.rate),want_.format,want_.channels,want_.freq)>=0){
+                std::vector<Uint8> room(size*std::size_t(std::max(1,change.len_mult)));
+                std::memcpy(room.data(),clip.samples.data(),size);
+                change.buf=room.data();change.len=int(size);change.len_cvt=int(size);
+                if(!change.needed||SDL_ConvertAudio(&change)==0){made.resize(std::size_t(change.len_cvt)/4*2);std::memcpy(made.data(),room.data(),made.size()*2);}
+            }
+        }catch(const std::exception& error){say(file.filename().string()+": "+error.what());}
+        return made;
+    }
     static void say(const std::string& why){std::cerr<<"FFSeraph: a sound is missing: "<<why<<'\n';}
     const Module& module_;
     std::vector<std::string> files_;                      // of `effects`
     std::map<std::string,std::vector<std::int16_t>> heard_; // the menu's, by what happened
     std::map<int,std::vector<std::int16_t>> read_;        // the scenes', as they are asked for
+    std::map<std::string,std::vector<std::int16_t>> heardFiles_; // a story's, by their files
     SDL_AudioSpec want_{};
     SDL_AudioDeviceID device_=0;
     bool started_=false,heard_map_=true;
@@ -372,6 +399,40 @@ std::optional<unsigned> heldDirection(SDL_GameController* pad){
     if(key(SDL_SCANCODE_LEFT,SDL_SCANCODE_A)||button(SDL_CONTROLLER_BUTTON_DPAD_LEFT)||axis(SDL_CONTROLLER_AXIS_LEFTX)<-far)return 2u;
     if(key(SDL_SCANCODE_RIGHT,SDL_SCANCODE_D)||button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)||axis(SDL_CONTROLLER_AXIS_LEFTX)>far)return 3u;
     return std::nullopt;
+}
+
+// What a key means in the menu, and which key a button stands for.
+std::optional<Menu::Key> menuKey(int key){
+    switch(key){
+    case SDLK_UP:case SDLK_w:return Menu::Key::up;
+    case SDLK_DOWN:case SDLK_s:return Menu::Key::down;
+    case SDLK_LEFT:case SDLK_a:return Menu::Key::left;
+    case SDLK_RIGHT:case SDLK_d:return Menu::Key::right;
+    case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:return Menu::Key::ok;
+    case SDLK_BACKSPACE:case SDLK_ESCAPE:return Menu::Key::back;
+    case SDLK_q:return Menu::Key::previous;
+    case SDLK_e:return Menu::Key::next;
+    case SDLK_z:return Menu::Key::less;
+    case SDLK_x:return Menu::Key::more;
+    case SDLK_o:return Menu::Key::order;
+    default:return std::nullopt;
+    }
+}
+int padKey(int button){
+    switch(button){
+    case SDL_CONTROLLER_BUTTON_DPAD_UP:return SDLK_UP;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:return SDLK_DOWN;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:return SDLK_LEFT;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:return SDLK_RIGHT;
+    case SDL_CONTROLLER_BUTTON_A:return SDLK_RETURN;
+    case SDL_CONTROLLER_BUTTON_B:return SDLK_BACKSPACE;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:return SDLK_q;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:return SDLK_e;
+    case SDL_CONTROLLER_BUTTON_X:return SDLK_z;
+    case SDL_CONTROLLER_BUTTON_Y:return SDLK_x;
+    case SDL_CONTROLLER_BUTTON_RIGHTSTICK:return SDLK_o;
+    default:return 0;
+    }
 }
 
 // The window, kept while one goes from the list of modules to a module and back.
@@ -448,7 +509,7 @@ public:
         const std::vector<std::string> loud{"Off","1","2","3","4","5","6","7","8","9","10"};
         const Songs songs(module.tables);
         if(songs.any())menu_.options.push_back({"Music",loud,8,"How loud the songs are."});
-        if((menu_.rules().look()&&!menu_.rules().look()->sounds.empty())||module.tables.find("effects"))menu_.options.push_back({"Sounds",loud,8,"How loud the sounds of the menu and of scenes are."});
+        if((menu_.rules().look()&&!menu_.rules().look()->sounds.empty())||module.tables.find("effects")||StoryPlay::tells(module))menu_.options.push_back({"Sounds",loud,8,"How loud the sounds of the menu and of scenes are."});
         if(menu_.rules().actions()){
             menu_.options.push_back({"Battle speed",{"Fast","Normal","Slow"},1,"How quickly the gauges of a battle fill."});
             menu_.options.push_back({"Battle clock",{"Wait","Active"},0,"Wait: the gauges stand still while a list is open or somebody is aimed at. Active: they go on."});
@@ -527,6 +588,12 @@ public:
     // Somebody says something: shown over the map, a page at a time, until it is all said.
     void say(std::vector<Line> lines){said_=std::move(lines);saidPage_=0;}
     bool speaking()const{return !said_.empty();}
+    // A story (story_play.h) over the map, in the menu's look.
+    void letters(StoryPlay& story,int width,int height){width_=width;height_=height;story.letters(styled());}
+    void drawStory(const StoryPlay& story,StoryPlay::Lies lies,int width,int height){
+        width_=width;height_=height;
+        for(const auto& page:story.pages(styled(),lies))painter_.paint(page,true);
+    }
     void drawSpeech(int width,int height){
         width_=width;height_=height;
         const auto style=styled();
@@ -730,8 +797,198 @@ private:
 constexpr int closingSteps=18; // steps of the game the map takes to close before a battle
 constexpr int placeShown=75; // steps of the game the name of a place stands over the map
 
+// A module whose story runs on the shared event machine (story_play.h). The map, everybody on it and what they say are
+// the story's; the menu, its shops and its saved games are the module's, as in every other.
+//
+// Enter, Space or A: ask, go on. Arrows, W A S D: walk, choose; Shift or X with them: run. Tab or Start: the menu.
+// Backspace or B: back. Esc on the map asks whether the module is to be left. With the cheats of a module F2 begins another chapter.
+Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_view initialLook){
+    auto& renderer=stage.renderer;
+    SDL_SetWindowTitle(stage.window.get(),(module.title+" - FFSeraph modules test").c_str());
+    const auto chance=std::uint32_t(std::chrono::system_clock::now().time_since_epoch().count());
+    Settings settings(keepFolder()/"module-settings.txt");
+    MenuWindow menu(renderer.get(),module,programFolder(),settings,chance,initialLook);
+    auto story=std::make_unique<StoryPlay>(module,menu.menu(),chance);
+    const StoryFiles files(module.folder,module.tables);
+    Sounds sounds(module);
+    Music music(module.folder,module.tables,MusicDevice::rate);
+    Listening listening(music,module.tables);
+    int hears=Songs::silence;
+    float loud=1;
+    const auto listen=[&]{
+        const auto heard=story->field().heard();
+        if(heard.song){
+            const int song=*heard.song>0?*heard.song:int(Songs::silence);
+            if(heard.anew||song!=hears)music.over(song);
+            hears=song;
+        }
+        loud=heard.loud;
+        for(std::size_t voice=0;voice<heard.sounds.size();++voice)if(heard.sounds[voice])
+            sounds.told(voice,*heard.sounds[voice]<0?std::filesystem::path():files.path("sound",*heard.sounds[voice],2));
+    };
+    bool menuOpen=false;
+    SaveFolder saves(module,keepFolder()/module.id/"saves",
+        [&]{return SaveFolder::Now{story->spot(),menu.seconds(),story->place()};},
+        [&](const SaveFolder::Now& now){sounds.quiet();hears=Songs::silence;music.over(Songs::silence);story->goOn();menu.goOn(now.seconds);});
+    menu.menu().saves=&saves;
+    menu.menu().jukebox=&listening;
+    sounds.open(menu.menu().rules().look(),true);
+    std::unique_ptr<MusicDevice> device;
+    if(music.songs().any())device=std::make_unique<MusicDevice>(music);
+    Words words(renderer.get());
+    Painter painter(renderer.get(),module,nullptr);
+    Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
+    int textureWidth=0,textureHeight=0;
+    std::string notice;                              // over the map for a while: a battle that could not be fought
+    int noticeSteps=0;
+    std::size_t fought=0;
+    bool confirm=false;
+    std::uint32_t tapped=0;                          // keys that were pressed and let go between two steps
+    std::optional<Left> leftFor;
+    std::optional<int> another;                      // the chapter to begin with
+    const auto& cheats=module.ruleset.cheats;
+    const bool everything=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
+    constexpr std::uint32_t up=0x20000U,down=0x80000U,left=0x10000U,right=0x40000U,back=0x400000U;
+    const auto dots=[&](int x,int y){
+        int windowWidth=0,windowHeight=0,outputWidth=0,outputHeight=0;
+        SDL_GetWindowSize(stage.window.get(),&windowWidth,&windowHeight);
+        SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+        return std::array<double,2>{windowWidth?double(x)*outputWidth/windowWidth:0,windowHeight?double(y)*outputHeight/windowHeight:0};
+    };
+    const auto act=[&](int key,bool pad){
+        const auto pressed=menuKey(key);
+        if(!pressed)return;
+        if(!menu.press(*pressed,pad))menuOpen=false;
+        sounds.play(Menu::eventName(menu.event()));
+        if(!menuOpen)story->menuClosed();
+    };
+    const auto wantsMenu=[&]{if(story->openMenu())sounds.play(Menu::eventName(Menu::Event::ok));};
+    const auto wantsAway=[&]{
+        menu.ask("Leave the game? What is not saved is lost.",{"Go on",fromList?"List of modules":"Leave"},[&](std::size_t which){if(which)leftFor=Left::back;});
+    };
+    const auto wantsChapter=[&]{
+        const auto all=story->chapters();
+        std::vector<std::string> names{"Go on here"};
+        for(const auto& one:all)names.push_back(one.second);
+        menu.ask("Begin which chapter? This game is lost.",std::move(names),[&,all](std::size_t which){if(which)another=all[which-1].first;});
+    };
+    using Clock=std::chrono::steady_clock;
+    auto next=Clock::now();
+    for(;;){
+        for(SDL_Event e;SDL_PollEvent(&e);){
+            if(e.type==SDL_QUIT)return Left::closed;
+            if(stage.padEvent(e))continue;
+            const bool key=e.type==SDL_KEYDOWN,pad=e.type==SDL_CONTROLLERBUTTONDOWN,once=key&&!e.key.repeat;
+            const int means=key?int(e.key.keysym.sym):pad?padKey(e.cbutton.button):0;
+            if(menu.asking()){
+                if(e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu.answerAt(at[0],at[1],false);}
+                else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menu.answerAt(at[0],at[1],true);}
+                else if(const auto pressed=menuKey(means);pressed&&(*pressed==Menu::Key::up||*pressed==Menu::Key::down||*pressed==Menu::Key::ok))menu.answer(*pressed);
+                continue;
+            }
+            if(menuOpen){
+                if(once&&means==SDLK_TAB&&menu.menu().page().empty())act(SDLK_BACKSPACE,false);
+                else if(key||pad)act(means,pad);
+                else if(e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu.move(at[0],at[1]);}
+                else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){
+                    const auto at=dots(e.button.x,e.button.y);
+                    menuOpen=menu.click(at[0],at[1]);sounds.play(Menu::eventName(menu.event()));
+                    if(!menuOpen)story->menuClosed();
+                }else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(SDLK_BACKSPACE,false);
+                else if(e.type==SDL_MOUSEWHEEL&&e.wheel.y)menu.turn(e.wheel.y);
+                continue;
+            }
+            if(story->typing()){
+                if(e.type==SDL_TEXTINPUT)story->type(e.text.text);
+                else if(key&&means==SDLK_BACKSPACE)story->rubOut();
+                else if((once&&(means==SDLK_RETURN||means==SDLK_KP_ENTER))||(pad&&means==SDLK_RETURN))story->typed(true);
+                else if((once&&means==SDLK_ESCAPE)||(pad&&means==SDLK_BACKSPACE))story->typed(false);
+                continue;
+            }
+            if((once&&(means==SDLK_RETURN||means==SDLK_KP_ENTER||means==SDLK_SPACE))||(pad&&means==SDLK_RETURN)||(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT))confirm=true;
+            else if((once&&means==SDLK_TAB)||(pad&&e.cbutton.button==SDL_CONTROLLER_BUTTON_START))wantsMenu();
+            else if(once&&means==SDLK_F2&&everything&&story->mayBeLeft())wantsChapter();
+            else if((once&&means==SDLK_ESCAPE)||(pad&&e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK)){if(story->mayBeLeft())wantsAway();else tapped|=back;}
+            else if((once||pad)&&menuKey(means))switch(*menuKey(means)){
+                case Menu::Key::up:tapped|=up;break;
+                case Menu::Key::down:tapped|=down;break;
+                case Menu::Key::left:tapped|=left;break;
+                case Menu::Key::right:tapped|=right;break;
+                case Menu::Key::back:tapped|=back;break;
+                default:break;
+            }
+        }
+        if(leftFor)return *leftFor;
+        if(another){ // a new game from there
+            sounds.quiet();hears=Songs::silence;music.over(Songs::silence);
+            menu.menu().game()=menu.menu().rules().newGame(chance+story->field().frame);
+            story=std::make_unique<StoryPlay>(module,menu.menu(),chance+story->field().frame,*std::exchange(another,std::nullopt));
+            fought=0;noticeSteps=0;
+        }
+        const auto now=Clock::now();
+        int due=0;
+        while(next<=now&&due<4){next+=gameTick;++due;}
+        if(next<=now)next=now+gameTick;
+        int outputWidth=0,outputHeight=0;
+        SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
+        if(outputWidth>0&&outputHeight>0)menu.letters(*story,outputWidth,outputHeight);
+        if(!menuOpen)listening.stop();
+        for(int step=0;step<due&&!menuOpen&&!menu.asking();++step){
+            std::uint32_t keys=std::exchange(tapped,0U);
+            if(const auto to=heldDirection(stage.pad.get()))keys|=std::array<std::uint32_t,4>{up,down,left,right}[*to];
+            const auto* held=SDL_GetKeyboardState(nullptr);
+            if(held[SDL_SCANCODE_LSHIFT]||held[SDL_SCANCODE_RSHIFT]||(stage.pad&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_X)))keys|=fieldDashInput;
+            const auto wants=story->step(keys,std::exchange(confirm,false));
+            listen();
+            if(wants==StoryPlay::Wants::menu)menuOpen=true;
+            else if(wants==StoryPlay::Wants::leave)return fromList?Left::back:Left::anew;
+            if(const auto& fights=story->field().fights();fights.size()!=fought){
+                fought=fights.size();noticeSteps=2*placeShown;
+                notice="Battle "+std::to_string(fights.back().formation)+" counts as won: battles are not built yet.";
+            }else if(noticeSteps>0)--noticeSteps;
+        }
+        music.loudness(menu.loudness("Music")*loud);music.older(menu.older());sounds.loudness(menu.loudness("Sounds"));
+        music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
+        if(story->typing()!=(SDL_IsTextInputActive()==SDL_TRUE)){if(story->typing())SDL_StartTextInput();else SDL_StopTextInput();}
+
+        const auto [width,height,scale]=stage.size(); // a larger window shows more of the map
+        if(width>0&&height>0){
+            SDL_SetRenderDrawColor(renderer.get(),0,0,0,255);
+            SDL_RenderClear(renderer.get());
+            if(menuOpen)menu.draw(outputWidth,outputHeight);
+            else{
+                if(!texture||width!=textureWidth||height!=textureHeight){
+                    texture.reset(SDL_CreateTexture(renderer.get(),SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STREAMING,width,height));
+                    if(!texture)throw std::runtime_error(std::string("The picture could not be made: ")+SDL_GetError());
+                    textureWidth=width;textureHeight=height;
+                }
+                const auto frame=story->picture({(640-width)/2,(384-height)/2,width,height});
+                SDL_UpdateTexture(texture.get(),nullptr,frame.rgba.data(),width*4);
+                const SDL_Rect whole{0,0,width*scale,height*scale};
+                SDL_RenderCopy(renderer.get(),texture.get(),nullptr,&whole);
+                menu.drawStory(*story,StoryPlay::Lies::inPicture,outputWidth,outputHeight);
+                SDL_SetRenderDrawBlendMode(renderer.get(),SDL_BLENDMODE_BLEND);
+                for(const auto color:story->field().fades()){
+                    SDL_SetRenderDrawColor(renderer.get(),Uint8(color>>24),Uint8(color>>16),Uint8(color>>8),Uint8(color));
+                    SDL_RenderFillRect(renderer.get(),nullptr);
+                }
+                menu.drawStory(*story,StoryPlay::Lies::overIt,outputWidth,outputHeight);
+                if(noticeSteps>0&&words.ready()){
+                    const int high=words.lineHeight()+10,wide=words.width(notice)+18;
+                    painter.box((width-wide)/2,6,wide,high,scale);
+                    painter.words(words,notice,(width-wide)/2+9,11,scale);
+                }
+                if(menu.asking())menu.drawQuestion(outputWidth,outputHeight);
+            }
+            SDL_RenderPresent(renderer.get());
+        }
+        SDL_Delay(1);
+    }
+}
+
 Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,std::string_view initialLook={}){
     const auto module=loadModule(folder);
+    if(StoryPlay::tells(module))return playStory(stage,module,fromList,initialLook);
     Traveller traveller(module);
     auto& renderer=stage.renderer;
     SDL_SetWindowTitle(stage.window.get(),(module.title+" - FFSeraph modules test").c_str());
@@ -848,22 +1105,9 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
         });
     };
     const auto act=[&](int key,bool pad=false){ // what a key or a button does in the open menu
-        Menu::Key pressed;
-        switch(key){
-        case SDLK_UP:case SDLK_w:pressed=Menu::Key::up;break;
-        case SDLK_DOWN:case SDLK_s:pressed=Menu::Key::down;break;
-        case SDLK_LEFT:case SDLK_a:pressed=Menu::Key::left;break;
-        case SDLK_RIGHT:case SDLK_d:pressed=Menu::Key::right;break;
-        case SDLK_RETURN:case SDLK_KP_ENTER:case SDLK_SPACE:pressed=Menu::Key::ok;break;
-        case SDLK_BACKSPACE:case SDLK_ESCAPE:pressed=Menu::Key::back;break;
-        case SDLK_q:pressed=Menu::Key::previous;break;
-        case SDLK_e:pressed=Menu::Key::next;break;
-        case SDLK_z:pressed=Menu::Key::less;break;
-        case SDLK_x:pressed=Menu::Key::more;break;
-        case SDLK_o:pressed=Menu::Key::order;break;
-        default:return;
-        }
-        if(!menu->press(pressed,pad))menuOpen=false; // back on the first page closes it
+        const auto pressed=menuKey(key);
+        if(!pressed)return;
+        if(!menu->press(*pressed,pad))menuOpen=false; // back on the first page closes it
         sounds.play(Menu::eventName(menu->event()));
     };
     // The player asks on the map: somebody speaks, a chest is opened, a way is taken.
@@ -957,20 +1201,7 @@ Left play(GameWindow& stage,const std::filesystem::path& folder,bool fromList,st
             else if(!menuOpen&&mayPassWalls&&((e.type==SDL_KEYDOWN&&!e.key.repeat&&e.key.keysym.sym==SDLK_g)||
                                 (e.type==SDL_CONTROLLERBUTTONDOWN&&e.cbutton.button==SDL_CONTROLLER_BUTTON_Y)))traveller.setThroughWalls(!traveller.throughWalls());
             else if(menuOpen&&e.type==SDL_KEYDOWN)act(e.key.keysym.sym); // a held key repeats: lists are long
-            else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)switch(e.cbutton.button){
-                case SDL_CONTROLLER_BUTTON_DPAD_UP:act(SDLK_UP,true);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_DOWN:act(SDLK_DOWN,true);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:act(SDLK_LEFT,true);break;
-                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:act(SDLK_RIGHT,true);break;
-                case SDL_CONTROLLER_BUTTON_A:act(SDLK_RETURN,true);break;
-                case SDL_CONTROLLER_BUTTON_B:act(SDLK_BACKSPACE,true);break;
-                case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:act(SDLK_q,true);break;
-                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:act(SDLK_e,true);break;
-                case SDL_CONTROLLER_BUTTON_X:act(SDLK_z,true);break;
-                case SDL_CONTROLLER_BUTTON_Y:act(SDLK_x,true);break;
-                case SDL_CONTROLLER_BUTTON_RIGHTSTICK:act(SDLK_o,true);break;
-                default:break;
-            }
+            else if(menuOpen&&e.type==SDL_CONTROLLERBUTTONDOWN)act(padKey(e.cbutton.button),true);
             else if(menuOpen&&e.type==SDL_MOUSEMOTION){const auto at=dots(e.motion.x,e.motion.y);menu->move(at[0],at[1]);}
             else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){const auto at=dots(e.button.x,e.button.y);menuOpen=menu->click(at[0],at[1]);sounds.play(Menu::eventName(menu->event()));}
             else if(menuOpen&&e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(SDLK_BACKSPACE);

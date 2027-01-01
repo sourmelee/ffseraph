@@ -199,6 +199,7 @@ std::vector<std::pair<int,Socket>> Menu::sockets() const {
 }
 std::string Menu::named(std::string_view table,long long row,std::string_view otherwise) const {
     if(row<0)return std::string(otherwise);
+    if(table=="characters")if(auto own=game_.called(std::size_t(row));!own.empty())return own; // what the player calls them
     const auto name=rules_.name(table,row);
     return name.empty()?std::string(otherwise)+" "+std::to_string(row):name;
 }
@@ -346,6 +347,14 @@ void Menu::enter(const std::string& page){
     }
 }
 void Menu::readSlots(){slots_=saves->slots();}
+bool Menu::openPage(const std::string& page){
+    if(!built(page)||(aboutOne(page)&&members().empty()))return false;
+    list_=choosing_=false;asks_=Asks::nothing;said_.clear();
+    enter(page);
+    alone_=page_==page;
+    if(alone_)choosing_=false;
+    return alone_;
+}
 void Menu::toLoad(){
     if(!saves)return;
     list_=choosing_=false;asks_=Asks::nothing;said_.clear();
@@ -389,7 +398,7 @@ void Menu::store(Deed deed){
     said_=deed==Deed::save?saves->save(cursor_,rules_,game_):deed==Deed::load?saves->load(cursor_,rules_,game_):saves->erase(cursor_);
     const bool done=said_.empty();
     if(done&&deed==Deed::load){ // the game goes on from there
-        loads_=false;
+        loads_=alone_=false;
         slot_=cursor_;list_=false;left_=true;page_.clear();cursor_=0;who_=0;leaf_=0;bar_=false;asks_=Asks::nothing;partner_=-1;
         event_=Event::used;
         return;
@@ -1000,11 +1009,13 @@ std::vector<Menu::Ware> Menu::wares() const {
 }
 std::string Menu::wareName(const Ware& ware) const {
     if(ware.good.stone)return named(rules_.stones()?rules_.stones()->table():"materia",ware.good.number,"Stone");
+    if(ware.good.spell)return named(rules_.jobs()?rules_.jobs()->spells():"magic",ware.good.number,"Spell");
     const auto* kind=rules_.bag()->kindOf(ware.good.number);
     return kind?named(kind->table,ware.good.number-kind->first,capital(kind->table)):"Thing "+std::to_string(ware.good.number);
 }
 std::string Menu::wareHelp(const Ware& ware) const {
     if(ware.good.stone)return help(rules_.stones()?rules_.stones()->table():"materia",ware.good.number);
+    if(ware.good.spell)return help(rules_.jobs()?rules_.jobs()->spells():"magic",ware.good.number);
     const auto* kind=rules_.bag()->kindOf(ware.good.number);
     return kind?help(kind->table,ware.good.number-kind->first):std::string();
 }
@@ -1299,7 +1310,7 @@ bool Menu::press(Key key){
         event_=Event::back;
         if(choosing_){choosing_=false;break;}
         if(page_.empty())return false;
-        if(loads_){loads_=false;page_.clear();cursor_=0;return false;}
+        if(loads_||alone_){loads_=alone_=false;page_.clear();cursor_=0;return false;}
         if(page_=="jobs"){bar_=true;break;} // to the bar first
         if(byCommand()&&!bar_){bar_=true;cursor_=0;break;} // to the commands first
         if(byCommand())bar_=false;

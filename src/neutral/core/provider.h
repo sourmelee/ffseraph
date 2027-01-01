@@ -418,7 +418,7 @@ struct LimitDoor {
 // Door "shops": what shops sell and what they pay. Which shop is open, a
 // script of the field or the menu's cheat says; the caller moves the things
 // and the gil (Rules::buy, sell).
-struct Good {bool stone=false;int number=0,recipe=-1;}; // a kind of stone, or a number of the bag; recipe: which of the shop's recipes makes it, -1 it is sold as it is
+struct Good {bool stone=false;int number=0,recipe=-1;bool spell=false;}; // a kind of stone, or a number of the bag, or a row of the spells, which everybody who carries the bag then knows; recipe: which of the shop's recipes makes it, -1 it is sold as it is
 struct Part {int number=0,count=0;};                   // of the bag
 struct ShopsDoor {
     virtual ~ShopsDoor()=default;

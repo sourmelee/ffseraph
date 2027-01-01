@@ -132,6 +132,8 @@ public:
     // The game is over: nothing but a saved game can be chosen, on the page `save`, until one is loaded or the page is left.
     void toLoad();
     bool loads() const {return loads_;}
+    // One page by itself, as a story opens it (order, save): leaving it leaves the menu. False: this menu has no such page.
+    bool openPage(const std::string& page);
     // Where the page `save` keeps games, when the window has such a place. It must outlive the menu.
     Saves* saves=nullptr;
     // Who plays the module's songs, when the window can: the page `songs`, opened by a cheat, lets the player listen to each. It must outlive the menu.
@@ -260,7 +262,7 @@ private:
     std::vector<std::string> entries_;
     std::string page_,said_;
     std::size_t entry_=0,who_=0,cursor_=0,listCursor_=0;
-    bool list_=false,everybody_=false,choosing_=false,bar_=false,left_=false,loads_=false;
+    bool list_=false,everybody_=false,choosing_=false,bar_=false,left_=false,loads_=false,alone_=false;
     bool anybody_=false;                               // on `order`: opened by the cheat
     JobAct jobAct_=JobAct::change;
     WearAct wearAct_=WearAct::strongest;

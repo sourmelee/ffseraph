@@ -55,8 +55,10 @@ std::vector<SpeechPage> speechPages(const PartyPageStyle& style,const std::vecto
     }
     return out;
 }
+int speechRoom(const PartyPageStyle& style){return Speech(style).room;}
 FieldMenuPresentation speechWindow(const PartyPageStyle& style,const SpeechPage& page,bool more){
     Speech frame(style);
+    frame.rows=std::max(frame.rows,int(page.lines.size())+(page.speaker.empty()?0:1)); // a story says how many lines it shows at once
     const int high=frame.rows*style.step+2*frame.pad+2;
     const Rect at{(frame.W-frame.wideWindow)/2,frame.H-high-4,frame.wideWindow,high};
     frame.window(at);

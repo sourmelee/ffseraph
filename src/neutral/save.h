@@ -36,6 +36,10 @@
 //   CHST  the chests that are opened, by their marks
 //   MADE  the cards, what the player knows how to make, the shops visited
 //   BTLS  what battles leave behind, and who stands in the back row
+//   STRY  how far the story has come: its number, its marks, its countdown
+//   RIDE  what one rides, sails and flies, and where it waits
+//   TALE  names the player gave, and what a story on the shared event machine
+//         keeps in its own form (story_field.h)
 //   PRTS  the parties and the bags that wait, and what everybody knows who carries a bag
 #include "core/whereabouts.h"
 #include "module.h"

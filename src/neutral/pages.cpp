@@ -18,7 +18,7 @@ struct Pages:PageFrame {
     // --- What there is to say ----------------------------------------------
     struct Side {std::string label,value;std::uint32_t color=ink;bool name=false;}; // name: the label is what is meant, not what it is called
     // Who has no name in the tables (the player gives it) is counted from one.
-    std::string name(int who)const{auto called=rules.name("characters",who);return called.empty()?"Character "+std::to_string(who+1):called;}
+    std::string name(int who)const{auto called=game.called(std::size_t(who));if(called.empty())called=rules.name("characters",who);return called.empty()?"Character "+std::to_string(who+1):called;}
     const Worth* worth(int who){
         const auto [at,fresh]=worths_.try_emplace(who);
         if(fresh)try{at->second=rules.worth(game,who);}catch(const std::exception&){}
@@ -1360,10 +1360,10 @@ struct Pages:PageFrame {
         const bool makes=menu.makes();
         if(makes){page.deed="Make";page.entry="Synthesize";page.buys=false;}
         const auto held=[&](const Menu::Ware& ware)->int{
-            return ware.good.stone?int(std::count_if(game.stock.begin(),game.stock.end(),[&](const Stone& stone){return stone.kind==ware.good.number;})):rules.bag()->count(game,ware.good.number);
+            return ware.good.stone?int(std::count_if(game.stock.begin(),game.stock.end(),[&](const Stone& stone){return stone.kind==ware.good.number;})):ware.good.spell?int(std::size_t(ware.good.number)<game.together.spells.size()&&game.together.spells[std::size_t(ware.good.number)]):rules.bag()->count(game,ware.good.number);
         };
         const auto wearable=[&](const Good& good){
-            const auto* kind=good.stone||!rules.equipment()?nullptr:rules.bag()->kindOf(good.number);
+            const auto* kind=good.stone||good.spell||!rules.equipment()?nullptr:rules.bag()->kindOf(good.number);
             const auto& places=rules.equipment()?rules.equipment()->places():std::vector<Place>{};
             // Where all things lie in one table it is not enough that the place takes from it: somebody has to be able to wear it.
             for(std::size_t place=0;kind&&place<places.size();++place)if(places[place].table==kind->table)
@@ -1372,7 +1372,7 @@ struct Pages:PageFrame {
         };
         for(const auto& ware:all){
             const auto price=menu.warePrice(ware);
-            page.offers.push_back({menu.wareName(ware),std::to_string(ware.good.stone?1:ware.count),price<0?"--":grouped(price),-1,price>=0&&(now.selling||rules.shops()->ready(game,ware.good))});
+            page.offers.push_back({menu.wareName(ware),std::to_string(ware.good.stone||ware.good.spell?1:ware.count),price<0?"--":grouped(price),-1,price>=0&&(now.selling||rules.shops()->ready(game,ware.good))});
             page.compares=page.compares||wearable(ware.good);
         }
         const auto* chosen=cursor<int(all.size())?&all[std::size_t(cursor)]:nullptr;
@@ -1380,7 +1380,7 @@ struct Pages:PageFrame {
         if(chosen){
             page.owned=std::to_string(held(*chosen));page.item=menu.wareName(*chosen);
             page.total=grouped(std::max(0LL,menu.warePrice(*chosen))*now.quantity)+" gil";
-            page.single=chosen->good.stone;
+            page.single=chosen->good.stone||chosen->good.spell;
             if(wearable(chosen->good)){ // what the characters the player knows wear of it
                 int worn=0;
                 const auto* kind=rules.bag()->kindOf(chosen->good.number);
