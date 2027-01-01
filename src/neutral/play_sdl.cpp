@@ -1270,7 +1270,7 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
     std::optional<int> another;                      // the chapter to begin with
     const auto& cheats=module.ruleset.cheats;
     const bool everything=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
-    constexpr std::uint32_t up=0x20000U,down=0x80000U,left=0x10000U,right=0x40000U,back=0x400000U;
+    constexpr std::uint32_t up=0x20000U,down=0x80000U,left=0x10000U,right=0x40000U,accept=0x100000U,back=0x400000U;
     const auto dots=[&](int x,int y){
         int windowWidth=0,windowHeight=0,outputWidth=0,outputHeight=0;
         SDL_GetWindowSize(stage.window.get(),&windowWidth,&windowHeight);
@@ -1327,7 +1327,7 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
                 else if((once&&means==SDLK_ESCAPE)||(pad&&means==SDLK_BACKSPACE))story->typed(false);
                 continue;
             }
-            if((once&&(means==SDLK_RETURN||means==SDLK_KP_ENTER||means==SDLK_SPACE))||(pad&&means==SDLK_RETURN)||(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT))confirm=true;
+            if((once&&(means==SDLK_RETURN||means==SDLK_KP_ENTER||means==SDLK_SPACE))||(pad&&means==SDLK_RETURN)||(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT)){confirm=true;tapped|=accept;}
             else if((once&&means==SDLK_TAB)||(pad&&e.cbutton.button==SDL_CONTROLLER_BUTTON_START))wantsMenu();
             else if(once&&means==SDLK_F2&&everything&&story->mayBeLeft())wantsChapter();
             else if((once&&means==SDLK_ESCAPE)||(pad&&e.cbutton.button==SDL_CONTROLLER_BUTTON_BACK)){if(story->mayBeLeft())wantsAway();else tapped|=back;}
