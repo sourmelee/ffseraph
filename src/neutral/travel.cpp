@@ -69,6 +69,15 @@ const Way* Ways::into(int row,int vehicle) const {
     for(const auto& w:ways_)if(w.kind==Way::Kind::to&&w.remembers&&w.toMap==row&&w.map!=row&&(vehicle<0?!w.by:(w.by>>vehicle&1))&&!file(w.map).empty())return &w;
     return nullptr;
 }
+std::vector<const Way*> Ways::onMap(int row,int level,const Story& story) const {
+    std::vector<const Way*> out;
+    if(row<0||std::size_t(row)>=on_.size())return out;
+    for(const auto i:on_[std::size_t(row)]){
+        const auto& w=ways_[i];
+        if((level<0||w.level<0||w.level==level)&&w.when.holds(story))out.push_back(&w);
+    }
+    return out;
+}
 
 Traveller::Traveller(const Module& module):module_(module),ways_(module.tables),residents_(module.tables),fights_(module.tables),vehicles_(module.tables),walker_(std::make_unique<Walker>(module)){
     figure_=figureOfCharacter(module.tables,std::size_t(module.ruleset.startParty.front())); // the walker above has refused a module that begins with nobody
@@ -333,17 +342,20 @@ void Traveller::follow(){
         figure_=figure;
     }catch(const std::exception&){} // who has no figure to walk with: whoever walked goes on
 }
-void Traveller::tick(std::optional<unsigned> direction){
+void Traveller::tick(std::optional<unsigned> direction,bool dash){
     follow();
     crowd_->said();
     arrived_=false;
     const bool still=dark_!=0; // while the picture changes nobody moves
     // Who sits in something quick goes several steps of who walks, a square at most.
+    // Animation advances once per 30 Hz game tick (matching regular FFSeraph's single motor tick).
+    // Dash applies on foot only; vehicles keep their own `quick` speed.
+    const bool onFootDash=dash&&fleet_->in<0;
     const auto many=[&]{return quick_&&!still&&fleet_->in>=0&&boards_<0?std::min(walkSteps,vehicles_.all()[std::size_t(fleet_->in)].quick):1;};
-    for(int n=0;n<many()&&(!n||!dark_);++n)step(direction);
+    for(int n=0;n<many()&&(!n||!dark_);++n)step(direction,n==0,onFootDash);
     if(!still&&!dark_)crowd_->tick([this](int x,int y,int level){return walker_->on(x,y,level);});
 }
-void Traveller::step(std::optional<unsigned> direction){
+void Traveller::step(std::optional<unsigned> direction,bool advanceAnimation,bool dash){
     if(dark_){
         if(dark_==fade)change();
         if(++dark_>2*fade)dark_=0;
@@ -353,7 +365,7 @@ void Traveller::step(std::optional<unsigned> direction){
     const bool stood=walker_->blocked();
     const auto faced=walker_->facing();
     if(direction&&!walker_->walking())begin(*direction);
-    walker_->tick(direction);
+    walker_->tick(direction,advanceAnimation,dash&&fleet_->in<0);
     if(walker_->steps()!=before){
         said_.clear();
         if(boards_>=0){sit(*fleet_,std::exchange(boards_,-1));dress(*walker_,waters_,*fleet_);}

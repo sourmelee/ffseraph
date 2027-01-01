@@ -54,7 +54,7 @@ public:
     // The traveller and the story must outlive the stage, and the traveller asks the story from now on.
     StoryStage(const Module&,Traveller&,Story&);
     // One step of the game: the countdown, the scene, everybody. What the scene asks of others is in asked() until the next step.
-    void tick(std::optional<unsigned> direction);
+    void tick(std::optional<unsigned> direction,bool dash=false);
     // The countdown alone, for steps in which nobody moves: in a battle, in the menu, while somebody speaks.
     void passes(){if(story_.clock>0)--story_.clock;}
     // The player asks whoever or whatever is there; a scene may begin.

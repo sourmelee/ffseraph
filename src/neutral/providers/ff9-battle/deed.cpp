@@ -33,6 +33,7 @@ std::string Fight::nameOf(int number,int what) const {
     }
 }
 int Fight::costOf(int place,const Action& row) const { // 800B4390, 800B9550
+    if(boosts_.freeMagic&&place>=0&&place<partySize)return 0;
     int n=row.mp;
     if(book_.dearEidolons&&row.use&summon)n<<=2;
     return f[std::size_t(place)].can(ability::halfMp)?n/2:n;
@@ -91,7 +92,7 @@ bool Fight::prepares(Wait& w,int place){ // 800B1B48; false: nothing comes of it
         }else if(w.number==0x81||w.number==0x89)w.deed.row.element=1<<(byte()&7);
         return true;
     case command::swordMagic:{ // 800B96AC: the mage beside the knight must be able to
-        bool can=w.deed.row.mp<=u.mp;
+        bool can=costOf(place,w.deed.row)<=u.mp;
         if(can){can=false;for(int i=0;i<partySize;++i){const auto& v=f[std::size_t(i)];if(v.here&&v.number==1){can=!(v.now&0x13021D0B)&&!(u.now&0x13021D0B);break;}}}
         return can||refuse(0xF);
     }

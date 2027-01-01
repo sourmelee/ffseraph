@@ -67,7 +67,7 @@ Walker::Walker(const fs::path& folder,const ModuleMap& map,const Figure& figure)
                 " dots; it should hold "+std::to_string(map_.behind.pictures)+" pictures one below the other, each at least 16 x 16.");
     }
     figureSheet_=figureSheet(folder,figure_.name);
-    x_=map_.startX;y_=map_.startY;facing_=map_.facing;
+    x_=map_.startX;y_=map_.startY;facing_=animFacing_=map_.facing;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
@@ -90,7 +90,7 @@ void Walker::stand(int x,int y,unsigned facing,int level){
 }
 void Walker::place(int x,int y,unsigned facing,int level){
     if(!map_.inside(x,y)||facing>3)throw std::runtime_error("The module's map has no square to stand on.");
-    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=facing;walking_=blocked_=false;elapsed_=walked_=0;
+    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=animFacing_=facing;walking_=animWalking_=blocked_=false;elapsed_=animPhase_=0;stepDuration_=walkSteps;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
@@ -109,25 +109,39 @@ void Walker::send(std::optional<unsigned> direction){
     tick(direction);
     sent_=false;
 }
-void Walker::tick(std::optional<unsigned> direction){
+void Walker::tick(std::optional<unsigned> direction,bool advanceAnimation,bool dash){
     ++clock_;
     if(direction&&*direction>3)throw std::runtime_error("A direction is 0 to 3.");
+    bool switchedToWalk=false;
     if(!walking_){
         blocked_=false;
         if(direction){
+            const unsigned oldFacing=facing_;
             facing_=*direction; // a figure turns before it walks, also towards a wall
             const auto to=before();
-            if(sent_||crosses_||allowed_?map_.inside(to.x,to.y)&&(sent_||(allowed_&&*allowed_==to)||(crosses_&&crosses_(to.x,to.y))):passes(facing_)){walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;}
-            else blocked_=true;
+            if(sent_||crosses_||allowed_?map_.inside(to.x,to.y)&&(sent_||(allowed_&&*allowed_==to)||(crosses_&&crosses_(to.x,to.y))):passes(facing_)){
+                walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;
+                stepDuration_=(dash&&!sent_&&!crosses_)?dashSteps:walkSteps;
+                // Match regular FFSeraph (field_motor.cpp): reset animation phase only when
+                // entering walking from idle or changing facing; preserve phase across continuous tiles.
+                if(!animWalking_||animFacing_!=facing_){animWalking_=true;animFacing_=facing_;animPhase_=0;switchedToWalk=true;}
+            }else{
+                blocked_=true;
+                // Match regular FFSeraph (field_control.cpp): a blocked direction different from current
+                // facing issues stationary face (idle); pushing into an already-faced wall retains current state.
+                if(facing_!=oldFacing){animWalking_=false;animPhase_=0;animFacing_=facing_;}
+            }
             allowed_.reset();
+        }else{
+            // Match regular FFSeraph (field_control.cpp): return to idle on the first non-walking tick (0x90).
+            animWalking_=false;animPhase_=0;animFacing_=facing_;
         }
-        if(!walking_)walked_=0;
     }
     if(walking_){
-        ++elapsed_;++walked_;
-        const auto at=fieldWalkPosition(fromX_,fromY_,facing_,elapsed_,walkSteps);
+        ++elapsed_;
+        const auto at=fieldWalkPosition(fromX_,fromY_,facing_,elapsed_,stepDuration_);
         px_=at[0];py_=at[1];
-        if(elapsed_>=walkSteps){
+        if(elapsed_>=stepDuration_){
             const auto to=map_.next(fromX_,fromY_,facing_,level_);
             x_=to.x;y_=to.y;level_=map_.lifted(x_,y_,level_);walking_=false;++steps_;
             const auto put=[&](int& at,int square,int& laps){ // over a seam the figure is on the other side now
@@ -137,6 +151,11 @@ void Walker::tick(std::optional<unsigned> direction){
             };
             put(px_,x_,lapsX_);put(py_,y_,lapsY_);
         }
+    }
+    if(animWalking_&&(advanceAnimation||switchedToWalk)){
+        ++animPhase_;
+        const int cycle=int(figure_.walk.size())*figure_.ticks;
+        if(cycle>0&&animPhase_>=cycle)animPhase_%=cycle;
     }
 }
 
@@ -175,7 +194,7 @@ ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others
         for(const int y:copies(one.py,size,wholeY,cameraY,height,(around&2)!=0))for(const int x:copies(one.px,size,wholeX,cameraX,width,(around&1)!=0)){one.px=x;one.py=y;all.push_back(one);}
     };
     for(const auto& other:others)seen(other);
-    seen({&figureSheet_,FigureSheet::walking(facing_,figure_.column(walking_,walked_-1)),px_,py_,front,int(map_.levels[std::size_t(level_)].round)});
+    seen({&figureSheet_,FigureSheet::walking(facing_,figure_.column(animWalking_,animPhase_)),px_,py_,front,int(map_.levels[std::size_t(level_)].round)});
     std::stable_sort(all.begin(),all.end(),[](const Shown& a,const Shown& b){return a.py<b.py;});
     const auto figures=[&](bool before){
         for(const auto& one:all){

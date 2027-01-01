@@ -171,7 +171,7 @@ target_sources(seraph_core PRIVATE src/native_save.cpp src/file_replace.cpp src/
 # Dimensions' own, for games with other rules. Off: no line of it is compiled
 # and the programs are what they were. On: the card of a game module is taken,
 # and the game shell turns to the neutral core for it.
-option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" OFF)
+option(SERAPH_MODULES "Build the neutral core for game modules (src/neutral)" ON)
 if(SERAPH_MODULES)
   add_library(seraph_neutral STATIC src/neutral/core/tables.cpp src/neutral/core/ruleset.cpp src/neutral/core/map.cpp src/neutral/core/figure.cpp
     src/neutral/core/provider.cpp src/neutral/rules.cpp src/neutral/providers/ff7-levels/levels.cpp src/neutral/providers/ff7-equipment/equipment.cpp
@@ -202,7 +202,7 @@ if(SERAPH_MODULES)
     src/neutral/providers/ff9-battle/ask.cpp src/neutral/providers/ff9-battle/battle.cpp src/neutral/providers/ff9-battle/blows.cpp
     src/neutral/providers/ff9-battle/book.cpp src/neutral/providers/ff9-battle/deed.cpp src/neutral/providers/ff9-battle/fight.cpp
     src/neutral/providers/ff9-battle/scene.cpp src/neutral/providers/ff9-battle/spoils.cpp
-    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/vehicles.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
+    src/neutral/module.cpp src/neutral/field_map.cpp src/neutral/walk.cpp src/neutral/travel.cpp src/neutral/minimap.cpp src/neutral/vehicles.cpp src/neutral/songs.cpp src/neutral/command_line.cpp src/neutral/menu.cpp src/neutral/pages.cpp
     src/neutral/battle_screen.cpp src/neutral/battle_page.cpp src/neutral/battle_art.cpp
     src/neutral/portraits.cpp src/neutral/look_ffseraph.cpp src/neutral/shelf.cpp src/neutral/people.cpp src/neutral/fights.cpp src/neutral/scenes.cpp src/neutral/speech.cpp src/neutral/save.cpp src/neutral/settings.cpp)
   set_source_files_properties(src/neutral/save.cpp PROPERTIES COMPILE_DEFINITIONS SERAPH_ENGINE_VERSION="${PROJECT_VERSION}")

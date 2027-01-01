@@ -105,8 +105,8 @@ int main(int argc,char** argv){
         check(t.render(320,240).rgba!=quay,"and one sees the ship");
         int ticks=0;
         const int squares=t.walker().steps();
-        while(t.walker().steps()<squares+2){t.tick(1u);++ticks;}
-        check(ticks==walkSteps,"twice as quick as on foot");
+        while(t.walker().steps()<squares+2){t.tick(1u,true);++ticks;}
+        check(ticks==walkSteps,"twice as quick as on foot (dash does not alter vehicle speed)");
         check(t.walker().x()==12&&t.walker().y()==9,"over the water");
         check(t.address().person==nullptr,"nobody is spoken to from a ship");
         while(t.walker().y()>7)step(t,0);
@@ -147,6 +147,54 @@ int main(int argc,char** argv){
             return refusal([&]{Vehicles v(broken.tables);});
         };
         check(has(damaged("vehicles","gets_in",3),"no vehicle is")&&has(damaged("vehicles","quick",0),"no vehicle is")&&has(damaged("vehicle_squares","by",128),"no vehicle is"),"a wrong number is refused");
+        // Fast vehicles (quick > 1, including quick >= walkSteps): animation advances once per 30 Hz game tick
+        // instead of stalling on column 0 or accelerating by `quick`.
+        {
+            Traveller fast(module);
+            fast.goOn({"coast",11,7,3,{}});
+            step(fast,3); // board Ship (quick=2) at (12,7)
+            check(fast.riding()==1,"on board Ship (quick=2)");
+            const auto shipFig=vehicles.all()[1].figure;
+            seraph::ImagePixels coded{FigureSheet::width,FigureSheet::height,std::vector<std::uint8_t>(std::size_t(FigureSheet::width*FigureSheet::height)*4,0)};
+            for(int row=0;row<3;++row)for(int col=0;col<3;++col)for(int y=0;y<FigureSheet::cell;++y)for(int x=0;x<FigureSheet::cell;++x){
+                const auto p=(std::size_t(FigureSheet::first+FigureSheet::pitch*row+y)*std::size_t(FigureSheet::width)+std::size_t(FigureSheet::first+FigureSheet::pitch*col+x))*4;
+                coded.rgba[p]=std::uint8_t(30+col);coded.rgba[p+1]=120;coded.rgba[p+2]=210;coded.rgba[p+3]=255;
+            }
+            fast.party().wear(shipFig,coded);
+            const auto seenCol=[](const Traveller& tr){
+                const auto v=tr.render(320,240);
+                // Find any pixel with G=120, B=210 (our coded vehicle sheet).
+                for(std::size_t i=0;i+3<v.rgba.size();i+=4)if(v.rgba[i+1]==120&&v.rgba[i+2]==210)return int(v.rgba[i])-30;
+                throw std::runtime_error("coded vehicle pixel not visible");
+            };
+            check(seenCol(fast)==0,"stationary ship shows column 0");
+            for(int tick=1;tick<=12;++tick){
+                fast.tick(1u); // sail south over open water at quick=2 (4 squares in 12 ticks)
+                const int expected=shipFig.walk[std::size_t((tick/shipFig.ticks)%int(shipFig.walk.size()))];
+                check(seenCol(fast)==expected,"quick=2 vehicle animates at 1.0x 30 Hz cadence at tick "+std::to_string(tick));
+            }
+            // Diver has quick=8 (clamped to walkSteps=6, 1 full tile per tick): must still animate smoothly at 1.0x.
+            fast.goOn({"coast",12,7,1,{}});
+            // Put Diver (row 5) directly under the party by calling it and boarding.
+            Traveller diver(module);
+            diver.goOn({"coast",12,1,1,{}});
+            // Board Balloon (row 2, quick=2) or test Diver (row 5, quick=8) directly via saved fleet.
+            Game g;
+            g.fleet=vehicles.begun(ways.files());
+            g.fleet.in=5;g.fleet.all[5].here=true;g.fleet.all[5].map.clear();
+            diver.setGame(&g);
+            diver.goOn({"coast",12,7,1,{}});
+            check(diver.riding()==5,"in Diver (quick=8, clamped to walkSteps=6)");
+            const auto diverFig=vehicles.all()[5].figure;
+            diver.party().wear(diverFig,coded);
+            for(int tick=1;tick<=8;++tick){
+                diver.tick(1u);
+                const int expected=diverFig.walk[std::size_t((tick/diverFig.ticks)%int(diverFig.walk.size()))];
+                check(seenCol(diver)==expected,"quick=6 vehicle animates at 1.0x instead of freezing on column 0 at tick "+std::to_string(tick));
+            }
+            diver.tick(std::nullopt);
+            check(seenCol(diver)==0,"vehicle returns to column 0 on idle tick");
+        }
         std::cout<<checks<<" checks of vehicles passed\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<"\n";return 1;}

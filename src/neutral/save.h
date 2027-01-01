@@ -74,6 +74,7 @@ struct SaveCard {
     std::vector<int> jobs;    // of the same, -1 none: their pictures go by it
     std::uint64_t savedAt=0;  // Unix seconds
     std::uint32_t seconds=0;
+    bool assisted=false;      // true if boosts/gifts were used on this save (ASST chunk)
 };
 
 std::vector<std::uint8_t> encodeSave(const Module&,const Rules&,const Played&,std::uint64_t savedAt);
@@ -115,6 +116,20 @@ public:
     std::string load(std::size_t slot,const Rules&,Game&) override;
     std::string erase(std::size_t slot) override;
     std::filesystem::path file(std::size_t slot) const;
+    // Quick Save and Auto-Save (map-entry recovery) live beside manual slots 1..30 without colliding with them.
+    std::filesystem::path quickFile() const {return folder_/("quick"+std::string(savedGameExtension));}
+    std::filesystem::path recoveryFile() const {return folder_/("recovery"+std::string(savedGameExtension));}
+    Slot specialSlot(const std::filesystem::path&) const;
+    Slot quickSlot() const {return specialSlot(quickFile());}
+    Slot recoverySlot() const {return specialSlot(recoveryFile());}
+    std::string saveTo(const std::filesystem::path&,const Rules&,const Game&);
+    std::string loadFrom(const std::filesystem::path&,const Rules&,Game&);
+    std::string saveQuick(const Rules& rules,const Game& game){return saveTo(quickFile(),rules,game);}
+    std::string loadQuick(const Rules& rules,Game& game){return loadFrom(quickFile(),rules,game);}
+    std::string saveRecovery(const Rules& rules,const Game& game){return saveTo(recoveryFile(),rules,game);}
+    std::string loadRecovery(const Rules& rules,Game& game){return loadFrom(recoveryFile(),rules,game);}
+    // Path of the most recently saved file across slots 1..30, quick, and recovery (for Resume on launch).
+    std::optional<std::filesystem::path> newestFile() const;
 private:
     const Module& module_;
     std::filesystem::path folder_;

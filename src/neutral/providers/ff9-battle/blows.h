@@ -77,6 +77,7 @@ public:
     int frogs=0,thefts=0,dragons=0,combo=10,surge=0;
     std::uint32_t marks=0;          // of the battle: bits 0 and 1 who has surprised whom, from bit 2 on its own (800C972C)
     bool surprised=false;           // the party runs, and shows its back
+    Boosts boosts_;                 // player gameplay boosts (original by default)
 
     void does(int rule,int by,int on,Deed&);           // 800B44C0
     int add(int whom,std::uint32_t status);            // 800BEDBC: 0 it cannot come, 1 it changes nothing, 2 it is there

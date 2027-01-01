@@ -25,6 +25,7 @@ public:
     }
     MusicDevice(const MusicDevice&)=delete;
     MusicDevice& operator=(const MusicDevice&)=delete;
+    void pause(bool on){if(device_)SDL_PauseAudioDevice(device_,on?1:0);}
 private:
     static void fill(void* music,Uint8* bytes,int length){static_cast<Music*>(music)->mix(reinterpret_cast<std::int16_t*>(bytes),std::size_t(length)/4);}
     static void say(){std::cerr<<"FFSeraph: the songs cannot be heard: "<<SDL_GetError()<<'\n';}

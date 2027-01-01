@@ -357,7 +357,8 @@ std::string Rules::spend(Game& game,int number,const std::function<Used(int)>& h
     if(!kind||bag->count(game,number)<1)return "The bag holds none of it.";
     const int row=number-kind->first;
     if(kind->table!=uses->table()||!uses->offers(row))return "That cannot be used here.";
-    if(uses->wantsSavePoint(row)&&!game.savePoint)return "That needs a save point.";
+    if(uses->wantsSavePoint(row)&&!game.savePoint&&!game.boosts.saveAnywhere)return "That needs a save point.";
+    if(uses->wantsSavePoint(row)&&!game.savePoint&&game.boosts.saveAnywhere)game.assisted=true;
     switch(how(row)){
     case Used::unknown:return "That is not built yet.";
     case Used::nothing:return "It would do nothing.";
@@ -371,7 +372,7 @@ std::string Rules::use(Game& game,int number,std::size_t target) const {
     return spend(game,number,[&](int row){
         if(doors_.uses->beyondParty(row))return onEverybody(game,row);
         std::vector<Worth> worths;
-        return doors_.uses->use(row,party(game,worths),target,game.savePoint,[&]{return game.throwDice(256);});
+        return doors_.uses->use(row,party(game,worths),target,game.savePoint||game.boosts.saveAnywhere,[&]{return game.throwDice(256);});
     });
 }
 std::string Rules::useOnGuardian(Game& game,int number,int guardian) const {
@@ -386,7 +387,7 @@ Used Rules::onEverybody(Game& game,int row) const {
     const auto took=[&](Used one){if(one==Used::done||out==Used::nothing)out=one;};
     if(doors_.uses->onCharacters(row))for(std::size_t i=0;i<game.characters.size();++i)if(game.known[i]){
         std::vector<Worth> worths;
-        took(doors_.uses->use(row,people(game,{int(i)},worths),0,game.savePoint,[&]{return game.throwDice(256);}));
+        took(doors_.uses->use(row,people(game,{int(i)},worths),0,game.savePoint||game.boosts.saveAnywhere,[&]{return game.throwDice(256);}));
     }
     if(doors_.uses->onGuardians(row))for(std::size_t i=0;i<game.guardians.size();++i)if(game.guardians[i].here)took(doors_.uses->useOnGuardian(game,row,int(i)));
     return out;
@@ -402,7 +403,7 @@ std::string Rules::stops(const Game& game,int character,const Spell& spell,int r
     if(auto why=uses->hindered(c);!why.empty())return why;
     if(spell.closed)return notOpen;
     if(auto why=uses->hinders(c,row);!why.empty())return why;
-    return doors_.points&&!doors_.points->enough(c,spell.cost)?"There are not enough MP.":"";
+    return !game.boosts.freeMagic&&doors_.points&&!doors_.points->enough(c,spell.cost)?"There are not enough MP.":"";
 }
 std::string Rules::cast(Game& game,std::size_t caster,const Spell& spell,int row,std::size_t target,bool everybody) const {
     const auto* uses=doors_.uses;
@@ -415,8 +416,10 @@ std::string Rules::cast(Game& game,std::size_t caster,const Spell& spell,int row
     if(spell.closed)return notOpen;
     if(auto why=uses->hinders(*there[caster].who,row);!why.empty())return why;
     if(!there[caster].who->hp)return "Who is down cannot cast.";
-    if(doors_.points&&!doors_.points->enough(*there[caster].who,spell.cost))return "There are not enough MP.";
-    switch(uses->cast(row,spell.cost,there,caster,worths[caster],target,everybody,[&]{return game.throwDice(256);})){
+    const int cost=game.boosts.freeMagic?0:spell.cost;
+    if(!game.boosts.freeMagic&&doors_.points&&!doors_.points->enough(*there[caster].who,cost))return "There are not enough MP.";
+    if(game.boosts.freeMagic&&spell.cost>0)game.assisted=true;
+    switch(uses->cast(row,cost,there,caster,worths[caster],target,everybody,[&]{return game.throwDice(256);})){
     case Used::unknown:return "That is not built yet.";
     case Used::nothing:return "It would do nothing.";
     case Used::done:break;
@@ -536,6 +539,12 @@ int Rules::everyAbility(Game& game) const {
 Met Rules::walked(Game& game,int map,int x,int y) const {
     const auto* door=doors_.encounters;
     if(!door||!doors_.actions||game.peace||!door->here(game,map,x,y))return {};
+    if(game.boosts.encounters>=2){game.assisted=true;return {};}
+    if(game.boosts.encounters==1){
+        game.assisted=true;
+        game.encounterSkip=!game.encounterSkip;
+        if(game.encounterSkip)return {};
+    }
     std::vector<Worth> worths;
     bool stands=false;
     for(const int who:game.party){

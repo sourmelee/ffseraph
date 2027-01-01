@@ -84,7 +84,7 @@ public:
     std::vector<std::pair<int,OwnAbility>> learnables() const; // what the character of the page can learn, each with its place in the door `abilities`
     int freeCurrency() const;                          // how much of what setting an ability takes is left, 0 without a character
     bool hasRows() const {return rules_.actions()&&rules_.actions()->rows();} // the party stands in two rows: on the page Order the key for it changes one's row
-    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,songs,vehicles,lead,unite,party};
+    enum class Cheat {everything,teach,abilities,halve,room,level,jobLevel,limits,gil,shops,remodel,points,battles,peace,throughWalls,songs,vehicles,lead,unite,party};
     static std::string_view cheatName(Cheat);
     std::string cheatHelp(Cheat) const;
     std::vector<Cheat> cheats() const;
@@ -154,6 +154,9 @@ public:
         virtual std::string call(std::size_t entry)=0;   // says where it waits, or why it does not come
     };
     Harbour* harbour=nullptr;
+    // Walk-through-walls developer toggle inside Cheats (wired by the window to Traveller::setThroughWalls).
+    std::function<bool()> throughWalls;
+    std::function<void(bool)> setThroughWalls;
     // What can be done with a place for a saved game: what offered() lists on the page `save`.
     enum class Deed {save,load,erase,keep,sure}; // sure: erase, asked again
     const std::vector<Saves::Slot>& slots() const {return slots_;} // as they were read when the page was opened or last changed

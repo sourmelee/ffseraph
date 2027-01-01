@@ -28,6 +28,7 @@ int figure(int who,int look,int story){ // 80033280: the figure goes by the weap
 
 Fight::Fight(const Book& book,const Doors9& doors,const Game& game,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed,int group,const std::vector<int>* fed):
     Blows(book),doors_(doors),meeting_(book.meetings.at(battle)),battle_(int(battle)),seed_(chance?chance:1){
+    boosts_=game.boosts;
     seat_.fill(-1);
     if(fed){benched_=true;fed_.assign(fed->begin(),fed->end());}
     combo=doors_.time->clock(speed);
@@ -193,7 +194,8 @@ void Fight::bars(){
         if(!u.here||u.waiting||u.ready||!u.hp||!u.goes||(early&&kind<2&&u.ours==(kind==0)))continue;
         const Runner runner{u.speed,u.ours,u.now};
         const int full=doors_.time->full(runner);
-        u.gauge+=doors_.time->gain(u.tempo,1,runner);
+        if(boosts_.fullGauge&&u.ours)u.gauge=full;
+        else u.gauge+=doors_.time->gain(u.tempo,1,runner);
         if(u.gauge<full)continue;
         u.gauge=full;
         if(u.has(waits))continue;

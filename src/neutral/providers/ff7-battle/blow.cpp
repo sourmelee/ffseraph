@@ -80,6 +80,13 @@ void Fight::strike(int from,int first){
     const long long most=whom<partySize?(h_.onMp?to.mpBound:to.hpBound):h_.onMp?999:9999;
     h_.damage=untouched(whom)?0:std::min(h_.damage,most);
     if(h_.damage&&f_[std::size_t(d_.who)].shownHp==lucky)h_.damage=lucky;
+    if(boosts_.noDamage&&whom<partySize&&!h_.healing&&!h_.onMp){
+        h_.damage=0;
+        if(h_.shown==-2)h_.shown=0;
+        h_.gives&=~status::dead;
+    }
+    if(boosts_.oneHit&&d_.who<partySize&&whom>=firstBeast&&!h_.missed&&!h_.healing&&!h_.onMp&&h_.damage>0)
+        h_.damage=std::max(h_.damage,to.hp);
     if(!h_.missed&&!h_.silent){
         if(!h_.healing&&d_.who!=whom)d_.struck|=bit(whom);
         if(h_.shown==-1)h_.shown=h_.damage;
@@ -412,6 +419,7 @@ void Fight::newStatuses(){
 void Fight::deduct(){
     if(!h_.damage)return;
     auto& to=f_[std::size_t(h_.whom)];
+    if(boosts_.noDamage&&h_.whom<partySize&&!h_.healing&&!h_.onMp)return;
     const auto after=[&](long long now,long long most){return h_.healing?std::min(most,now+h_.damage):std::max(0LL,now-h_.damage);};
     if(h_.onMp){to.mp=int(after(to.mp,to.mpMost));return;}
     const auto was=to.hp;

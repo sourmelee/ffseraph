@@ -126,7 +126,7 @@ Traveller::Answer StoryStage::address(){
     if(found.person)if(const auto* s=of(found.person->row)){traveller_.people().forget();begin(*s);found.scene=true;}
     return found;
 }
-void StoryStage::tick(std::optional<unsigned> direction){
+void StoryStage::tick(std::optional<unsigned> direction,bool dash){
     log_.clear();asked_.clear();
     if(over_)return;
     passes();
@@ -135,7 +135,7 @@ void StoryStage::tick(std::optional<unsigned> direction){
         if(over_)return;
         if(scene_){traveller_.staged(sent_);return;}
     }
-    traveller_.tick(direction);
+    traveller_.tick(direction,dash);
     triggers(traveller_.arrived());
 }
 void StoryStage::act(){

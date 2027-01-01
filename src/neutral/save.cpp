@@ -77,7 +77,7 @@ struct Extra {
     void (*read)(In&,unsigned version,Game&,const Rules&,const Tables&); // of a file with this version or an older one
     void (*writeBy)(Out&,const Game&,const Rules&)=nullptr;              // in the place of `write`, for what needs the rules to be written
 };
-extern const std::array<Extra,15> extras;
+extern const std::array<Extra,16> extras;
 
 struct Parts {std::map<std::string,In> of;};
 Parts parts(const std::vector<std::uint8_t>& file){
@@ -190,7 +190,7 @@ std::vector<int> party(In& in,const Game& game){
     return saved;
 }
 template<class F> bool anybody(const Game& g,F&& has){return std::any_of(g.characters.begin(),g.characters.end(),has);}
-const std::array<Extra,15> extras{{
+const std::array<Extra,16> extras{{
     // The stones in the sockets of every character, and the stock.
     {"STON",1,
      [](const Game& g){return !g.stock.empty()||anybody(g,[](const Character& c){return !c.stones.empty();});},
@@ -474,6 +474,11 @@ const std::array<Extra,15> extras{{
              put(o,known.abilities);put(o,known.spells);
          }
      }},
+    // Whether gameplay boosts or gifts have been used on this save (matching regular FFSeraph's ASST marker).
+    {"ASST",1,
+     [](const Game& g){return g.assisted;},
+     [](Out& o,const Game& g){o.u8(g.assisted);},
+     [](In& in,unsigned,Game& g,const Rules&,const Tables&){g.assisted=in.flag();}},
 }};
 // For each name of the file its place in `now`, -1 where these rules have none of that name.
 std::vector<int> matched(const std::vector<std::string>& names,const std::vector<std::string>& now){
@@ -532,13 +537,15 @@ bool same(const Pack& a,const Pack& b){
 }
 }
 bool sameGame(const Game& a,const Game& b){
-    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fleet,fought,story,peace,savePoint,chance,magicOrder,shared,fled,names,tale,seconds]=a;
-    (void)savePoint; // is not saved: where the party stands says it
-    (void)seconds;   // is saved beside the game: Played::seconds
+    const auto& [characters,party,bag,stock,gil,parties,packs,led,carried,together,opened,guardians,met,jobs,cards,designs,visited,road,fleet,fought,story,peace,savePoint,chance,magicOrder,shared,fled,names,tale,seconds,boosts,assisted,encounterSkip]=a;
+    (void)savePoint;     // is not saved: where the party stands says it
+    (void)seconds;       // is saved beside the game: Played::seconds
+    (void)boosts;        // player preferences, kept outside individual save files
+    (void)encounterSkip; // transient Half-encounter step parity
     return alike(characters,b.characters,[](const Character& x,const Character& y){return same(x,y);})&&party==b.party&&
         alike(bag,b.bag,[](const BagPlace& x,const BagPlace& y){return same(x,y);})&&alike(stock,b.stock,[](const Stone& x,const Stone& y){return same(x,y);})&&gil==b.gil&&opened==b.opened&&
         parties==b.parties&&alike(packs,b.packs,[](const Pack& x,const Pack& y){return same(x,y);})&&led==b.led&&carried==b.carried&&same(together,b.together)&&
-        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&names==b.names&&tale==b.tale&&shared==b.shared&&fled==b.fled&&road==b.road&&same(fleet,b.fleet)&&fought==b.fought&&story==b.story&&peace==b.peace;
+        alike(guardians,b.guardians,[](const Guardian& x,const Guardian& y){return same(x,y);})&&met==b.known&&jobs==b.jobs&&cards==b.cards&&designs==b.designs&&visited==b.visited&&chance==b.chance&&magicOrder==b.magicOrder&&names==b.names&&tale==b.tale&&shared==b.shared&&fled==b.fled&&road==b.road&&same(fleet,b.fleet)&&fought==b.fought&&story==b.story&&peace==b.peace&&assisted==b.assisted;
 }
 
 std::vector<std::uint8_t> encodeSave(const Module& module,const Rules& rules,const Played& played,std::uint64_t savedAt){
@@ -692,6 +699,12 @@ SaveCard decodeSaveCard(const Module& module,const std::vector<std::uint8_t>& by
     out.title=module.title;
     {auto& in=part.at("META");out.savedAt=in.u64();out.seconds=in.u32();in.text();in.end();}
     {auto& in=part.at("CARD");out.leader=in.text();out.level=in.i32();out.party=in.row();out.jobs=in.row();require(out.jobs.size()==out.party.size(),"The saved game is damaged: its party cannot be right.");out.place=in.text();in.end();}
+    if(const auto found=part.find("ASST");found!=part.end()){
+        auto in=found->second;
+        require(in.u16()==1,"This saved game needs a newer FFSeraph.");
+        out.assisted=in.flag();
+        in.end();
+    }
     return out;
 }
 
@@ -739,26 +752,56 @@ std::vector<Saves::Slot> SaveFolder::slots(){
     }
     return out;
 }
-std::string SaveFolder::save(std::size_t slot,const Rules& rules,const Game& game){
+Saves::Slot SaveFolder::specialSlot(const std::filesystem::path& path) const {
+    Slot out;
+    if(!(out.there=restoreInterruptedReplace(path)))return out;
+    try{out.card=whole(path,[&](const auto& bytes){return decodeSaveCard(module_,bytes);});}
+    catch(const std::exception& e){out.problem=e.what();}
+    return out;
+}
+std::string SaveFolder::saveTo(const std::filesystem::path& path,const Rules& rules,const Game& game){
     try{
         const auto now=where_();
         const auto bytes=encodeSave(module_,rules,{game,now.spot,now.seconds,now.place},clock_());
         // What was written is read back before it takes the place of anything.
         if(!sameGame(decodeSave(module_,rules,bytes).game,game))throw std::logic_error("a saved game does not come back as it was");
         std::filesystem::create_directories(folder_);
-        replaceFileContents(file(slot),bytes,{true},"The saved game");
+        replaceFileContents(path,bytes,{true},"The saved game");
         return {};
     }catch(const std::exception& e){return std::string("Not saved: ")+e.what();}
 }
-std::string SaveFolder::load(std::size_t slot,const Rules& rules,Game& game){
+std::string SaveFolder::loadFrom(const std::filesystem::path& path,const Rules& rules,Game& game){
     try{
-        auto played=whole(file(slot),[&](const auto& bytes){return decodeSave(module_,rules,bytes);});
-        played.game.savePoint=game.savePoint;played.game.seconds=played.seconds;
+        auto played=whole(path,[&](const auto& bytes){return decodeSave(module_,rules,bytes);});
+        played.game.savePoint=game.savePoint;
+        played.game.boosts=game.boosts;
+        played.game.seconds=played.seconds;
         std::swap(game,played.game); // where one stands depends on its story
         try{loaded_({played.spot,played.seconds,{}});}
         catch(...){std::swap(game,played.game);throw;} // refused: the game stays the one it was
         return {};
     }catch(const std::exception& e){return e.what();}
+}
+std::optional<std::filesystem::path> SaveFolder::newestFile() const {
+    std::optional<std::filesystem::path> best;
+    std::uint64_t newest=0;
+    const auto consider=[&](const std::filesystem::path& path){
+        const auto slot=specialSlot(path);
+        if(slot.card&&slot.card->savedAt>=newest&&(!best||slot.card->savedAt>newest)){
+            newest=slot.card->savedAt;
+            best=path;
+        }
+    };
+    for(std::size_t i=0;i<std::size_t(savedGameSlots);++i)consider(file(i));
+    consider(quickFile());
+    consider(recoveryFile());
+    return best;
+}
+std::string SaveFolder::save(std::size_t slot,const Rules& rules,const Game& game){
+    return saveTo(file(slot),rules,game);
+}
+std::string SaveFolder::load(std::size_t slot,const Rules& rules,Game& game){
+    return loadFrom(file(slot),rules,game);
 }
 std::string SaveFolder::erase(std::size_t slot){
     const auto path=file(slot);

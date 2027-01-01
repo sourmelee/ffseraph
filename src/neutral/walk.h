@@ -18,6 +18,7 @@
 
 namespace seraph::neutral {
 inline constexpr int walkSteps=6; // steps of the game a square
+inline constexpr int dashSteps=(walkSteps+1)/2; // steps a square while dashing on foot (regular FFSeraph parity)
 // figures/NAME.png of a module; throws by name when it is missing or not laid out as a figure's sheet (core/figure.h).
 ImagePixels figureSheet(const std::filesystem::path& moduleFolder,const std::string& name);
 class Walker {
@@ -28,8 +29,10 @@ public:
     Walker(const std::filesystem::path& moduleFolder,const ModuleMap&,const Figure&);
 
     // One step of the game. `direction` is the direction held (0 up, 1 down,
-    // 2 left, 3 right), or none.
-    void tick(std::optional<unsigned> direction);
+    // 2 left, 3 right), or none. `advanceAnimation` is false for extra sub-steps
+    // taken within the same 30 Hz game tick (vehicles with quick > 1).
+    // `dash` halves the tile step duration on foot (3 ticks instead of 6) while keeping 30 Hz animation rate.
+    void tick(std::optional<unsigned> direction,bool advanceAnimation=true,bool dash=false);
     // The same for a scene: nothing but the map's edge stops who is sent.
     void send(std::optional<unsigned> direction);
     // The view, `width` x `height` dots, the figure in its middle where the
@@ -42,11 +45,11 @@ public:
     void stand(int x,int y,unsigned facing,int level=0);
     // Stands on this very square, walls or none (level -1: on the level it is on); and looks another way, standing.
     void place(int x,int y,unsigned facing,int level=-1);
-    void look(unsigned facing) {if(!walking_)facing_=facing&3u;}
+    void look(unsigned facing) {if(!walking_){facing_=facing&3u;animWalking_=false;animPhase_=0;animFacing_=facing_;}}
     // The middle of the picture, in dots of the map; none: the figure's.
     void setMiddle(std::optional<std::array<int,2>> middle) {middle_=middle;}
     // Another figure walks in the place of this one, with its sheet (figureSheet).
-    void wear(const Figure& figure,ImagePixels sheet) {figure_=figure;figureSheet_=std::move(sheet);}
+    void wear(const Figure& figure,ImagePixels sheet) {figure_=figure;figureSheet_=std::move(sheet);animWalking_=false;animPhase_=0;animFacing_=facing_;}
     // Whether somebody is on a square: nobody walks onto that one. Whom walls do not stop, people do not stop either.
     void setTaken(std::function<bool(int x,int y,int level)> taken) {taken_=std::move(taken);}
     // Whether the figure stands on a square of a level or walks to it.
@@ -86,11 +89,12 @@ private:
     std::function<bool(int,int,int)> taken_;
     std::function<bool(int,int)> crosses_;
     std::optional<ModuleMap::Square> allowed_;
-    int x_=0,y_=0,level_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,walked_=0,steps_=0;
+    int x_=0,y_=0,level_=0,px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,stepDuration_=walkSteps,steps_=0;
+    int animPhase_=0;          // ticks elapsed in the current walking animation sequence
     int lapsX_=0,lapsY_=0;     // how often one has gone round, for what goes at another pace
     unsigned clock_=0;         // steps of the game on this map
     std::optional<std::array<int,2>> middle_;
-    unsigned facing_=1;
-    bool walking_=false,blocked_=false,through_=false,sent_=false;
+    unsigned facing_=1,animFacing_=1;
+    bool walking_=false,animWalking_=false,blocked_=false,through_=false,sent_=false;
 };
 }

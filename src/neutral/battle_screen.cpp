@@ -11,9 +11,12 @@ constexpr int actsFor=34,hitsFor=40,fallsFor=24,wordsLeast=70,stepsALetter=2,tur
 
 BattleScreen::BattleScreen(const Rules& rules,Game& game,const Met& battle,Setting setting):rules_(rules),game_(game),before_(game),setting_(setting){begin(battle);}
 void BattleScreen::begin(const Met& battle){
+    if(!game_.boosts.original())game_.assisted=true;
     battle_=rules_.fight(game_,battle,setting_.speed);
     last_.assign(battle_->places(),{});
     end_=Battle::End::no;
+    autoBattle_=false;
+    runToggle_=false;
     drop();
     look();
     take();
@@ -31,7 +34,7 @@ std::string BattleScreen::itemName(int number) const {
 // --- The clock ------------------------------------------------------------------------------
 void BattleScreen::step(bool runs){
     ++pictures_;
-    runs_=runs;
+    runs_=runs||runToggle_;
     if(open_==Open::wheels)++turned_;
     if(open_==Open::results)return;
     if(!shows_.empty()){
@@ -43,7 +46,7 @@ void BattleScreen::step(bool runs){
     }
     if(end_!=Battle::End::no){finish();return;}
     if(!stands()){
-        battle_->tick(runs);
+        battle_->tick(runs_);
         for(int i=0;i<64&&shows_.empty()&&battle_->act();++i)take();
         if(shows_.empty())look();
         if(battle_->end()!=Battle::End::no)end_=battle_->end();
@@ -57,6 +60,54 @@ void BattleScreen::step(bool runs){
         if(!aimed_)aim();
     }
     if(who_<0)ask();
+    if(autoBattle_&&who_>=0&&open_==Open::commands)autoAct();
+}
+void BattleScreen::autoAct(){
+    const auto place=std::size_t(who_);
+    const auto pickTarget=[&](const Order& candidate)->std::uint32_t{
+        const auto how=battle_->aims(place,candidate);
+        if(!how.at)return 0;
+        if(!how.hand||how.everybody)return how.at;
+        if(candidate.at&&(candidate.at&how.at)){
+            // Keep prior target(s) if still alive/valid.
+            std::uint32_t alive=0;
+            for(std::size_t i=0;i<shown_.size();++i)if((candidate.at&how.at&bit(i))&&!battle_->at(i).down)alive|=bit(i);
+            if(alive)return alive;
+        }
+        std::uint32_t side=0;
+        for(std::size_t i=0;i<shown_.size();++i)if(how.at&bit(i)&&battle_->at(i).foe==how.foes)side|=bit(i);
+        if(!side)side=how.at;
+        if(how.all)return side;
+        if(!how.foes&&(side&bit(place)))return bit(place);
+        for(std::size_t i=0;i<shown_.size();++i)if((side&bit(i))&&!battle_->at(i).down)return bit(i);
+        return side&(~side+1);
+    };
+    const auto tryOrder=[&](Order candidate)->bool{
+        candidate.who=who_;
+        if(candidate.second>=0){
+            Order secondAsk=candidate;secondAsk.what=candidate.second;secondAsk.at=candidate.secondAt;
+            candidate.secondAt=pickTarget(secondAsk);
+        }
+        candidate.at=pickTarget(candidate);
+        if(!candidate.at)return false;
+        if(battle_->order(candidate)){drop();return true;}
+        return false;
+    };
+    if(place<last_.size()&&last_[place].order){
+        Order repeated=*last_[place].order;
+        // Skip wheel-based orders in auto-battle; repeat simple commands/spells/items.
+        if(repeated.stops.empty()&&tryOrder(repeated))return;
+    }
+    // Fall back to the first usable non-list command (typically Attack).
+    for(const auto& cmd:commands()){
+        if(!battle_->can(place,cmd))continue;
+        Order fallback;fallback.who=who_;fallback.command=cmd.number;
+        if(!battle_->choices(place,fallback).empty()||battle_->sum(place,fallback)!=0)continue;
+        if(!battle_->wheels(place,fallback).empty())continue;
+        if(tryOrder(fallback))return;
+    }
+    // Otherwise disable auto-battle so the player can choose manually.
+    autoBattle_=false;
 }
 void BattleScreen::ask(){
     const auto& ready=battle_->ready();
@@ -228,8 +279,11 @@ void BattleScreen::aim(){
     }
 }
 void BattleScreen::give(){
-    if(battle_->order(order_)){drop();event_=Menu::Event::ok;}
-    else{drop();event_=Menu::Event::refused;}
+    const auto placed=order_;
+    if(battle_->order(order_)){
+        if(placed.who>=0&&std::size_t(placed.who)<last_.size())last_[std::size_t(placed.who)].order=placed;
+        drop();event_=Menu::Event::ok;
+    }else{drop();event_=Menu::Event::refused;}
 }
 void BattleScreen::back(){
     const auto place=std::size_t(who_);

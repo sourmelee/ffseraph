@@ -111,6 +111,7 @@ Crowd::Crowd(const std::filesystem::path& folder,const Tables& tables,const Resi
         if(!p->keeps.empty()&&p->keeps.back()>=land.width*land.height)wrong("people","names a square in row "+std::to_string(p->row)+" that its map does not have.");
         Somebody one{p,p->x,p->y,p->facing};
         one.level=p->level<0?-1:land.on(p->level);
+        one.animFacing=p->facing;one.animWalking=p->treads;
         if(p->walks)one.wait=p->pause*below(101)/100+1;
         here_.push_back(one);
         dress(*p);
@@ -137,6 +138,7 @@ Crowd::Somebody& Crowd::add(const Person& p){ // in the order of the table
     dress(p);
     Somebody one{&p,p.x,p.y,p.facing};
     one.level=p.level<0?-1:map_->on(p.level);
+    one.animFacing=p.facing;one.animWalking=p.treads;
     one.wait=p.pause;
     return *here_.insert(std::find_if(here_.begin(),here_.end(),[&](const Somebody& s){return s.who->row>p.row;}),one);
 }
@@ -144,11 +146,17 @@ std::optional<Crowd::Where> Crowd::where(int row) const {
     for(const auto& s:here_)if(s.who->row==row)return Where{s.x,s.y,s.walking};
     return std::nullopt;
 }
-void Crowd::look(int row,unsigned facing){if(auto* s=find(row);s&&!s->walking)s->facing=facing&3u;}
+void Crowd::look(int row,unsigned facing){
+    if(auto* s=find(row);s&&!s->walking){
+        s->facing=facing&3u;
+        if(s->animFacing!=s->facing||!s->who->treads){s->animFacing=s->facing;s->animWalking=s->who->treads;s->animPhase=0;}
+    }
+}
 void Crowd::stand(int row,int x,int y,unsigned facing){
     auto* s=find(row);
     if(!s)s=&add(all_->people().at(std::size_t(row)));
-    s->x=x;s->y=y;s->facing=facing&3u;s->walking=false;s->elapsed=0;
+    s->x=x;s->y=y;s->facing=s->animFacing=facing&3u;s->walking=false;s->elapsed=0;
+    s->animWalking=s->who->treads;s->animPhase=0;
     gone_.erase(row);
 }
 void Crowd::leave(int row){
@@ -165,13 +173,30 @@ std::optional<unsigned> towards(int x,int y,const Goes& to){
     const auto across=to.x<x?std::optional(2u):to.x>x?std::optional(3u):std::nullopt,along=to.y<y?std::optional(0u):to.y>y?std::optional(1u):std::nullopt;
     return to.along?(along?along:across):(across?across:along);
 }
+void Crowd::advanceAnim(Somebody& s) const {
+    if(!s.animWalking)return;
+    ++s.animPhase;
+    if(const auto it=figures_.find(s.who->figure);it!=figures_.end()){
+        const int cycle=int(it->second.walk.size())*it->second.ticks;
+        if(cycle>0&&s.animPhase>=cycle)s.animPhase%=cycle;
+    }
+}
 void Crowd::staged(const Sent& sent){
     for(auto& s:here_){
         const auto to=sent.find(s.who->row);
-        ++s.trodden;
         s.pace=to!=sent.end()?to->second.pace:s.who->pace;
-        if(to!=sent.end()&&!s.walking)if(const auto d=towards(s.x,s.y,to->second)){s.facing=*d;s.walking=true;s.elapsed=0;}
-        if(s.walking&&++s.elapsed>=s.pace){arrive(s);s.wait=s.who->pause;}
+        if(to!=sent.end()&&!s.walking)if(const auto d=towards(s.x,s.y,to->second)){
+            s.facing=*d;s.walking=true;s.elapsed=0;
+            if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
+        }
+        if(s.walking){
+            if(++s.elapsed>=s.pace){arrive(s);s.wait=s.who->pause;}
+        }else if(s.who->treads){
+            if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
+        }else{
+            s.animWalking=false;s.animPhase=0;s.animFacing=s.facing;
+        }
+        advanceAnim(s);
     }
 }
 void Crowd::arrive(Somebody& s) const {
@@ -202,12 +227,21 @@ void Crowd::tick(const Asks& party){
     said();
     for(auto& s:here_){
         const auto& p=*s.who;
-        ++s.trodden;s.pace=p.pace;
+        s.pace=p.pace;
         if(s.walking){
             if(++s.elapsed>=p.pace){arrive(s);s.wait=pause(p);}
+            advanceAnim(s);
             continue;
         }
-        if(!p.walks||--s.wait>0)continue;
+        if(!p.walks||--s.wait>0){
+            if(p.treads){
+                if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
+            }else{
+                s.animWalking=false;s.animPhase=0;s.animFacing=s.facing;
+            }
+            advanceAnim(s);
+            continue;
+        }
         std::vector<unsigned> left{0,1,2,3};
         while(!left.empty()){
             const auto at=left.begin()+below(int(left.size()));
@@ -215,7 +249,17 @@ void Crowd::tick(const Asks& party){
             left.erase(at);
             if(free(s,d,party)){s.facing=d;s.walking=true;s.elapsed=0;break;}
         }
-        if(!s.walking)s.wait=pause(p);
+        if(s.walking){
+            if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
+        }else{
+            s.wait=pause(p);
+            if(p.treads){
+                if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
+            }else{
+                s.animWalking=false;s.animPhase=0;s.animFacing=s.facing;
+            }
+        }
+        advanceAnim(s);
     }
 }
 void Crowd::said(){if(turned_)turned_->facing=looked_;turned_=nullptr;}
@@ -253,8 +297,8 @@ std::vector<Shown> Crowd::shown() const {
         const int pace=s.pace?s.pace:p.pace,way=s.walking?dots*s.elapsed/pace:0;
         auto front=map_->front(s.x,s.y,map_->on(s.level));
         if(s.walking){const auto to=map_->next(s.x,s.y,s.facing,s.level);front&=map_->front(to.x,to.y,map_->on(s.level));}
-        // Who takes longer for a square than the party lifts the feet as much slower.
-        const int column=s.walking?figure.column(true,s.elapsed*walkSteps/std::max(walkSteps,pace)+(s.x+s.y)%2*walkSteps):p.treads?figure.column(true,s.trodden/2):0;
+        // Match regular FFSeraph (field_motor.cpp): continuous per-actor 30 Hz animation phase.
+        const int column=figure.column(s.animWalking,s.animPhase);
         out.push_back({&sheet,FigureSheet::walking(s.facing,column),s.x*dots+dots/2+stepX[s.facing]*way,s.y*dots+dots/2+stepY[s.facing]*way,front,s.level<0?0:int(map_->levels[std::size_t(s.level)].round)});
     }
     return out;

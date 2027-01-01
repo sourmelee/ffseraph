@@ -52,6 +52,7 @@ public:
     // The first way of the table on this square of a level that the story has there and that is for who walks; with a vehicle for that one: its own, and when it `enters` those of who walks.
     const Way* at(int row,int x,int y,bool asked,int level=0,const Story& story={},int vehicle=-1,bool enters=false) const;
     const Way* into(int row,int vehicle=-1) const;   // the first way of the table that leads here from another map and is remembered
+    std::vector<const Way*> onMap(int row,int level=-1,const Story& story={}) const; // active ways on a map (for minimap)
 private:
     std::vector<Way> ways_;                          // those that are there in a new game, in the order of the table
     std::vector<std::vector<std::size_t>> on_;       // of each map
@@ -67,7 +68,8 @@ public:
     explicit Traveller(const Module&);
 
     // One step of the game, as Walker::tick. While the picture is dark nobody walks.
-    void tick(std::optional<unsigned> direction);
+    // `dash` applies on foot only (halving tile step duration while keeping 30 Hz animation).
+    void tick(std::optional<unsigned> direction,bool dash=false);
     // The player asks (Enter, A): a way under one's feet or before one that waits for it. True: it is taken.
     bool ask();
     // The player asks whoever or whatever is there: somebody, a chest (it is opened by openChest, people.h), else a way.
@@ -97,6 +99,7 @@ public:
     // Whether the last step of the game ended on another square, and no way was taken there: a battle may come.
     bool arrived() const {return arrived_;}
     const Waits* waits() const {return game_?fights_.at(*game_,map_,walker_->x(),walker_->y(),false):nullptr;}
+    const Ways& ways() const {return ways_;}
     const Crowd& crowd() const {return *crowd_;}
 
     // What one rides, sails and flies (vehicles.h). Which vehicle the party sits in: a row of the table `vehicles`; -1 on foot.
@@ -146,7 +149,7 @@ private:
     bool letsOut(int vehicle,int x,int y) const {return waters_->letsOut(vehicle,x,y)&&!walker_->map().blocked(x,y,walker_->level());}
     const ImagePixels& craft(const std::string& sheet) const;
     std::vector<bool> shore() const;                 // the squares beside those who walks reaches without taking a way
-    void step(std::optional<unsigned> direction);
+    void step(std::optional<unsigned> direction,bool advanceAnimation=true,bool dash=false);
     void change();                                   // in the dark: the next map
     void follow();                                   // whoever stands first in the party walks
     std::unique_ptr<Walker> open(int row) const;

@@ -33,6 +33,24 @@ struct Pack {
     Known together;              // what everybody knows who carries it
 };
 
+struct Boosts {
+    int expRate=1,apRate=1,gilRate=1;     // 0 to 100; 1 = original
+    int encounters=0;                      // 0 normal, 1 half, 2 off
+    bool noDamage=false,freeMagic=false,fullGauge=false,oneHit=false;
+    bool healAfter=false,saveAnywhere=false,reserveShare=false;
+    bool original() const {
+        return expRate==1&&apRate==1&&gilRate==1&&encounters==0&&
+            !noDamage&&!freeMagic&&!fullGauge&&!oneHit&&
+            !healAfter&&!saveAnywhere&&!reserveShare;
+    }
+    friend bool operator==(const Boosts& a,const Boosts& b){
+        return a.expRate==b.expRate&&a.apRate==b.apRate&&a.gilRate==b.gilRate&&a.encounters==b.encounters&&
+            a.noDamage==b.noDamage&&a.freeMagic==b.freeMagic&&a.fullGauge==b.fullGauge&&a.oneHit==b.oneHit&&
+            a.healAfter==b.healAfter&&a.saveAnywhere==b.saveAnywhere&&a.reserveShare==b.reserveShare;
+    }
+    friend bool operator!=(const Boosts& a,const Boosts& b){return !(a==b);}
+};
+
 struct Game {
     // The next throw, 0 to below-1 (xorshift; FFSeraph's own, no game's list of numbers).
     int throwDice(int below){
@@ -72,5 +90,8 @@ struct Game {
     std::vector<std::uint8_t> tale;    // what a story that runs on the shared event machine keeps besides, in a form only it reads (story_field.h)
     std::uint32_t seconds=0;           // played, as a battle that asks for it is told; what counts them is who runs the game
     std::string called(std::size_t who) const {return who<names.size()?names[who]:std::string();}
+    Boosts boosts;                     // player gameplay boosts (not saved; marks `assisted` when active)
+    bool assisted=false;               // saved in ASST chunk once any boost or gift was used
+    bool encounterSkip=false;          // transient parity toggle for Half encounter rate
 };
 }

@@ -307,6 +307,42 @@ int main(int argc,char** argv){
             check(has(gathered(),"in row 3 that its map does not have"),"a square beyond the map is refused");
         }
         check(Residents(Tables{}).people().empty(),"a module without the tables has nobody");
+        // NPC walking & treading animation parity with regular FFSeraph: continuous 30 Hz phase with no tile-boundary jolt
+        // or (x+y)%2 parity skew, and 1.0x treading cadence (matching figures.json ticks / FFD 0x45).
+        {
+            const auto fig=figureOf(module.tables,std::size_t(all.people()[2].figure));
+            const auto shownCol=[&](const Crowd& c,int px,int py){
+                for(const auto& s:c.shown())if(s.px==px&&s.py==py)return s.cell.column;
+                throw std::runtime_error("NPC not found in shown()");
+            };
+            Traveller tv(module);
+            auto& crowd=tv.people();
+            const int dots=tv.walker().map().dots;
+            // Stage non-treading person 2 across 4 squares east at pace=12 (48 ticks): exact 30 Hz walk cycle with no jolts.
+            crowd.stand(2,1,3,3);
+            const Sent walkEast{{2,Goes{5,3,false,12}}};
+            for(int tick=1;tick<=48;++tick){
+                crowd.staged(walkEast);
+                const auto w=crowd.where(2);
+                check(w.has_value(),"staged NPC stays present");
+                const int expectedPx=w->x*dots+dots/2+(w->walking?dots*(tick%12)/12:0);
+                const int expectedCol=fig.walk[std::size_t((tick/fig.ticks)%int(fig.walk.size()))];
+                check(shownCol(crowd,expectedPx,3*dots+dots/2)==expectedCol,"staged NPC walk parity at tick "+std::to_string(tick));
+            }
+            // First tick after arrival with no further destination returns to standing column 0 (non-treading NPC).
+            crowd.staged({});
+            check(shownCol(crowd,5*dots+dots/2,3*dots+dots/2)==0,"staged non-treading NPC returns to idle column 0 after stopping");
+            // Treading person 0 (treads=1): advances at 1.0x 30 Hz rate (ticks ticks per pose, not 2*ticks) while standing.
+            const auto tfig=figureOf(module.tables,std::size_t(all.people()[0].figure));
+            Traveller tv2(module);
+            tv2.people().stand(0,2,2,1);
+            check(shownCol(tv2.crowd(),2*dots+dots/2,2*dots+dots/2)==tfig.walk[0],"treading NPC begins on first walk pose");
+            for(int tick=1;tick<=24;++tick){
+                tv2.people().staged({});
+                const int expectedCol=tfig.walk[std::size_t((tick/tfig.ticks)%int(tfig.walk.size()))];
+                check(shownCol(tv2.crowd(),2*dots+dots/2,2*dots+dots/2)==expectedCol,"treading NPC advances at 1.0x rate at tick "+std::to_string(tick));
+            }
+        }
         std::cout<<"neutral_people: "<<checks<<" checks, "<<walked.steps<<" steps of the reference through "<<walked.ways<<" ways, "<<walked.spoken<<" answers, "<<walked.chests<<" chests, "<<windows<<" windows of speech\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<"FAILED: "<<error.what()<<'\n';return 1;}

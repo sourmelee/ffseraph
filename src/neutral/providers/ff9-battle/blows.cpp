@@ -28,6 +28,7 @@ int Blows::lasting(int n,int spirit) const {
 // ---- statuses
 int Blows::add(int whom,std::uint32_t s){
     auto& u=f[std::size_t(whom)];
+    if(boosts_.noDamage&&u.ours&&(s&dead))return 0;
     const int n=firstOf(s);
     if(u.never&s)return 0;
     if(u.always&s)return 1;
@@ -73,8 +74,8 @@ int Blows::remove(int whom,std::uint32_t s){
     return 2;
 }
 int Blows::lift(int whom,std::uint32_t all){int out=1;for(int i=0;i<32;++i)if(all>>i&1)out=std::max(out,remove(whom,1u<<i));return out;}
-void Blows::fall(int whom){f[std::size_t(whom)].hp=0;told(Told::falls,whom,0);}
-void Blows::bite(int whom){auto& u=f[std::size_t(whom)];const int n=u.hpMost>>4;if(n<u.hp)u.hp-=n;else fall(whom);}
+void Blows::fall(int whom){if(boosts_.noDamage&&f[std::size_t(whom)].ours)return;f[std::size_t(whom)].hp=0;told(Told::falls,whom,0);}
+void Blows::bite(int whom){auto& u=f[std::size_t(whom)];if(boosts_.noDamage&&u.ours)return;const int n=u.hpMost>>4;if(n<u.hp)u.hp-=n;else fall(whom);}
 void Blows::dry(int whom){auto& u=f[std::size_t(whom)];const int n=u.mpMost>>4;u.mp=n<u.mp?u.mp-n:0;}
 void Blows::heals(int whom){auto& u=f[std::size_t(whom)];const int n=u.hpMost>>4;if(u.undead())bite(whom);else u.hp=std::min(u.hpMost,u.hp+n);}
 
@@ -542,7 +543,11 @@ void Blows::apply(int from,int whom,Deed& d,Sheet& w){
             on.shown|=w.their;
             if(w.their&1){
                 if(d.thrown==1){w.hp=least(static_cast<long long>(w.hp)*d.reflections);if(by.can(ability::reflectTwice))w.hp=least(w.hp*2);}
-                if(w.their&2)mend(whom,w.hp);else{hurt(whom,w.hp);struck(from,whom,d,w,answered);}
+                if(w.their&2)mend(whom,w.hp);
+                else{
+                    if(boosts_.oneHit&&by.ours&&!on.ours&&w.hp>0)w.hp=std::max(w.hp,on.hp);
+                    hurt(whom,w.hp);struck(from,whom,d,w,answered);
+                }
             }
             if(w.their&8)points(whom,w.mp,(w.their&0x10)!=0);
         }
@@ -565,8 +570,10 @@ bool Blows::answer(int from,int whom,const Deed& d){
 }
 void Blows::hurt(int whom,int n){ // 800BDB20
     auto& u=f[std::size_t(whom)];
+    if(boosts_.noDamage&&u.ours){u.lostHp=0;return;}
     if(u.now&dead){u.shown=0x20;return;}
     if(u.now&petrified){u.lostHp=0;return;}
+    if(boosts_.oneHit&&!u.ours&&n>=u.hp){u.turned=looksBack(u);u.hp=0;u.lostHp=std::min(n,9999)&0xFFFF;fall(whom);return;}
     u.turned=looksBack(u);u.hp=s16(n)<u.hp?std::max(0,u.hp-s16(n)):0;u.lostHp=n&0xFFFF;
     if(u.hp==0)fall(whom);
 }

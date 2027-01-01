@@ -117,6 +117,22 @@ void madeUp(const Rules& rules){
     }
     check(lost>0,"who has one HP left never loses");
     check(away>0,"nobody ever gets away");
+    // Boosts parity on ff9-battle: noDamage + oneHit + fullGauge + rate scaling + healAfter.
+    {
+        Game boosted=weak;
+        boosted.boosts.noDamage=true;
+        boosted.boosts.oneHit=true;
+        boosted.boosts.fullGauge=true;
+        boosted.boosts.expRate=4;
+        boosted.boosts.apRate=2;
+        boosted.boosts.gilRate=3;
+        boosted.boosts.healAfter=true;
+        const auto base=fight(rules,strong,1,7919u,0);
+        const auto won=fight(rules,boosted,1,7919u,0);
+        check(won.end==Battle::End::won,"weak 1-HP party wins FF9 battle with boosts");
+        check(won.spoils.experience==base.spoils.experience*4&&won.spoils.points==base.spoils.points*2&&won.spoils.gil==base.spoils.gil*3,"FF9 battle boosts scale EXP/AP/Gil");
+        check(won.after.characters[std::size_t(won.after.party[0])].hp>1,"FF9 healAfter restores full HP");
+    }
     std::cout<<"battles of the example: "<<ends["won"]<<" won, "<<ends["lost"]<<" lost by the strong; "<<lost<<" of 6 lost by the weak, "<<away<<" of 6 got away\n";
 }
 }

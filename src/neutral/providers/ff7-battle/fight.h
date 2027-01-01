@@ -324,6 +324,7 @@ private:
 
     const Book& book_;
     Doors7 doors_;
+    Boosts boosts_;
     std::uint32_t untouchable_=0,taken_=0; // masks: who is gone for good, who leaves without falling
     std::array<Fighter,placesAll> f_{};
     std::array<Member,partySize> party_{};
