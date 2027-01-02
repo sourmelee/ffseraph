@@ -29,6 +29,7 @@ public:
     Wants step(std::uint32_t keys,bool confirm);
     bool openMenu();                     // the player wants it; false: not now
     void menuClosed();
+    int countWon();                      // the battle the story asks for cannot be fought: it counts as won, and the story goes on. Its formation
     bool mayBeLeft() const {return field_->asks()==StoryField::Asks::nothing;}
 
     // For a saved game: what the story keeps goes into the game, and comes out of it again when one is loaded.
@@ -58,6 +59,7 @@ private:
     std::unique_ptr<StoryField> field_;
     std::uint32_t chance_;
     bool open_=false;                    // the menu's window
+    void quiet();                        // keeps battles on the way from coming while the rules cannot fight them
     int shopRow() const;
     int mapRow() const;
     std::string placeOf(int map) const;

@@ -99,6 +99,26 @@ struct Book {
         readScripts(t,"monster_scripts","monster",scripts);
         if(t.find("formation_scripts"))readScripts(t,"formation_scripts","script",formations);
     }
+    // Why a formation cannot be fought from its beginning to its end; empty: it can. Asked before anything is thrown or changed.
+    std::string refuses(const Met& what) const {
+        if(what.enemies.empty()||what.enemies.size()>8)return "it has "+std::to_string(what.enemies.size())+" monsters";
+        if(what.script&&!formations.count(what.script))return "its own script "+std::to_string(what.script)+" is not supported";
+        for(const auto& enemy:what.enemies){
+            const auto who="monster "+std::to_string(enemy.monster);
+            if(enemy.monster<0||std::size_t(enemy.monster)>=monsters.size())return who+" is not in the module";
+            const auto& m=monsters[std::size_t(enemy.monster)];
+            const auto script=scripts.find(enemy.monster);
+            if(script==scripts.end())return "the script of "+who+" is not supported";
+            if(enemy.flags)return who+" stands in a way that is not supported";
+            if(!m.supported||m.hp<1)return who+" has statuses that are not supported";
+            for(const auto& [op,a,b,c,branch]:script->second.code){
+                const int number=op==100&&a?b:op==101?c:-1;
+                if(number>=0&&(std::size_t(number)>=magic.size()||!magic[std::size_t(number)].supported()))
+                    return who+" may cast "+(std::size_t(number)<magic.size()?magic[std::size_t(number)].name:"spell "+std::to_string(number))+", which is not supported";
+            }
+        }
+        return {};
+    }
     static void readScripts(const Tables& t,std::string_view table,std::string_view key,std::map<int,Script>& out){
         const auto& code=reads(t,me,table,"code");
         for(std::size_t row=0;row<t.table(table).rows;++row){
@@ -122,10 +142,8 @@ public:
     Fight(const Book& book,const Game& game,const std::vector<Worth>& worths,const Met& what,std::uint32_t chance,int speed)
         :book_(book),game_(game),ground_(what.backdrop),messages_(what.messages),draw_(what.draw){
         game_.chance=chance;
-        if(what.enemies.empty()||what.enemies.size()>8)
-            throw std::runtime_error("Unsupported FFD formation "+std::to_string(what.battle)+
-                " (script "+std::to_string(what.script)+", escape "+std::to_string(what.canFlee)+
-                ", initiative "+std::to_string(what.initiative)+", monsters "+std::to_string(what.enemies.size())+").");
+        if(const auto why=book.refuses(what);!why.empty())
+            throw std::runtime_error("Battle "+std::to_string(what.battle)+" cannot be fought: "+why+".");
         for(std::size_t i=0;i<worths.size();++i){
             if(game.party[i]>=0)addMember(game.party[i],worths.at(i));
         }
@@ -428,11 +446,8 @@ private:
     }
     void addMonster(const Met::Enemy& enemy){
         const auto& m=book_.monsters.at(std::size_t(enemy.monster));
-        const auto script=book_.scripts.find(enemy.monster);
-        if(script==book_.scripts.end()||enemy.flags||!m.supported||m.hp<1)
-            throw std::runtime_error("Unsupported FFD monster "+std::to_string(enemy.monster)+".");
         auto& a=actors_.emplace_back();
-        a.script=&script->second;
+        a.script=&book_.scripts.at(enemy.monster); // refuses() has looked at all of them
         a.stats=m.stats;
         a.stats.power*=64;
         if(m.speedMax>a.stats.speed)a.stats.speed+=roll(m.speedMax-a.stats.speed+1);
@@ -633,6 +648,7 @@ public:
     std::vector<int> waiting(std::size_t) const override {return {};}
     int ground(std::size_t) const override {return -1;}
     bool rows() const override {return true;}
+    bool roams() const override {return false;} // most formations are refused still: see Book::refuses
     std::unique_ptr<Battle> begin(const Game&,const std::vector<Worth>&,std::size_t,std::uint32_t,int) const override {
         throw std::runtime_error("An FFD battle requires a field formation.");
     }

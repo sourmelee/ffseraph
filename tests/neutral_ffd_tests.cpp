@@ -16,6 +16,7 @@
 #include "neutral/providers/ffd-parties/rules.h"
 #include "neutral/providers/ffd-use/rules.h"
 #include "neutral/rules.h"
+#include "neutral/save.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -697,6 +698,87 @@ std::map<std::string,int> equalToVectors(const Rules& rules,const Rules& jobsAlo
 }
 }
 
+// Battles of a field on made-up monsters: what cannot be fought to its end is refused before it begins, in words, and nothing of the game has changed.
+void battles(const Module& module){
+    auto all=module.tables.all();
+    const int monsters=int(all.size()); // where the table of the monsters will stand
+    const auto kindOf=[](const std::string& column){ // as providers.def lists them
+        using K=ColumnKind;
+        static const std::map<std::string,K> kinds{{"max_hp",K::u32},{"exp",K::u32},{"gil",K::u32},{"auto_timed",K::u32},{"add_status",K::u16},{"script",K::u16},{"main",K::i32},{"init",K::i32},{"counter",K::i32},{"monster",K::ref}};
+        const auto at=kinds.find(column);
+        return at==kinds.end()?K::u8:at->second;
+    };
+    const auto made=[&](const char* name,std::vector<std::pair<const char*,std::vector<long long>>> numbers,std::vector<std::string> names={}){
+        Table t;t.name=name;t.rows=numbers.front().second.size();
+        for(auto& [column,values]:numbers){Column c;c.name=column;c.kind=kindOf(column);if(c.kind==ColumnKind::ref)c.target=monsters;c.numbers.assign(values.begin(),values.end());t.columns.push_back(std::move(c));}
+        if(!names.empty()){Column c;c.name="name";c.kind=ColumnKind::text;c.texts=std::move(names);t.columns.push_back(std::move(c));}
+        return t;
+    };
+    const auto scripts=[&](const char* name,const char* key,const std::vector<std::pair<long long,std::vector<long long>>>& rows){
+        std::vector<long long> who,none(rows.size(),-1);
+        Column code;code.name="code";code.kind=ColumnKind::list;code.element=ColumnKind::i32;code.starts={0};
+        for(const auto& [n,c]:rows){who.push_back(n);code.numbers.insert(code.numbers.end(),c.begin(),c.end());code.starts.push_back(std::uint32_t(code.numbers.size()));}
+        auto t=made(name,{{key,who},{"main",std::vector<long long>(rows.size(),0)},{"init",none},{"counter",none}});
+        t.columns.push_back(std::move(code));
+        return t;
+    };
+    // What the example lacks for battles is filled with nothing, in the kinds providers.def lists.
+    std::istringstream listed(listColumns());
+    for(std::string provider,table,column,kind;listed>>provider>>table>>column>>kind;){
+        const auto at=std::find_if(all.begin(),all.end(),[&](const Table& t){return t.name==table;});
+        if(provider!="ffd-battle"||at==all.end()||at->find(column))continue;
+        Column c;c.name=column;c.kind=kind=="u8"?ColumnKind::u8:kind=="u16"?ColumnKind::u16:ColumnKind::u32;c.numbers.assign(at->rows,0);
+        check(kind=="u8"||kind=="u16"||kind=="u32","a column of another kind is missing: "+table+"."+column);
+        at->columns.push_back(std::move(c));
+    }
+    // Two spells: one that hurts, which the rules know, and one that does what they do not.
+    constexpr int known=1,strange=2;
+    for(auto& t:all)if(t.name=="magic")for(auto& c:t.columns){
+        for(const auto& [name,value]:std::map<std::string,int>{{"effect_kind",1},{"effect_cat",1},{"formula",1},{"power",10},{"hit",100},{"factor",1}})if(c.name==name)c.numbers.at(known)=value;
+        for(const char* name:{"effect_kind","status_mode"})if(c.name==name)c.numbers.at(strange)=0;
+    }
+    // Monsters: 0 strikes and gives the battle up, 1 has no script, 2 begins with a status, 3 may cast what is not supported, 4 casts what is and has won.
+    const std::vector<long long> ones(5,1),hundred(5,100),nought(5,0);
+    std::vector<std::pair<const char*,std::vector<long long>>> columns;
+    for(const char* c:{"spd_min","spd_max","level","max_hp"})columns.push_back({c,ones});
+    for(const char* c:{"weapon_atk","power","hit"})columns.push_back({c,hundred});
+    for(const char* c:{"phys_taken_pct","mag_taken_pct"})columns.push_back({c,hundred});
+    for(const char* c:{"defense","evade","mdef","mevade","magic_stat","elem_weak","elem_half","elem_null","elem_absorb","race","exp","gil","ap","auto_timed","flags"})columns.push_back({c,nought});
+    columns.push_back({"add_status",{0,0,4,0,0}});
+    all.push_back(made("monsters",columns,{"Striker","Silent","Cursed","Strange","Caster"}));
+    const auto casts=[](long long n){return std::vector<long long>{10,2,0,0,-1,100,1,n,0,-1,70,4105,0,0,-1,240,0,0,0,-1};};
+    const std::vector<long long> strikes{10,2,0,0,-1,100,0,1,0,-1,70,4104,0,0,-1,240,0,0,0,-1};
+    all.push_back(scripts("monster_scripts","monster",{{0,strikes},{2,strikes},{3,casts(strange)},{4,casts(known)}}));
+    all.push_back(scripts("formation_scripts","script",{{1000,{255,0,0,0,-1}}}));
+    const Tables tables(std::move(all));
+    const Rules rules(module.ruleset,tables);
+    check(rules.actions(),"the made-up monsters bring no battles");
+    check(!rules.actions()->roams(),"battles on the way come before all of them can be fought");
+    auto game=rules.newGame();
+    const auto met=[&](std::vector<Met::Enemy> enemies,int script=0){Met m;m.battle=77;m.enemies=std::move(enemies);m.script=script;m.initiative=1;return m;};
+    const auto refused=[&](const Met& m){
+        const auto before=game;
+        const auto why=refusal([&]{rules.fight(game,m,128);});
+        check(sameGame(before,game)&&before.chance==game.chance,"a battle that is refused or only begun has changed the game");
+        return why;
+    };
+    const auto says=[&](const Met& m,const std::string& words){const auto why=refused(m);check(why.find("Battle 77 cannot be fought: ")==0&&why.find(words)!=std::string::npos,"\""+words+"\" was expected: "+why);};
+    says(met({}),"it has 0 monsters");
+    says(met(std::vector<Met::Enemy>(9,{0,0,0,0})),"it has 9 monsters");
+    says(met({{0,0,0,0}},5),"its own script 5");
+    says(met({{5,0,0,0}}),"monster 5 is not in the module");
+    says(met({{0,0,0,0},{1,0,0,0}}),"the script of monster 1");
+    says(met({{0,0,0,1}}),"monster 0 stands");
+    says(met({{2,0,0,0}}),"monster 2 has statuses");
+    says(met({{4,0,0,0},{3,0,0,0}}),"monster 3 may cast ");
+    // What is supported is fought to its end.
+    for(const auto& [m,how]:{std::pair{met({{0,0,0,0}},1000),Battle::End::won},std::pair{met({{4,0,0,0}}),Battle::End::lost}}){
+        auto fight=rules.fight(game,m,128);
+        for(int i=0;i<20000&&fight->end()==Battle::End::no;++i){fight->tick(false);while(fight->act()){}}
+        check(fight->end()==how,"a battle that can be fought does not end as its monster's script says");
+    }
+    std::cout<<"battles of a field: 8 refused in words, 2 fought to their end\n";
+}
 int main(int argc,char** argv){
     try{
         const bool any=argc==4&&std::string(argv[1])=="--vectors";
@@ -884,6 +966,7 @@ int main(int argc,char** argv){
         check(line([](Column& m,Column&){m.numbers[1]=m.numbers[0];}).find(twice)!=std::string::npos,"somebody who stands there twice");
         check(line([&](Column& m,Column&){m.numbers[1]=(long long)module.tables.table("characters").rows;}).find(twice)!=std::string::npos&&line([](Column& m,Column&){m.numbers[1]=-2;}).find(twice)!=std::string::npos,"who is no character");
         check(line([](Column&,Column& b){for(std::size_t i=1;i<b.starts.size();++i)--b.starts[i];}).find("in which row they stand, in row 0")!=std::string::npos,"who stands in no row");
+        battles(module);
         std::cout<<"the providers of Dimensions are what the original and its reference say\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

@@ -1,5 +1,28 @@
 # FFSeraph next-session handoff
 
+## 2027-01-02 · Unsupported Dimensions battles count as won again (Claude)
+
+The owner asked for this after the audit of 2027-01-02. `44c11a72` had taken the
+fallback out, so most story battles ended the session. Local commit, not pushed.
+
+- `ffd-battle` refuses a formation before it begins, with the reason (`Book::refuses`):
+  a missing monster or formation script, enemy flags, starting statuses, or a spell
+  a script may cast that the rules do not know. The game is unchanged by a refusal.
+- `StoryPlay::countWon` ends a refused battle as won, without EXP or gil. The player
+  reads "Battle N counts as won: it cannot be played yet." over the map.
+- Battles on the way stay off (`ActionsDoor::roams`, false for `ffd-battle`), also in
+  games saved while they were on. Turn `roams` to true once the formations of the maps
+  can be fought. By static count 274 of 1,887 formations can start, and random ones are
+  complete on 7 of 858 maps.
+- Tests: `neutral_ffd_rules` has eight refusals and two fights on made-up monsters. All
+  24 neutral and layer tests pass. `seraph_neutral_story_check --fight` was run on 140 of
+  the 292 events with a story battle, all chapters: 50 counted as won, 4 were fought, 86
+  reached no battle, none stopped the program or differed from Dimensions.
+- Not checked: play by hand.
+- Next in this lane: FFOracle's battle vectors as automatic tests, then the missing
+  cancel of a sneak or back attack (`src/battle_initiative.cpp`, modifiers 0x158 and
+  0x15c) in `Fight::opening`, then more monster scripts.
+
 ## 2027-01-02 · Android Dimensions combat on modules
 
 Claude, Antigravity and OpenAI Codex. The owner chose FFD combat first, then
@@ -43,7 +66,7 @@ presentation timing. Check manual targeting, items, spell costs, and the
 original party's route from the opening scene. Add the remaining status and
 equipment effects, enemy drops, escape rules and more bank-0 instructions
 before enabling random encounters. Field encounters without supported scripts
-stop with a diagnostic. The battle screen still needs FFD monster art and
+count as won (see above). The battle screen still needs FFD monster art and
 backdrops. Full desktop play and music playback have yet to be verified.
 
 Use the FFSentinel registry as the source for provider descriptions and

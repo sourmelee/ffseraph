@@ -115,7 +115,23 @@ static void fight(const N::Module& module,const N::Rules& rules,N::Game& game,N:
         c.level=60;c.hp=9999;
     }
     const auto before=game;
-    N::BattleScreen screen(rules,game,met,{128,true,true,met.defeatReturns});
+    std::unique_ptr<N::BattleScreen> fought;
+    try{fought=std::make_unique<N::BattleScreen>(rules,game,met,N::BattleScreen::Setting{128,true,true,met.defeatReturns});}
+    catch(const std::exception& e){
+        // As the player's program does it: the battle counts as won, and the story goes on from there.
+        if(!N::sameGame(before,game))throw Difference{"a battle that is refused changed the party"};
+        std::cout<<e.what()<<" It counts as won.\n";
+        field.finishFight(N::Battle::End::won);
+        for(int i=0;i<4;++i)field.tick(0,false);
+        same(original.battleGame.returnMap,field.spot().map,"return map");
+        same(3,field.game.current,"return to field");
+        same(0x100U,field.battle.at(0x7dec),"battle result");
+        int on=0;
+        for(;on<600&&field.asks()==N::StoryField::Asks::nothing;++on)field.tick(0,on%7==3);
+        std::cout<<"The story went on for "<<on<<" steps.\n";
+        return;
+    }
+    auto& screen=*fought;
     screen.setAutoBattle(!manual);
     if(manual){
         for(int i=0;i<32&&!original.battleStartATB.completed;++i)original.tick(0,false);

@@ -19,8 +19,18 @@ struct Over:PageFrame {
 }
 StoryPlay::StoryPlay(const Module& module,Menu& menu,std::uint32_t chance,int chapter):module_(module),menu_(menu),ways_(module.tables),chance_(chance) {
     field_=std::make_unique<StoryField>(module,menu.rules(),menu.game(),chance);
-    if(!menu.rules().actions())menu.game().peace=true;
+    quiet();
     field_->begin(chapter);
+}
+void StoryPlay::quiet() {
+    // Said anew for every game that begins or goes on: a game saved by an older build may hold the other answer, and a story has no cheat for it.
+    const auto* actions=menu_.rules().actions();
+    menu_.game().peace=!actions||!actions->roams();
+}
+int StoryPlay::countWon() {
+    const int formation=field_->encounter().battle;
+    field_->finishFight(Battle::End::won);
+    return formation;
 }
 std::vector<std::pair<int,std::string>> StoryPlay::chapters() const {
     std::vector<std::pair<int,std::string>> out;
@@ -68,6 +78,7 @@ void StoryPlay::keep() {
         game.names.push_back(field_->names.members[i]==field_->names.defaults[i]?std::string():field_->names.members[i]);
 }
 void StoryPlay::goOn() {
+    quiet();
     // A field of its own for the game that goes on: nothing of the one before is left in it.
     const auto saved=StoryField::fromBytes(menu_.game().tale);
     auto next=std::make_unique<StoryField>(module_,menu_.rules(),menu_.game(),chance_+field_->frame);

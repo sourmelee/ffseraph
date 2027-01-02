@@ -191,6 +191,7 @@ struct ActionsDoor {
     virtual std::string about(std::size_t battle) const=0;              // who waits there, in words; empty: nobody
     virtual std::vector<int> waiting(std::size_t battle) const=0;       // the same as rows of the table `monsters`, one for each
     virtual int ground(std::size_t battle) const=0;                     // where it is fought, as Battle::ground
+    virtual bool roams() const {return true;}                           // whether what comes on the way can be fought; false: a story keeps it away
     virtual bool rows() const {return false;}                           // its party stands in two rows (Character::back): the page Order lets the player choose
     // Everything handed in must outlive the battle. `worths` by the party's places.
     virtual std::unique_ptr<Battle> begin(const Game&,const std::vector<Worth>& worths,std::size_t battle,std::uint32_t chance,int speed) const=0;

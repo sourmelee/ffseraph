@@ -99,6 +99,13 @@ const Column& Table::column(std::string_view column,ColumnKind kind) const {
             columnKindName(found->kind)+", not "+columnKindName(kind)+".");
     return *found;
 }
+Tables::Tables(std::vector<Table> tables):tables_(std::move(tables)) {
+    // A ref names its table by its place, so the places move with the tables.
+    std::vector<std::string> named;
+    for(const auto& t:tables_)named.push_back(t.name);
+    std::sort(tables_.begin(),tables_.end(),[](const Table& a,const Table& b){return a.name<b.name;});
+    for(auto& t:tables_)for(auto& c:t.columns)if(c.target>=0)c.target=int(find(named.at(std::size_t(c.target)))-tables_.data());
+}
 const Table* Tables::find(std::string_view table) const {
     // In the order of their names, as the file has them.
     const auto at=std::lower_bound(tables_.begin(),tables_.end(),table,[](const Table& t,std::string_view name){return t.name<name;});

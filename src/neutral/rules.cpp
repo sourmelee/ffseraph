@@ -566,8 +566,10 @@ std::unique_ptr<Battle> Rules::fight(Game& game,const Met& what,int speed) const
         stands=stands||(who>=0&&worths.back().hp>0);
     }
     if(!stands)throw std::runtime_error("Nobody of the party can fight.");
+    const auto before=game.chance;
     const auto chance=std::uint32_t(game.throwDice(0x10000))<<16|std::uint32_t(game.throwDice(0x10000));
-    return doors_.actions->met(game,worths,what,chance,speed);
+    try{return doors_.actions->met(game,worths,what,chance,speed);}
+    catch(...){game.chance=before;throw;} // a battle that is refused leaves the game as it was
 }
 std::string Rules::buy(Game& game,const Good& good,int count) const {
     const auto* shops=doors_.shops;

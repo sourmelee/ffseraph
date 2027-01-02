@@ -1262,6 +1262,8 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
     Painter painter(renderer.get(),module,nullptr);
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
     int textureWidth=0,textureHeight=0;
+    std::string notice;                              // over the map for a while: a battle that could not be fought
+    int noticeSteps=0;
     bool confirm=false;
     std::uint32_t tapped=0;                          // keys that were pressed and let go between two steps
     std::optional<Left> leftFor;
@@ -1348,6 +1350,7 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
             sounds.quiet();hears=Songs::silence;music.over(Songs::silence);
             menu.menu().game()=menu.menu().rules().newGame(chance+story->field().frame);
             story=std::make_unique<StoryPlay>(module,menu.menu(),chance+story->field().frame,*std::exchange(another,std::nullopt));
+            noticeSteps=0;
         }
         const auto now=Clock::now();
         int due=0;
@@ -1374,11 +1377,15 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
             listen();
             if(wants==StoryPlay::Wants::menu)menuOpen=true;
             else if(wants==StoryPlay::Wants::battle){
-                const auto encounter=story->field().encounter();
-                if(!menu.meet(encounter))throw Unsupported("Battle "+std::to_string(encounter.battle)+" cannot be played with this module.");
-                menuOpen=true;
+                if(menu.meet(story->field().encounter()))menuOpen=true;
+                else{
+                    notice="Battle "+std::to_string(story->countWon())+" counts as won: it cannot be played yet.";
+                    noticeSteps=2*placeShown;
+                    listen();
+                }
             }
             else if(wants==StoryPlay::Wants::leave)return fromList?Left::back:Left::anew;
+            if(noticeSteps>0)--noticeSteps;
         }
         music.loudness(menu.loudness("Music")*loud);music.older(menu.older());sounds.loudness(menu.loudness("Sounds"));
         music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
@@ -1407,6 +1414,11 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
                     SDL_RenderFillRect(renderer.get(),nullptr);
                 }
                 menu.drawStory(*story,StoryPlay::Lies::overIt,outputWidth,outputHeight);
+                if(noticeSteps>0&&words.ready()){
+                    const int high=words.lineHeight()+10,wide=words.width(notice)+18;
+                    painter.box((width-wide)/2,6,wide,high,scale);
+                    painter.words(words,notice,(width-wide)/2+9,11,scale);
+                }
                 if(menu.asking())menu.drawQuestion(outputWidth,outputHeight);
             }
             SDL_RenderPresent(renderer.get());

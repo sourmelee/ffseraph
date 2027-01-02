@@ -54,6 +54,8 @@ class Tables {
 public:
     // Throws std::runtime_error with a sentence for the player.
     static Tables read(const std::vector<std::uint8_t>& bytes);
+    Tables()=default;
+    explicit Tables(std::vector<Table>); // made in the program itself: put in the order of their names, and nothing is checked
     const std::vector<Table>& all() const {return tables_;}
     const Table* find(std::string_view table) const;
     const Table& table(std::string_view table) const; // throws by name
