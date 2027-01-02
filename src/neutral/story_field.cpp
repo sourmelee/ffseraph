@@ -881,16 +881,17 @@ StoryField::Heard StoryField::heard() {
     return out;
 }
 // ------------------------------------------------------------------ a fight
-Met StoryField::encounter() const {
+Met StoryField::encounter() {
     if(asks_!=Asks::battle)throw std::logic_error("No battle is pending.");
     Met out;
     out.battle=int(battle.at(0x7dc4));
     out.backdrop=int(battle.at(0x7dc8));
     out.script=int(battle.at(0x8bc0));
-    out.initiative=battle.at(0x7de8)&7U;
+    out.initiative=battle.at(0x7de8)&15U;
     out.canFlee=!(battle.at(0x7de8)&16U);
     out.defeatReturns=(battle.at(0x7dd4)&2U)!=0;
     out.messages=systemWords_;
+    out.draw=[this]{++randomDraws;return random_();};
     const auto count=battle.at(0x6cec);
     if(count>8)throw Unsupported("Too many monsters in the formation.");
     for(unsigned i=0;i<count;++i){

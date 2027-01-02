@@ -71,8 +71,7 @@ void StoryPeople::showOne(std::size_t who) {
     const auto value=[&](std::size_t i){return values_[i]<0?0:worth.values[std::size_t(values_[i])];};
     for(std::size_t i=0;i<seen.size();++i)v.put32(seen[i].at,std::uint32_t(value(i)));
     // Of the attack the record holds what the weapon brings alone; the rules say it as the menu shows it [HIGH: src/field_equipment.cpp, fieldEquipmentStats].
-    const int strength=value(2);
-    v.put32(seen[7].at,std::uint32_t(value(7)-c.level/4-(strength>99?100+(strength-100)/2:strength)-3));
+    if(worth.weaponAttack>=0)v.put32(seen[7].at,std::uint32_t(worth.weaponAttack));
 }
 void StoryPeople::show() {
     for(std::size_t who=0;who<game_.characters.size();++who)showOne(who);

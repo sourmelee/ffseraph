@@ -4,7 +4,7 @@
 namespace seraph::neutral::ffdcombat {
 // Normalized bank 0 from FFOracle/tools/ffd_module_combat.py. A turn can
 // issue more than one action. Each hook has its own instruction budget.
-std::vector<Decision> Mind::run(const Script& script,int entry,Game& dice,const std::function<Subject*(int,int)>& select){
+std::vector<Decision> Mind::run(const Script& script,int entry,const std::function<int(int)>& dice,const std::function<Subject*(int,int)>& select){
     std::vector<Decision> actions;
     if(entry<0)return actions;
     int pc=entry,target=0;
@@ -16,7 +16,7 @@ std::vector<Decision> Mind::run(const Script& script,int entry,Game& dice,const 
         if(bank==3)return variable;
         if(bank==5){
             const int low=int(unsigned(key)>>16),high=key&65535;
-            return high<low?low:low+dice.throwDice(high-low+1);
+            return high<low?low:low+dice(high-low+1);
         }
         throw std::runtime_error("Unsupported battle variable.");
     };
@@ -44,7 +44,7 @@ std::vector<Decision> Mind::run(const Script& script,int entry,Game& dice,const 
         case 100:actions.push_back({target,a?b:-1,-1,!a});break;
         case 101:{
             if(a<1||b<1||a>255||b>255)throw std::runtime_error("Invalid battle action weights.");
-            const bool attack=dice.throwDice(a+b)<=a;
+            const bool attack=dice(a+b)<=a;
             actions.push_back({target,attack?-1:c,-1,attack});
             break;
         }

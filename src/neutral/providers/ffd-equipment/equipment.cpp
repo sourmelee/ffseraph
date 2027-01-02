@@ -67,6 +67,7 @@ public:
         for(std::size_t i=0;i<values.size();++i){const auto v=fiveAt_[i];values[i]=s.base[v]+share(s.base[v],s.percent[v])+s.plain[v];}
         const auto t=ffdwear::totals(values,c.level,wearer(c),worn(c),all_);
         for(std::size_t i=0;i<values.size();++i)w.values[fiveAt_[i]]=t.values[i];
+        w.weaponAttack=t.attack;
         w.values[at_[0]]=ffdwear::shownAttack(t.attack,t.values[0],c.level);
         w.values[at_[1]]=t.accuracy;
         for(std::size_t i=0;i<t.guards.size();++i)w.values[at_[2+i]]=t.guards[i];

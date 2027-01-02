@@ -11,7 +11,8 @@ public:
     const TimeDoor* time() const override {return this;}
     int clock(int speed) const override {
         constexpr int units[]{60,76,90,100,112,124};
-        return units[std::clamp(speed,0,255)*6/256];
+        // The middle setting corresponds to the original new-game index 2.
+        return units[(std::clamp(speed,0,255)*5+127)/255];
     }
     int middle(const std::vector<int>& speeds) const override {
         if(speeds.empty())return 1;

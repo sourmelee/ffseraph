@@ -12,6 +12,7 @@
 // own field stops at end that event; both must stop for the same thing.
 // Reads, writes nothing.
 #include "field_story.h"
+#include "battle_physical.h"
 #include "field_story_render.h"
 #include "neutral/module.h"
 #include "neutral/story_field.h"
@@ -102,7 +103,7 @@ void pictures(const FieldStoryRuntime& a,const N::StoryField& b,long& many) {
     if(x.rgba!=y.rgba){long wrong=0;for(std::size_t i=0;i<x.rgba.size();i+=4)wrong+=!std::equal(x.rgba.begin()+std::ptrdiff_t(i),x.rgba.begin()+std::ptrdiff_t(i)+4,y.rgba.begin()+std::ptrdiff_t(i));throw Difference{"picture: "+std::to_string(wrong)+" dots differ"};}
 }
 }
-static void fight(const N::Module& module,const N::Rules& rules,N::Game& game,N::StoryField& field,const FieldStoryRuntime& original,bool weak,bool strong){
+static void fight(const N::Module& module,const N::Rules& rules,N::Game& game,N::StoryField& field,FieldStoryRuntime& original,bool weak,bool strong,bool manual){
     const auto met=field.encounter();
     for(unsigned off:{0x7dc4U,0x7dc8U,0x7dccU,0x7dd0U,0x7dd4U,0x7de8U,0x6cecU,0x8bc0U})
         same(original.battle.at(off),field.battle.at(off),"battle handoff");
@@ -115,9 +116,54 @@ static void fight(const N::Module& module,const N::Rules& rules,N::Game& game,N:
     }
     const auto before=game;
     N::BattleScreen screen(rules,game,met,{128,true,true,met.defeatReturns});
-    screen.setAutoBattle(true);
+    screen.setAutoBattle(!manual);
+    if(manual){
+        for(int i=0;i<32&&!original.battleStartATB.completed;++i)original.tick(0,false);
+        same(original.randomDraws,field.randomDraws,"opening RNG count");
+        int place=0;
+        for(unsigned slot=0;slot<13;++slot){
+            const auto actor=original.battle.actor(slot);
+            if(!actor.u8(0))continue;
+            const auto shown=screen.battle().at(std::size_t(place++));
+            same(actor.i32(0x408)*1000/actor.i32(0x40c),shown.gauge,"opening gauge");
+            same(actor.i32(0x30),shown.hp,"opening HP");
+        }
+    }
     int step=0;
-    for(;step<30000&&screen.open()!=N::BattleScreen::Open::results;++step)screen.step(false);
+    if(manual)std::cout<<"Opening gauges and RNG count match.\n";
+    bool first=true;
+    for(;step<30000&&screen.open()!=N::BattleScreen::Open::results;++step){
+        screen.step(false);
+        if(!manual)continue;
+        if(screen.open()==N::BattleScreen::Open::commands){
+            const auto commands=screen.commands();
+            if(commands.at(screen.cursor()).number!=1)throw Difference{"expected Attack at the cursor"};
+            screen.press(N::Menu::Key::ok);
+        }
+        if(screen.open()==N::BattleScreen::Open::targets)screen.press(N::Menu::Key::ok);
+        if(screen.show()&&screen.shownFor()==0){
+            for(const auto& h:screen.show()->all){
+                if(h.kind==N::Happening::Kind::acts)std::cout<<"Turn "<<h.who<<" "<<(h.text.empty()?"Attack":h.text)<<"\n";
+                if(first&&h.whom>=0&&h.who>=0&&!screen.battle().at(std::size_t(h.who)).foe){
+                    first=false;
+                    auto& b=original.battle;
+                    auto& g=original.battlePersistent;
+                    const unsigned slot=unsigned(std::find(game.party.begin(),game.party.end(),screen.battle().at(std::size_t(h.who)).character)-game.party.begin());
+                    auto actor=b.actor(slot);
+                    actor.put32(0xc0,actor.u32(0xc0)|0x800U);
+                    if(checkBattleCritical(b,g,slot,{[&](unsigned hand,int member){return battleIsBothHand(g,hand,member);}})){
+                        actor.put32(0xb8,actor.u32(0xb8)|0x2000U);
+                        actor.put32(0xc0,actor.u32(0xc0)|0x400U);
+                    }
+                    const int damage=battlePhysicalAttackHit(b,g,slot,5)?calcBattlePhysicalAttackDamage(b,g,slot,5):0;
+                    std::cout<<"First attack on slot 5 "<<damage<<" reference, "<<h.number<<" neutral\n";
+                    const auto worth=rules.worth(game,screen.battle().at(std::size_t(h.who)).character);
+                    same(actor.i32(0x4c),worth.weaponAttack,"weapon attack");
+                    same(actor.i32(0x3c),worth.values.at(std::size_t(rules.values().need("strength","test"))),"strength");
+                }
+            }
+        }
+    }
     if(step==30000)throw Difference{"battle timed out"};
     const auto end=screen.end();
     using End=N::Battle::End;
@@ -153,13 +199,14 @@ static void fight(const N::Module& module,const N::Rules& rules,N::Game& game,N:
 int main(int argc,char** argv) try {
     if(argc<3){std::cerr<<"seraph_neutral_story_check GAME_FILES MODULE_FOLDER [--chapter N] [--map N] [--event N] [--steps N] [--seed N] [--pictures] [--quiet] [--fight|--weak|--strong]\n";return 2;}
     int onlyChapter=-1,onlyMap=-1,onlyEvent=-1,steps=400;unsigned seed=20261230;
-    bool drawn=false,quiet=false,combat=false,weak=false,strong=false;
+    bool drawn=false,quiet=false,combat=false,weak=false,strong=false,manual=false;
     for(int i=3;i<argc;++i){
         const std::string a=argv[i];const auto next=[&]{return i+1<argc?std::atoi(argv[++i]):0;};
         if(a=="--chapter")onlyChapter=next();else if(a=="--map")onlyMap=next();else if(a=="--event")onlyEvent=next();else if(a=="--steps")steps=next();
         else if(a=="--seed")seed=unsigned(next());else if(a=="--pictures")drawn=true;else if(a=="--quiet")quiet=true;
         else if(a=="--fight")combat=true;else if(a=="--weak"){combat=true;weak=true;}
         else if(a=="--strong"){combat=true;strong=true;}
+        else if(a=="--manual"){combat=true;manual=true;}
     }
     const std::filesystem::path root=argv[1];
     const auto module=N::loadModule(argv[2]);
@@ -225,7 +272,7 @@ int main(int argc,char** argv) try {
                             if(theirStop!=ourStop)throw Difference{"stops for another thing: Dimensions \""+theirStop+"\", module \""+ourStop+"\""};
                             if(combat&&theirStop=="name")continue;
                             if(!theirStop.empty()){
-                                if(combat&&theirStop=="battle")fight(module,rules,*game,*ours,*theirs,weak,strong);
+                                if(combat&&theirStop=="battle")fight(module,rules,*game,*ours,*theirs,weak,strong,manual);
                                 stop=theirStop;break;
                             }
                             compare(*theirs,*ours);

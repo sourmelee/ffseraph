@@ -1357,7 +1357,13 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
         SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
         if(outputWidth>0&&outputHeight>0)menu.letters(*story,outputWidth,outputHeight);
         if(!menuOpen)listening.stop();
-        for(int step=0;step<2*due&&menu.fights()&&!menu.asking();++step)menuOpen=menu.step(false);
+        if(menu.fights()){
+            const auto* held=SDL_GetKeyboardState(nullptr);
+            const bool runs=(held[SDL_SCANCODE_Q]&&held[SDL_SCANCODE_E])||
+                (stage.pad&&SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_LEFTSHOULDER)&&
+                 SDL_GameControllerGetButton(stage.pad.get(),SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
+            for(int step=0;step<2*due&&menu.fights()&&!menu.asking();++step)menuOpen=menu.step(runs);
+        }
         if(leftFor)return *leftFor;
         for(int step=0;step<due&&!menuOpen&&!menu.asking();++step){
             std::uint32_t keys=std::exchange(tapped,0U);

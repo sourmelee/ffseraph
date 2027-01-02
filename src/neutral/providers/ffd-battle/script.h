@@ -19,6 +19,6 @@ struct Subject {
 struct Mind {
     int variable=0;
     bool hit=false;
-    std::vector<Decision> run(const Script&,int entry,Game&,const std::function<Subject*(int,int)>& select);
+    std::vector<Decision> run(const Script&,int entry,const std::function<int(int)>& dice,const std::function<Subject*(int,int)>& select);
 };
 }

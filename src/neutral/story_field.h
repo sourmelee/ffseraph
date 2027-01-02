@@ -95,7 +95,7 @@ public:
     bool mayOpenMenu() const;
     void gameChanged() {people.show();} // somebody else has changed the game: a menu, a shop
 
-    Met encounter() const;
+    Met encounter();
     void finishFight(Battle::End);
     // What the field handed to the battle screen.
     struct Fight {int formation=-1,backdrop=-1;bool told=false;};

@@ -47,7 +47,7 @@ struct Monster {
     std::string name;
     Stats stats;
     int level,hp,speedMax,exp,gil,ap;
-    bool supported;
+    bool supported,special;
 };
 struct ItemData {std::string name;int spell,type,flags,race;};
 struct CommandData {std::string name;int wait,source;};
@@ -83,7 +83,7 @@ struct Book {
             s.intellect=s.mind=n("magic_stat");s.physical=n("phys_taken_pct");s.magical=n("mag_taken_pct");
             s.weak=n("elem_weak");s.half=n("elem_half");s.immune=n("elem_null");s.absorb=n("elem_absorb");s.race=n("race");
             monsters.push_back({name,s,n("level"),n("max_hp"),n("spd_max"),n("exp"),n("gil"),n("ap"),
-                                !n("add_status")&&!n("auto_timed")});
+                                !n("add_status")&&!n("auto_timed"),(n("flags")&6)!=0});
         });
         each("magic",[&](const std::string& name,auto n){
             magic.push_back({name,n("hit"),n("cast_time"),n("power"),n("factor"),n("formula"),
@@ -120,9 +120,9 @@ struct Book {
 class Fight final : public Battle {
 public:
     Fight(const Book& book,const Game& game,const std::vector<Worth>& worths,const Met& what,std::uint32_t chance,int speed)
-        :book_(book),game_(game),ground_(what.backdrop),messages_(what.messages){
+        :book_(book),game_(game),ground_(what.backdrop),messages_(what.messages),draw_(what.draw){
         game_.chance=chance;
-        if(what.canFlee||what.enemies.empty()||what.enemies.size()>8||what.initiative>2)
+        if(what.enemies.empty()||what.enemies.size()>8)
             throw std::runtime_error("Unsupported FFD formation "+std::to_string(what.battle)+
                 " (script "+std::to_string(what.script)+", escape "+std::to_string(what.canFlee)+
                 ", initiative "+std::to_string(what.initiative)+", monsters "+std::to_string(what.enemies.size())+").");
@@ -141,11 +141,12 @@ public:
         }
         unit_=clock.clock(speed);
         base_=clock.middle(speeds);
-        const auto start=clock.begin(int(what.initiative),party,[&]{return game_.throwDice(8);});
+        const auto initiative=opening(what);
+        const auto start=clock.begin(int(initiative),party,[&]{return roll(8);});
         for(std::size_t i=0;i<actors_.size();++i){
             auto& a=actors_[i];
             reset(a);
-            if(what.initiative==1&&a.shown.foe)a.threshold*=2;
+            if((initiative&1)&&a.shown.foe)a.threshold*=2;
             if(a.living())a.gauge=a.threshold*start[i]/clock.full();
             if(a.script)decide(int(i),*a.script,a.script->init,-1);
         }
@@ -238,8 +239,9 @@ public:
         ready_.erase(pos);
         return true;
     }
-    void tick(bool) override {
+    void tick(bool away) override {
         if(end_!=End::no)return;
+        if(escape(away))return;
         if(monitor_)decide(0,*monitor_,monitor_->main,-1);
         if(end_!=End::no)return;
         canAct_=!queue_.empty();
@@ -272,6 +274,7 @@ public:
         reset(a);
         ++a.subject.turns;
         if(a.script){
+            if(ambush_>0)--ambush_;
             decide(i,*a.script,a.script->main,-1);
         }else play(a.pending);
         checkEnd();
@@ -283,6 +286,7 @@ public:
     Spoils settle(Game& game) override {
         if(end_==End::no||settled_)throw std::logic_error("The battle cannot be settled now.");
         settled_=true;
+        if(end_==End::escaped)++game_.fled;
         Spoils got;
         if(end_==End::won&&!scripted_){
             for(std::size_t i=party_;i<actors_.size();++i){
@@ -312,13 +316,74 @@ private:
     Game game_;
     int ground_,party_=0,unit_=0,base_=0;
     std::vector<std::string> messages_;
+    std::function<std::uint32_t()> draw_;
+    int roll(int bound){
+        return draw_?int((draw_()&0x7fffffffU)%unsigned(bound)):game_.throwDice(bound);
+    }
     std::vector<Actor> actors_;
     std::vector<int> ready_,queue_;
     std::vector<Happening> events_;
     End end_=End::no;
     bool settled_=false;
     bool canAct_=false,scripted_=false;
+    bool canFlee_=false,running_=false,refused_=false;
+    int ambush_=0,held_=0,escapeFrames_=0;
     const Script* monitor_=nullptr;
+    // InitBtlStatus and CheckEscape. Bosses and forced starts skip the
+    // initiative roll, but still calculate the hold from the two averages.
+    unsigned opening(const Met& what){
+        canFlee_=what.canFlee;
+        int partyLevel=0,enemyLevel=0;
+        bool special=false;
+        for(const auto& a:actors_){
+            if(a.shown.foe){
+                enemyLevel+=a.shown.level;
+                special|=book_.monsters[a.shown.monster].special;
+            }else partyLevel+=a.shown.level;
+        }
+        partyLevel=std::max(1,partyLevel/std::max(1,party_));
+        enemyLevel=std::max(1,enemyLevel/(int(actors_.size())-party_));
+        escapeFrames_=unit_*std::clamp(enemyLevel*256/partyLevel,64,512)/256;
+        unsigned kind=what.initiative;
+        if(!special&&!kind){
+            const int threshold=std::max(225,239+(partyLevel-enemyLevel)/4);
+            const int draw=roll(256);
+            if(draw>=threshold)kind=roll(256)<191?2U:4U;
+            else if(draw>=224)kind=1;
+        }
+        if(kind&6)ambush_=int(actors_.size())-party_;
+        if(kind&4)for(int i=0;i<party_;++i)actors_[i].shown.backRow=!actors_[i].shown.backRow;
+        return kind;
+    }
+    bool escape(bool away){
+        if(!away){
+            if(!running_)return false;
+            running_=refused_=false;
+            canAct_=false;
+            return true; // Releasing the button skips one scheduler pass.
+        }
+        if(!running_){
+            running_=true;
+            held_=0;
+            return false;
+        }
+        const bool able=std::any_of(actors_.begin(),actors_.begin()+party_,[](const Actor& a){
+            return a.living()&&!(a.shown.statuses&0x1ec0U);
+        });
+        if(!canFlee_||!able){
+            if(!refused_){
+                Happening notice{Happening::Kind::words};
+                notice.text=messages_.size()>255?messages_[255]:"Can't escape!";
+                events_.push_back(notice);
+                refused_=true;
+            }
+            return false;
+        }
+        if(ambush_||monitor_||!queue_.empty())return false;
+        if(++held_<escapeFrames_)return false;
+        end_=End::escaped;
+        return true;
+    }
     int turn(const Actor& a) const {
         return book_.doors.time->threshold(unit_,base_,{a.stats.speed,!a.shown.foe,a.shown.statuses});
     }
@@ -343,20 +408,23 @@ private:
         s.speed=val(v.speed);s.strength=val(v.strength);s.vitality=val(v.vitality);
         s.intellect=val(v.intellect);s.mind=val(v.mind);
         // ffd-equipment includes the menu-only bonus in shown attack.
-        s.weapon=std::max(0,val(v.attack)-p.level/4-s.strength/2-3);
+        s.weapon=std::max(0,worth.weaponAttack);
         s.power=std::max(64,(s.strength*3+p.level)*4);
         s.hit=val(v.hit);s.defence=val(v.defence);s.evade=val(v.evade);
         s.mdef=val(v.mdef);s.mevade=val(v.mevade);
         s.element=int(worth.hitsWith);s.weak=int(worth.weakTo);s.half=int(worth.halves);
         s.immune=int(worth.nothingFrom);s.absorb=int(worth.healedBy);
         int weapons=0;
+        bool twoHanded=false;
         for(std::size_t i=0;i<2&&i<c.worn.size();++i){
             if(c.worn[i]<=0)continue;
             const auto& it=book_.items.at(std::size_t(c.worn[i]));
             if(it.type<1||it.type>15)continue;
-            ++weapons;s.killer|=it.race;s.ranged=(it.flags&32)!=0;
+            ++weapons;s.killer|=it.race;
+            s.ranged=(it.flags&32)!=0&&(weapons==1||s.ranged);
+            twoHanded=(it.flags&1)!=0||((it.flags&2)&&book_.doors.cells&&book_.doors.cells->lets(c).bothHands);
         }
-        s.critical=weapons==1?500:300;
+        s.critical=weapons==1?(twoHanded?800:500):300;
     }
     void addMonster(const Met::Enemy& enemy){
         const auto& m=book_.monsters.at(std::size_t(enemy.monster));
@@ -367,7 +435,7 @@ private:
         a.script=&script->second;
         a.stats=m.stats;
         a.stats.power*=64;
-        if(m.speedMax>a.stats.speed)a.stats.speed+=game_.throwDice(m.speedMax-a.stats.speed+1);
+        if(m.speedMax>a.stats.speed)a.stats.speed+=roll(m.speedMax-a.stats.speed+1);
         auto& p=a.shown;
         p.there=p.foe=true;p.monster=enemy.monster;p.name=m.name;p.level=m.level;
         p.hp=p.hpMost=m.hp;p.mp=p.mpMost=m.hp/8;
@@ -393,7 +461,7 @@ void Fight::decide(int who,const Script& script,int entry,int attacker){
         }
         return nullptr;
     };
-    for(const auto& action:a.ai.run(script,entry,game_,select)){
+    for(const auto& action:a.ai.run(script,entry,[this](int n){return roll(n);},select)){
         if(action.result!=End::no){end_=action.result;scripted_=true;return;}
         if(action.message>=0){
             Happening notice{Happening::Kind::words};
@@ -407,7 +475,7 @@ void Fight::decide(int who,const Script& script,int entry,int attacker){
         if(action.target==2){
             int total=0;
             for(int i:targets)total+=actors_[i].shown.backRow?2:3;
-            int draw=game_.throwDice(total);
+            int draw=roll(total);
             for(int i:targets){
                 draw-=actors_[i].shown.backRow?2:3;
                 if(draw<1){targets={i};break;}
@@ -469,15 +537,15 @@ void Fight::strike(int who,int whom,const SpellData* magic,int count){
         return;
     }
     if(!magic||magic->formula==8){
-        const bool crit=!magic&&game_.throwDice(10000)<from.critical;
+        const bool crit=!magic&&roll(10000)<from.critical;
         const int chance=((from.hit-to.evade)*10000+1480000)/255;
         const int hit=magic?magic->hit-to.mevade:0;
-        const bool miss=magic?!(magic->flags&4)&&game_.throwDice(9999)>hit*100+hit*a.shown.level/2:
-                            !crit&&game_.throwDice(10000)>chance;
+        const bool miss=magic?!(magic->flags&4)&&roll(9999)>hit*100+hit*a.shown.level/2:
+                            !crit&&roll(10000)>chance;
         if(miss){events_.push_back({Happening::Kind::misses,who,whom});return;}
         result.critical=crit;
         const int power=magic?from.power*magic->power/100:from.power;
-        int d=std::max(0,from.weapon*64+game_.throwDice(std::max(128,from.weapon*64/20))-to.defence*64);
+        int d=std::max(0,from.weapon*64+roll(std::max(128,from.weapon*64/20))-to.defence*64);
         d=d*to.physical/100;
         if(!p.foe)d=d*(256-to.vitality)/256;
         if(crit)d=d*150/100;
@@ -492,13 +560,13 @@ void Fight::strike(int who,int whom,const SpellData* magic,int count){
     }else{
         const int stat=magic->formula==1?from.intellect:magic->formula==2?from.mind:a.shown.level;
         const int hit=magic->hit-to.mevade;
-        if(!(magic->flags&4)&&a.shown.foe!=p.foe&&game_.throwDice(9999)>hit*100+hit*stat/2){
+        if(!(magic->flags&4)&&a.shown.foe!=p.foe&&roll(9999)>hit*100+hit*stat/2){
             events_.push_back({Happening::Kind::misses,who,whom});return;
         }
         int base=magic->power*std::max(1,magic->factor);
-        if(magic->formula==7)base=game_.throwDice(std::max(1,magic->power))+magic->factor;
+        if(magic->formula==7)base=roll(std::max(1,magic->power))+magic->factor;
         int amount=base*64;
-        if(!(magic->flags&32))amount+=game_.throwDice(std::max(128,amount/20));
+        if(!(magic->flags&32))amount+=roll(std::max(128,amount/20));
         const int affinity=to.affinity(magic->element);
         amount=amount*std::abs(affinity)/16;
         if(magic->formula<=2)amount=amount*(a.shown.foe?std::max(1,stat)*16:(a.shown.level+stat*2)*64/9+64)/64;
@@ -529,7 +597,9 @@ void Fight::strike(int who,int whom,const SpellData* magic,int count){
     result.number=std::abs(p.hp-before);
     if(p.hp>before)result.kind=Happening::Kind::heals;
     events_.push_back(result);
-    t.ai.hit=true;
+    // Magic sets hit flag 2. A physical hit sets flag 1, which is the
+    // condition tested by Manatoise's counter hook.
+    t.ai.hit=!magic;
     if(p.hp==0){
         p.down=true;p.statuses|=128U;
         ready_.erase(std::remove(ready_.begin(),ready_.end(),whom),ready_.end());

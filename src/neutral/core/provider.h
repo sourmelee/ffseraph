@@ -63,6 +63,7 @@ struct Stage {
 };
 struct Worth {
     std::vector<int> values; // by the ruleset's values
+    int weaponAttack=-1;     // before the menu adds strength and level, where the game distinguishes them
     int hp=0,mp=0;           // now, never above their most
     std::uint32_t hitsWith=0,halves=0,nothingFrom=0,healedBy=0,gives=0,keepsOut=0,weakTo=0,strengthens=0;
     // Where the rules reckon elements and statuses in hundredths: what of a
@@ -247,6 +248,8 @@ struct Met {
     unsigned initiative=0;
     bool canFlee=true,defeatReturns=false;
     std::vector<std::string> messages{};
+    // Field-led battles share the same random stream as preceding events.
+    std::function<std::uint32_t()> draw{};
 };
 struct EncountersDoor {
     virtual ~EncountersDoor()=default;
