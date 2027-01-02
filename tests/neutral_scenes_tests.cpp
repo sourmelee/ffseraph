@@ -29,6 +29,7 @@ std::uint32_t crc(const std::string& text){
     for(const char letter:text){c^=std::uint8_t(letter);for(int k=0;k<8;++k)c=(c>>1)^(c&1?0xEDB88320u:0u);}
     return ~c;
 }
+int px(int square,int dots){return square*dots+dots/2;}
 std::string numbers(const std::vector<int>& all){
     std::string out;
     for(const int n:all)out+=(out.empty()?"":" ")+std::to_string(n);
@@ -108,6 +109,20 @@ int main(int argc,char** argv){
         stage.tick(std::nullopt);
         check(stage.playing()&&stage.row()==5&&!stage.runOut()&&game.story.clock==-1,"and a scene is told, once");
 
+        // A pose: a cell of the sheet, until who holds it looks or stands again.
+        {
+            const Residents residents(module.tables);
+            Crowd crowd(module.folder,module.tables,residents,0,1,t.walker().map(),[](int,int,unsigned,int){return true;},[](int,int,int){return false;});
+            crowd.stand(10,3,3,1);
+            const auto cell=[&]{for(const auto& one:crowd.shown())if(one.px==3*t.walker().map().dots+t.walker().map().dots/2&&one.py==px(3,t.walker().map().dots))return std::array{one.cell.row,one.cell.column,int(one.cell.mirrored)};return std::array{-1,-1,-1};};
+            crowd.pose(10,19,true);
+            check(cell()==std::array{3,4,1},"who kneels, turned over");
+            crowd.look(10,0);
+            check(cell()==std::array{1,0,0},"and looks up again");
+            crowd.pose(10,25,false);crowd.stand(10,3,3,1);
+            check(cell()==std::array{0,0,0},"and stands");
+        }
+
         // A way that waits for the story.
         const Ways ways(module.tables);
         check(!ways.at(0,12,1,true)&&ways.at(0,12,1,true,0,game.story),"a way that is no way yet");
@@ -143,7 +158,7 @@ int main(int argc,char** argv){
             return refusal([&]{Scenes s(tables);});
         };
         check(has(refused("scenes","begins",1,7),"row 1")&&has(refused("scenes","map",0,9),"row 0")&&has(refused("scene_steps","does",2,0,"dance"),"\"dance\"")&&
-              has(refused("scene_steps","scene",0,99),"row 0")&&has(refused("map_changes","map",0,5),"map_changes"),"what cannot be is refused");
+              has(refused("scene_steps","scene",0,99),"row 0")&&has(refused("scene_steps","a",4,50),"row 4")&&has(refused("map_changes","map",0,5),"map_changes"),"what cannot be is refused");
         check(Scenes(Tables{}).all().empty()&&!Scenes(Tables{}).change({},0),"a module without the tables has no scenes");
         const Scenes all(module.tables);
         Story then;

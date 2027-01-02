@@ -148,14 +148,15 @@ std::optional<Crowd::Where> Crowd::where(int row) const {
 }
 void Crowd::look(int row,unsigned facing){
     if(auto* s=find(row);s&&!s->walking){
-        s->facing=facing&3u;
+        s->facing=facing&3u;s->pose=-1;
         if(s->animFacing!=s->facing||!s->who->treads){s->animFacing=s->facing;s->animWalking=s->who->treads;s->animPhase=0;}
     }
 }
+void Crowd::pose(int row,int cell,bool turned){if(auto* s=find(row);s&&!s->walking){s->pose=cell;s->turned=turned;}}
 void Crowd::stand(int row,int x,int y,unsigned facing){
     auto* s=find(row);
     if(!s)s=&add(all_->people().at(std::size_t(row)));
-    s->x=x;s->y=y;s->facing=s->animFacing=facing&3u;s->walking=false;s->elapsed=0;
+    s->x=x;s->y=y;s->facing=s->animFacing=facing&3u;s->walking=false;s->elapsed=0;s->pose=-1;
     s->animWalking=s->who->treads;s->animPhase=0;
     gone_.erase(row);
 }
@@ -186,7 +187,7 @@ void Crowd::staged(const Sent& sent){
         const auto to=sent.find(s.who->row);
         s.pace=to!=sent.end()?to->second.pace:s.who->pace;
         if(to!=sent.end()&&!s.walking)if(const auto d=towards(s.x,s.y,to->second)){
-            s.facing=*d;s.walking=true;s.elapsed=0;
+            s.facing=*d;s.walking=true;s.elapsed=0;s.pose=-1;
             if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
         }
         if(s.walking){
@@ -247,7 +248,7 @@ void Crowd::tick(const Asks& party){
             const auto at=left.begin()+below(int(left.size()));
             const unsigned d=*at;
             left.erase(at);
-            if(free(s,d,party)){s.facing=d;s.walking=true;s.elapsed=0;break;}
+            if(free(s,d,party)){s.facing=d;s.walking=true;s.elapsed=0;s.pose=-1;break;}
         }
         if(s.walking){
             if(!s.animWalking||s.animFacing!=s.facing){s.animWalking=true;s.animFacing=s.facing;s.animPhase=0;}
@@ -282,7 +283,7 @@ Crowd::Answer Crowd::ask(int x,int y,unsigned facing,int level,const std::functi
     if(!found)return {};
     if(found->who->turns&&!found->walking){
         if(!found->who->walks){turned_=found;looked_=found->facing;}
-        found->facing=facing^1U;
+        found->facing=facing^1U;found->pose=-1;
     }
     return {found->who,nullptr};
 }
@@ -299,7 +300,7 @@ std::vector<Shown> Crowd::shown() const {
         if(s.walking){const auto to=map_->next(s.x,s.y,s.facing,s.level);front&=map_->front(to.x,to.y,map_->on(s.level));}
         // Match regular FFSeraph (field_motor.cpp): continuous per-actor 30 Hz animation phase.
         const int column=figure.column(s.animWalking,s.animPhase);
-        out.push_back({&sheet,FigureSheet::walking(s.facing,column),s.x*dots+dots/2+stepX[s.facing]*way,s.y*dots+dots/2+stepY[s.facing]*way,front,s.level<0?0:int(map_->levels[std::size_t(s.level)].round)});
+        out.push_back({&sheet,s.pose<0?FigureSheet::walking(s.facing,column):FigureSheet::numbered(s.pose,s.turned),s.x*dots+dots/2+stepX[s.facing]*way,s.y*dots+dots/2+stepY[s.facing]*way,front,s.level<0?0:int(map_->levels[std::size_t(s.level)].round)});
     }
     return out;
 }

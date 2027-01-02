@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## 2027-01-02 · Scene step `pose` (Claude)
+
+Recovered from a lost chat step. `Crowd::pose` and `Walker::pose` show a cell of the
+sheet until somebody walks, looks or is placed again. `neutral_scenes` covers it, and
+the fixtures come from FFSentinel's `example-scenes`. No module uses it yet: the scenes
+of Final Fantasy IX are next, see FFSentinel `docs/modules/HANDOFF.md`. Local commit.
+
 ## 2027-01-02 · Unsupported Dimensions battles count as won again (Claude)
 
 The owner asked for this after the audit of 2027-01-02. `44c11a72` had taken the

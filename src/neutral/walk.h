@@ -45,7 +45,9 @@ public:
     void stand(int x,int y,unsigned facing,int level=0);
     // Stands on this very square, walls or none (level -1: on the level it is on); and looks another way, standing.
     void place(int x,int y,unsigned facing,int level=-1);
-    void look(unsigned facing) {if(!walking_){facing_=facing&3u;animWalking_=false;animPhase_=0;animFacing_=facing_;}}
+    void look(unsigned facing) {if(!walking_){facing_=facing&3u;animWalking_=false;animPhase_=0;animFacing_=facing_;pose_=-1;}}
+    // Shows a cell of its sheet (core/figure.h) until it walks, looks or is placed again; -1: as it stands.
+    void pose(int cell,bool turned) {if(!walking_){pose_=cell;turned_=turned;}}
     // The middle of the picture, in dots of the map; none: the figure's.
     void setMiddle(std::optional<std::array<int,2>> middle) {middle_=middle;}
     // Another figure walks in the place of this one, with its sheet (figureSheet).
@@ -95,6 +97,7 @@ private:
     unsigned clock_=0;         // steps of the game on this map
     std::optional<std::array<int,2>> middle_;
     unsigned facing_=1,animFacing_=1;
+    int pose_=-1;bool turned_=false;
     bool walking_=false,animWalking_=false,blocked_=false,through_=false,sent_=false;
 };
 }

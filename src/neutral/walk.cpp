@@ -90,7 +90,7 @@ void Walker::stand(int x,int y,unsigned facing,int level){
 }
 void Walker::place(int x,int y,unsigned facing,int level){
     if(!map_.inside(x,y)||facing>3)throw std::runtime_error("The module's map has no square to stand on.");
-    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=animFacing_=facing;walking_=animWalking_=blocked_=false;elapsed_=animPhase_=0;stepDuration_=walkSteps;
+    x_=x;y_=y;if(level>=0)level_=map_.on(level);facing_=animFacing_=facing;pose_=-1;walking_=animWalking_=blocked_=false;elapsed_=animPhase_=0;stepDuration_=walkSteps;
     px_=x_*map_.dots+map_.dots/2;py_=y_*map_.dots+map_.dots/2;
 }
 
@@ -117,7 +117,7 @@ void Walker::tick(std::optional<unsigned> direction,bool advanceAnimation,bool d
         blocked_=false;
         if(direction){
             const unsigned oldFacing=facing_;
-            facing_=*direction; // a figure turns before it walks, also towards a wall
+            pose_=-1;facing_=*direction; // a figure turns before it walks, also towards a wall
             const auto to=before();
             if(sent_||crosses_||allowed_?map_.inside(to.x,to.y)&&(sent_||(allowed_&&*allowed_==to)||(crosses_&&crosses_(to.x,to.y))):passes(facing_)){
                 walking_=true;elapsed_=0;fromX_=x_;fromY_=y_;
@@ -194,7 +194,7 @@ ImagePixels Walker::render(int width,int height,const std::vector<Shown>& others
         for(const int y:copies(one.py,size,wholeY,cameraY,height,(around&2)!=0))for(const int x:copies(one.px,size,wholeX,cameraX,width,(around&1)!=0)){one.px=x;one.py=y;all.push_back(one);}
     };
     for(const auto& other:others)seen(other);
-    seen({&figureSheet_,FigureSheet::walking(facing_,figure_.column(animWalking_,animPhase_)),px_,py_,front,int(map_.levels[std::size_t(level_)].round)});
+    seen({&figureSheet_,pose_<0?FigureSheet::walking(facing_,figure_.column(animWalking_,animPhase_)):FigureSheet::numbered(pose_,turned_),px_,py_,front,int(map_.levels[std::size_t(level_)].round)});
     std::stable_sort(all.begin(),all.end(),[](const Shown& a,const Shown& b){return a.py<b.py;});
     const auto figures=[&](bool before){
         for(const auto& one:all){

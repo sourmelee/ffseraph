@@ -112,6 +112,7 @@ public:
     std::optional<Where> where(int row) const;           // none: they are not there
     void look(int row,unsigned facing);
     void stand(int row,int x,int y,unsigned facing);     // there or not; the figure's sheet is read then
+    void pose(int row,int cell,bool turned);             // of their sheet, until they walk, look or stand again; -1: as they stand
     void leave(int row);                                 // until the map is left
     void refresh(const Story&);                          // whom the story takes away goes, whom it brings stands at their place
     void forget(){turned_=nullptr;}                      // who turned round stays so
@@ -138,6 +139,7 @@ private:
         int animPhase=0;
         unsigned animFacing=1;
         bool animWalking=false;
+        int pose=-1;bool turned=false;            // a cell of the sheet they show while they do not walk
     };
     void advanceAnim(Somebody&) const;
     bool on(const Somebody&,int x,int y,int level) const; // stands on that square, or walks from or to it

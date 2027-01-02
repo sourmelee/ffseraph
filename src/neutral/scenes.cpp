@@ -8,7 +8,7 @@ namespace seraph::neutral {
 namespace {
 using Does=SceneStep::Does;
 [[noreturn]] void wrong(const std::string& table,const std::string& what){throw std::runtime_error("The module's table "+table+" "+what+" Build the module again.");}
-constexpr const char* names[]{"say","walk","look","stand","leave","all","wait","story","mark","clock","go","battle","join","part","song","sound","shake","flash","fade","view","give","stone","heal","over"};
+constexpr const char* names[]{"say","walk","look","stand","leave","pose","all","wait","story","mark","clock","go","battle","join","part","song","sound","shake","flash","fade","view","give","stone","heal","over"};
 struct Columns {
     const Table& table;
     std::string name;
@@ -63,6 +63,7 @@ Scenes::Scenes(const Tables& tables){
         s.who=c.number(who,i,-1,people-1);s.x=c.number(x,i,-4096,4096);s.y=c.number(y,i,-4096,4096);
         s.a=c.number(a,i,std::numeric_limits<int>::min(),any);s.b=c.number(b,i,std::numeric_limits<int>::min(),any);s.waits=c.number(waits,i,0,1)!=0;
         if((s.does==Does::stand||s.does==Does::look)&&(s.a<0||s.a>3))c.number(a,i,0,3);
+        if(s.does==Does::pose){c.number(a,i,-1,FigureSheet::cells-1);c.number(b,i,0,1);}
         if(s.does==Does::go){c.number(a,i,0,maps-1);c.number(b,i,0,3);}
         if(s.does==Does::mark)c.number(a,i,0,65535);
         if(s.does==Does::clock)c.number(a,i,0,359999);
@@ -169,6 +170,11 @@ void StoryStage::act(){
             if(s.who<0)party.place(s.x,s.y,unsigned(s.a));else people.stand(s.who,s.x,s.y,unsigned(s.a));
             continue;
         case Does::leave:sent_.erase(s.who);people.leave(s.who);continue;
+        case Does::pose:
+            if(const auto is=where(s.who);!is||is->walking)continue;
+            if(s.who<0)party.pose(s.a,s.b!=0);else people.pose(s.who,s.a,s.b!=0);
+            note("pose "+std::to_string(s.who)+" "+std::to_string(s.a)+" "+std::to_string(s.b));
+            continue;
         case Does::wait:rest_=s.a;if(rest_)return;continue;
         case Does::story:story_.number=s.a;continue;
         case Does::mark:story_.mark(s.a,!s.b);continue;

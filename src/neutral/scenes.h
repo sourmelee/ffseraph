@@ -16,7 +16,7 @@
 
 namespace seraph::neutral {
 struct SceneStep {
-    enum class Does {say,walk,look,stand,leave,all,wait,story,mark,clock,go,battle,join,part,song,sound,shake,flash,fade,view,give,stone,heal,over};
+    enum class Does {say,walk,look,stand,leave,pose,all,wait,story,mark,clock,go,battle,join,part,song,sound,shake,flash,fade,view,give,stone,heal,over};
     Does does=Does::wait;
     int who=-1;                  // whoever leads the party, or a row of `people`
     int x=0,y=0,a=0,b=0;
