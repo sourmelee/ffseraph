@@ -1,5 +1,56 @@
 # FFSeraph next-session handoff
 
+## 2027-01-02 · Android Dimensions combat on modules
+
+Claude, Antigravity and OpenAI Codex. The owner chose FFD combat first, then
+FFIII Famicom. Keep the sealed game core separate. The new providers live in
+`src/neutral/providers/ffd-atb` and `ffd-battle`. The latter runs the supported
+bank-0 decisions from FFOracle's `tools/ffd_module_combat.py`. The full ffd-ai
+provider is still pending. Never add a module, extracted data or game files
+to Git.
+
+The private test module is in `../FFSeraph-modules-test/route-check/codex-formation/modules/ffd`.
+To rebuild, choose a fresh empty folder ending in `modules/ffd` and run
+`python -B ../FFOracle/tools/ffd_module.py --android ../Android/raw_obb --out FOLDER --maps start --no-music`.
+This local build has 28 tables, 194 monster scripts and one formation monitor.
+It uses the original story files, so the checker can enter other maps directly.
+
+Build `seraph_neutral_story_check`, `ffseraph_desktop` and `seraph_neutral_ffd_tests`
+with `cmake --build build/academy --config Release --target TARGETS --parallel 4`.
+Visual Studio needs access to its SDK registry. Run
+`ctest --test-dir build/academy -C Release -R "neutral|module_layers" --output-on-failure -j 4`.
+All 24 passed. In FFOracle, `python -B -m unittest tests.test_ffd_module tests.test_battle`
+passed 134 tests. The registry check in FFSentinel matched 927 columns.
+
+From FFSeraph-modular run the checker with
+`build/academy/Release/seraph_neutral_story_check.exe ../Android/proper_obb FOLDER --chapter 0 --map MAP --event EVENT --steps 2000 MODE`.
+The tool compares the two field drivers up to battle, then plays the neutral
+screen on auto and checks the field return and save round trip. The strong and
+weak modes change the test party after the handoff. They do not change the module.
+
+| Map | Event | Formation | Mode | Result |
+|---|---|---|---|---|
+| 300 | 5 | 150 | --fight | Tutorial ends by monitor 1000, no EXP |
+| 300 | 5 | 150 | --weak | Defeat returns to the field |
+| 902 | 10 | 151 | --strong | 900 EXP split between two survivors |
+| 902 | 10 | 151 | --weak | Game Over |
+| 1009 | 0 | 152 | --strong | Script ends the fight, no EXP |
+| 1009 | 0 | 152 | --weak | Defeat returns with zero HP |
+
+Next, compare individual damage rolls, command charges and counter timing
+against FFOracle vectors. The screen currently uses neutral random draws and
+presentation timing. Check manual targeting, items, spell costs, and the
+original party's route from the opening scene. Add the remaining status and
+equipment effects, enemy drops, escape rules and more bank-0 instructions
+before enabling random encounters. Field encounters without supported scripts
+stop with a diagnostic. The battle screen still needs FFD monster art and
+backdrops. Full desktop play and music playback have yet to be verified.
+
+Use the FFSentinel registry as the source for provider descriptions and
+sync only affected files into FFOracle with `tools/ffsentinel_sync.py --only`.
+Keep FFOracle's existing FFVI recovery branch in mind when moving these changes
+to another checkout. The other workspaces have unrelated work in progress.
+
 In 0.3.9: **PS3** (`build-ps3.sh`,
 `tools/fetch_console_sdk.sh ps3`, `tools/build_ps3_cxx_library.sh`,
 `ports/ps3/`, a `PS3` row in `release-playstation.yml`, the PS3 parts of

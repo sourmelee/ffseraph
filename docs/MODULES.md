@@ -718,7 +718,9 @@ FFD, Classic (Advance), Pixel Remaster style, or the module's own (for Final
 Fantasy VII the blue windows, the frame and the hand of the owner's disc),
 with which such a module begins. Keys, a controller and the mouse work in
 them. What is chosen in Config is kept while the program runs; there is no
-file for it yet. There are no battles yet.
+file for it yet. Android Dimensions modules with the battle tables can play
+supported story encounters. The opening tutorial and two later examples are
+covered by the checks in HANDOFF.md.
 
     ffseraph_desktop                          the list of the modules in modules/ beside the program
     ffseraph_desktop --modules FOLDER         the same list of another folder
@@ -990,7 +992,7 @@ neither.
   because the core has no part of a battle that would ask them (M5). The test
   `neutral_pixel_rules` runs 3,302 cases on made-up tables, throw for throw; a
   private run on the game's own tables 81,371. The module's Status and Equipment
-  pages show them, spells on the second leaf of Status. No battle yet; using items and spells outside battle
+  pages show them, spells on the second leaf of Status. Using items and spells outside battle
   (`uses`) is not built for this game either.
 
 - **M5, the rules of a battle** (30 December): `ff7-atb`, `ff7-ai` and

@@ -726,7 +726,7 @@ void StoryField::openMenu() {
     scene.eventMode->next=0x30000;scene.eventMode->nextParameter=0;
 }
 void StoryField::answered(bool) {
-    if(asks_==Asks::name)return; // the shared input says itself when it is done
+    if(asks_==Asks::name||asks_==Asks::battle)return;
     asks_=Asks::nothing;
     people.show();
 }
@@ -880,7 +880,25 @@ StoryField::Heard StoryField::heard() {
     out.loud=loud_;
     return out;
 }
-// ------------------------------------------------------------------ a fight, for now without one
+// ------------------------------------------------------------------ a fight
+Met StoryField::encounter() const {
+    if(asks_!=Asks::battle)throw std::logic_error("No battle is pending.");
+    Met out;
+    out.battle=int(battle.at(0x7dc4));
+    out.backdrop=int(battle.at(0x7dc8));
+    out.script=int(battle.at(0x8bc0));
+    out.initiative=battle.at(0x7de8)&7U;
+    out.canFlee=!(battle.at(0x7de8)&16U);
+    out.defeatReturns=(battle.at(0x7dd4)&2U)!=0;
+    out.messages=systemWords_;
+    const auto count=battle.at(0x6cec);
+    if(count>8)throw Unsupported("Too many monsters in the formation.");
+    for(unsigned i=0;i<count;++i){
+        const unsigned row=0x6cf0+16*i;
+        out.enemies.push_back({int(battle.at(row)),int(battle.at(row+4)),int(battle.at(row+8)),int(battle.at(row+12))});
+    }
+    return out;
+}
 void StoryField::fight() {
     // What the original does as it leaves the field for a battle [HIGH: src/field_story.cpp, endFieldScene]; it comes back to the map it left.
     fights_.push_back({int(battle.at(0x7dc4)),int(battle.at(0x7dc8)),true});
@@ -888,8 +906,24 @@ void StoryField::fight() {
     scene.effects->resetForFieldInit();
     resources.disposeFieldSceneImages();
     for(unsigned i=0;i<64;++i){auto& a=actors->at(i);a[A::image]=-1;a[A::flags]&=~0x8000;}
-    battle.at(0x7dec)=0; // how it ended: won
+    game.previous=3;game.current=4;game.requestFlag=0;
+    asks_=Asks::battle;
+    fieldSong_=songNow_;
+    if(!(battle.at(0x7dd4)&4U))scene.reserveBgm(int(battle.at(0x7dd0)),false);
+}
+void StoryField::finishFight(Battle::End how) {
+    if(asks_!=Asks::battle||how==Battle::End::no)throw std::logic_error("No completed battle to return from.");
+    battle.at(0x7dec)=how==Battle::End::won?0x100U:how==Battle::End::lost?0x200U:how==Battle::End::escaped?0x400U:0;
+    battle.at(0x7de8)=0;
     battle.party.reset();
+    people.show();
+    if(how==Battle::End::lost&&!(battle.at(0x7dd4)&2U)){
+        asks_=Asks::theEnd;
+        game.previous=4;game.current=game.requested=1;
+        return;
+    }
+    asks_=Asks::nothing;
+    if(!(battle.at(0x7dd4)&4U))scene.reserveBgm(std::max(0,fieldSong_),false);
     loadCommon();
     game.previous=4;game.current=3;game.requested=3;game.requestFlag=0;
 }

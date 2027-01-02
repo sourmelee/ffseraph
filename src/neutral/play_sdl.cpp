@@ -1077,6 +1077,7 @@ private:
             if(const auto* o=option("Battle speed"))how.speed=o->at==0?0:o->at==2?255:128;
             if(const auto* o=option("Battle clock"))how.waits=o->at==0;
             how.ends=onMap;
+            how.keepDefeat=what.defeatReturns;
             menu_.game().seconds=seconds();
             battle_=std::make_unique<BattleScreen>(menu_.rules(),menu_.game(),what,how);
             fought_=what.battle;
@@ -1261,12 +1262,14 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
     Painter painter(renderer.get(),module,nullptr);
     Owned<SDL_Texture,SDL_DestroyTexture> texture(nullptr,SDL_DestroyTexture);
     int textureWidth=0,textureHeight=0;
-    std::string notice;                              // over the map for a while: a battle that could not be fought
-    int noticeSteps=0;
-    std::size_t fought=0;
     bool confirm=false;
     std::uint32_t tapped=0;                          // keys that were pressed and let go between two steps
     std::optional<Left> leftFor;
+    menu.over=[&](Battle::End how){
+        story->field().finishFight(how);
+        if(story->field().asks()==StoryField::Asks::theEnd)leftFor=fromList?Left::back:Left::anew;
+        else listen();
+    };
     std::optional<int> another;                      // the chapter to begin with
     const auto& cheats=module.ruleset.cheats;
     const bool everything=std::find(cheats.begin(),cheats.end(),"everything")!=cheats.end();
@@ -1282,7 +1285,7 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
         if(!pressed)return;
         if(!menu.press(*pressed,pad))menuOpen=false;
         sounds.play(Menu::eventName(menu.event()));
-        if(!menuOpen)story->menuClosed();
+        if(!menuOpen&&story->field().asks()!=StoryField::Asks::nothing)story->menuClosed();
     };
     const auto wantsMenu=[&]{if(story->openMenu())sounds.play(Menu::eventName(Menu::Event::ok));};
     const auto wantsAway=[&]{
@@ -1315,7 +1318,7 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
                 else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_LEFT){
                     const auto at=dots(e.button.x,e.button.y);
                     menuOpen=menu.click(at[0],at[1]);sounds.play(Menu::eventName(menu.event()));
-                    if(!menuOpen)story->menuClosed();
+                    if(!menuOpen&&story->field().asks()!=StoryField::Asks::nothing)story->menuClosed();
                 }else if(e.type==SDL_MOUSEBUTTONDOWN&&e.button.button==SDL_BUTTON_RIGHT)act(SDLK_BACKSPACE,false);
                 else if(e.type==SDL_MOUSEWHEEL&&e.wheel.y)menu.turn(e.wheel.y);
                 continue;
@@ -1345,7 +1348,6 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
             sounds.quiet();hears=Songs::silence;music.over(Songs::silence);
             menu.menu().game()=menu.menu().rules().newGame(chance+story->field().frame);
             story=std::make_unique<StoryPlay>(module,menu.menu(),chance+story->field().frame,*std::exchange(another,std::nullopt));
-            fought=0;noticeSteps=0;
         }
         const auto now=Clock::now();
         int due=0;
@@ -1355,6 +1357,8 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
         SDL_GetRendererOutputSize(renderer.get(),&outputWidth,&outputHeight);
         if(outputWidth>0&&outputHeight>0)menu.letters(*story,outputWidth,outputHeight);
         if(!menuOpen)listening.stop();
+        for(int step=0;step<2*due&&menu.fights()&&!menu.asking();++step)menuOpen=menu.step(false);
+        if(leftFor)return *leftFor;
         for(int step=0;step<due&&!menuOpen&&!menu.asking();++step){
             std::uint32_t keys=std::exchange(tapped,0U);
             if(const auto to=heldDirection(DesktopControls{},stage.pad.get(),stage.padFamily==2,TouchControl::none))keys|=std::array<std::uint32_t,4>{up,down,left,right}[*to];
@@ -1363,11 +1367,12 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
             const auto wants=story->step(keys,std::exchange(confirm,false));
             listen();
             if(wants==StoryPlay::Wants::menu)menuOpen=true;
+            else if(wants==StoryPlay::Wants::battle){
+                const auto encounter=story->field().encounter();
+                if(!menu.meet(encounter))throw Unsupported("Battle "+std::to_string(encounter.battle)+" cannot be played with this module.");
+                menuOpen=true;
+            }
             else if(wants==StoryPlay::Wants::leave)return fromList?Left::back:Left::anew;
-            if(const auto& fights=story->field().fights();fights.size()!=fought){
-                fought=fights.size();noticeSteps=2*placeShown;
-                notice="Battle "+std::to_string(fights.back().formation)+" counts as won: battles are not built yet.";
-            }else if(noticeSteps>0)--noticeSteps;
         }
         music.loudness(menu.loudness("Music")*loud);music.older(menu.older());sounds.loudness(menu.loudness("Sounds"));
         music.tick(double(due)*std::chrono::duration<double,std::milli>(gameTick).count());
@@ -1396,11 +1401,6 @@ Left playStory(GameWindow& stage,const Module& module,bool fromList,std::string_
                     SDL_RenderFillRect(renderer.get(),nullptr);
                 }
                 menu.drawStory(*story,StoryPlay::Lies::overIt,outputWidth,outputHeight);
-                if(noticeSteps>0&&words.ready()){
-                    const int high=words.lineHeight()+10,wide=words.width(notice)+18;
-                    painter.box((width-wide)/2,6,wide,high,scale);
-                    painter.words(words,notice,(width-wide)/2+9,11,scale);
-                }
                 if(menu.asking())menu.drawQuestion(outputWidth,outputHeight);
             }
             SDL_RenderPresent(renderer.get());

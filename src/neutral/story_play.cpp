@@ -19,7 +19,7 @@ struct Over:PageFrame {
 }
 StoryPlay::StoryPlay(const Module& module,Menu& menu,std::uint32_t chance,int chapter):module_(module),menu_(menu),ways_(module.tables),chance_(chance) {
     field_=std::make_unique<StoryField>(module,menu.rules(),menu.game(),chance);
-    if(!menu.rules().actions())menu.game().peace=true; // no battle can be fought yet: none comes on the way, and those of the story count as won
+    if(!menu.rules().actions())menu.game().peace=true;
     field_->begin(chapter);
 }
 std::vector<std::pair<int,std::string>> StoryPlay::chapters() const {
@@ -43,6 +43,7 @@ StoryPlay::Wants StoryPlay::step(std::uint32_t keys,bool confirm) {
     case Asks::lineUp:if(!menu_.openPage("order")){field_->answered();return Wants::nothing;}break;
     case Asks::save:case Asks::chapterEnd:if(!menu_.openPage("save")){field_->answered();return Wants::nothing;}break;
     case Asks::theEnd:return Wants::leave;
+    case Asks::battle:return Wants::battle;
     default:return Wants::nothing;
     }
     keep();

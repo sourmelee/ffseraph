@@ -432,10 +432,12 @@ void BattleScreen::finish(){
     leaves_.clear();leaf_=0;
     if(end_==Battle::End::lost){
         battle_->settle(game_);
-        const auto chance=game_.chance;
-        game_=before_;game_.chance=chance; // but for the throws: the same battle would go the same way
+        if(!setting_.keepDefeat){
+            const auto chance=game_.chance;
+            game_=before_;game_.chance=chance;
+        }
         leaves_.push_back({"The party has fallen",{}});
-        if(!setting_.ends)leaves_.back().lines.push_back(line("Everything is as it was before the battle."));
+        if(!setting_.ends&&!setting_.keepDefeat)leaves_.back().lines.push_back(line("Everything is as it was before the battle."));
         open_=Open::results;
         return;
     }
@@ -466,7 +468,8 @@ void BattleScreen::finish(){
             for(const int row:one.born)leaf.lines.push_back(line("A new "+materia(row)+" was born"));
             if(!leaf.lines.empty())leaves_.push_back(std::move(leaf));
         }
-    }else leaves_.push_back({"Got away",{line("The battle was left.")}});
+    }else if(end_==Battle::End::stopped)leaves_.push_back({"Battle ended",{}});
+    else leaves_.push_back({"Got away",{line("The battle was left.")}});
     open_=Open::results;
 }
 }

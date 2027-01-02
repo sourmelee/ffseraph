@@ -25,7 +25,7 @@ public:
     StoryField& field() {return *field_;}
 
     // One step of the game. `keys` as the shared field has them (story_field.h).
-    enum class Wants {nothing,menu,leave}; // menu: its window is to be opened, on the page the story asks for; leave: the story is over
+    enum class Wants {nothing,menu,leave,battle};
     Wants step(std::uint32_t keys,bool confirm);
     bool openMenu();                     // the player wants it; false: not now
     void menuClosed();

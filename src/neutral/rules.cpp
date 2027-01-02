@@ -17,6 +17,8 @@
 #include "providers/ff7-use/use.h"
 #include "providers/prism-use/use.h"
 #include "providers/ffd-abilities/abilities.h"
+#include "providers/ffd-atb/clock.h"
+#include "providers/ffd-battle/battle.h"
 #include "providers/ffd-equipment/equipment.h"
 #include "providers/ffd-jobs/jobs.h"
 #include "providers/ffd-levels/levels.h"
@@ -56,7 +58,7 @@ namespace {
 using Maker=std::unique_ptr<Provider>(*)(const Tables&);
 struct Made {std::string_view slot,name;Maker make;}; // a name is one provider only within its slot
 constexpr const char* notOpen="No ability that is set opens it.";
-constexpr std::array<Made,47> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
+constexpr std::array<Made,49> made{{{"growth","ff7-levels",makeFf7Levels},{"equipment","ff7-equipment",makeFf7Equipment},
     {"abilities","ff7-materia",makeFf7Materia},{"resources","items",makeItems},
     {"abilities","prism-training",makePrismTraining},
     {"resources","prism-use",makePrismUse},
@@ -65,6 +67,7 @@ constexpr std::array<Made,47> made{{{"growth","ff7-levels",makeFf7Levels},{"equi
     {"turns","ff7-atb",makeFf7Atb},{"battle","ff7-battle",makeFf7Battle},{"monsters","ff7-ai",makeFf7Ai},{"encounters","ff7-encounters",makeFf7Encounters},
     {"growth","ff4-pixel-levels",makeFf4PixelLevels},{"equipment","ff4-pixel-equipment",makeFf4PixelEquipment},{"abilities","ff4-pixel-magic",makeFf4PixelMagic},
     {"growth","ffd-levels",makeFfdLevels},{"abilities","ffd-jobs",makeFfdJobs},{"abilities","ffd-abilities",makeFfdAbilities},{"equipment","ffd-equipment",makeFfdEquipment},
+    {"turns","ffd-atb",makeFfdAtb},{"battle","ffd-battle",makeFfdBattle},
     {"abilities","ffd-magic",makeFfdMagic},{"resources","ffd-use",makeFfdUse},{"resources","ffd-parties",makeFfdParties},{"resources","ffd-shops",makeFfdShops},
     {"growth","ff8-levels",makeFf8Levels},{"equipment","ff8-weapons",makeFf8Weapons},{"abilities","ff8-gf",makeFf8Gf},
     {"abilities","ff8-junction",makeFf8Junction},{"resources","ff8-stocks",makeFf8Stocks},{"resources","ff8-use",makeFf8Use},
@@ -558,6 +561,7 @@ std::unique_ptr<Battle> Rules::fight(Game& game,const Met& what,int speed) const
     std::vector<Worth> worths;
     bool stands=false;
     for(const int who:game.party){
+        if(!what.enemies.empty()&&worths.size()==fighting(game))break;
         worths.push_back(who<0?Worth{}:worth(game,who));
         stands=stands||(who>=0&&worths.back().hp>0);
     }

@@ -16,8 +16,7 @@
 // What the story asks of whoever runs the game (a menu, a shop, a place to
 // save) is `asks`: the field stands still until answered() is called.
 //
-// Not here yet: a battle. The story's own battles, and those one meets on
-// the way, count as won at once; `fights` says how many there were.
+#include "core/battle.h"
 #include "story_data.h"
 #include "story_people.h"
 #include "../field_actor_commands.h"
@@ -87,7 +86,7 @@ public:
     std::vector<std::uint32_t> fades() const;
 
     // What the story, or its field, waits for.
-    enum class Asks {nothing,menu,shop,save,lineUp,name,help,worldMap,chapterEnd,theEnd};
+    enum class Asks {nothing,menu,shop,save,lineUp,name,help,worldMap,chapterEnd,theEnd,battle};
     Asks asks() const {return asks_;}
     const FieldShopDefinition& shop() const {return shop_;}
     std::string shopTitle();
@@ -96,7 +95,9 @@ public:
     bool mayOpenMenu() const;
     void gameChanged() {people.show();} // somebody else has changed the game: a menu, a shop
 
-    // What was fought: a formation of the story's own (or one that was met), counted as won at once.
+    Met encounter() const;
+    void finishFight(Battle::End);
+    // What the field handed to the battle screen.
     struct Fight {int formation=-1,backdrop=-1;bool told=false;};
     const std::vector<Fight>& fights() const {return fights_;}
 
@@ -193,6 +194,7 @@ private:
     FieldShopDefinition shop_;
     std::vector<Fight> fights_;
     int songNow_=-1;
+    int fieldSong_=-1;
     float loud_=1;
     bool fallsSilent_=false;
     int breaking_=-1;                   // the effect that breaks the picture up before a battle

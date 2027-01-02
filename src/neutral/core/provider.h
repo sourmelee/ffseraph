@@ -237,7 +237,17 @@ struct BagDoor {
     virtual int take(Game&,int number,int count) const=0;        // all of them or none
 };
 // Door "encounters": battles that come to whoever walks the maps.
-struct Met {int battle=-1;bool surprise=false;}; // a row of the table of battles, -1 none; whether the party may have the first strike
+struct Met {
+    int battle=-1;
+    bool surprise=false;
+    // A field event can supply the formation directly instead of a table row.
+    struct Enemy {int monster,x,y,flags;};
+    std::vector<Enemy> enemies{};
+    int backdrop=-1,script=0;
+    unsigned initiative=0;
+    bool canFlee=true,defeatReturns=false;
+    std::vector<std::string> messages{};
+};
 struct EncountersDoor {
     virtual ~EncountersDoor()=default;
     virtual bool here(const Game&,int map,int x,int y) const=0; // whether any can come on this square of this row of `maps`

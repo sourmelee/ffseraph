@@ -15,6 +15,8 @@
 #include "field_story_render.h"
 #include "neutral/module.h"
 #include "neutral/story_field.h"
+#include "neutral/battle_screen.h"
+#include "neutral/save.h"
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -100,13 +102,64 @@ void pictures(const FieldStoryRuntime& a,const N::StoryField& b,long& many) {
     if(x.rgba!=y.rgba){long wrong=0;for(std::size_t i=0;i<x.rgba.size();i+=4)wrong+=!std::equal(x.rgba.begin()+std::ptrdiff_t(i),x.rgba.begin()+std::ptrdiff_t(i)+4,y.rgba.begin()+std::ptrdiff_t(i));throw Difference{"picture: "+std::to_string(wrong)+" dots differ"};}
 }
 }
-int main(int argc,char** argv) {
-    if(argc<3){std::cerr<<"seraph_neutral_story_check GAME_FILES MODULE_FOLDER [--chapter N] [--map N] [--event N] [--steps N] [--seed N] [--pictures] [--quiet]\n";return 2;}
-    int onlyChapter=-1,onlyMap=-1,onlyEvent=-1,steps=400;unsigned seed=20261230;bool drawn=false,quiet=false;
+static void fight(const N::Module& module,const N::Rules& rules,N::Game& game,N::StoryField& field,const FieldStoryRuntime& original,bool weak,bool strong){
+    const auto met=field.encounter();
+    for(unsigned off:{0x7dc4U,0x7dc8U,0x7dccU,0x7dd0U,0x7dd4U,0x7de8U,0x6cecU,0x8bc0U})
+        same(original.battle.at(off),field.battle.at(off),"battle handoff");
+    for(unsigned i=0;i<met.enemies.size()*4;++i)
+        same(original.battle.at(0x6cf0+4*i),field.battle.at(0x6cf0+4*i),"enemy handoff");
+    if(weak)for(int who:game.party)if(who>=0)game.characters[who].hp=1;
+    if(strong)for(int who:game.party)if(who>=0){
+        auto& c=game.characters[who];
+        c.level=60;c.hp=9999;
+    }
+    const auto before=game;
+    N::BattleScreen screen(rules,game,met,{128,true,true,met.defeatReturns});
+    screen.setAutoBattle(true);
+    int step=0;
+    for(;step<30000&&screen.open()!=N::BattleScreen::Open::results;++step)screen.step(false);
+    if(step==30000)throw Difference{"battle timed out"};
+    const auto end=screen.end();
+    using End=N::Battle::End;
+    const char* result=end==End::won?"won":end==End::lost?"lost":end==End::stopped?"stopped":"escaped";
+    std::cout<<"Battle "<<met.battle<<" "<<result<<" after "<<step<<" screen ticks";
+    for(int who:game.party)if(who>=0){
+        const auto& c=game.characters[who];
+        std::cout<<" | "<<who<<" HP "<<before.characters[who].hp<<" -> "<<c.hp<<" MP "<<c.mp<<" EXP "<<c.experience;
+    }
+    std::cout<<std::endl;
+    if(weak&&end!=End::lost)throw Difference{"expected defeat"};
+    if(strong&&end!=End::won&&end!=End::stopped)throw Difference{"expected victory or scripted ending"};
+    if(end!=End::won)for(int who:game.party)if(who>=0)
+        same(before.characters[who].experience,game.characters[who].experience,"experience without victory");
+    while(screen.press(N::Menu::Key::ok)){}
+    field.finishFight(end);
+    const bool gameOver=end==End::lost&&!met.defeatReturns;
+    same(gameOver,field.asks()==N::StoryField::Asks::theEnd,"game over");
+    if(gameOver)return;
+    for(int i=0;i<4;++i)field.tick(0,false);
+    same(original.battleGame.returnMap,field.spot().map,"return map");
+    same(3,field.game.current,"return to field");
+    same(end==End::won?0x100U:end==End::lost?0x200U:end==End::escaped?0x400U:0U,field.battle.at(0x7dec),"battle result");
+    game.tale=N::StoryField::bytes(field.saved());
+    const auto bytes=N::encodeSave(module,rules,{game,{},0,{}},0);
+    auto loaded=N::decodeSave(module,rules,bytes);
+    N::StoryField restored(module,rules,loaded.game,1);
+    restored.resume(N::StoryField::fromBytes(loaded.game.tale));
+    if(!N::sameGame(game,loaded.game))throw Difference{"party changed on save and reload"};
+    same(field.spot().map,restored.spot().map,"map after battle");
+    std::cout<<"Field return and save round trip passed.\n";
+}
+int main(int argc,char** argv) try {
+    if(argc<3){std::cerr<<"seraph_neutral_story_check GAME_FILES MODULE_FOLDER [--chapter N] [--map N] [--event N] [--steps N] [--seed N] [--pictures] [--quiet] [--fight|--weak|--strong]\n";return 2;}
+    int onlyChapter=-1,onlyMap=-1,onlyEvent=-1,steps=400;unsigned seed=20261230;
+    bool drawn=false,quiet=false,combat=false,weak=false,strong=false;
     for(int i=3;i<argc;++i){
         const std::string a=argv[i];const auto next=[&]{return i+1<argc?std::atoi(argv[++i]):0;};
         if(a=="--chapter")onlyChapter=next();else if(a=="--map")onlyMap=next();else if(a=="--event")onlyEvent=next();else if(a=="--steps")steps=next();
         else if(a=="--seed")seed=unsigned(next());else if(a=="--pictures")drawn=true;else if(a=="--quiet")quiet=true;
+        else if(a=="--fight")combat=true;else if(a=="--weak"){combat=true;weak=true;}
+        else if(a=="--strong"){combat=true;strong=true;}
     }
     const std::filesystem::path root=argv[1];
     const auto module=N::loadModule(argv[2]);
@@ -167,10 +220,14 @@ int main(int argc,char** argv) {
                             if(theirs->battleGame.current==4)theirStop="battle";else if(theirs->battleGame.current==1)theirStop="the end";
                             else if(theirs->fieldShopOpen())theirStop="shop";else if(theirs->clearSave)theirStop="end of a chapter";else if(theirs->menuHostAction!=FieldMenuHostAction::none)theirStop="save";
                             else if(theirs->fieldMenu.active())theirStop="line-up";else if(theirs->worldMap)theirStop="map of the world";else if(theirs->scene.nameInput.active)theirStop="name";else if(theirs->scene.helpInput.active)theirStop="help";
-                            const std::string ourStop=!ours->fights().empty()&&asks==Asks::nothing&&theirStop=="battle"?"battle":asks==Asks::nothing?"":asks==Asks::shop?"shop":asks==Asks::save?"save":asks==Asks::chapterEnd?"end of a chapter":
+                            const std::string ourStop=asks==Asks::battle?"battle":asks==Asks::nothing?"":asks==Asks::shop?"shop":asks==Asks::save?"save":asks==Asks::chapterEnd?"end of a chapter":
                                 asks==Asks::lineUp?"line-up":asks==Asks::worldMap?"map of the world":asks==Asks::name?"name":asks==Asks::help?"help":asks==Asks::theEnd?"the end":"menu";
                             if(theirStop!=ourStop)throw Difference{"stops for another thing: Dimensions \""+theirStop+"\", module \""+ourStop+"\""};
-                            if(!theirStop.empty()){stop=theirStop;break;}
+                            if(combat&&theirStop=="name")continue;
+                            if(!theirStop.empty()){
+                                if(combat&&theirStop=="battle")fight(module,rules,*game,*ours,*theirs,weak,strong);
+                                stop=theirStop;break;
+                            }
                             compare(*theirs,*ours);
                             if(drawn&&step%16==9)pictures(*theirs,*ours,pictures_);
                             if(step>12&&id>=0&&!theirs->loop->eventActive(id)&&theirs->scene.eventMode->current==0x20000&&step%4==0&&!theirs->loop->synchronousActive()){stop="over";break;}
@@ -195,4 +252,7 @@ int main(int argc,char** argv) {
     for(const auto& [what,n]:ends)std::cout<<"  "<<what<<": "<<n<<'\n';
     for(const auto& [what,n]:why)std::cout<<"  WRONG "<<what<<": "<<n<<" ("<<where[what]<<")\n";
     return wrong?1:0;
+}catch(const std::exception& e){
+    std::cerr<<e.what()<<'\n';
+    return 1;
 }

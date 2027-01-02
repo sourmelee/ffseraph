@@ -87,7 +87,7 @@ struct Spoils { // what a battle that was won brings
 class Battle {
 public:
     virtual ~Battle()=default;
-    enum class End {no,won,lost,escaped};
+    enum class End {no,won,lost,escaped,stopped}; // stopped: a script ended the fight without rewards
     virtual std::size_t places() const=0;       // the party's and the others'
     virtual int ground() const=0;               // where it is fought: a number the module's table `backdrops` has a picture for, -1 nothing
     virtual Standing at(std::size_t place) const=0;
@@ -126,6 +126,8 @@ struct TimeDoor {
     virtual int beat(std::uint32_t statuses) const=0;                    // of what a status lasts
     virtual int full() const=0;
     virtual int full(const Runner&) const {return full();}               // for a game in which not everybody's is as long
+    // Games with a variable threshold can keep the clock in native ticks.
+    virtual int threshold(int,int,const Runner& runner) const {return full(runner);}
     // Where the gauges stand at first. `kind` is the module's word for how the sides meet.
     virtual std::vector<int> begin(int kind,const std::vector<bool>& there,const std::function<int()>& wide) const=0;
 };
